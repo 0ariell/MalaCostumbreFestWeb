@@ -1,4 +1,6 @@
 
+import { Plus } from "lucide-react";
+
 export function FrequentTicketsPanel() {
   const frequent = [
     {
@@ -19,49 +21,53 @@ export function FrequentTicketsPanel() {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Frequent Used Tickets */}
-      <section>
-        <h4 className="text-white font-bold mb-3 text-base">Frequent Used Tickets</h4>
-        <div className="flex flex-col gap-3">
-          {frequent.map((t) => (
-            <div
-              className="bg-[#181A1B] p-4 rounded-lg border border-[#313336] flex flex-col gap-1"
-              key={t.name}
-            >
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-white">{t.name}</span>
-                <span className="text-cyan-400 font-bold text-base">${t.price}</span>
+    <div className="space-y-6">
+      {/* Header */}
+      <h4 className="text-white font-medium text-lg">Frequent Used Tickets</h4>
+      
+      {/* Frequent Tickets */}
+      <div className="space-y-4">
+        {frequent.map((ticket) => (
+          <div
+            key={ticket.name}
+            className="bg-[#1a1a1a] rounded-lg p-4 space-y-3"
+          >
+            <div className="flex justify-between items-start">
+              <div>
+                <h5 className="text-white font-medium text-sm">{ticket.name}</h5>
+                <p className="text-gray-400 text-xs mt-1">{ticket.desc}</p>
               </div>
-              <div className="text-xs text-muted-foreground mb-1">
-                {t.desc}
-              </div>
-              <button className="mt-1 px-4 py-1 bg-cyan-400 hover:bg-cyan-300 font-semibold text-black rounded-lg transition w-max shadow shadow-cyan-200">
-                Select
-              </button>
+              <span className="text-cyan-400 font-bold text-lg">${ticket.price}</span>
             </div>
-          ))}
-        </div>
-      </section>
-      {/* Create New Ticket button */}
-      <button className="bg-[#181A1B] w-full flex flex-col items-center justify-center border border-dashed border-[#313336] rounded-lg py-6 mt-2 hover:bg-cyan-900/20 transition">
-        <span className="text-3xl text-cyan-400 mb-1">+</span>
-        <span className="font-semibold text-white">Create New Ticket</span>
-      </button>
+            <button className="w-full bg-cyan-400 hover:bg-cyan-300 text-black font-medium py-2 rounded-md text-sm transition">
+              Select
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Create New Ticket */}
+      <div className="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-cyan-400 transition cursor-pointer">
+        <Plus size={32} className="text-cyan-400 mx-auto mb-2" />
+        <span className="text-white font-medium">Create New Ticket</span>
+      </div>
+
       {/* Usage Statistics */}
-      <section>
-        <h4 className="text-white font-bold text-base mb-3">Usage Statistics</h4>
-        <div className="bg-[#181A1B] rounded-lg p-4 flex flex-col items-start">
-          <div className="font-medium text-xs text-white mb-1 mb-2">Tickets Sent</div>
-          <div className="relative w-full h-3 rounded bg-[#232627] overflow-hidden mb-1">
-            <div
-              className="absolute left-0 top-0 h-full bg-cyan-400 rounded"
+      <div className="space-y-3">
+        <h4 className="text-white font-medium">Usage Statistics</h4>
+        <div className="bg-[#1a1a1a] rounded-lg p-4">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-gray-400 text-sm">Tickets Sent</span>
+            <span className="text-white text-sm font-medium">45/100</span>
+          </div>
+          <div className="w-full bg-gray-700 rounded-full h-2">
+            <div 
+              className="bg-cyan-400 h-2 rounded-full" 
               style={{ width: "45%" }}
             />
           </div>
-          <span className="text-white font-semibold text-xs mt-2">45/100</span>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

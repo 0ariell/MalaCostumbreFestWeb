@@ -1,5 +1,5 @@
 
-import { Send, ArrowDown } from "lucide-react";
+import { Eye, Send } from "lucide-react";
 
 export function RecentlySentTicketsTable() {
   // Demo/mock data
@@ -21,50 +21,43 @@ export function RecentlySentTicketsTable() {
   ];
 
   return (
-    <section className="rounded-xl bg-[#232627] p-7 shadow-md">
-      <h3 className="font-semibold text-lg text-white mb-3">
+    <section className="bg-[#2a2a2a] rounded-lg p-6">
+      <h3 className="text-white text-lg font-medium mb-4">
         Recently Sent Tickets
       </h3>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm text-white">
+        <table className="w-full">
           <thead>
-            <tr className="border-b border-[#313336]">
-              <th className="py-2 text-left font-semibold">Name</th>
-              <th className="py-2 text-left font-semibold">Email</th>
-              <th className="py-2 text-left font-semibold">Ticket Type</th>
-              <th className="py-2 text-left font-semibold">Status</th>
-              <th className="py-2 text-left font-semibold">Date Sent</th>
-              <th className="py-2 text-left font-semibold">Actions</th>
+            <tr className="border-b border-gray-700">
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Name</th>
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Email</th>
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Ticket Type</th>
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Status</th>
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Date Sent</th>
+              <th className="text-left py-3 text-gray-400 font-medium text-sm">Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row, idx) => (
-              <tr
-                key={row.email}
-                className={idx % 2 === 0 ? "bg-transparent" : "bg-[#232627]"}
-              >
-                <td className="py-2">{row.name}</td>
-                <td className="py-2">{row.email}</td>
-                <td className="py-2">{row.ticketType}</td>
-                <td className="py-2">
-                  <span className="bg-cyan-900 text-cyan-300 px-3 py-1 rounded-full font-semibold text-xs">
+              <tr key={row.email} className="border-b border-gray-800">
+                <td className="py-3 text-white text-sm">{row.name}</td>
+                <td className="py-3 text-white text-sm">{row.email}</td>
+                <td className="py-3 text-white text-sm">{row.ticketType}</td>
+                <td className="py-3">
+                  <span className="bg-cyan-900 text-cyan-400 px-2 py-1 rounded text-xs">
                     {row.status}
                   </span>
                 </td>
-                <td className="py-2 min-w-[120px]">{row.date}</td>
-                <td className="py-2 flex gap-2 items-center">
-                  <button
-                    className="p-2 bg-[#181A1B] rounded-full hover:bg-cyan-800/50 transition"
-                    title="Send again"
-                  >
-                    <Send size={16} />
-                  </button>
-                  <button
-                    className="p-2 bg-[#181A1B] rounded-full hover:bg-cyan-800/50 transition"
-                    title="View"
-                  >
-                    <ArrowDown size={16} />
-                  </button>
+                <td className="py-3 text-white text-sm">{row.date}</td>
+                <td className="py-3">
+                  <div className="flex items-center gap-2">
+                    <button className="p-1 hover:bg-gray-700 rounded">
+                      <Eye size={16} className="text-gray-400" />
+                    </button>
+                    <button className="p-1 hover:bg-gray-700 rounded">
+                      <Send size={16} className="text-gray-400" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
