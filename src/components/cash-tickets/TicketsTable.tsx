@@ -1,12 +1,12 @@
 
 import { Eye, Send } from "lucide-react";
 
-export function RecentlySentTicketsTable() {
+export function TicketsTable() {
   // Demo/mock data
   const rows = [
     {
       name: "John Smith",
-      email: "john@example.com",
+      email: "john@example.com", 
       ticketType: "Standard Ticket",
       status: "Sent",
       date: "Today, 10:45 AM",
@@ -14,7 +14,7 @@ export function RecentlySentTicketsTable() {
     {
       name: "Emma Johnson",
       email: "emma@example.com",
-      ticketType: "Premium Ticket",
+      ticketType: "Premium Ticket", 
       status: "Sent",
       date: "Yesterday, 3:22 PM",
     },

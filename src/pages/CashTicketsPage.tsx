@@ -1,12 +1,12 @@
 
 import { useState } from "react";
 import { TicketForm } from "@/components/cash-tickets/TicketForm";
-import { RecentlySentTicketsTable } from "@/components/cash-tickets/RecentlySentTicketsTable";
-import { FrequentTicketsPanel } from "@/components/cash-tickets/FrequentTicketsPanel";
+import { TicketsTable } from "@/components/cash-tickets/TicketsTable";
+import { FrequentPanel } from "@/components/cash-tickets/FrequentPanel";
 
 const tabs = [
   "Individual Ticket",
-  "Delegated Tickets",
+  "Delegated Tickets", 
   "Import from Excel",
   "Ticket History",
 ];
@@ -39,7 +39,7 @@ export default function CashTicketsPage() {
         {activeTab === 0 && (
           <div className="flex-1">
             <TicketForm />
-            <RecentlySentTicketsTable />
+            <TicketsTable />
           </div>
         )}
         {activeTab !== 0 && (
@@ -49,9 +49,9 @@ export default function CashTicketsPage() {
         )}
       </main>
 
-      {/* RIGHT PANEL */}
+      {/* RIGHT PANEL */} 
       <aside className="w-80 bg-[#2a2a2a] px-6 py-6 border-l border-gray-700">
-        <FrequentTicketsPanel />
+        <FrequentPanel />
       </aside>
     </div>
   );

@@ -1,7 +1,7 @@
 
 import { Plus } from "lucide-react";
 
-export function FrequentTicketsPanel() {
+export function FrequentPanel() {
   const frequent = [
     {
       name: "Standard Ticket",
@@ -9,7 +9,7 @@ export function FrequentTicketsPanel() {
       desc: "Basic entry to the event with standard amenities.",
     },
     {
-      name: "Premium Ticket",
+      name: "Premium Ticket", 
       price: 50,
       desc: "Enhanced experience with premium seating and additional perks.",
     },
