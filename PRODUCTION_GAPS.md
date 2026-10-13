@@ -1,6 +1,20 @@
+## Actualización: conexión del proyecto Supabase
+
+- Conexión pública verificada: Auth HTTP 200, correo habilitado y confirmación requerida. API events devuelve PGRST205: esquema pendiente.
+- Configuración pública incluida en src/config/supabase.ts; variables de build pueden sobrescribirla.
+- useDB ahora carga tablas de Supabase respetando RLS, con paginación de 500 registros, deduplicación de cargas y limpieza al cambiar de usuario. No utiliza datos mock.
+- Sin Realtime por comprador; refresco del staff visible una vez por minuto. Los reportes grandes todavía requieren agregación y paginación por pantalla.
+- Migración 0002 preparada para sincronizar perfiles, sin otorgar roles desde metadatos.
+- Clave publishable enviada solo como apikey. Tokens de usuario enviados como Bearer.
+- No se emiten QR con secretos vacíos. Se eliminaron slugs demo del build.
+- Migraciones NO aplicadas remotamente. Cuenta administradora NO creada. Pagos y comandos comerciales continúan bloqueados.
+- No se probó carga concurrente ni flujo de correos real. No se ejecutó SQL local porque PostgreSQL no está instalado.
+
+El informe histórico siguiente conserva pendientes de negocio; las referencias a lecturas mock y proyecto sin identificar quedan superadas por esta actualización.
+
 # Estado de producción — auditoría de autenticación y operaciones
 
-**Estado: NO APTO PARA PRODUCCIÓN.** Esta rama retira la interfaz de demostración y agrega autenticación contra Supabase Auth (correo/contraseña, registro, recuperación, cierre de sesión), pero no convierte por sí sola el sistema completo en una ticketera real. La integración del código en main fue solicitada explícitamente; habilitar autenticación pública y ventas requiere resolver los bloqueantes.
+**Estado: NO APTO PARA PRODUCCIÓN.** Esta rama retira la interfaz de demostración y agrega autenticación contra Supabase Auth (correo/contraseña, registro, recuperación, cierre de sesión), pero no convierte por sí sola el sistema completo en una ticketera real. No fusionar hasta resolver los bloqueantes.
 
 ## Bloqueantes (P0)
 
@@ -23,13 +37,6 @@
 - No aceptar que `user_metadata` determine permisos; roles solo vía `event_roles` protegido por RLS.
 - Separar los perfiles privados y no guardar datos personales en registros o analíticas innecesarias.
 - Revisar privacidad, condiciones, borrado/retención y consentimiento según Ley 25.326.
-
-## Verificación de esta revisión
-
-- GitHub Actions del head anterior terminó en startup_failure; no hay build exitoso confirmado.
-- No hay acceso administrativo a Supabase ni Cloudflare en esta conexión GitHub; proyecto, variables de build y SMTP no se pueden verificar ni crear desde ella.
-- Corregida redirección posterior al login para aceptar solamente el mismo origen.
-- Una falla al cargar roles ya no invalida un login de cliente; los permisos administrativos siguen cerrados.
 
 ## Calidad, operaciones y seguridad (P1)
 
