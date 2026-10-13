@@ -1,5 +1,5 @@
 import { afterEach,describe,expect,it,vi } from 'vitest';
-import { remoteStore } from './store';
+import { remoteStore, checkForChanges } from './store';
 import { auth,authStore } from '../auth';
 import { activeEventId } from '@/config/supabase';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
@@ -52,5 +52,44 @@ describe('role scoped data',()=>{
     expect(remoteStore.status()).toMatchObject({ready:true,error:''});
     expect(remoteStore.get().ticketTypes).toHaveLength(0);
     expect(remoteStore.get().event.status).toBe('borrador');
+  });
+  it('sincroniza: si otro dueño cambia algo, la versión cambia y se recargan los datos',async()=>{
+    vi.spyOn(auth,'bootstrap').mockResolvedValue();
+    vi.spyOn(auth,'accessToken').mockResolvedValue('owner-jwt');
+    vi.spyOn(authStore,'snapshot').mockReturnValue({id:'owner',name:'Owner',email:'o@example.invalid',dni:''});
+    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue(['owner']);
+    let version='1:0';
+    let eventLoads=0;
+    vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
+      const url=new URL(input);
+      if(url.pathname.endsWith('/rpc/data_version')) return mockResponse(version);
+      if(url.pathname.endsWith('/events')) { eventLoads++; return mockResponse([{id:activeEventId,status:'borrador',settings:{}}]); }
+      return mockResponse([]);
+    }));
+    const stop=remoteStore.subscribe(()=>{});
+    await remoteStore.refresh(true);
+    const before=eventLoads;
+    expect(await checkForChanges()).toBe(false);        // primera lectura: solo guarda la versión
+    expect(await checkForChanges()).toBe(false);        // sin cambios: no recarga
+    expect(eventLoads).toBe(before);
+    version='2:0';                                       // el otro dueño guardó algo
+    expect(await checkForChanges()).toBe(true);
+    expect(eventLoads).toBe(before+1);
+    stop();
+  });
+  it('una recarga pedida durante otra en curso se encadena (no se pierde lo recién guardado)',async()=>{
+    vi.spyOn(auth,'bootstrap').mockResolvedValue();
+    vi.spyOn(auth,'accessToken').mockResolvedValue(null);
+    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
+    let eventLoads=0;
+    vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
+      if(new URL(input).pathname.endsWith('/events')) eventLoads++;
+      await new Promise(r=>setTimeout(r,5));
+      return mockResponse([]);
+    }));
+    const first=remoteStore.refresh(true);
+    const second=remoteStore.refresh(true);
+    await Promise.all([first,second]);
+    expect(eventLoads).toBe(2);
   });
 });

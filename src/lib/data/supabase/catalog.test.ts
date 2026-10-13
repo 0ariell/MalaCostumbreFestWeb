@@ -14,6 +14,7 @@ describe('escrituras del catálogo', () => {
     expect(humanDbError(403, { code: '42501' })).toMatch(/Solo el dueño/);
     expect(humanDbError(400, { code: '23514', message: 'violates check constraint "batches_check" sold reserved quota' })).toMatch(/cupo no puede ser menor/);
     expect(humanDbError(409, { code: '23505' })).toMatch(/Ya existe/);
+    expect(humanDbError(409, { code: '23505' }, 'ticket_types')).toMatch(/otro dueño/);
   });
   it('valida antes de llamar a la base', async () => {
     const fetcher = vi.fn();

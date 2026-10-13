@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
-import type { EventInfo, Settings } from '@/lib/domain/types';
+import type { EventInfo } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { useReadiness } from './Estado';
+import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
+import { dateTime } from '@/lib/domain/money';
 
 export default function Evento() {
   const db = useDB();
   // Se vuelve a montar cuando llegan los datos reales, para no editar un formulario vacío.
-  return <EventoForm key={`${db.event.id}:${db.event.status}`} />;
+  return <EventoForm key={db.event.id} />;
 }
 
 function EventoForm() {
@@ -18,39 +20,62 @@ function EventoForm() {
   const ready = useReadiness();
   // No se puede salir de borrador hasta completar la puesta en marcha.
   const locked = !ready.canPublish && db.event.status === 'borrador';
-  const [e, setE] = useState(db.event);
-  const [s, setS] = useState(db.settings);
-  const set = (p: Partial<EventInfo>) => setE({ ...e, ...p });
-  const setSet = (p: Partial<Settings>) => setS({ ...s, ...p });
+  const ev = useDraft({ name: db.event.name, venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, status: db.event.status });
+  const st = useDraft({ ...db.settings });
+  const last = useLastChange(db.event.id);
+  const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
+  const e = ev.draft;
+  const s = st.draft;
+  async function saveEvent() {
+    setBusy('ev');
+    const ok = report(await api.updateEvent(ev.changes()), 'Evento actualizado');
+    setBusy(null);
+    if (ok) ev.saved();
+  }
+  async function saveSettings() {
+    setBusy('st');
+    const ok = report(await api.updateSettings(st.changes()), 'Ajustes guardados');
+    setBusy(null);
+    if (ok) st.saved();
+  }
   return (
     <>
       <PageHeader title="Datos del evento" />
+      {last && <p className="-mt-3 mb-5 text-sm text-muted">Último cambio: {last.who} · {dateTime(last.at)}</p>}
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardTitle>Evento</CardTitle>
+          {ev.remote && <RemoteChangeNotice who={last?.who} onDiscard={ev.discard} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nombre"><input id="ev-name" className="input" value={e.name} onChange={(x) => set({ name: x.target.value })} /></Field>
-            <Field label="Lugar"><input id="ev-venue" className="input" value={e.venue} onChange={(x) => set({ venue: x.target.value })} /></Field>
-            <Field label="Dirección"><input id="ev-address" className="input" value={e.address} onChange={(x) => set({ address: x.target.value })} /></Field>
-            <Field label="Apertura de puertas"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => set({ doorsOpen: x.target.value })} /></Field>
-            <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" min={1} value={e.capacity} onChange={(x) => set({ capacity: Number(x.target.value) })} /></Field>
-            <Field label="Estado">
-              <select id="ev-status" className="input" value={e.status} onChange={(x) => set({ status: x.target.value as EventInfo['status'] })}>
+            <Field label="Nombre"><input id="ev-name" className="input" value={e.name} onChange={(x) => ev.set({ name: x.target.value })} /></Field>
+            <Field label="Lugar"><input id="ev-venue" className="input" value={e.venue} onChange={(x) => ev.set({ venue: x.target.value })} /></Field>
+            <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
+            <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>
+            <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" inputMode="numeric" min={1} value={e.capacity} onChange={(x) => ev.set({ capacity: Number(x.target.value) })} /></Field>
+            <Field label="Estado" hint={locked ? 'Para abrir la venta, completá la puesta en marcha.' : undefined}>
+              <select id="ev-status" className="input" value={e.status} onChange={(x) => ev.set({ status: x.target.value as EventInfo['status'] })}>
                 <option value="borrador">Borrador (no se vende)</option><option value="en_venta" disabled={locked}>En venta{locked ? ' (falta completar la puesta en marcha)' : ''}</option><option value="agotado" disabled={locked}>Agotado</option><option value="finalizado" disabled={locked}>Finalizado</option>
               </select>
             </Field>
           </div>
-          <Button className="mt-4" variant="primary" onClick={async () => report(await api.updateEvent({ name: e.name, venue: e.venue, address: e.address, doorsOpen: e.doorsOpen, capacity: e.capacity, status: e.status }), 'Evento actualizado')}>Guardar evento</Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="primary" disabled={!ev.dirty} loading={busy === 'ev'} onClick={saveEvent}>Guardar evento</Button>
+            {ev.dirty && <Button variant="ghost" onClick={ev.discard}>Descartar cambios</Button>}
+          </div>
         </Card>
         <Card>
           <CardTitle>Ajustes de venta</CardTitle>
+          {st.remote && <RemoteChangeNotice who={last?.who} onDiscard={st.discard} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Comisión de Mercado Pago (%)" hint="Solo para estimar el neto"><input id="st-mp" className="input num" type="number" step={0.1} value={s.mpFeePct} onChange={(x) => setSet({ mpFeePct: Number(x.target.value) })} /></Field>
-            <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => setSet({ reservationMinutes: Number(x.target.value) })} /></Field>
-            <Field label="Límite para transferir (horas antes)"><input id="st-tr" className="input num" type="number" min={0} value={s.transferDeadlineHours} onChange={(x) => setSet({ transferDeadlineHours: Number(x.target.value) })} /></Field>
-            <Field label="Rotación del QR (segundos)" hint="Fijo en 30 s en el prototipo"><input className="input num" value={s.qrRotationSeconds} disabled /></Field>
+            <Field label="Comisión de Mercado Pago (%)" hint="Solo para estimar el neto"><input id="st-mp" className="input num" type="number" step={0.1} value={s.mpFeePct} onChange={(x) => st.set({ mpFeePct: Number(x.target.value) })} /></Field>
+            <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => st.set({ reservationMinutes: Number(x.target.value) })} /></Field>
+            <Field label="Límite para transferir (horas antes)"><input id="st-tr" className="input num" type="number" min={0} value={s.transferDeadlineHours} onChange={(x) => st.set({ transferDeadlineHours: Number(x.target.value) })} /></Field>
+            <Field label="Rotación del QR (segundos)" hint="Fijo en 30 s"><input className="input num" value={s.qrRotationSeconds} disabled /></Field>
           </div>
-          <Button className="mt-4" variant="primary" onClick={async () => report(await api.updateSettings(s), 'Ajustes guardados')}>Guardar ajustes</Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="primary" disabled={!st.dirty} loading={busy === 'st'} onClick={saveSettings}>Guardar ajustes</Button>
+            {st.dirty && <Button variant="ghost" onClick={st.discard}>Descartar cambios</Button>}
+          </div>
         </Card>
       </div>
     </>

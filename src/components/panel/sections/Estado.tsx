@@ -1,4 +1,5 @@
-import { useDB } from '@/lib/data';
+import { useDB, useSession } from '@/lib/data';
+import { dateTime } from '@/lib/domain/money';
 import { readiness, type ReadyItem } from '@/lib/domain/readiness';
 import { EVENT_CONTENT } from '@/config/event';
 import { FEATURES, PLAN_URL } from '@/config/features';
@@ -14,9 +15,16 @@ export function useReadiness() {
 /** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/12-plan-maestro.md). */
 export default function Estado() {
   const r = useReadiness();
+  const audit = useDB((db) => db.audit, []);
+  const { user } = useSession();
+  const last = audit.reduce<(typeof audit)[number] | undefined>((a, x) => (!a || x.at > a.at ? x : a), undefined);
   return (
     <>
       <PageHeader title="Puesta en marcha" />
+      <p className="-mt-3 mb-5 text-sm text-muted">
+        Esta lista es la misma para los dos dueños y se actualiza sola.
+        {last && <> Último cambio: <b className="font-medium text-ink">{last.actorId === user?.id ? 'vos' : last.actorName.split(' ')[0]}</b> · {dateTime(last.at)} · <a className="underline" href="/panel/auditoria">ver historial</a></>}
+      </p>
       <div className="flex flex-col gap-5">
         <ReadinessSummary r={r} />
         <ol className="flex flex-col gap-2.5">

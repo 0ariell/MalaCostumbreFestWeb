@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { useDraft } from '../useDraft';
 
 export default function Barra() {
   const db = useDB();
@@ -44,15 +45,17 @@ export default function Barra() {
 }
 
 function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
-  const [price, setPrice] = useState(p.price);
+  const d = useDraft({ price: p.price });
+  const price = d.draft.price;
+  const [busy, setBusy] = useState(false);
   return (
     <tr className={p.active ? '' : 'opacity-50'}>
       <td>{p.name}</td>
       <td className="text-muted">{p.category.replace('_', ' ')}</td>
-      <td><input aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" type="number" min={0} step={500} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></td>
+      <td><input aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" type="number" min={0} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td className="num text-right">{sold}</td>
       <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
-      <td className="text-right">{price !== p.price && <Button size="sm" variant="primary" onClick={async () => report(await api.updateProduct(p.id, { price }), 'Precio actualizado')}>Guardar</Button>}</td>
+      <td className="text-right">{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
     </tr>
   );
 }

@@ -30,6 +30,8 @@ let pending: Promise<void> | null = null;
 let generation = 0;
 let identity = ':';
 let lastLoaded = 0;
+/** Última versión de datos vista (ver checkForChanges). */
+let lastVersion: string | null = null;
 function emit() { listeners.forEach(fn => fn()); }
 const orderBy: Record<string,string> = {event_roles:'user_id.asc,event_id.asc,role.asc',promoters:'user_id.asc,event_id.asc',blacklist:'event_id.asc,dni.asc',order_items:'order_id.asc,batch_id.asc'};
 async function rows(table: string,token: string | null,filters: Record<string,string> = {}): Promise<any[]> {
@@ -54,8 +56,14 @@ async function relatedRows(table: string,column: string,ids: string[],token: str
   }
   return result;
 }
-async function refresh(force = false) {
-  if (pending) return pending;
+let again = false;
+async function refresh(force = false): Promise<void> {
+  // Si ya hay una carga en curso y piden datos frescos (por ejemplo, después de guardar),
+  // se encadena otra al terminar: la que está en curso pudo haber leído antes del cambio.
+  if (pending) {
+    if (force) again = true;
+    return pending.then(() => { if (again) { again = false; return refresh(true); } });
+  }
   if (!force && Date.now()-lastLoaded < 30000) return;
   const current = generation;
   status = {...status,loading:true,error:''}; emit();
@@ -66,11 +74,13 @@ async function refresh(force = false) {
       if (current !== generation) return;
       const roles = authStore.rolesSnapshot();
       const userId = authStore.snapshot()?.id;
+      // Versión ANTES de leer: si alguien cambia algo mientras se lee, el próximo chequeo lo detecta.
+      const versionAtLoad = token && roles.some((r) => r !== 'cliente') ? await fetchVersion(token) : null;
       const [event] = await rows('events',token,{id:`eq.${activeEventId}`});
       // Evento en borrador: para el público no es un error, es "la venta abre pronto".
       if (!event) {
         if (current !== generation) return;
-        db=empty(); status={loading:false,error:'',ready:true}; lastLoaded=Date.now();
+        db=empty(); status={loading:false,error:'',ready:true}; lastLoaded=Date.now(); if (versionAtLoad !== null) lastVersion=versionAtLoad;
         return;
       }
       const next = empty();
@@ -103,7 +113,7 @@ async function refresh(force = false) {
         next.audit = next.audit.map(a => ({...a,id:String(a.id),actorName:names.get(a.actorId) || 'Usuario',detail:JSON.stringify(a.detail)}));
       }
       if (current !== generation) return;
-      db=next; status={loading:false,error:'',ready:true}; lastLoaded=Date.now();
+      db=next; status={loading:false,error:'',ready:true}; lastLoaded=Date.now(); if (versionAtLoad !== null) lastVersion=versionAtLoad;
     } catch (error) {
       if (current !== generation) return;
       db=empty(); status={loading:false,error:error instanceof Error ? error.message : 'No pudimos cargar los datos.',ready:false}; lastLoaded=Date.now();
@@ -114,16 +124,51 @@ async function refresh(force = false) {
 authStore.subscribe(() => {
   const nextIdentity = `${authStore.snapshot()?.id || ''}:${[...authStore.rolesSnapshot()].sort().join(',')}`;
   if (nextIdentity === identity) return;
-  identity=nextIdentity; generation++; lastLoaded=0;
+  identity=nextIdentity; generation++; lastLoaded=0; lastVersion=null;
   db=empty(); status={loading:false,error:'',ready:false}; emit();
   const previous=pending;
   void Promise.resolve(previous).then(() => refresh(true));
 });
 export const remoteStore = {
-  get: () => db,status: () => status,
+  get: () => db,status: () => status,loadedAt: () => lastLoaded,
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },refresh,
 };
+/**
+ * Sincronización entre dispositivos (dos dueños, organizador y públicas):
+ * cada 5 s, con la pantalla visible, se pide a la base un número de versión
+ * (public.data_version: una consulta mínima). Si cambió, se recargan los datos.
+ * Lo que hace un dueño le aparece al otro en segundos, sin recargar la página.
+ */
+let checking = false;
+const isStaff = () => authStore.rolesSnapshot().some((r) => r !== 'cliente');
+async function fetchVersion(token: string): Promise<string | null> {
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/data_version`, {
+      method: 'POST',
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_event: activeEventId }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok ? String(await response.json()) : null;
+  } catch { return null; }
+}
+export async function checkForChanges(): Promise<boolean> {
+  if (checking || pending || !listeners.size || !isStaff()) return false;
+  checking = true;
+  try {
+    const token = await auth.accessToken();
+    if (!token) return false;
+    const version = await fetchVersion(token);
+    if (version === null) return false;
+    // lastVersion se toma al cargar los datos: cualquier cambio posterior se detecta.
+    const changed = version !== lastVersion;
+    if (changed) await refresh(true);
+    return changed;
+  } finally { checking = false; }
+}
+export const SYNC_EVERY_MS = 5000;
 if (typeof window !== 'undefined') {
-  window.addEventListener('focus',() => { if (listeners.size) void refresh(); });
-  window.setInterval(() => { if (listeners.size && document.visibilityState === 'visible' && authStore.rolesSnapshot().length) void refresh(); },60000);
+  window.addEventListener('focus',() => { if (listeners.size) void refresh(); void checkForChanges(); });
+  document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'visible') void checkForChanges(); });
+  window.setInterval(() => { if (document.visibilityState === 'visible') void checkForChanges(); },SYNC_EVERY_MS);
 }
