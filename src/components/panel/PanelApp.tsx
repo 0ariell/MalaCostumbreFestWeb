@@ -72,12 +72,14 @@ export default function PanelApp({ section }: { section: string }) {
     return () => document.body.classList.remove('panel-light');
   }, [theme]);
 
+  if (!session.ready) return <div className="flex min-h-dvh items-center justify-center p-6" role="status">Verificando tu acceso…</div>;
+
   if (!user || !session.can('panel.access'))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <Card className="max-w-sm p-6 text-center">
           <h1 className="mb-2 text-lg font-bold">Panel</h1>
-          <p className="mb-5 text-sm text-muted">{user ? 'Tu usuario no tiene acceso al panel.' : 'Ingresá con tu cuenta de staff.'}</p>
+          <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel.' : 'Ingresá con tu cuenta de staff.')}</p>
           <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}`} variant="primary">Ingresar</LinkButton>
         </Card>
       </div>
