@@ -48,10 +48,26 @@ export function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
 
 let db = empty();
 let status = {loading:false,error:'',ready:false};
+/**
+ * Alcance de la página (plan 13 · A.8.3):
+ *  - 'public' (por defecto): web pública. Sin sesión, el catálogo en UN pedido sin permiso previo (CORS);
+ *    con sesión, "todo lo mío" en UN pedido (my_bootstrap). Sin consultas periódicas.
+ *  - 'staff': panel, puerta y barra. Carga por rol, caché del dispositivo y sincronización incremental.
+ * Se decide por la dirección (/panel y /staff → 'staff'), así no depende del orden en que cargan las islas.
+ */
+export type Scope = 'public' | 'staff';
+export const scopeForPath = (path: string): Scope => /^\/(panel|staff)(\/|$)/.test(path) ? 'staff' : 'public';
+let scope: Scope = typeof location !== 'undefined' ? scopeForPath(location.pathname) : 'public';
+/** Claves de QR de las entradas propias (vienen con my_bootstrap; nunca se guardan en la caché). */
+let secrets: Record<string,string> = {};
+let secretsAt = 0;
 const listeners = new Set<() => void>();
 let pending: Promise<unknown> | null = null;
 let generation = 0;
 let identity = ':';
+const identityNow = () => scope === 'public'
+  ? `public:${authStore.snapshot()?.id || ''}`
+  : `${authStore.snapshot()?.id || ''}:${[...authStore.rolesSnapshot()].sort().join(',')}`;
 let lastLoaded = 0;
 let lastFull = 0;
 /** Marcadores por tabla de la última sincronización ("última modificación|cantidad"). */
@@ -199,6 +215,70 @@ function readCache(forIdentity: string): Cached | null {
 export function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* sin almacenamiento */ } }
 
 // ---------------------------------------------------------------------------
+// Web pública: un solo pedido
+// ---------------------------------------------------------------------------
+/**
+ * Catálogo público en un pedido: evento + tipos + tandas anidados. La clave pública va en la URL
+ * (no en una cabecera) para que el navegador no haga el pedido previo de permiso (CORS):
+ * es un GET "simple" y sale apenas carga la página. La misma URL sirve para pedirlo desde el HTML.
+ */
+export function catalogUrl(eventId = activeEventId): string {
+  const q = new URLSearchParams({ id: `eq.${eventId}`, select: '*,ticket_types(*,batches(*))', apikey: supabaseKey });
+  return `${supabaseUrl}/rest/v1/events?${q}`;
+}
+declare global { interface Window { __mcCatalog?: Promise<Response> } }
+async function fetchJson(url: string, init?: RequestInit): Promise<any> {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(response.status === 404 ? 'El sistema está en preparación. Todavía falta configurar la base de datos.' : 'No pudimos cargar los datos. Intentá nuevamente.');
+  const text = await response.text();
+  bytesIn += text.length;
+  return JSON.parse(text || 'null');
+}
+interface PublicData { event: any | null; ticketTypes: any[]; batches: any[]; orders?: any[]; tickets?: any[]; wallets?: any[]; secrets?: Record<string,string> }
+async function anonCatalog(): Promise<PublicData> {
+  // Si la página ya lo pidió desde el HTML (antes de bajar el código), se usa esa respuesta.
+  const early = typeof window !== 'undefined' ? window.__mcCatalog : undefined;
+  if (early) window.__mcCatalog = undefined;
+  const rows = early
+    ? await early.then(async (r) => { if (!r.ok) throw new Error('catálogo'); const t = await r.text(); bytesIn += t.length; return JSON.parse(t || '[]'); }).catch(() => fetchJson(catalogUrl()))
+    : await fetchJson(catalogUrl());
+  const event = Array.isArray(rows) ? rows[0] : null;
+  if (!event) return { event: null, ticketTypes: [], batches: [] };
+  const types = (event.ticket_types || []) as any[];
+  const batches = types.flatMap((t) => t.batches || []);
+  delete event.ticket_types;
+  return { event, ticketTypes: types.map(({ batches: _b, ...t }) => t), batches };
+}
+async function myBootstrap(token: string): Promise<PublicData> {
+  const data = await fetchJson(`${supabaseUrl}/rest/v1/rpc/my_bootstrap`, {
+    method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_event: activeEventId }),
+  });
+  return {
+    event: data?.event ?? null, ticketTypes: data?.ticket_types ?? [], batches: data?.batches ?? [],
+    orders: (data?.orders ?? []).map((o: any) => ({ ...o, items: (o.items ?? []).map(camelRow) })),
+    tickets: data?.tickets ?? [], wallets: data?.wallets ?? [], secrets: data?.secrets ?? {},
+  };
+}
+async function loadPublic(): Promise<DB> {
+  const token = await auth.accessToken();
+  const data = token ? await myBootstrap(token) : await anonCatalog();
+  secrets = data.secrets ?? {}; secretsAt = Date.now();
+  if (!data.event) return empty();
+  const next = empty();
+  next.event = { ...camelRow(data.event), date: data.event.starts_at };
+  next.settings = { ...next.settings, ...camelRow(data.event.settings || {}) };
+  next.ticketTypes = data.ticketTypes.map(camelRow);
+  next.batches = data.batches.map(camelRow);
+  next.orders = (data.orders ?? []).map((o) => { const c = camelRow(o); return { ...c, items: o.items }; });
+  next.tickets = (data.tickets ?? []).map((t) => ({ ...camelRow(t), qrSecret: '' }));
+  next.wallets = (data.wallets ?? []).map(camelRow);
+  const me = authStore.snapshot();
+  if (me) next.profiles = [me];
+  return next;
+}
+
+// ---------------------------------------------------------------------------
 // Carga completa
 // ---------------------------------------------------------------------------
 let again = false;
@@ -214,12 +294,19 @@ async function load(force: boolean, full = false): Promise<void> {
   }
   // Con datos ya cargados (de la base o de la caché), el equipo trae solo lo que cambió:
   // la carga completa queda para cuando no hay nada, cambia la cuenta o pasan 15 min (ver sync).
-  if (!full && status.ready && markers && isStaffRoles(authStore.rolesSnapshot()) && Date.now() - lastFull < FULL_RELOAD_EVERY_MS) { await sync(); return; }
+  if (scope === 'staff' && !full && status.ready && markers && isStaffRoles(authStore.rolesSnapshot()) && Date.now() - lastFull < FULL_RELOAD_EVERY_MS) { await sync(); return; }
   if (!force && Date.now()-lastLoaded < 30000) return;
+  if (identity === ':') identity = identityNow();
   const current = generation;
   status = {...status,loading:true,error:''}; emit();
   const job = (async () => {
     try {
+      if (scope === 'public') {
+        const next = await loadPublic();
+        if (current !== generation) return;
+        db = next; status = {loading:false,error:'',ready:true}; lastLoaded = lastFull = Date.now();
+        return;
+      }
       const ctx = await context();
       if (current !== generation) return;
       // Recién abierto y con caché de este mismo usuario y permisos: se muestra al instante
@@ -314,7 +401,7 @@ async function sync(): Promise<boolean> {
 }
 
 authStore.subscribe(() => {
-  const nextIdentity = `${authStore.snapshot()?.id || ''}:${[...authStore.rolesSnapshot()].sort().join(',')}`;
+  const nextIdentity = identityNow();
   if (nextIdentity === identity) return;
   const previousUser = identity.split(':')[0];
   identity=nextIdentity; generation++; lastLoaded=0; lastFull=0; markers=null;
@@ -328,13 +415,29 @@ export const remoteStore = {
   get: () => db,status: () => status,loadedAt: () => lastLoaded,bytesIn: () => bytesIn,
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   refresh,
+  /** Carga si todavía no hay nada (no repite pedidos en cada componente que se monta). */
+  ensure(): Promise<void> {
+    if (status.ready || status.loading || pending) return pending ? pending.then(() => undefined) : Promise.resolve();
+    return load(true);
+  },
   /** Trae solo lo que cambió (después de guardar algo o cuando avisa el sondeo). */
   sync,
+  scope: () => scope,
+  /** Claves de QR propias si llegaron hace menos de `maxAgeMs` (con my_bootstrap). */
+  secrets(maxAgeMs = 60_000): Record<string,string> | null { return Date.now() - secretsAt < maxAgeMs ? secrets : null; },
 };
+
+/** Cambia el alcance a mano (pruebas o una app que se monte fuera de /panel o /staff). */
+export function setScope(next: Scope) {
+  if (scope === next) return;
+  scope = next;
+  identity = identityNow(); generation++; lastLoaded = 0; lastFull = 0; markers = null;
+  db = empty(); status = {loading:false,error:'',ready:false}; emit();
+}
 
 /** Para el sondeo: true si encontró cambios. */
 export async function checkForChanges(): Promise<boolean> {
-  if (!listeners.size || !isStaffRoles(authStore.rolesSnapshot())) return false;
+  if (scope !== 'staff' || !listeners.size || !isStaffRoles(authStore.rolesSnapshot())) return false;
   return sync();
 }
 

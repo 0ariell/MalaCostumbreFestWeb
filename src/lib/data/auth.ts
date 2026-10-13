@@ -5,6 +5,22 @@ import type { Profile, Role } from '@/lib/domain/types';
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: AuthUser };
 const KEY = 'mc-auth-session';
+/**
+ * Roles verificados de la última vez (plan 13 · A.8.5): con sesión guardada, la pantalla se muestra
+ * al instante con estos roles y la verificación con el servidor corre en paralelo. La autoridad sigue
+ * siendo la base (RLS): un rol viejo solo podría mostrar un menú, nunca datos ajenos.
+ */
+const ROLES_KEY = 'mc-auth-roles';
+/** Una sesión verificada hace menos de esto no se vuelve a verificar al cambiar de página. */
+const VERIFY_EVERY_MS = 5 * 60e3;
+type RolesCache = { userId: string; roles: Role[]; at: number };
+function readRolesCache(): RolesCache | null {
+  try { const v = JSON.parse(localStorage.getItem(ROLES_KEY) || 'null'); return v && Array.isArray(v.roles) && typeof v.userId === 'string' ? v : null; } catch { return null; }
+}
+function writeRolesCache(value: RolesCache | null) {
+  try { value ? localStorage.setItem(ROLES_KEY, JSON.stringify(value)) : localStorage.removeItem(ROLES_KEY); } catch { /* sin almacenamiento */ }
+}
+let verifiedAt = 0;
 const listeners = new Set<() => void>();
 const EMPTY_ROLES: Role[] = [];
 let session: Session | null = null;
@@ -26,13 +42,22 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null') as Session | null;
     session = saved?.access_token && saved.refresh_token && saved.user?.id && Number.isFinite(saved.expires_at) ? saved : null;
   } catch { session = null; }
+  const cached = session ? readRolesCache() : null;
+  const fresh = session && session.expires_at > Date.now()/1000 + 60;
+  if (fresh && cached?.userId === session!.user.id) {
+    verifiedRoles = cached.roles;
+    verifiedAt = cached.at;
+    status = { ready: true, error: '' };
+  } else if (!session) {
+    status = { ready: true, error: '' };   // sin sesión guardada no hay nada que verificar
+  }
 }
 function persist(next: Session | null) {
   initialized = true;
   const sameUser = session?.user.id === next?.user.id;
   session = next;
   cachedProfile = null;
-  if (!sameUser || !next) verifiedRoles = EMPTY_ROLES;
+  if (!sameUser || !next) { verifiedRoles = EMPTY_ROLES; verifiedAt = 0; writeRolesCache(null); }
   try { next ? localStorage.setItem(KEY, JSON.stringify(next)) : localStorage.removeItem(KEY); } catch { /* sesión en memoria */ }
   emit();
 }
@@ -94,7 +119,10 @@ async function loadRoles(expectedEpoch: number) {
   const rows = await response.json() as {role:Role}[];
   if (epoch !== expectedEpoch || session?.access_token !== token) return;
   const valid = new Set<Role>(['owner','organizador','rrpp','puerta','barra','cliente']);
-  verifiedRoles = Array.from(new Set(rows.map(r => r.role).filter(r => valid.has(r))));
+  const next = Array.from(new Set(rows.map(r => r.role).filter(r => valid.has(r))));
+  if (next.length !== verifiedRoles.length || next.some((r) => !verifiedRoles.includes(r))) verifiedRoles = next;
+  verifiedAt = Date.now();
+  writeRolesCache({ userId, roles: verifiedRoles, at: verifiedAt });
   emit();
 }
 const redirectOrigin = () => typeof location !== 'undefined' ? location.origin : 'https://malacostumbrefestweb.arlmp135.workers.dev';
@@ -114,8 +142,8 @@ async function consumeConfirmation() {
   }
 }
 export const authStore = {
-  rolesSnapshot: () => verifiedRoles,
-  statusSnapshot: () => status,
+  rolesSnapshot: () => { load(); return verifiedRoles; },
+  statusSnapshot: () => { load(); return status; },
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   snapshot(): Profile | null {
     load();
@@ -131,10 +159,14 @@ export const auth = {
     if (session && session.expires_at <= Date.now()/1000+60) await auth.refresh();
     return session && session.expires_at > Date.now()/1000 ? session.access_token : null;
   },
-  async bootstrap(): Promise<void> {
+  /** Verifica la sesión con el servidor. Si se verificó hace menos de 5 min (en esta u otra página), no repite. */
+  async bootstrap(force = false): Promise<void> {
     if (bootstrapPending) return bootstrapPending;
+    load();
+    const hasConfirmation = typeof location !== 'undefined' && location.hash.includes('type=signup');
+    const fresh = !!session && session.expires_at > Date.now()/1000 + 60;
+    if (!force && !hasConfirmation && status.ready && (!session || (fresh && Date.now() - verifiedAt < VERIFY_EVERY_MS))) return;
     bootstrapPending = (async () => {
-      load();
       let attempt = epoch;
       try {
         await consumeConfirmation();
@@ -145,7 +177,7 @@ export const auth = {
           const user = await request('user',undefined,token,'GET') as AuthUser;
           if (attempt !== epoch) return;
           if (!user?.id || !session) throw new Error('No se pudo verificar la sesión.');
-          persist({...session,user});
+          if (JSON.stringify(user) !== JSON.stringify(session.user)) persist({...session,user});
           await loadRoles(attempt);
         }
         if (attempt === epoch) setStatus();
@@ -206,6 +238,7 @@ if (typeof window !== 'undefined') {
     if (e.key !== KEY && e.key !== null) return;
     epoch++; session = null; initialized = false; cachedProfile = null; verifiedRoles = EMPTY_ROLES; load(); emit(); const running = bootstrapPending; void Promise.resolve(running).then(() => auth.bootstrap());
   });
-  window.setInterval(() => { if (session && document.visibilityState === 'visible') void auth.bootstrap(); },60000);
+  // Re-verificación espaciada: cada 5 min con la pantalla visible y al volver a la pestaña (si ya pasaron 5 min).
+  window.setInterval(() => { if (session && document.visibilityState === 'visible') void auth.bootstrap(); },VERIFY_EVERY_MS);
   window.addEventListener('focus',() => { void auth.bootstrap(); });
 }
