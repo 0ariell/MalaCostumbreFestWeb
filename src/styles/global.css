@@ -26,6 +26,12 @@
   --color-bad: #ef4444;
   --color-bad-soft: #2b080c;
   --color-warn: #f5b544;
+  /* Texto sobre el botón primario y texto de estado: cambian con el tema (WCAG AA) */
+  --color-on-chrome: #120a1f;
+  --color-chrome-hover: #ffffff;
+  --color-ok-ink: #86efac;
+  --color-bad-ink: #fca5a5;
+  --color-warn-ink: #fcd38a;
 
   --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -80,6 +86,7 @@
   .input:hover { border-color: rgb(214 204 255 / 0.4); }
   .input:focus { outline: none; border-color: var(--color-chrome); }
   .input::placeholder { color: var(--color-faint); }
+  .input[aria-invalid="true"] { border-color: var(--color-bad); }
   .smoke {
     background:
       linear-gradient(to bottom, var(--color-bg) 0%, transparent 18%, transparent 70%, var(--color-bg) 100%),
@@ -122,6 +129,11 @@
     --color-bad: #c43743;
     --color-bad-soft: #fff0f1;
     --color-warn: #a45b00;
+    --color-on-chrome: #ffffff;
+    --color-chrome-hover: #4b2997;
+    --color-ok-ink: #11663a;
+    --color-bad-ink: #a61f2e;
+    --color-warn-ink: #7a4300;
     --shadow-float: 0 16px 45px -16px rgb(35 24 68 / 0.22);
     background: var(--color-bg);
     color: var(--color-ink);
@@ -139,16 +151,4 @@
   }
   body.panel-light .input:hover { border-color: #aa93d4; }
   body.panel-light .input:focus { border-color: var(--color-chrome); }
-  /* Los controles violetas tienen que llevar texto claro en el nuevo tema. */
-  body.panel-light .bg-chrome,
-  body.panel-light .aria-pressed\:bg-chrome[aria-pressed="true"] {
-    color: #fff;
-  }
-  body.panel-light .bg-chrome.text-\[\#120a1f\],
-  body.panel-light .bg-chrome.text-\[\#120a1f\] * { color: #fff; }
-  /* Estados visibles sobre superficies blancas. */
-  body.panel-light .text-\[\#86efac\] { color: #167d45; }
-  body.panel-light .text-\[\#fca5a5\],
-  body.panel-light .text-\[\#f87171\] { color: #b42334; }
-  body.panel-light .text-\[\#fcd38a\] { color: #955200; }
 }

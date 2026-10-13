@@ -10,10 +10,10 @@ type Size = 'sm' | 'md' | 'lg';
 const base =
   'inline-flex items-center justify-center gap-2 rounded-[var(--radius-ctl)] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed disabled:active:translate-y-0 cursor-pointer select-none';
 const variants: Record<Variant, string> = {
-  primary: 'bg-chrome text-[#120a1f] border border-chrome hover:bg-white active:bg-chrome-press',
+  primary: 'bg-chrome text-on-chrome border border-chrome hover:bg-chrome-hover active:bg-chrome-press',
   secondary: 'text-ink border border-line-strong bg-transparent hover:border-chrome/60 hover:bg-surface-2',
   ghost: 'text-muted border border-transparent hover:text-ink hover:bg-surface-2',
-  danger: 'text-[#fecaca] border border-bad/50 bg-bad/10 hover:bg-bad/20',
+  danger: 'text-bad-ink border border-bad/50 bg-bad/10 hover:bg-bad/20',
 };
 const sizes: Record<Size, string> = {
   sm: 'text-sm h-9 px-3.5',

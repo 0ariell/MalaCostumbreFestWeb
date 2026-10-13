@@ -76,3 +76,15 @@ describe('verified callbacks and event permissions',()=>{
     expect(authStore.rolesSnapshot()).toEqual([]);
   });
 });
+describe('mensajes de error de cuentas',()=>{
+  it('traduce los errores de Supabase a qué pasó y qué hacer',async()=>{
+    const {humanAuthError}=await import('./auth');
+    expect(humanAuthError(400,'Invalid login credentials')).toMatch(/no coinciden/);
+    expect(humanAuthError(400,'Email not confirmed')).toMatch(/confirmaste/);
+    expect(humanAuthError(422,'User already registered')).toMatch(/Ya hay una cuenta/);
+    expect(humanAuthError(422,'Password is known to be weak','weak_password')).toMatch(/muy común/);
+    expect(humanAuthError(429,'email rate limit exceeded')).toMatch(/demasiados intentos/);
+    expect(humanAuthError(500,'boom')).toMatch(/no responde/);
+    expect(humanAuthError(400,'some_internal_code happened')).toMatch(/No se pudo completar/);
+  });
+});

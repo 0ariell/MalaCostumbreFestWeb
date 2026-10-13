@@ -4,7 +4,8 @@ import { batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, Field, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, Field, TableWrap } from '@/components/ui/primitives';
+import { LinkButton } from '@/components/ui/Button';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
@@ -17,6 +18,11 @@ export default function Entradas() {
         Cada tipo de entrada tiene tandas con precio y cupo. Cuando una tanda se agota pasa sola a la siguiente. Los cambios de precio aplican a las compras nuevas y quedan en la auditoría.
       </p>
       <div className="flex flex-col gap-4">
+        {db.ticketTypes.length === 0 && (
+          <EmptyState title="Todavía no hay entradas cargadas" action={<LinkButton href="/panel/estado">Ver qué falta</LinkButton>}>
+            Acá van los tipos de entrada (General, Entrada + Barra, VIP, Mesa) con sus tandas, precios y cupos. Es el paso 3 de la puesta en marcha.
+          </EmptyState>
+        )}
         {typesSorted(db).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
       </div>
     </>

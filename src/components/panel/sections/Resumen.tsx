@@ -14,6 +14,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { ReadinessSummary, useReadiness } from './Estado';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -101,6 +102,19 @@ function OwnerOverview() {
   const cash = cashSummary(db);
   const rows = promoterRows(db).slice(0, 5);
   const days = salesByDay(db).slice(-14);
+  const ready = useReadiness();
+  // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
+  // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
+  if (db.event.status === 'borrador' && db.orders.length === 0)
+    return (
+      <>
+        <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
+        <div className="flex max-w-3xl flex-col gap-4">
+          <ReadinessSummary r={ready} link />
+          <p className="text-[15px] text-muted">Las ventas, la caja y el aforo aparecen acá apenas se venda la primera entrada.</p>
+        </div>
+      </>
+    );
   return (
     <>
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta`} />

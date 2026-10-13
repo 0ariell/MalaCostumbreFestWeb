@@ -31,8 +31,9 @@ const props = Astro.props;
         <nav class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Legales">
           <a href="/terminos" class="hover:text-ink">Términos y condiciones</a>
           <a href="/privacidad" class="hover:text-ink">Privacidad</a>
-          <a href="/login" class="hover:text-ink">Acceso del equipo</a>
+          <a href="/login?next=/panel" class="hover:text-ink">Acceso del equipo</a>
         </nav>
+        <a href="/arrepentimiento" class="mt-1 inline-flex min-h-11 items-center self-start rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:border-chrome/60">Botón de arrepentimiento</a>
       </div>
       <img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24 self-end" loading="lazy" />
     </div>

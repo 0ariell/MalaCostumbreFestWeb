@@ -3,7 +3,7 @@ import { api, useDB } from '@/lib/data';
 import { money } from '@/lib/domain/money';
 import type { BarProduct } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Stat, StatGrid, TableWrap } from '@/components/ui/primitives';
+import { Card, CardTitle, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
@@ -16,13 +16,20 @@ export default function Barra() {
   db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
     <>
-      <PageHeader title="Barra" />
+      <PageHeader title="Precios de la barra" />
       <StatGrid>
         <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${db.wallets.length} billeteras`} />
         <Stat label="Crédito consumido" value={money(used)} />
         <Stat label="Crédito sin usar" value={money(sold - used)} sub="Al cerrar la fiesta queda para la producción" />
         <Stat label="Cobrado aparte en barra" value={money(extra)} sub={`${db.barSales.length} ventas`} />
       </StatGrid>
+      {db.products.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState title="Todavía no hay carta">
+            Cargá los tragos, cervezas y botellas con su precio. La necesitás si venden entradas con saldo de barra o cobran la barra con el sistema.
+          </EmptyState>
+        </div>
+      ) : (
       <Card className="mt-4">
         <CardTitle>Carta</CardTitle>
         <TableWrap>
@@ -30,6 +37,7 @@ export default function Barra() {
           <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} />)}</tbody>
         </TableWrap>
       </Card>
+      )}
     </>
   );
 }

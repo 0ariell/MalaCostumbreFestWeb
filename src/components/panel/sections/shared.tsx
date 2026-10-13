@@ -1,8 +1,13 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { useDB, useSession } from '@/lib/data';
 import { teamOf } from '@/lib/domain/commissions';
 
+/** Explicación de una línea de cada sección (la define PanelApp). Se muestra una sola vez, bajo el título. */
+export const SectionHelp = createContext<string | undefined>(undefined);
+
 export function PageHeader({ title, description, children }: { title: string; description?: ReactNode; children?: ReactNode }) {
+  const help = useContext(SectionHelp);
+  description ??= help;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 lg:mb-8">
       <div className="min-w-0">

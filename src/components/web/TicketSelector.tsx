@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useDB } from '@/lib/data';
 import { activeBatch, available, batchesOf, typesSorted } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import { captureRefFromUrl, getCart, getRef, setCart, type Cart } from '@/lib/data/cart';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { remoteStore } from '@/lib/data/supabase/store';
+import { EVENT_CONTENT } from '@/config/event';
 import { Badge } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { Toaster } from '@/components/ui/toast';
@@ -14,6 +16,7 @@ import { Toaster } from '@/components/ui/toast';
  */
 export default function TicketSelector() {
   const db = useDB();
+  const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
   const [cart, setCartState] = useState<Cart>({});
   const [ref, setRefState] = useState<string | null>(null);
 
@@ -43,6 +46,11 @@ export default function TicketSelector() {
     setCartState(next);
     setCart(next);
   }
+
+  // Todavía cargando: un esqueleto con la forma final (evita el salto "vacío → tarjetas").
+  if (!load.ready && !load.error) return <TicketSkeleton />;
+  // Venta sin abrir (evento en borrador o sin entradas cargadas): estado vacío que explica y da un camino.
+  if (lines.length === 0) return <PreSale fromPromoter={!!ref} />;
 
   return (
     <div>
@@ -78,7 +86,7 @@ export default function TicketSelector() {
                 {b && (q === 0 ? (
                   <Button variant="secondary" onClick={() => change(t.id, 1)} aria-label={`Agregar ${t.name}`}>Agregar</Button>
                 ) : (
-                  <div className="flex h-11 items-center rounded-[var(--radius-ctl)] bg-chrome text-[#120a1f]">
+                  <div className="flex h-11 items-center rounded-[var(--radius-ctl)] bg-chrome text-on-chrome">
                     <button className="grid size-11 cursor-pointer place-items-center text-xl font-semibold" onClick={() => change(t.id, -1)} aria-label={`Quitar ${t.name}`}>−</button>
                     <span className="num w-6 text-center text-lg font-bold" aria-live="polite">{q}</span>
                     <button className="grid size-11 cursor-pointer place-items-center text-xl font-semibold disabled:opacity-30" onClick={() => change(t.id, 1)} disabled={q >= max} aria-label={`Agregar otra ${t.name}`}>+</button>
@@ -112,3 +120,42 @@ export default function TicketSelector() {
     </div>
   );
 }
+
+function TicketSkeleton() {
+  return (
+    <ul className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Cargando entradas">
+      {[0, 1].map((i) => (
+        <li key={i} className="card flex h-[214px] animate-pulse flex-col gap-3 p-5">
+          <span className="h-6 w-2/5 rounded bg-surface-3" />
+          <span className="h-4 w-4/5 rounded bg-surface-2" />
+          <span className="mt-auto h-8 w-1/3 rounded bg-surface-3" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Estado vacío de la venta (NN/g, empty states): dice qué pasa, por qué, y da un paso concreto.
+ * Crear la cuenta ahora deja los datos cargados: el día de apertura la compra es más corta.
+ */
+function PreSale({ fromPromoter }: { fromPromoter: boolean }) {
+  return (
+    <div className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-center">
+      <div>
+        <Badge tone="vio">Próximamente</Badge>
+        <h3 className="mt-3 text-[26px] leading-tight font-bold [font-stretch:112%] sm:text-[30px]">La venta abre pronto</h3>
+        <p className="mt-2 max-w-[52ch] text-[16px] text-muted">
+          Todavía no salieron las entradas. La primera tanda es la más barata y suele volar: dejá tu cuenta lista y el día que abra comprás en segundos.
+        </p>
+        {fromPromoter && <p className="mt-3 text-[15px] text-ink">Guardamos de parte de quién venís: tu compra le va a quedar a tu pública.</p>}
+      </div>
+      <div className="flex flex-col gap-3">
+        <LinkButton href="/registro?next=/%23entradas" variant="primary" size="lg" className="w-full">Crear mi cuenta</LinkButton>
+        <LinkButton href={`https://instagram.com/${EVENT_CONTENT.instagram}`} target="_blank" rel="noopener" className="w-full">Avisos en @{EVENT_CONTENT.instagram}</LinkButton>
+        <p className="text-center text-[13px] text-muted">Crear la cuenta es gratis y no te compromete a comprar.</p>
+      </div>
+    </div>
+  );
+}
+

@@ -43,4 +43,14 @@ describe('role scoped data',()=>{
     expect(offsets).toEqual(['0','500']);
     expect(remoteStore.get().batches).toHaveLength(501);
   });
+  it('treats a hidden draft event as presale, not as an error',async()=>{
+    vi.spyOn(auth,'bootstrap').mockResolvedValue();
+    vi.spyOn(auth,'accessToken').mockResolvedValue(null);
+    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
+    vi.stubGlobal('fetch',vi.fn(async()=>mockResponse([])));
+    await remoteStore.refresh(true);
+    expect(remoteStore.status()).toMatchObject({ready:true,error:''});
+    expect(remoteStore.get().ticketTypes).toHaveLength(0);
+    expect(remoteStore.get().event.status).toBe('borrador');
+  });
 });

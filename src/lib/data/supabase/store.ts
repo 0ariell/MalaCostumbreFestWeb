@@ -67,7 +67,12 @@ async function refresh(force = false) {
       const roles = authStore.rolesSnapshot();
       const userId = authStore.snapshot()?.id;
       const [event] = await rows('events',token,{id:`eq.${activeEventId}`});
-      if (!event) throw new Error('Todavía no hay un evento publicado.');
+      // Evento en borrador: para el público no es un error, es "la venta abre pronto".
+      if (!event) {
+        if (current !== generation) return;
+        db=empty(); status={loading:false,error:'',ready:true}; lastLoaded=Date.now();
+        return;
+      }
       const next = empty();
       next.event = {...event,date:event.startsAt};
       next.settings = {...next.settings,...camelRow(event.settings || {})};

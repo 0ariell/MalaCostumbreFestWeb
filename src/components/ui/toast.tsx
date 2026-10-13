@@ -35,7 +35,7 @@ export function Toaster() {
           key={t.id}
           role="status"
           className={`pointer-events-auto max-w-md rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
-            t.tone === 'bad' ? 'border-bad/50 bg-bad-soft text-[#fecaca]' : 'border-line-strong bg-surface-2 text-ink'
+            t.tone === 'bad' ? 'border-bad/50 bg-bad-soft text-bad-ink' : 'border-line-strong bg-surface-2 text-ink'
           }`}
         >
           {t.text}

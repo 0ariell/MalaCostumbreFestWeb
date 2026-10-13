@@ -41,7 +41,7 @@ export default function Equipo() {
                     <td className="num text-right">{r.people}</td>
                     <td className="num text-right text-muted">{r.checkedIn}</td>
                     <td className="num text-right">{money(r.cash)}</td>
-                    <td className={`num text-right ${r.owed > p.cashLimit * 0.85 ? 'text-[#fca5a5]' : r.owed > 0 ? 'text-warn' : 'text-muted'}`}>{money(r.owed)}</td>
+                    <td className={`num text-right ${r.owed > p.cashLimit * 0.85 ? 'text-bad-ink' : r.owed > 0 ? 'text-warn' : 'text-muted'}`}>{money(r.owed)}</td>
                     <td className="num text-right">{r.guests}/{r.guestQuota}</td>
                     <td className="num text-right">{money(r.commission)}</td>
                     <td className="text-right">{r.owed > 0 ? <Button size="sm" onClick={() => setReceiving(r)}>Recibir efectivo</Button> : <Badge tone="ok">Al día</Badge>}</td>

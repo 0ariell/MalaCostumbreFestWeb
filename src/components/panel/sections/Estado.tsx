@@ -1,0 +1,86 @@
+import { useDB } from '@/lib/data';
+import { readiness, type ReadyItem } from '@/lib/domain/readiness';
+import { EVENT_CONTENT } from '@/config/event';
+import { FEATURES, PLAN_URL } from '@/config/features';
+import { Card, Progress } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from './shared';
+
+export function useReadiness() {
+  const db = useDB();
+  return readiness(db, { ...FEATURES, contactEmail: Boolean(EVENT_CONTENT.contactEmail) });
+}
+
+/** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/12-plan-maestro.md). */
+export default function Estado() {
+  const r = useReadiness();
+  return (
+    <>
+      <PageHeader title="Puesta en marcha" />
+      <div className="flex flex-col gap-5">
+        <ReadinessSummary r={r} />
+        <ol className="flex flex-col gap-2.5">
+          {r.items.map((item, i) => <Step key={item.id} item={item} n={i + 1} />)}
+        </ol>
+        <p className="text-[15px] text-muted">
+          El paso a paso completo, con quién hace cada cosa, está en el{' '}
+          <a className="font-medium text-ink underline" href={PLAN_URL} target="_blank" rel="noopener">plan maestro</a>.
+        </p>
+      </div>
+    </>
+  );
+}
+
+export function ReadinessSummary({ r, link }: { r: ReturnType<typeof readiness>; link?: boolean }) {
+  const next = r.items.find((i) => i.required && i.state !== 'ok');
+  return (
+    <Card as="section" className="p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[17px] font-semibold">{r.done === r.total ? 'Todo listo' : 'Para abrir la venta'}</h2>
+        <p className="num text-[15px] text-muted"><b className="text-[22px] text-ink">{r.done}</b> de {r.total} listos</p>
+      </div>
+      <div className="mt-3"><Progress value={r.done} max={r.total} tone={r.done === r.total ? 'ok' : 'chrome'} thick /></div>
+      {next && (
+        <p className="mt-3 text-[15px]">
+          <span className="text-muted">Siguiente: </span>
+          {next.href ? <a className="font-semibold text-chrome underline" href={next.href}>{next.title}</a> : <b className="font-semibold">{next.title}</b>}
+        </p>
+      )}
+      {link && <a href="/panel/estado" className="mt-3 inline-flex min-h-10 items-center gap-1 text-[15px] font-medium text-ink underline">Ver la lista completa<Icon name="chevron" size={16} /></a>}
+    </Card>
+  );
+}
+
+const MARK = {
+  ok: { cls: 'bg-ok text-white', label: 'Listo' },
+  todo: { cls: 'border-2 border-line-strong text-muted', label: 'Falta' },
+  warn: { cls: 'bg-warn text-[#1b1200]', label: 'Revisar' },
+  external: { cls: 'border-2 border-dashed border-line-strong text-muted', label: 'Fuera del panel' },
+} as const;
+
+function Step({ item, n }: { item: ReadyItem; n: number }) {
+  const m = MARK[item.state];
+  const done = item.state === 'ok';
+  const action = item.href && !done
+    ? <a href={item.href} className="inline-flex min-h-10 items-center gap-1 font-semibold text-chrome">Ir<Icon name="chevron" size={16} /></a>
+    : item.plan && !done
+      ? <a href={PLAN_URL} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center text-sm font-medium whitespace-nowrap text-muted underline">{item.plan}</a>
+      : null;
+  return (
+    <li className={`card flex items-start gap-3.5 px-4 py-3.5 ${done ? 'opacity-75' : ''}`}>
+      <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${m.cls}`} aria-hidden>
+        {done ? '✓' : item.state === 'warn' ? '!' : n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold">
+          {item.title}
+          <span className="sr-only"> · {m.label}</span>
+          {!item.required && <span className="ml-2 text-[13px] font-normal text-muted">opcional</span>}
+        </p>
+        {!done && <p className="mt-0.5 text-sm text-muted">{item.why}</p>}
+        {item.detail && !done && <p className={`mt-1 text-sm ${item.state === 'warn' ? 'text-warn-ink' : 'text-ink/80'}`}>{item.detail}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </li>
+  );
+}
