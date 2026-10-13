@@ -11,6 +11,7 @@ const KEY = 'mc-auth-session';
 const listeners = new Set<() => void>();
 let session: Session | null = null;
 let initialized = false;
+let cachedProfile: Profile | null = null;
 const url = (import.meta.env.PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
 const anon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 export const authConfigured = Boolean(url && anon);
@@ -35,6 +36,7 @@ function persist(next: Session | null) {
     if (next) localStorage.setItem(KEY, JSON.stringify(next));
     else localStorage.removeItem(KEY);
   } catch { /* sesión en memoria si storage está deshabilitado */ }
+  cachedProfile = null;
   emit();
 }
 if (typeof window !== 'undefined') {
@@ -42,6 +44,7 @@ if (typeof window !== 'undefined') {
     if (e.key !== KEY) return;
     initialized = false;
     load();
+    cachedProfile = null;
     emit();
   });
 }
@@ -51,7 +54,8 @@ export const authStore = {
     load();
     const u = session?.user;
     if (!u || session!.expires_at <= Date.now() / 1000) return null;
-    return { id: u.id, name: String(u.user_metadata?.name || u.email?.split('@')[0] || 'Usuario'), email: u.email ?? '', dni: String(u.user_metadata?.dni || '') };
+    if (!cachedProfile) cachedProfile = { id: u.id, name: String(u.user_metadata?.name || u.email?.split('@')[0] || 'Usuario'), email: u.email ?? '', dni: String(u.user_metadata?.dni || '') };
+    return cachedProfile;
   },
 };
 
