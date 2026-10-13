@@ -52,6 +52,8 @@ export function humanAuthError(status: number, raw: string, code = ''): string {
   if (m.includes('expired') || (m.includes('invalid') && m.includes('token')) || code === 'otp_expired') return 'El link venció o ya se usó. Pedí uno nuevo.';
   if ((m.includes('signup') && m.includes('not allowed')) || code === 'signup_disabled') return 'El registro está cerrado por ahora.';
   if (m.includes('invalid format') || code === 'email_address_invalid') return 'Ese mail no parece válido. Revisalo.';
+  // El envío de mails incluido en Supabase tiene un tope bajo por hora en todo el proyecto (se sube con SMTP propio, etapa 4).
+  if (code === 'over_email_send_rate_limit' || m.includes('email rate limit')) return 'Se alcanzó el límite de mails por hora del sistema. Probá de nuevo en una hora; si es urgente, escribinos.';
   if (status === 429 || m.includes('rate limit')) return 'Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.';
   if (status >= 500) return 'El sistema de cuentas no responde. Probá de nuevo en unos minutos.';
   return 'No se pudo completar. Probá de nuevo y, si sigue, escribinos.';

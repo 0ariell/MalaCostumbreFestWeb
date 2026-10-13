@@ -88,6 +88,24 @@ La fecha de apertura de la venta la deciden ustedes. Lo que no se negocia es el 
 | 1.5 | Proteger `main`: Settings → Branches → regla para `main` que exija PR y chequeos en verde. | Socio | No se puede mergear una PR con chequeos en rojo. |
 | 1.6 | Activar 2FA para el owner dentro de la web (Supabase lo soporta: TOTP con app autenticadora). Puede quedar para la semana 2. | IA + socio | El owner entra con contraseña + código. |
 
+### 1.7 · Ajustes de cuentas en Supabase (urgente, los hace un socio en 5 minutos)
+
+Revisado por Claude en los registros de Supabase el 13/10. Encontró dos problemas reales:
+
+1. **Los links de los mails mandan a `http://localhost:3000`.** El "Site URL" de Supabase sigue en el valor de fábrica y la web no está en la lista de direcciones permitidas. Por eso, al confirmar la cuenta caían en una página rota (la cuenta igual se confirmaba) y el link de "olvidé mi contraseña" no llevaba a la web.
+   → Supabase → **Authentication → URL Configuration**:
+   - **Site URL**: `https://malacostumbrefestweb.arlmp135.workers.dev`
+   - **Redirect URLs** → Add URL: `https://malacostumbrefestweb.arlmp135.workers.dev/**`
+   - Cuando haya dominio propio (etapa 4), sumar también ese dominio.
+2. **El envío de mails incluido en Supabase tiene un tope de pocos mails por hora para todo el proyecto.** Con los dos mails de confirmación de los socios se llenó, y el de "olvidé mi contraseña" dio `429 over_email_send_rate_limit`. Para gente real no alcanza: es la etapa 4 (SMTP propio con Resend). La web ya explica este error en castellano.
+3. Recomendado: **Authentication → Providers → Email → Minimum password length = 12**, igual que la web (hoy el servidor acepta menos).
+
+| Ajuste | Estado |
+|---|---|
+| Site URL y Redirect URLs | ❌ Pendiente (socio, en el panel de Supabase; el conector no puede cambiarlo) |
+| SMTP propio | ❌ Etapa 4 |
+| Largo mínimo de contraseña 12 | ❌ Pendiente |
+
 ## Etapa 2 · Configurar todo desde el panel (semana 1)
 
 | # | Paso | Quién | Listo cuando… |

@@ -83,7 +83,8 @@ describe('mensajes de error de cuentas',()=>{
     expect(humanAuthError(400,'Email not confirmed')).toMatch(/confirmaste/);
     expect(humanAuthError(422,'User already registered')).toMatch(/Ya hay una cuenta/);
     expect(humanAuthError(422,'Password is known to be weak','weak_password')).toMatch(/muy común/);
-    expect(humanAuthError(429,'email rate limit exceeded')).toMatch(/demasiados intentos/);
+    expect(humanAuthError(429,'email rate limit exceeded','over_email_send_rate_limit')).toMatch(/límite de mails por hora/);
+    expect(humanAuthError(429,'request rate limit reached')).toMatch(/demasiados intentos/);
     expect(humanAuthError(500,'boom')).toMatch(/no responde/);
     expect(humanAuthError(400,'some_internal_code happened')).toMatch(/No se pudo completar/);
   });
