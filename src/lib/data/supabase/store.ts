@@ -267,7 +267,6 @@ async function load(force: boolean, full = false): Promise<void> {
 // ---------------------------------------------------------------------------
 // Sincronización incremental
 // ---------------------------------------------------------------------------
-const TABLE_TO_KEY = Object.fromEntries(Object.entries(tables).map(([k,t]) => [t,k])) as Record<string,TableKey>;
 const parse = (m?: string) => { const [max = '', count = '0'] = (m || '').split('|'); return { max, count: Number(count) }; };
 export const FULL_RELOAD_EVERY_MS = 15 * 60e3;
 

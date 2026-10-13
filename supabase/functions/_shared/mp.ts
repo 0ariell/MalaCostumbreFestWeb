@@ -1,0 +1,90 @@
+/**
+ * Mercado Pago: lógica pura (sin APIs de Deno) para poder probarla con vitest.
+ * La usan las funciones crear-pago y mp-webhook.
+ */
+
+export interface OrderForPreference {
+  id: string;
+  total: number;
+  reservedUntil: string;
+  buyerEmail: string;
+  buyerName: string;
+  lines: { title: string; quantity: number }[];
+}
+
+/**
+ * Preferencia de Checkout Pro. Un solo ítem por el TOTAL de la orden (que ya
+ * incluye cargos y cupón), así lo que cobra MP es exactamente lo que dice la base.
+ */
+export function buildPreference(o: OrderForPreference, siteUrl: string, webhookUrl: string) {
+  const units = o.lines.reduce((a, l) => a + l.quantity, 0);
+  const back = (estado: string) => `${siteUrl}/checkout?orden=${o.id}&estado=${estado}`;
+  return {
+    items: [{
+      id: o.id,
+      title: `Mala Costumbre · ${units} ${units === 1 ? 'entrada' : 'entradas'}`,
+      description: o.lines.map((l) => `${l.quantity} × ${l.title}`).join(', ').slice(0, 250),
+      quantity: 1,
+      unit_price: o.total,
+      currency_id: 'ARS',
+    }],
+    payer: { email: o.buyerEmail, name: o.buyerName },
+    external_reference: o.id,
+    metadata: { order_id: o.id },
+    back_urls: { success: back('aprobado'), failure: back('rechazado'), pending: back('pendiente') },
+    auto_return: 'approved',
+    notification_url: `${webhookUrl}?source_news=webhooks`,
+    // Solo aprobado o rechazado: nada de pagos "pendientes" que retienen cupo días.
+    binary_mode: true,
+    statement_descriptor: 'MALACOSTUMBRE',
+    expires: true,
+    expiration_date_from: new Date(Date.now() - 60_000).toISOString(),
+    expiration_date_to: o.reservedUntil,
+    // Sin efectivo en Rapipago/Pago Fácil ni cajero: se acreditan tarde y la reserva vence.
+    payment_methods: { excluded_payment_types: [{ id: 'ticket' }, { id: 'atm' }] },
+  };
+}
+
+/** "ts=1704908010,v1=618c85…" → { ts, v1 } */
+export function parseSignature(header: string | null): { ts: string; v1: string } | null {
+  if (!header) return null;
+  const parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=', 2) as [string, string]));
+  return parts.ts && parts.v1 ? { ts: parts.ts, v1: parts.v1 } : null;
+}
+
+/** Plantilla oficial: id:[data.id];request-id:[x-request-id];ts:[ts]; (se omite lo que no venga). */
+export function signatureManifest(dataId: string | null, requestId: string | null, ts: string): string {
+  let m = '';
+  if (dataId) m += `id:${/^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId};`;
+  if (requestId) m += `request-id:${requestId};`;
+  return m + `ts:${ts};`;
+}
+
+async function hmacHex(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Verifica que el aviso venga de Mercado Pago (firma HMAC con la clave secreta del webhook). */
+export async function verifySignature(input: {
+  xSignature: string | null; xRequestId: string | null; dataId: string | null; secret: string; now?: number; toleranceMs?: number;
+}): Promise<boolean> {
+  const sig = parseSignature(input.xSignature);
+  if (!sig || !input.secret) return false;
+  const ts = Number(sig.ts);
+  const tsMs = ts < 1e12 ? ts * 1000 : ts;   // MP manda milisegundos; por las dudas se aceptan segundos
+  if (!Number.isFinite(tsMs) || Math.abs((input.now ?? Date.now()) - tsMs) > (input.toleranceMs ?? 15 * 60_000)) return false;
+  const expected = await hmacHex(input.secret, signatureManifest(input.dataId, input.xRequestId, sig.ts));
+  return safeEqual(expected, sig.v1.toLowerCase());
+}
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
