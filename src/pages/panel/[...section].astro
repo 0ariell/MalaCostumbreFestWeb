@@ -10,5 +10,7 @@ const section = Astro.params.section ?? '';
 const { label } = Astro.props;
 ---
 <BaseLayout title={`${label} · Panel`} noindex bodyClass="panel-light">
+  <!-- Tema guardado aplicado antes de pintar (sin destello blanco en modo oscuro). -->
+  <script is:inline>try{if(localStorage.getItem('mc-panel-theme')==='dark'){document.body.classList.remove('panel-light');document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#060409');}}catch(e){}</script>
   <PanelApp client:only="react" section={section} />
 </BaseLayout>

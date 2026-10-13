@@ -1,29 +1,15 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { api, useDB, useSession } from '@/lib/data';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react';
+import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
+import { useBackToClose } from '@/lib/hooks/navigation';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
 import { href, NAV, tabsFor, type NavItem } from './nav';
-import Resumen from './sections/Resumen';
-import Vender from './sections/Vender';
-import Ventas from './sections/Ventas';
-import Listas from './sections/Listas';
-import Equipo from './sections/Equipo';
-import Publicas from './sections/Publicas';
-import Compradores from './sections/Compradores';
-import Caja from './sections/Caja';
-import Comisiones from './sections/Comisiones';
-import Entradas from './sections/Entradas';
-import Barra from './sections/Barra';
-import Evento from './sections/Evento';
-import Usuarios from './sections/Usuarios';
-import Blacklist from './sections/Blacklist';
-import Auditoria from './sections/Auditoria';
-import Estado from './sections/Estado';
-import { SectionHelp } from './sections/shared';
+import { usePanelSection } from './router';
+import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
 const HELP: Record<string, string> = {
   "": "",
@@ -44,11 +30,27 @@ const HELP: Record<string, string> = {
   "auditoria": "Revisá quién hizo cada cambio y cuándo."
 };
 
-const VIEWS: Record<string, ComponentType> = {
-  '': Resumen, vender: Vender, ventas: Ventas, listas: Listas, equipo: Equipo, publicas: Publicas,
-  compradores: Compradores, caja: Caja, comisiones: Comisiones, entradas: Entradas, barra: Barra,
-  evento: Evento, usuarios: Usuarios, blacklist: Blacklist, auditoria: Auditoria, estado: Estado,
+/** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
+const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  '': () => import('./sections/Resumen'), vender: () => import('./sections/Vender'), ventas: () => import('./sections/Ventas'),
+  listas: () => import('./sections/Listas'), equipo: () => import('./sections/Equipo'), publicas: () => import('./sections/Publicas'),
+  compradores: () => import('./sections/Compradores'), caja: () => import('./sections/Caja'), comisiones: () => import('./sections/Comisiones'),
+  entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
+  usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
+  estado: () => import('./sections/Estado'),
 };
+const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
+function prefetch(sections: string[]) {
+  const run = () => sections.forEach((s) => { void LOADERS[s]?.().catch(() => undefined); });
+  if ('requestIdleCallback' in window) (window as any).requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1500);
+}
+
+const THEME_KEY = 'mc-panel-theme';
+/** El tema se aplica antes de pintar (script en la página del panel); acá se lee igual para no parpadear. */
+function savedTheme(): 'light' | 'dark' {
+  try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+}
+
 
 /** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
 const READ_ONLY = new Set(['vender', 'listas', 'caja']);
@@ -67,35 +69,59 @@ function ReadOnlyNotice() {
  *  - compu: barra lateral con las secciones agrupadas;
  *  - celular: barra superior mínima + barra inferior con 3 accesos del rol y "Más".
  */
-export default function PanelApp({ section }: { section: string }) {
+export default function PanelApp({ section: initialSection }: { section: string }) {
+  const section = usePanelSection(initialSection);
   const session = useSession();
+  const load = useLoadState();
   const event = useDB((db) => db.event);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
+  const allowed = NAV.filter((n) => n.perms.some((p) => session.can(p))).map((n) => n.section).join(',');
 
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
-    try { if (localStorage.getItem('mc-panel-theme') === 'dark') setTheme('dark'); } catch { /* storage disabled */ }
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
 
   useEffect(() => {
     document.body.classList.toggle('panel-light', theme === 'light');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f8f9fc' : '#060409');
-    try { localStorage.setItem('mc-panel-theme', theme); } catch { /* storage disabled */ }
-    return () => document.body.classList.remove('panel-light');
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage disabled */ }
   }, [theme]);
 
-  if (!session.ready) return <div className="flex min-h-dvh items-center justify-center p-6" role="status">Verificando tu acceso…</div>;
+  // Título de la pestaña y foco al cambiar de sección (lectores de pantalla y teclado).
+  const mainRef = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const label = NAV.find((n) => n.section === section)?.label ?? 'Panel';
+    document.title = `${label} · Panel · Mala Costumbre`;
+    if (first.current) { first.current = false; return; }
+    mainRef.current?.focus({ preventScroll: true });
+  }, [section]);
+
+  // Las secciones permitidas se bajan en segundo plano: el próximo toque es instantáneo.
+  useEffect(() => { if (allowed) prefetch(allowed.split(',')); }, [allowed]);
+
+  if (!session.ready)
+    return (
+      <div className="mx-auto max-w-[1180px] px-4 pt-20 sm:px-8 lg:pt-10" role="status">
+        <span className="sr-only">Verificando tu acceso…</span>
+        <SectionSkeleton />
+      </div>
+    );
 
   if (!user || !session.can('panel.access'))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <Card className="max-w-sm p-6 text-center">
-          <h1 className="mb-2 text-lg font-bold">Panel</h1>
-          <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel.' : 'Ingresá con tu cuenta de staff.')}</p>
-          <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}`} variant="primary">Ingresar</LinkButton>
+          <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
+          <h1 className="mb-2 text-xl font-bold">Panel del equipo</h1>
+          <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel. Si sos del equipo, pedile a un dueño que te invite con este mail.' : 'Ingresá con el mail con el que te invitaron.')}</p>
+          <div className="flex flex-col gap-2">
+            <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
+            <LinkButton href="/" variant="ghost">Volver a la web</LinkButton>
+          </div>
         </Card>
       </div>
     );
@@ -157,10 +183,13 @@ export default function PanelApp({ section }: { section: string }) {
           <span className="max-w-[28%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
         </header>
 
-        <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
+        <main id="contenido" ref={mainRef} tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:pt-10 lg:pb-24">
           {READ_ONLY.has(section) && <ReadOnlyNotice />}
           <SectionHelp.Provider value={HELP[section]}>
-            {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
+            {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
+            {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>
+              : !load.ready ? (load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />)
+              : <Suspense fallback={<SectionSkeleton />}><View key={section} /></Suspense>}
           </SectionHelp.Provider>
         </main>
       </div>
@@ -190,6 +219,9 @@ function MoreSheet({ open, onClose, items, section, name, role, extra, onLogout 
   extra: { puerta: boolean; barra: boolean }; onLogout: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useBackToClose(open, onClose);
+  // Al elegir una sección, la hoja se cierra (la navegación la hace el router del panel).
+  useEffect(() => { if (open) onClose(); }, [section]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const d = ref.current;
     if (!d) return;

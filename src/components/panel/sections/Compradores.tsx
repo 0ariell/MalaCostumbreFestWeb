@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useState } from 'react';
+import { useUrlParam } from '@/lib/hooks/navigation';
 import { api, useDB, useSession } from '@/lib/data';
 import type { RefundPending } from '@/lib/data/api';
 import { isBlacklisted } from '@/lib/domain/access';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Order } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, Empty, Modal, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, Empty, Modal } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader, nameOf } from './shared';
 
 export default function Compradores() {
   const db = useDB();
   const { can } = useSession();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useUrlParam('q');
   const [refund, setRefund] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
-  const term = q.trim().toLowerCase();
+  // La búsqueda no traba el teclado: filtra con el valor diferido.
+  const term = useDeferredValue(q).trim().toLowerCase();
   const tickets = db.tickets
     .filter((t) => !term || `${t.holderName} ${t.holderDni} ${t.holderEmail ?? ''} ${t.id} ${t.orderId}`.toLowerCase().includes(term))
     .slice()
@@ -29,33 +31,29 @@ export default function Compradores() {
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length ? (
-          <TableWrap>
-            <thead><tr><th>Titular</th><th>DNI</th><th>Entrada</th><th>Pública</th><th>Estado</th><th>Saldo barra</th><th /></tr></thead>
-            <tbody>
-              {tickets.map((t) => {
-                const order = db.orders.find((o) => o.id === t.orderId)!;
-                const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
-                const blocked = isBlacklisted(db, t.holderDni);
-                return (
-                  <tr key={t.id}>
-                    <td>{t.holderName}{t.transfers > 0 && <span className="text-xs text-faint"> · transferida</span>}</td>
-                    <td className="num text-muted">{t.holderDni}</td>
-                    <td>{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name} <span className="text-faint">· {db.batches.find((b) => b.id === t.batchId)?.name}</span></td>
-                    <td className="text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}</td>
-                    <td>{blocked ? <Badge tone="bad">Blacklist</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</td>
-                    <td className="num text-muted">{wallet ? money(wallet.balance) : '—'}</td>
-                    <td>
-                      <span className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" onClick={async () => report(await api.resendTicket(t.id), `Entrada reenviada a ${t.holderEmail ?? t.holderName}`)}>Reenviar</Button>
-                        {can('buyers.manage') && order.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>{order.channel === 'online' ? 'Reembolsar' : 'Anular'}</Button>}
-                        {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </TableWrap>
+          <ul className="border-t border-line">
+            {tickets.map((t) => {
+              const order = db.orders.find((o) => o.id === t.orderId);
+              const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
+              const blocked = isBlacklisted(db, t.holderDni);
+              return (
+                <li key={t.id} className="grid gap-x-4 gap-y-1 border-b border-line py-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] md:items-center">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{t.holderName}{t.transfers > 0 && <span className="text-xs font-normal text-faint"> · transferida</span>}</p>
+                    <p className="num text-sm text-muted">DNI {t.holderDni}</p>
+                  </div>
+                  <p className="min-w-0 text-sm">{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name} <span className="text-faint">· {db.batches.find((b) => b.id === t.batchId)?.name}</span>
+                    <span className="block text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}{wallet ? <> · saldo <span className="num">{money(wallet.balance)}</span></> : null}</span>
+                  </p>
+                  <div>{blocked ? <Badge tone="bad">Bloqueado</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</div>
+                  <div className="flex flex-wrap justify-start gap-1 md:justify-end">
+                    {can('buyers.manage') && order?.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>{order.channel === 'online' ? 'Reembolsar' : 'Anular'}</Button>}
+                    {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : <Empty>No encontramos a nadie con “{q}”.</Empty>}
         <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {db.tickets.length} entradas emitidas.</p>
       </Card>

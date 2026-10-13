@@ -203,7 +203,7 @@ function saveCache() {
       const text = JSON.stringify(value);
       if (text.length < 4_000_000) localStorage.setItem(CACHE_KEY, text); else localStorage.removeItem(CACHE_KEY);
     } catch { /* almacenamiento lleno o bloqueado: se sigue sin caché */ }
-  }, 1500);
+  }, 300);
 }
 function readCache(forIdentity: string): Cached | null {
   try {
