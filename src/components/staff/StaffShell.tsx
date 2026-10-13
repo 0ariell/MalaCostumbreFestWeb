@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { api, useSession } from '@/lib/data';
 import type { Permission } from '@/lib/domain/permissions';
 import { LinkButton } from '@/components/ui/Button';
@@ -8,6 +8,10 @@ import { Toaster } from '@/components/ui/toast';
 /** Marco de las apps de la noche (puerta, barra): pantalla completa, botones grandes. */
 export function StaffShell({ title, perm, right, children }: { title: string; perm: Permission; right?: ReactNode; children: ReactNode }) {
   const session = useSession();
+  useEffect(() => {
+    document.documentElement.classList.add('has-bottom-nav');
+    return () => document.documentElement.classList.remove('has-bottom-nav');
+  }, []);
   if (!session.user || !session.can(perm))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">

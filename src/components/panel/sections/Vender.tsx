@@ -35,10 +35,10 @@ export default function Vender() {
   return (
     <>
       <PageHeader title="Vender en efectivo" />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card as="section">
           <form onSubmit={submit} className="flex flex-col gap-3.5">
-            <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Field label="Entrada">
                 <select id="vs-type" className="input" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
                   {types.map((t) => { const b = activeBatch(db, t.id)!; return <option key={t.id} value={t.id}>{t.name} · {b.name} · {money(b.price)} (quedan {available(b)})</option>; })}

@@ -26,12 +26,9 @@ Abrí **`/demo`** para una guía paso a paso, o usá el botón **Demo** (abajo a
 
 Para probar la puerta con la cámara: abrí `/mi-cuenta` como Martina en un celular y `/staff/puerta` en otro. Los datos de ejemplo son los mismos en cualquier navegador, así que el QR de Martina se valida.
 
-## Publicarlo gratis (Cloudflare Pages)
+## Publicación
 
-1. Crear una cuenta gratis en [Cloudflare](https://dash.cloudflare.com/sign-up).
-2. **Workers & Pages → Create → Pages → Connect to Git** y elegir este repositorio.
-3. Configuración: *Framework preset* **Astro**, *Build command* `npm run build`, *Build output* `dist`, variable `NODE_VERSION` = `22`.
-4. **Save and Deploy.** Queda en `https://<nombre>.pages.dev` y se vuelve a publicar solo con cada cambio. Cada rama tiene su propio link de prueba.
+Publicado en Cloudflare Workers (gratis): **https://malacostumbrefestweb.arlmp135.workers.dev**. Cada cambio en `main` se publica solo. La configuración está en `wrangler.jsonc` (compila con `npm run build` y sube `dist/`).
 
 ## Scripts
 

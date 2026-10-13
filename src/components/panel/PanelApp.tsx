@@ -1,11 +1,12 @@
-import type { ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { Star } from '@/components/ui/Star';
-import { href, NAV } from './nav';
+import { Icon } from '@/components/ui/Icon';
+import { href, NAV, tabsFor, type NavItem } from './nav';
 import Resumen from './sections/Resumen';
 import Vender from './sections/Vender';
 import Ventas from './sections/Ventas';
@@ -28,10 +29,21 @@ const VIEWS: Record<string, ComponentType> = {
   evento: Evento, usuarios: Usuarios, blacklist: Blacklist, auditoria: Auditoria,
 };
 
+/**
+ * Shell del panel (docs/08-plan-ux.md §8.3):
+ *  - compu: barra lateral con las secciones agrupadas;
+ *  - celular: barra superior mínima + barra inferior con 3 accesos del rol y "Más".
+ */
 export default function PanelApp({ section }: { section: string }) {
   const session = useSession();
   const event = useDB((db) => db.event);
   const { user, roles } = session;
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.add('has-bottom-nav');
+    return () => document.documentElement.classList.remove('has-bottom-nav');
+  }, []);
 
   if (!user || !session.can('panel.access'))
     return (
@@ -48,49 +60,120 @@ export default function PanelApp({ section }: { section: string }) {
   const current = items.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
   const groups = [...new Set(items.map((i) => i.group))];
+  const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
+  const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
+  const logout = async () => { await api.logout(); location.href = '/login'; };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 lg:block lg:px-5 lg:py-5">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+      {/* Compu: barra lateral */}
+      <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
+        <div className="px-5 py-5">
           <a href="/" className="display flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
-          <div className="text-xs text-muted lg:mt-1.5">Vie 20/11 · {event.venue} · {event.capacity} personas</div>
+          <p className="mt-1.5 text-xs text-muted">Vie 20/11 · {event.venue}</p>
         </div>
-        <nav aria-label="Panel" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-6">
+        <nav aria-label="Panel" className="flex flex-1 flex-col gap-5 px-3">
           {groups.map((g) => (
-            <div key={g} className="flex gap-1 lg:flex-col">
-              <div className="hidden px-3 pb-1 text-xs text-faint lg:block">{g}</div>
+            <div key={g} className="flex flex-col gap-0.5">
+              {g !== 'Día a día' && <div className="px-3 pb-1 text-xs text-faint">{g}</div>}
               {items.filter((i) => i.group === g).map((i) => (
                 <a
                   key={i.section}
                   href={href(i.section)}
                   aria-current={i.section === section ? 'page' : undefined}
-                  className="rounded-[var(--radius-ctl)] px-3 py-1.5 text-[15px] whitespace-nowrap text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-violet-deep aria-[current=page]:font-medium aria-[current=page]:text-ink"
+                  className="flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-1.5 text-[15px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-violet-deep aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
+                  {i.icon ? <Icon name={i.icon} size={17} /> : <span className="w-[17px]" />}
                   {i.label}
                 </a>
               ))}
             </div>
           ))}
         </nav>
+        <div className="border-t border-line px-5 py-4 text-sm">
+          <p className="truncate font-medium">{user.name}</p>
+          <p className="truncate text-xs text-muted">{roleLabel}</p>
+          <div className="mt-3 flex gap-4 text-muted">
+            {session.can('door.scan') && <a className="hover:text-ink" href="/staff/puerta">Puerta</a>}
+            {session.can('bar.charge') && <a className="hover:text-ink" href="/staff/barra">Barra</a>}
+            <button className="cursor-pointer hover:text-ink" onClick={logout}>Salir</button>
+          </div>
+        </div>
       </aside>
 
       <div className="min-w-0">
-        <header className="flex h-14 flex-wrap items-center justify-between gap-3 border-b border-line px-4 sm:px-8">
-          <div className="text-sm">
-            <b>{user.name}</b> <span className="text-muted">· {roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ')}</span>
-          </div>
-          <div className="flex items-center gap-5 text-sm">
-            {session.can('door.scan') && <a className="text-muted hover:text-ink" href="/staff/puerta">Puerta</a>}
-            {session.can('bar.charge') && <a className="text-muted hover:text-ink" href="/staff/barra">Barra</a>}
-            <button className="cursor-pointer text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
-          </div>
+        {/* Celular: barra superior mínima */}
+        <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg/95 px-4 backdrop-blur-sm lg:hidden">
+          <a href="/" aria-label="Mala Costumbre, inicio" className="text-chrome"><Star size={16} /></a>
+          <p className="min-w-0 flex-1 truncate font-semibold">{current?.label ?? 'Panel'}</p>
+          <span className="max-w-[40%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
         </header>
-        <main className="mx-auto max-w-[1200px] px-4 pt-8 pb-24 sm:px-8">
+
+        <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
           {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
         </main>
       </div>
+
+      {/* Celular: barra inferior */}
+      <nav aria-label="Panel" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-sm lg:hidden">
+        {tabs.map((t) => (
+          <a key={t.section} href={href(t.section)} aria-current={t.section === section ? 'page' : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
+            <Icon name={t.icon ?? 'list'} size={22} />
+            {t.short ?? t.label}
+          </a>
+        ))}
+        <button onClick={() => setMore(true)} aria-expanded={more} aria-current={!tabs.some((t) => t.section === section) ? 'page' : undefined} className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
+          <Icon name="more" size={22} />
+          Más
+        </button>
+      </nav>
+
+      <MoreSheet open={more} onClose={() => setMore(false)} items={items.filter((i) => !tabs.includes(i))} section={section} name={user.name} role={roleLabel} extra={{ puerta: session.can('door.scan'), barra: session.can('bar.charge') }} onLogout={logout} />
       <Toaster />
     </div>
+  );
+}
+
+function MoreSheet({ open, onClose, items, section, name, role, extra, onLogout }: {
+  open: boolean; onClose: () => void; items: NavItem[]; section: string; name: string; role: string;
+  extra: { puerta: boolean; barra: boolean }; onLogout: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  const link = 'flex items-center justify-between rounded-[var(--radius-ctl)] px-3 py-3 text-base hover:bg-surface-2 aria-[current=page]:text-chrome';
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="mt-auto mb-0 w-full max-w-none rounded-t-[12px] border-t border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 sm:mx-auto sm:max-w-md"
+    >
+      <div className="max-h-[80dvh] overflow-y-auto px-3 pt-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-between px-3 pb-2">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{name}</p>
+            <p className="truncate text-xs text-muted">{role}</p>
+          </div>
+          <button onClick={onClose} className="cursor-pointer rounded-[var(--radius-ctl)] p-2 text-muted hover:bg-surface-2" aria-label="Cerrar"><Icon name="close" /></button>
+        </div>
+        <nav aria-label="Más secciones" className="border-t border-line pt-2">
+          {items.map((i) => (
+            <a key={i.section} href={href(i.section)} aria-current={i.section === section ? 'page' : undefined} className={link}>
+              {i.label}<Icon name="chevron" size={16} className="text-faint" />
+            </a>
+          ))}
+          {(extra.puerta || extra.barra) && <div className="my-2 border-t border-line" />}
+          {extra.puerta && <a href="/staff/puerta" className={link}>App de puerta<Icon name="chevron" size={16} className="text-faint" /></a>}
+          {extra.barra && <a href="/staff/barra" className={link}>App de barra<Icon name="chevron" size={16} className="text-faint" /></a>}
+          <div className="my-2 border-t border-line" />
+          <button onClick={onLogout} className={`${link} w-full cursor-pointer text-muted`}>Salir</button>
+        </nav>
+      </div>
+    </dialog>
   );
 }

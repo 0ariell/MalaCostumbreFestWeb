@@ -36,8 +36,12 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --bottom-nav: 0px; }
+  /* El panel en el celular tiene barra inferior: lo flotante se acomoda arriba de ella */
+  .has-bottom-nav { --bottom-nav: 64px; }
+  @media (min-width: 1024px) { .has-bottom-nav { --bottom-nav: 0px; } }
   html, body { background: var(--color-bg); color: var(--color-ink); }
+  body { overflow-x: clip; }
   body {
     font-family: var(--font-sans);
     font-size: 16px;

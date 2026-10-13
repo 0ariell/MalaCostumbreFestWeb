@@ -13,6 +13,7 @@ El plan completo está dividido en documentos, en `docs/`:
 | 5 | [Seguridad](docs/05-seguridad.md) | Amenazas y controles, RLS, pagos, QR, datos personales, checklist |
 | 6 | [Organización y operación](docs/06-organizacion.md) | Quién hace qué, cómo trabajamos, circuito del efectivo, runbook de la noche |
 | 7 | [Roadmap](docs/07-roadmap.md) | Semana por semana y qué necesitamos de ustedes |
+| 8 | [Mejora UX/UI v3](docs/08-plan-ux.md) | Auditoría en celular y compu, principios, cambios por pantalla y cómo medimos |
 
 ## Dónde estamos
 
