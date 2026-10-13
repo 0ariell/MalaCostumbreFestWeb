@@ -56,7 +56,7 @@ function OwnerCash() {
                   {list.map((c) => (
                     <tr key={c.id}>
                       <td className="num text-muted">{dateTime(c.at)}</td>
-                      <td>Rendición de {nameOf(db, c.promoterId)}</td>
+                      <td>{c.promoterId === c.organizerId ? `Ventas propias de ${nameOf(db, c.promoterId)}` : `Rendición de ${nameOf(db, c.promoterId)}`}</td>
                       <td className="num text-right">{money(c.amount)}</td>
                       <td className="text-right"><Button size="sm" onClick={async () => report(await api.reconcileCash(c.id), `Conciliado ${money(c.amount)}`)}>Recibí la plata</Button></td>
                     </tr>
