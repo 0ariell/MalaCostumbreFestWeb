@@ -55,3 +55,7 @@ Detalle en [docs/03-arquitectura.md](docs/03-arquitectura.md).
 ## Qué está simulado en el prototipo
 
 Mercado Pago (pantalla de pago simulada), mails, login con Google y magic link. Todo lo demás (cupos, tandas, comisiones, caja, QR rotativo, transferencias, puerta, barra, permisos, auditoría) funciona con las mismas reglas que va a tener el sistema real.
+
+## Correos Auth
+
+Función Resend preparada y desplegada, inactiva por defecto. Ver [configuración y pendientes](docs/10-correo.md). No se enviaron mensajes ni se activó el hook.

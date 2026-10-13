@@ -16,7 +16,7 @@
 ## Pendientes reales
 
 1. Cuenta administradora: todavía no existe un usuario real. No se implementó asignación automática de owner: la revisión automática rechazó esa regla persistente por falta de autorización específica.
-2. SMTP y redirecciones de Supabase Auth: esta conexión no expone actualización de la configuración Auth/SMTP. No se desactivó confirmación de correo. Validar registro, confirmación y recuperación reales antes de abrir cuentas públicas.
+2. Correos Auth: Resend conectado y Edge Function send-auth-email preparada y desplegada, pero inactiva hasta contar con remitente, secretos y hook configurados. Ver docs/10-correo.md. SMTP y redirecciones de Supabase Auth: esta conexión no expone actualización de la configuración Auth/SMTP. No se desactivó confirmación de correo. Validar registro, confirmación y recuperación reales antes de abrir cuentas públicas.
 3. Publicación Cloudflare: no hay conexión administrativa para inspeccionar builds o cambiar variables. La conexión pública está en el código; un merge no prueba un despliegue exitoso.
 4. Confirmar evento, catálogo, aforo real y precios. El evento está en borrador y por ello no es visible al público.
 5. Integrar comandos reales del adaptador frontend; las funciones comerciales siguen cerradas. Auditar cantidad/precios/cupones/aforo y reservas antes de habilitar RPC.
