@@ -1,0 +1,78 @@
+import { beforeEach,afterEach,describe,expect,it,vi } from 'vitest';
+function response(data: unknown,status=200) { return {ok:status<400,status,json:async()=>data}; }
+function deferred<T>() { let resolve!: (value:T)=>void; const promise=new Promise<T>(r=>resolve=r); return {promise,resolve}; }
+beforeEach(()=>{ vi.resetModules(); const values=new Map<string,string>(); vi.stubGlobal('localStorage',{getItem:(k:string)=>values.get(k) || null,setItem:(k:string,v:string)=>values.set(k,v),removeItem:(k:string)=>values.delete(k)}); });
+afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
+describe('session races',()=>{
+  it('does not restore a session when a refresh finishes after logout',async()=>{
+    const refresh=deferred<any>();
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=refresh_token')) return refresh.promise;
+      if(url.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user',email:'u@example.invalid'}});
+      return response([]);
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    const refreshing=auth.refresh();
+    await auth.logout();
+    refresh.resolve(response({access_token:'new',refresh_token:'next',expires_in:3600,user:{id:'user'}}));
+    expect(await refreshing).toBe(false);
+    expect(authStore.snapshot()).toBeNull();
+    expect(localStorage.getItem('mc-auth-session')).toBeNull();
+  });
+  it('does not restore owner permissions when a role response finishes after logout',async()=>{
+    const roles=deferred<any>();
+    const fetcher=vi.fn(async(url:string)=>url.includes('event_roles') ? roles.promise : url.includes('grant_type=password') ? response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}}) : response({}));
+    vi.stubGlobal('fetch',fetcher);
+    const {auth,authStore}=await import('./auth');
+    const login=auth.login('u@example.invalid','password');
+    const rejected=expect(login).rejects.toThrow('reemplazada');
+    await vi.waitFor(()=>expect(fetcher.mock.calls.some(([url])=>url.includes('event_roles'))).toBe(true));
+    await auth.logout();
+    roles.resolve(response([{role:'owner'}]));
+    await rejected;
+    expect(authStore.rolesSnapshot()).toEqual([]);
+    expect(authStore.snapshot()).toBeNull();
+  });
+  it('preserves the saved session after a transient refresh network failure',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=refresh_token')) throw new TypeError('offline');
+      if(url.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}});
+      return response([]);
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(await auth.refresh()).toBe(false);
+    expect(authStore.snapshot()?.id).toBe('user');
+    expect(localStorage.getItem('mc-auth-session')).not.toBeNull();
+  });
+});
+describe('verified callbacks and event permissions',()=>{
+  it('verifies a signup callback with the server and clears tokens from the URL',async()=>{
+    vi.stubGlobal('window',{addEventListener:vi.fn(),setInterval:vi.fn()});
+    vi.stubGlobal('document',{visibilityState:'visible'});
+    const location={origin:'https://site.example.org',pathname:'/login',search:'',hash:'#type=signup&access_token=confirmed&refresh_token=refresh&expires_in=3600'};
+    vi.stubGlobal('location',location);
+    const replaceState=vi.fn(()=>{location.hash='';});
+    vi.stubGlobal('history',{replaceState});
+    const fetcher=vi.fn(async(url:string)=>url.includes('/auth/v1/user') ? response({id:'verified',email:'verified@example.invalid'}) : response([]));
+    vi.stubGlobal('fetch',fetcher);
+    const {auth,authStore}=await import('./auth');
+    await auth.bootstrap();
+    expect(authStore.snapshot()?.id).toBe('verified');
+    expect(replaceState).toHaveBeenCalledWith(null,'','/login');
+    expect(fetcher.mock.calls[0][0]).toContain('/auth/v1/user');
+  });
+  it('requests staff permissions only for the configured event',async()=>{
+    const {activeEventId}=await import('@/config/supabase');
+    const fetcher=vi.fn(async(input:string)=>{
+      if(input.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}});
+      const query=new URL(input).searchParams;
+      return response(query.get('event_id')===`eq.${activeEventId}` ? [] : [{role:'owner'}]);
+    });
+    vi.stubGlobal('fetch',fetcher);
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(authStore.rolesSnapshot()).toEqual([]);
+  });
+});
