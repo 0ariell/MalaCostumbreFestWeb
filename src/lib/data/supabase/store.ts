@@ -3,6 +3,20 @@ import { EVENT_CONTENT } from '@/config/event';
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '../auth';
 
+/**
+ * Datos del panel desde Supabase, gastando lo mínimo (plan maestro §2.7).
+ *
+ * El recurso que primero se agota en el plan gratis es el tráfico que sale de la base.
+ * Por eso:
+ *  1. Carga completa una sola vez (o la recupera de la caché del dispositivo).
+ *  2. Después, cada pocos segundos pregunta a la base "qué tablas cambiaron"
+ *     (sync_markers: última modificación y cantidad por tabla) y baja SOLO las
+ *     filas cambiadas de esas tablas (updated_at >= último visto − 30 s).
+ *  3. Si una tabla perdió filas (algo se borró) o la cuenta no coincide, recarga
+ *     solo esa tabla. Cada 15 minutos, una carga completa de control.
+ *  4. Consulta seguido mientras hay actividad y espacia las consultas cuando no la hay.
+ */
+
 export function camelRow(row: Record<string, any>): any {
   return Object.fromEntries(Object.entries(row).map(([k,v]) => [k.replace(/_([a-z])/g, (_,c) => c.toUpperCase()),v]));
 }
@@ -13,6 +27,14 @@ const empty = (): DB => ({
 });
 const tables = {profiles:'profiles',roles:'event_roles',ticketTypes:'ticket_types',batches:'batches',promoters:'promoters',orders:'orders',tickets:'tickets',wallets:'wallets',walletTxns:'wallet_txns',guests:'guest_list',checkins:'checkins',cash:'cash_ledger',products:'bar_products',barSales:'bar_sales',rules:'commission_rules',coupons:'coupons',blacklist:'blacklist',audit:'audit_log'} as const;
 type TableKey = keyof typeof tables;
+/** Orden de carga: los padres antes que los hijos (tandas dependen de tipos, etc.). */
+const LOAD_ORDER: TableKey[] = ['profiles','roles','ticketTypes','batches','promoters','orders','tickets','wallets','walletTxns','guests','checkins','cash','products','barSales','rules','coupons','blacklist','audit'];
+/** Clave primaria de cada tabla (para combinar filas nuevas con las que ya hay). */
+const PRIMARY: Partial<Record<TableKey, string[]>> = { roles: ['userId','eventId','role'], promoters: ['userId','eventId'], blacklist: ['eventId','dni'] };
+const rowKey = (key: TableKey, r: any) => (PRIMARY[key] ?? ['id']).map((f) => r[f]).join('|');
+/** El historial se usa para "último cambio": alcanza con lo más reciente. */
+export const AUDIT_LIMIT = 300;
+
 export function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
   if (!signedIn) return ['ticketTypes','batches'];
   if (roles.includes('owner')) return Object.keys(tables) as TableKey[];
@@ -23,152 +45,322 @@ export function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
   if (roles.includes('barra')) { selected.add('products'); selected.add('barSales'); }
   return [...selected];
 }
+
 let db = empty();
 let status = {loading:false,error:'',ready:false};
 const listeners = new Set<() => void>();
-let pending: Promise<void> | null = null;
+let pending: Promise<unknown> | null = null;
 let generation = 0;
 let identity = ':';
 let lastLoaded = 0;
-/** Última versión de datos vista (ver checkForChanges). */
-let lastVersion: string | null = null;
+let lastFull = 0;
+/** Marcadores por tabla de la última sincronización ("última modificación|cantidad"). */
+let markers: Record<string, string> | null = null;
+/** Bytes bajados desde que abrió la página (para medir y mostrar). */
+let bytesIn = 0;
 function emit() { listeners.forEach(fn => fn()); }
-const orderBy: Record<string,string> = {event_roles:'user_id.asc,event_id.asc,role.asc',promoters:'user_id.asc,event_id.asc',blacklist:'event_id.asc,dni.asc',order_items:'order_id.asc,batch_id.asc'};
-async function rows(table: string,token: string | null,filters: Record<string,string> = {}): Promise<any[]> {
+
+const orderBy: Record<string,string> = {event_roles:'user_id.asc,event_id.asc,role.asc',promoters:'user_id.asc,event_id.asc',blacklist:'event_id.asc,dni.asc',order_items:'order_id.asc,batch_id.asc',audit_log:'id.desc'};
+async function rows(table: string,token: string | null,filters: Record<string,string> = {},max = Infinity): Promise<any[]> {
   const result: any[] = [];
   for (let offset = 0; ; offset += 500) {
-    const query = new URLSearchParams({select:'*',limit:'500',offset:String(offset),order:orderBy[table] || 'id.asc',...filters});
+    const query = new URLSearchParams({select:'*',limit:String(Math.min(500,max - result.length)),offset:String(offset),order:orderBy[table] || 'id.asc',...filters});
     const response = await fetch(`${supabaseUrl}/rest/v1/${table}?${query}`,{
       headers:{apikey:supabaseKey,...(token ? {Authorization:`Bearer ${token}`} : {})},signal:AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error(response.status === 404 ? 'El sistema está en preparación. Todavía falta configurar la base de datos.' : 'No pudimos cargar los datos. Intentá nuevamente.');
-    const page = await response.json();
+    const text = await response.text();
+    bytesIn += text.length;
+    const page = JSON.parse(text || '[]');
     if (!Array.isArray(page)) throw new Error('No pudimos leer la respuesta del sistema.');
     result.push(...page.map(camelRow));
-    if (page.length < 500) return result;
+    if (page.length < 500 || result.length >= max) return result;
   }
 }
-async function relatedRows(table: string,column: string,ids: string[],token: string | null): Promise<any[]> {
+async function relatedRows(table: string,column: string,ids: string[],token: string | null,filters: Record<string,string> = {}): Promise<any[]> {
   const unique = [...new Set(ids.filter(Boolean))];
   const result: any[] = [];
   for (let i=0; i<unique.length; i+=100) {
-    result.push(...await rows(table,token,{[column]:`in.(${unique.slice(i,i+100).join(',')})`}));
+    result.push(...await rows(table,token,{...filters,[column]:`in.(${unique.slice(i,i+100).join(',')})`}));
   }
   return result;
 }
-let again = false;
-async function refresh(force = false): Promise<void> {
-  // Si ya hay una carga en curso y piden datos frescos (por ejemplo, después de guardar),
-  // se encadena otra al terminar: la que está en curso pudo haber leído antes del cambio.
-  if (pending) {
-    if (force) again = true;
-    return pending.then(() => { if (again) { again = false; return refresh(true); } });
+
+interface Ctx { token: string | null; roles: Role[]; userId?: string; owner: boolean; customer: boolean; eventId: string }
+
+/** Lee una tabla completa o, con `since`, solo las filas modificadas desde ese momento. */
+async function loadTable(key: TableKey, ctx: Ctx, base: DB, since?: string): Promise<any[]> {
+  const delta: Record<string,string> = since ? { updated_at: `gte.${since}` } : {};
+  switch (key) {
+    case 'batches': return relatedRows('batches','ticket_type_id',base.ticketTypes.map(t => t.id),ctx.token,delta);
+    case 'wallets': return ctx.owner ? rows('wallets',ctx.token,{event_id:`eq.${ctx.eventId}`,...delta}) : relatedRows('wallets','id',base.tickets.map(t => t.walletId || ''),ctx.token,delta);
+    case 'walletTxns': return ctx.owner ? relatedRows('wallet_txns','wallet_id',base.wallets.map(w => w.id),ctx.token,delta) : [];
+    case 'audit': {
+      // Sin "since": lo más reciente. Con "since": solo los registros nuevos (el historial no se edita).
+      const lastId = base.audit.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0);
+      return rows('audit_log',ctx.token,{event_id:`eq.${ctx.eventId}`,...(since && lastId ? {id:`gt.${lastId}`} : {})},AUDIT_LIMIT);
+    }
+    default: {
+      const filters: Record<string,string> = key === 'profiles' ? {} : {event_id:`eq.${ctx.eventId}`};
+      if (ctx.customer && ctx.userId) {
+        if (key === 'profiles') filters.id=`eq.${ctx.userId}`;
+        if (key === 'orders') filters.buyer_id=`eq.${ctx.userId}`;
+        if (key === 'tickets') filters.owner_id=`eq.${ctx.userId}`;
+      }
+      // RLS sigue siendo la autoridad, también para el alcance del staff.
+      return rows(tables[key],ctx.token,{...filters,...delta});
+    }
   }
-  if (!force && Date.now()-lastLoaded < 30000) return;
-  const current = generation;
-  status = {...status,loading:true,error:''}; emit();
-  pending = (async () => {
-    try {
-      await auth.bootstrap();
-      const token = await auth.accessToken();
-      if (current !== generation) return;
-      const roles = authStore.rolesSnapshot();
-      const userId = authStore.snapshot()?.id;
-      // Versión ANTES de leer: si alguien cambia algo mientras se lee, el próximo chequeo lo detecta.
-      const versionAtLoad = token && roles.some((r) => r !== 'cliente') ? await fetchVersion(token) : null;
-      const [event] = await rows('events',token,{id:`eq.${activeEventId}`});
-      // Evento en borrador: para el público no es un error, es "la venta abre pronto".
-      if (!event) {
-        if (current !== generation) return;
-        db=empty(); status={loading:false,error:'',ready:true}; lastLoaded=Date.now(); if (versionAtLoad !== null) lastVersion=versionAtLoad;
-        return;
-      }
-      const next = empty();
-      next.event = {...event,date:event.startsAt};
-      next.settings = {...next.settings,...camelRow(event.settings || {})};
-      const selected = tablesForRoles(roles,!!token);
-      const owner = roles.includes('owner');
-      const customer = !roles.some(r => ['owner','organizador','rrpp','puerta','barra'].includes(r));
-      // Catalog and parent records first; dependents are restricted to these IDs.
-      await Promise.all(selected.filter(key => !['batches','wallets','walletTxns'].includes(key)).map(async key => {
-        const filters: Record<string,string> = key === 'profiles' ? {} : {event_id:`eq.${event.id}`};
-        if (customer && userId) {
-          if (key === 'profiles') filters.id=`eq.${userId}`;
-          if (key === 'orders') filters.buyer_id=`eq.${userId}`;
-          if (key === 'tickets') filters.owner_id=`eq.${userId}`;
-        }
-        // RLS sigue siendo la autoridad, también para el alcance del staff.
-        (next as any)[key] = await rows(tables[key],token,filters);
-      }));
-      next.batches = await relatedRows('batches','ticket_type_id',next.ticketTypes.map(t => t.id),token);
-      if (token) {
-        next.wallets = owner ? await rows('wallets',token,{event_id:`eq.${event.id}`}) : await relatedRows('wallets','id',next.tickets.map(t => t.walletId || ''),token);
-        if (owner) next.walletTxns = await relatedRows('wallet_txns','wallet_id',next.wallets.map(w => w.id),token);
-        const items = await relatedRows('order_items','order_id',next.orders.map(o => o.id),token);
-        const itemsByOrder = new Map<string,any[]>();
-        for (const item of items) { const group=itemsByOrder.get(item.orderId) || []; group.push(item); itemsByOrder.set(item.orderId,group); }
-        next.orders = next.orders.map(o => ({...o,items:itemsByOrder.get(o.id) || []}));
-        next.tickets = next.tickets.map(t => ({...t,qrSecret:''}));
-        const names = new Map(next.profiles.map(p => [p.id,p.name]));
-        next.audit = next.audit.map(a => ({...a,id:String(a.id),actorName:names.get(a.actorId) || 'Usuario',detail:JSON.stringify(a.detail)}));
-      }
-      if (current !== generation) return;
-      db=next; status={loading:false,error:'',ready:true}; lastLoaded=Date.now(); if (versionAtLoad !== null) lastVersion=versionAtLoad;
-    } catch (error) {
-      if (current !== generation) return;
-      db=empty(); status={loading:false,error:error instanceof Error ? error.message : 'No pudimos cargar los datos.',ready:false}; lastLoaded=Date.now();
-    } finally { pending=null; emit(); }
-  })();
-  return pending;
 }
-authStore.subscribe(() => {
-  const nextIdentity = `${authStore.snapshot()?.id || ''}:${[...authStore.rolesSnapshot()].sort().join(',')}`;
-  if (nextIdentity === identity) return;
-  identity=nextIdentity; generation++; lastLoaded=0; lastVersion=null;
-  db=empty(); status={loading:false,error:'',ready:false}; emit();
-  const previous=pending;
-  void Promise.resolve(previous).then(() => refresh(true));
-});
-export const remoteStore = {
-  get: () => db,status: () => status,loadedAt: () => lastLoaded,
-  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },refresh,
-};
-/**
- * Sincronización entre dispositivos (dos dueños, organizador y públicas):
- * cada 5 s, con la pantalla visible, se pide a la base un número de versión
- * (public.data_version: una consulta mínima). Si cambió, se recargan los datos.
- * Lo que hace un dueño le aparece al otro en segundos, sin recargar la página.
- */
-let checking = false;
-const isStaff = () => authStore.rolesSnapshot().some((r) => r !== 'cliente');
-async function fetchVersion(token: string): Promise<string | null> {
+
+/** Combina filas nuevas con las existentes por clave primaria (sin duplicar). */
+export function mergeRows(key: TableKey, current: any[], incoming: any[]): any[] {
+  if (!incoming.length) return current;
+  const map = new Map(current.map(r => [rowKey(key,r),r]));
+  for (const r of incoming) {
+    const k = rowKey(key,r);
+    const prev = map.get(k);
+    // Las órdenes traen sus ítems aparte: si una orden cambió de estado, conserva sus ítems.
+    map.set(k, key === 'orders' && prev && !r.items ? {...r,items:prev.items} : r);
+  }
+  const merged = [...map.values()];
+  return key === 'audit' ? merged.sort((a,b) => Number(b.id) - Number(a.id)).slice(0,AUDIT_LIMIT) : merged;
+}
+
+/** Ajustes finales: ítems de órdenes nuevas, secretos de QR fuera, nombres en el historial. */
+async function finalize(next: DB, ctx: Ctx): Promise<DB> {
+  if (ctx.token) {
+    const missing = next.orders.filter(o => !o.items).map(o => o.id);
+    if (missing.length) {
+      const items = await relatedRows('order_items','order_id',missing,ctx.token);
+      const byOrder = new Map<string,any[]>();
+      for (const item of items) { const g = byOrder.get(item.orderId) || []; g.push(item); byOrder.set(item.orderId,g); }
+      next.orders = next.orders.map(o => o.items ? o : {...o,items:byOrder.get(o.id) || []});
+    }
+  } else next.orders = next.orders.map(o => o.items ? o : {...o,items:[]});
+  next.tickets = next.tickets.map(t => ({...t,qrSecret:''}));
+  const names = new Map(next.profiles.map(p => [p.id,p.name]));
+  next.audit = next.audit.map(a => ({...a,id:String(a.id),actorName:names.get(a.actorId) || 'Usuario',detail:typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail ?? {})}));
+  return next;
+}
+
+async function context(): Promise<Ctx> {
+  // La sesión se verifica una vez (y después cada minuto, en auth.ts), no en cada sincronización.
+  if (!authStore.statusSnapshot().ready) await auth.bootstrap();
+  const token = await auth.accessToken();
+  const roles = authStore.rolesSnapshot();
+  return { token, roles, userId: authStore.snapshot()?.id, owner: roles.includes('owner'),
+    customer: !roles.some(r => ['owner','organizador','rrpp','puerta','barra'].includes(r)), eventId: activeEventId };
+}
+const isStaffRoles = (roles: Role[]) => roles.some(r => r !== 'cliente');
+
+async function fetchMarkers(token: string): Promise<Record<string,string> | null> {
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/data_version`, {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/sync_markers`, {
       method: 'POST',
       headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_event: activeEventId }),
       signal: AbortSignal.timeout(8000),
     });
-    return response.ok ? String(await response.json()) : null;
+    if (!response.ok) return null;
+    const text = await response.text();
+    bytesIn += text.length;
+    const value = JSON.parse(text);
+    return value && typeof value === 'object' ? value : null;
   } catch { return null; }
 }
-export async function checkForChanges(): Promise<boolean> {
-  if (checking || pending || !listeners.size || !isStaff()) return false;
-  checking = true;
-  try {
-    const token = await auth.accessToken();
-    if (!token) return false;
-    const version = await fetchVersion(token);
-    if (version === null) return false;
-    // lastVersion se toma al cargar los datos: cualquier cambio posterior se detecta.
-    const changed = version !== lastVersion;
-    if (changed) await refresh(true);
-    return changed;
-  } finally { checking = false; }
+
+// ---------------------------------------------------------------------------
+// Caché del dispositivo: al reabrir el panel se muestra lo último al instante y
+// solo se baja lo que cambió. Solo para el equipo; se borra al salir o cambiar de cuenta.
+// ---------------------------------------------------------------------------
+const CACHE_KEY = 'mc-cache-v1';
+const CACHE_MAX_AGE = 12 * 3600e3;
+interface Cached { identity: string; markers: Record<string,string>; db: DB; savedAt: number; lastFull: number }
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function saveCache() {
+  if (typeof localStorage === 'undefined' || !markers) return;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const value: Cached = { identity, markers: markers!, db, savedAt: Date.now(), lastFull };
+      const text = JSON.stringify(value);
+      if (text.length < 4_000_000) localStorage.setItem(CACHE_KEY, text); else localStorage.removeItem(CACHE_KEY);
+    } catch { /* almacenamiento lleno o bloqueado: se sigue sin caché */ }
+  }, 1500);
 }
-export const SYNC_EVERY_MS = 5000;
+function readCache(forIdentity: string): Cached | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null') as Cached | null;
+    if (!value || value.identity !== forIdentity || Date.now() - value.savedAt > CACHE_MAX_AGE) return null;
+    return value;
+  } catch { return null; }
+}
+export function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* sin almacenamiento */ } }
+
+// ---------------------------------------------------------------------------
+// Carga completa
+// ---------------------------------------------------------------------------
+let again = false;
+async function refresh(force = false): Promise<void> {
+  return load(force);
+}
+async function load(force: boolean, full = false): Promise<void> {
+  // Si ya hay una carga en curso y piden datos frescos (por ejemplo, después de guardar),
+  // se encadena otra al terminar: la que está en curso pudo haber leído antes del cambio.
+  if (pending) {
+    if (force) again = true;
+    return pending.then(() => { if (again) { again = false; return load(true, full); } });
+  }
+  // Con datos ya cargados (de la base o de la caché), el equipo trae solo lo que cambió:
+  // la carga completa queda para cuando no hay nada, cambia la cuenta o pasan 15 min (ver sync).
+  if (!full && status.ready && markers && isStaffRoles(authStore.rolesSnapshot()) && Date.now() - lastFull < FULL_RELOAD_EVERY_MS) { await sync(); return; }
+  if (!force && Date.now()-lastLoaded < 30000) return;
+  const current = generation;
+  status = {...status,loading:true,error:''}; emit();
+  const job = (async () => {
+    try {
+      const ctx = await context();
+      if (current !== generation) return;
+      // Recién abierto y con caché de este mismo usuario y permisos: se muestra al instante
+      // y se trae solo lo que cambió desde entonces (en vez de bajar todo de nuevo).
+      if (!status.ready && isStaffRoles(ctx.roles) && typeof window !== 'undefined') {
+        const cached = readCache(identity);
+        if (cached) {
+          db = cached.db; markers = cached.markers; lastFull = cached.lastFull; lastLoaded = cached.savedAt;
+          status = {loading:false,error:'',ready:true};
+          setTimeout(() => { void sync(); }, 0);
+          return;
+        }
+      }
+      // Marcadores ANTES de leer: si algo cambia mientras se lee, la próxima sincronización lo trae.
+      const markersAtLoad = ctx.token && isStaffRoles(ctx.roles) ? await fetchMarkers(ctx.token) : null;
+      const [event] = await rows('events',ctx.token,{id:`eq.${activeEventId}`});
+      // Evento en borrador: para el público no es un error, es "la venta abre pronto".
+      if (!event) {
+        if (current !== generation) return;
+        db=empty(); status={loading:false,error:'',ready:true}; lastLoaded=lastFull=Date.now(); markers=markersAtLoad;
+        return;
+      }
+      let next = empty();
+      next.event = {...event,date:event.startsAt};
+      next.settings = {...next.settings,...camelRow(event.settings || {})};
+      ctx.eventId = event.id;
+      const selected = new Set(tablesForRoles(ctx.roles,!!ctx.token));
+      // Primero lo que no depende de otras tablas, en paralelo; después los dependientes.
+      const dependent: TableKey[] = ['batches','wallets','walletTxns'];
+      await Promise.all(LOAD_ORDER.filter(k => selected.has(k) && !dependent.includes(k)).map(async k => { (next as any)[k] = await loadTable(k,ctx,next); }));
+      for (const k of dependent) if (selected.has(k) || (k === 'walletTxns' && ctx.owner)) (next as any)[k] = await loadTable(k,ctx,next);
+      next = await finalize(next,ctx);
+      if (current !== generation) return;
+      db=next; status={loading:false,error:'',ready:true}; lastLoaded=lastFull=Date.now(); markers=markersAtLoad;
+      saveCache();
+    } catch (error) {
+      if (current !== generation) return;
+      db=empty(); status={loading:false,error:error instanceof Error ? error.message : 'No pudimos cargar los datos.',ready:false}; lastLoaded=Date.now();
+    } finally { pending=null; emit(); }
+  })();
+  pending = job;
+  return job;
+}
+
+// ---------------------------------------------------------------------------
+// Sincronización incremental
+// ---------------------------------------------------------------------------
+const TABLE_TO_KEY = Object.fromEntries(Object.entries(tables).map(([k,t]) => [t,k])) as Record<string,TableKey>;
+const parse = (m?: string) => { const [max = '', count = '0'] = (m || '').split('|'); return { max, count: Number(count) }; };
+export const FULL_RELOAD_EVERY_MS = 15 * 60e3;
+
+/** Trae solo lo que cambió. Devuelve true si hubo cambios. */
+async function sync(): Promise<boolean> {
+  if (pending) { await pending; }
+  if (!markers || !status.ready || Date.now() - lastFull > FULL_RELOAD_EVERY_MS) {
+    const before = markers ? JSON.stringify(markers) : '';
+    await load(true, true);
+    return before !== JSON.stringify(markers);
+  }
+  const current = generation;
+  const job = (async (): Promise<boolean> => {
+    const ctx = await context();
+    if (!ctx.token || !isStaffRoles(ctx.roles)) return false;
+    const now = await fetchMarkers(ctx.token);
+    if (!now || current !== generation) return false;
+    const changed = Object.keys(now).filter(t => now[t] !== markers![t]);
+    if (!changed.length) { markers = now; return false; }
+    if (changed.includes('events')) { pending = null; await load(true, true); return true; }
+    ctx.eventId = db.event.id || activeEventId;
+    const selected = new Set(tablesForRoles(ctx.roles,true));
+    const next: DB = {...db};
+    for (const key of LOAD_ORDER) {
+      const table = tables[key];
+      if (!changed.includes(table) || !(selected.has(key) || (key === 'walletTxns' && ctx.owner))) continue;
+      const before = parse(markers![table]), after = parse(now[table]);
+      const canDelta = key === 'audit' || (before.max && after.count >= before.count);
+      // 30 s de margen: una fila escrita en una transacción larga puede tener una hora un poco anterior.
+      const since = canDelta ? (key === 'audit' ? 'audit' : new Date(Date.parse(before.max) - 30000).toISOString()) : undefined;
+      const incoming = await loadTable(key,ctx,next,since);
+      let merged = since ? mergeRows(key,(next as any)[key],incoming) : incoming;
+      // Autocontrol (owner ve todo lo del evento): si la cantidad no coincide, se recarga esa tabla.
+      if (since && ctx.owner && key !== 'audit' && merged.length !== after.count) merged = await loadTable(key,ctx,next);
+      (next as any)[key] = merged;
+    }
+    const finalDb = await finalize(next,ctx);
+    if (current !== generation) return false;
+    db = finalDb; markers = now; lastLoaded = Date.now();
+    emit(); saveCache();
+    return true;
+  })();
+  pending = job;
+  try { return await job; } catch { return false; } finally { if (pending === job) pending = null; }
+}
+
+authStore.subscribe(() => {
+  const nextIdentity = `${authStore.snapshot()?.id || ''}:${[...authStore.rolesSnapshot()].sort().join(',')}`;
+  if (nextIdentity === identity) return;
+  const previousUser = identity.split(':')[0];
+  identity=nextIdentity; generation++; lastLoaded=0; lastFull=0; markers=null;
+  if (previousUser && previousUser !== nextIdentity.split(':')[0]) clearCache();
+  db=empty(); status={loading:false,error:'',ready:false}; emit();
+  const previous=pending;
+  void Promise.resolve(previous).then(() => refresh(true));
+});
+
+export const remoteStore = {
+  get: () => db,status: () => status,loadedAt: () => lastLoaded,bytesIn: () => bytesIn,
+  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+  refresh,
+  /** Trae solo lo que cambió (después de guardar algo o cuando avisa el sondeo). */
+  sync,
+};
+
+/** Para el sondeo: true si encontró cambios. */
+export async function checkForChanges(): Promise<boolean> {
+  if (!listeners.size || !isStaffRoles(authStore.rolesSnapshot())) return false;
+  return sync();
+}
+
+// ---------------------------------------------------------------------------
+// Sondeo adaptativo: 5 s con actividad; 15 s después de 2 min sin cambios;
+// 30 s después de 12 min. Pantalla oculta: no consulta. Volver o tocar: consulta ya.
+// ---------------------------------------------------------------------------
+export function nextDelay(quietChecks: number): number {
+  return quietChecks < 24 ? 5000 : quietChecks < 64 ? 15000 : 30000;
+}
 if (typeof window !== 'undefined') {
-  window.addEventListener('focus',() => { if (listeners.size) void refresh(); void checkForChanges(); });
-  document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'visible') void checkForChanges(); });
-  window.setInterval(() => { if (document.visibilityState === 'visible') void checkForChanges(); },SYNC_EVERY_MS);
+  let quiet = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const schedule = (ms: number) => { if (timer) clearTimeout(timer); timer = setTimeout(tick, ms); };
+  async function tick() {
+    if (document.visibilityState === 'visible') {
+      const changed = await checkForChanges().catch(() => false);
+      quiet = changed ? 0 : quiet + 1;
+    }
+    schedule(nextDelay(quiet));
+  }
+  const wake = () => { const slow = nextDelay(quiet) > 5000; quiet = 0; if (slow) schedule(300); };
+  window.addEventListener('pointerdown', wake, { passive: true });
+  window.addEventListener('keydown', wake);
+  window.addEventListener('focus', () => { quiet = 0; schedule(100); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { quiet = 0; schedule(100); } });
+  schedule(5000);
 }

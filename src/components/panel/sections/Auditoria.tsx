@@ -5,17 +5,20 @@ import { downloadCsv } from '@/lib/csv';
 import { Badge, Card, Empty, ListRow } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from './shared';
+import { describeAudit } from '@/lib/domain/auditText';
 
 export default function Auditoria() {
   const db = useDB();
   const [q, setQ] = useState('');
   const [area, setArea] = useState('');
-  const areas = [...new Set(db.audit.map((a) => a.action.split('.')[0]!))].sort();
-  const list = db.audit.filter((a) => (!area || a.action.startsWith(area + '.')) && (!q || `${a.detail} ${a.actorName}`.toLowerCase().includes(q.toLowerCase())));
+  const AREA: Record<string, string> = { events: 'Evento', ticket_types: 'Entradas', batches: 'Tandas', bar_products: 'Barra', commission_rules: 'Comisiones', coupons: 'Cupones', blacklist: 'Bloqueados', event_roles: 'Accesos' };
+  const all = db.audit.map((a) => ({ ...a, text: describeAudit(a, db), area: AREA[a.entity] ?? a.action.split('.')[0]! })).sort((x, y) => (x.at < y.at ? 1 : -1));
+  const areas = [...new Set(all.map((a) => a.area))].sort();
+  const list = all.filter((a) => (!area || a.area === area) && (!q || `${a.text} ${a.actorName}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
       <PageHeader title="Historial de cambios">
-        <Button size="sm" onClick={() => downloadCsv('auditoria.csv', [['Fecha', 'Quién', 'Acción', 'Detalle'], ...list.map((a) => [dateTime(a.at), a.actorName, a.action, a.detail])])}>Exportar CSV</Button>
+        <Button size="sm" onClick={() => downloadCsv('auditoria.csv', [['Fecha', 'Quién', 'Acción', 'Detalle'], ...list.map((a) => [dateTime(a.at), a.actorName, a.area, a.text])])}>Exportar CSV</Button>
       </PageHeader>
       <Card>
         <div className="mb-3 grid gap-2 sm:grid-cols-[2fr_1fr]">
@@ -27,11 +30,11 @@ export default function Auditoria() {
         </div>
         {list.length ? list.slice(0, 200).map((a) => (
           <ListRow key={a.id}>
-            <span className="min-w-0"><span className="num text-xs text-faint">{dateTime(a.at)}</span>&nbsp; {a.detail}</span>
-            <span className="flex shrink-0 items-center gap-2"><span className="num hidden text-[11px] text-faint sm:inline">{a.action}</span><Badge>{a.actorName}</Badge></span>
+            <span className="min-w-0"><span className="num text-xs text-faint">{dateTime(a.at)}</span>&nbsp; {a.text}</span>
+            <span className="flex shrink-0 items-center gap-2"><span className="hidden text-[12px] text-faint sm:inline">{a.area}</span><Badge>{a.actorName}</Badge></span>
           </ListRow>
         )) : <Empty>Sin resultados.</Empty>}
-        <p className="mt-3 text-xs text-faint">El registro no se puede editar ni borrar desde el sistema: en la base, la tabla solo admite inserciones.</p>
+        <p className="mt-3 text-xs text-faint">El registro no se puede editar ni borrar: en la base, la tabla solo admite inserciones. Acá se ven los últimos 300 cambios.</p>
       </Card>
     </>
   );

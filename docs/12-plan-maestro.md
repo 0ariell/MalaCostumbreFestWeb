@@ -123,6 +123,33 @@ Revisado por Claude en los registros de Supabase el 13/10. Encontró dos problem
 - **Altas simultáneas:** el orden de tipos y tandas lo asigna la base con un bloqueo (probado con 50 altas en paralelo: 1 a 50, sin repetidos). Los nombres son únicos: si los dos crean "General", el segundo recibe "Ya hay una entrada con ese nombre".
 - **Quién hizo qué:** cada formulario muestra el último cambio y quién lo hizo; el detalle completo está en Historial de cambios.
 
+### 2.7 · Gastar lo mínimo de Supabase sin perder datos ✅ (13/10)
+
+El plan gratis de Supabase se agota primero por **tráfico de salida** (5 GB/mes), no por cantidad de consultas. Medido con 230 entradas vendidas y la noche simulada (un ingreso cada 5 s):
+
+| Medición | Antes | Ahora |
+|---|---|---|
+| Abrir el panel | 478 KB | 213 KB |
+| Reabrir el panel (caché del dispositivo) | 478 KB | 1,4 KB |
+| Cada cambio de otro dispositivo | 240 KB | 0,4 KB |
+| Chequeo sin cambios | — | 0,7 KB |
+
+Con 10 celulares del equipo abiertos durante 3 horas de ingreso: **antes ~5 GB (todo el mes en una noche); ahora ~30 MB.**
+
+Cómo:
+- **`updated_at` en todas las tablas** y `sync_markers(evento)`: el panel pregunta qué tablas cambiaron y baja solo las filas nuevas o modificadas.
+- **Autocontrol:** si a una tabla le faltan o le sobran filas, se recarga solo esa tabla. Cada 15 minutos hay una carga completa de control.
+- **Caché en el dispositivo** (solo del equipo): al reabrir se ve lo último al instante. Se borra al salir o al cambiar de cuenta.
+- **Consultas adaptativas:** cada 5 s con actividad, cada 15 s tras 2 minutos sin cambios y cada 30 s tras 12 minutos. Con la pantalla apagada no consulta. Tocar la pantalla o volver a la pestaña consulta en el momento.
+- **Guardar** baja solo lo que cambió. La sesión se verifica una vez por minuto, no en cada consulta.
+- **Historial de cambios compacto:** guarda solo los campos que cambiaron, sin los contadores de ventas de cada tanda. Ahora se lee en castellano ("Cambió la tanda “Preventa 1” de General: precio: $15.000 → $18.000").
+- No se borró ni se resumió ningún dato.
+
+**Pendiente de tu OK: respaldos** (`supabase/pendientes/20261013180000_respaldos.sql`, probado en local):
+- Respaldo automático diario a las 06:00 dentro de la base, en un esquema privado, guardando los últimos 14.
+- Botón para que el dueño descargue una copia completa.
+- El plan gratis de Supabase no trae copias descargables. Esta migración activa la extensión `pg_cron` y borra los respaldos de más de 14 días, por eso pide confirmación.
+
 ## Etapa 3 · Cobro online con Mercado Pago (semana 2)
 
 | # | Paso | Quién | Listo cuando… |
