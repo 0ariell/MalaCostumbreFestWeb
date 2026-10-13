@@ -18,6 +18,7 @@ El plan completo está dividido en documentos, en `docs/`:
 | 10 | [Correo](docs/10-correo.md) | Mails de cuenta con Resend: cómo se activan |
 | 11 | [Investigación UX](docs/11-investigacion-ux.md) | Qué dicen los estudios (universidades, revistas, normas) y la regla que sacamos de cada uno |
 | **12** | [**Plan maestro**](docs/12-plan-maestro.md) | **Fuente de verdad: estado verificado, etapas de hoy al 20/11, riesgos, decisiones y cómo trabajar con dos IAs** |
+| **13** | [**Fase profesional**](docs/13-fase-profesional.md) | **Auditoría UX, rendimiento y arquitectura; plan de prototipo a plataforma: UX primero, después arquitectura y escala** |
 
 ## Dónde estamos
 
