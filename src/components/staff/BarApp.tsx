@@ -74,34 +74,8 @@ export default function BarApp() {
       perm="bar.charge"
       right={<select aria-label="Barra" className="input w-auto py-1.5" value={station} onChange={(e) => setStation(e.target.value)}>{STATIONS.map((s) => <option key={s}>{s}</option>)}</select>}
     >
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          {CATEGORIES.map((c) => {
-            const ps = db.products.filter((p) => p.category === c.id && p.active);
-            if (!ps.length) return null;
-            return (
-              <div key={c.id} className="mb-4 last:mb-0">
-                <h2 className="mb-2 text-sm font-semibold text-muted">{c.label}</h2>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))]">
-                  {ps.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => { setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 }); setLast(''); }}
-                      className="flex min-h-[84px] cursor-pointer flex-col gap-1 rounded-[var(--radius-box)] border border-line-strong bg-surface-2 p-3 text-left hover:border-chrome/60 active:scale-[.98]"
-                    >
-                      <b className="font-semibold">{p.name}</b>
-                      <span className="num text-muted">{money(p.price)}</span>
-                      {cart[p.id] ? <span className="self-start"><Badge tone="vio">× {cart[p.id]}</Badge></span> : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </Card>
-
-        <div className="flex flex-col gap-4">
-          <Card>
+      <div className="grid items-start gap-4 pb-20 lg:grid-cols-[1.4fr_1fr] lg:pb-0">
+          <Card className="lg:col-start-2 lg:row-start-1">
             <CardTitle right={ticket && <Button size="sm" variant="ghost" onClick={() => setTicketId(null)}>Quitar</Button>}>Cliente</CardTitle>
             {ticket ? (
               <>
@@ -126,8 +100,31 @@ export default function BarApp() {
               </div>
             )}
           </Card>
-
-          <Card>
+        <Card className="lg:col-start-1 lg:row-span-3 lg:row-start-1">
+          {CATEGORIES.map((c) => {
+            const ps = db.products.filter((p) => p.category === c.id && p.active);
+            if (!ps.length) return null;
+            return (
+              <div key={c.id} className="mb-4 last:mb-0">
+                <h2 className="mb-2 text-sm font-semibold text-muted">{c.label}</h2>
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))]">
+                  {ps.map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => { setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 }); setLast(''); }}
+                      className="flex min-h-[84px] cursor-pointer flex-col gap-1 rounded-[var(--radius-box)] border border-line-strong bg-surface-2 p-3 text-left hover:border-chrome/60 active:scale-[.98]"
+                    >
+                      <b className="font-semibold">{p.name}</b>
+                      <span className="num text-muted">{money(p.price)}</span>
+                      {cart[p.id] ? <span className="self-start"><Badge tone="vio">× {cart[p.id]}</Badge></span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+          <div id="pedido" className="scroll-mt-20 lg:col-start-2"><Card>
             <CardTitle>Pedido</CardTitle>
             {items.length ? (
               <>
@@ -145,17 +142,23 @@ export default function BarApp() {
               </>
             ) : <Empty>Tocá productos de la carta.</Empty>}
             {last && <p className="mt-3 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-sm text-[#86efac]">{last}</p>}
-          </Card>
-
-          <Card>
+          </Card></div>
+          <Card className="lg:col-start-2">
             <CardTitle right={<span className="num text-sm">{sales.length} ventas</span>}>Caja de {station.toLowerCase()}</CardTitle>
             <ListRow><span className="text-muted">Descontado de saldos</span><span className="num">{money(sales.reduce((a, s) => a + s.fromWallet, 0))}</span></ListRow>
             <ListRow><span className="text-muted">Efectivo</span><span className="num">{money(sales.filter((s) => s.extraMethod === 'efectivo').reduce((a, s) => a + s.paidExtra, 0))}</span></ListRow>
             <ListRow><span className="text-muted">QR Mercado Pago</span><span className="num">{money(sales.filter((s) => s.extraMethod === 'qr_mp').reduce((a, s) => a + s.paidExtra, 0))}</span></ListRow>
             {sales.slice(-3).reverse().map((s) => <ListRow key={s.id}><span className="text-xs text-faint">{time(s.at)} · {s.items.reduce((a, i) => a + i.quantity, 0)} ítems</span><span className="num text-xs">{money(s.total)}</span></ListRow>)}
           </Card>
-        </div>
       </div>
+      {items.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface-2/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] backdrop-blur-sm lg:hidden">
+          <a href="#pedido" className="flex h-12 items-center justify-between rounded-[var(--radius-ctl)] bg-chrome px-4 font-semibold text-[#120a1f]">
+            <span className="text-sm">{(() => { const n = items.reduce((a, i) => a + i.q, 0); return `${n} ${n === 1 ? 'ítem' : 'ítems'}`; })()}{split.extra > 0 ? ` · ${money(split.extra)} aparte` : wallet ? ' · todo con saldo' : ''}</span>
+            <span className="num">Ver pedido · {money(total)}</span>
+          </a>
+        </div>
+      )}
     </StaffShell>
   );
 }

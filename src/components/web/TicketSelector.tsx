@@ -51,13 +51,17 @@ export default function TicketSelector() {
         {lines.map(({ t, b, all, q }) => {
           const left = b ? available(b) : 0;
           return (
-            <li key={t.id} className={`grid gap-x-8 gap-y-4 border-b border-line py-6 transition-colors md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] md:items-center ${q ? 'bg-surface/70' : ''}`}>
+            <li key={t.id} className={`grid gap-x-8 gap-y-3 border-b border-line py-5 sm:py-6 transition-colors md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] md:items-center ${q ? 'bg-surface/70' : ''}`}>
               <div className="min-w-0 md:pl-1">
                 <h3 className="display text-[clamp(20px,3vw,28px)]">{t.name}</h3>
                 <p className="mt-1.5 max-w-[46ch] text-sm text-muted">{t.description}</p>
+                {b && (() => {
+                  const next = all.find((x) => x.sortOrder > b.sortOrder);
+                  return <p className="mt-2 text-xs text-muted md:hidden"><span className="rounded-[3px] bg-chrome px-1.5 py-0.5 font-semibold text-[#120a1f]">{b.name}</span>{next && <> · después <span className="num">{money(next.price)}</span></>}</p>;
+                })()}
               </div>
 
-              <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm" aria-label={`Tandas de ${t.name}`}>
+              <ol className="hidden flex-wrap items-center gap-x-1 gap-y-2 text-sm md:flex" aria-label={`Tandas de ${t.name}`}>
                 {all.map((x, i) => {
                   const st = batchState(db, x);
                   return (
@@ -76,7 +80,7 @@ export default function TicketSelector() {
                 <div className="text-right">
                   <div className="num text-[28px] leading-none font-bold [font-stretch:115%]">{b ? money(b.price) : 'Agotado'}</div>
                   <div className="mt-1.5 text-xs text-muted">
-                    {!b ? 'Sin lugares' : left <= 15 ? <span className="text-[#fcd38a]">Quedan {left} en esta tanda</span> : t.barCredit ? `Incluye ${money(t.barCredit)} en barra` : b.name}
+                    {!b ? 'Sin lugares' : left <= 15 ? <span className="text-[#fcd38a]">Quedan {left} en esta tanda</span> : t.barCredit ? `Incluye ${money(t.barCredit)} en barra` : <span className="hidden md:inline">{b.name}</span>}
                   </div>
                 </div>
                 {b && (

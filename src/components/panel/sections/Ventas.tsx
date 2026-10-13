@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { useDB } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
-import { Badge, Card, Empty, Stat, StatGrid, TableWrap } from '@/components/ui/primitives';
+import { Badge, Empty, Stat, StatGrid } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/Icon';
+
+const PAGE = 30;
 import { Button } from '@/components/ui/Button';
 import { PageHeader, useScope, nameOf } from './shared';
 
@@ -13,6 +16,9 @@ export default function Ventas() {
   const [channel, setChannel] = useState('');
   const [type, setType] = useState('');
   const [promoter, setPromoter] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const activeFilters = [channel, type, promoter].filter(Boolean).length;
 
   const visible = useMemo(
     () => db.orders.filter((o) => o.status !== 'pendiente' && (scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId)))),
@@ -24,7 +30,7 @@ export default function Ventas() {
     .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
     .filter((o) => !q || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(q.toLowerCase()))
     .slice()
-    .reverse();
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const paid = rows.filter((o) => o.status === 'pagada');
   const typeName = (id: string) => db.ticketTypes.find((t) => t.id === id)?.name ?? '';
 
@@ -46,11 +52,21 @@ export default function Ventas() {
         <Stat label="Online" value={money(paid.filter((o) => o.channel === 'online').reduce((a, o) => a + o.total, 0))} />
         <Stat label="Efectivo" value={money(paid.filter((o) => o.channel === 'efectivo').reduce((a, o) => a + o.total, 0))} />
       </StatGrid>
-      <Card className="mt-4">
-        <div className="mb-3 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))]">
-          <input id="vt-q" className="input" placeholder="Buscar comprador, DNI, mail u orden" value={q} onChange={(e) => setQ(e.target.value)} />
+
+      <div className="mt-6 flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Buscar</span>
+          <Icon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
+          <input id="vt-q" className="input pl-10" placeholder="Buscar por nombre, DNI o mail" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
+        </label>
+        <Button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+          <Icon name="filter" size={18} />Filtros{activeFilters ? ` (${activeFilters})` : ''}
+        </Button>
+      </div>
+      {showFilters && (
+        <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))]">
           <select id="vt-ch" className="input" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Canal">
-            <option value="">Todos los canales</option><option value="online">Online</option><option value="efectivo">Efectivo</option><option value="puerta">Puerta</option>
+            <option value="">Todos los canales</option><option value="online">Online</option><option value="efectivo">Efectivo</option>
           </select>
           <select id="vt-type" className="input" value={type} onChange={(e) => setType(e.target.value)} aria-label="Tipo de entrada">
             <option value="">Todas las entradas</option>
@@ -64,26 +80,28 @@ export default function Ventas() {
             </select>
           )}
         </div>
-        {rows.length ? (
-          <TableWrap>
-            <thead><tr><th>Fecha</th><th>Comprador</th><th>Entradas</th><th>Pública</th><th>Canal</th><th className="text-right">Total</th><th>Estado</th></tr></thead>
-            <tbody>
-              {rows.slice(0, 150).map((o) => (
-                <tr key={o.id}>
-                  <td className="num text-muted">{dateTime(o.createdAt)}</td>
-                  <td>{o.buyerName} <span className="num text-xs text-faint">{o.buyerDni}</span></td>
-                  <td>{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}{o.couponCode && <span className="text-xs text-faint"> · {o.couponCode}</span>}</td>
-                  <td className="text-muted">{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</td>
-                  <td>{o.channel === 'online' ? <Badge tone="vio">Online</Badge> : <Badge tone="warn">Efectivo</Badge>}</td>
-                  <td className="num text-right">{money(o.total)}</td>
-                  <td><Badge tone={o.status === 'pagada' ? 'ok' : o.status === 'reembolsada' || o.status === 'anulada' ? 'bad' : 'neutral'}>{o.status}</Badge></td>
-                </tr>
-              ))}
-            </tbody>
-          </TableWrap>
-        ) : <Empty>No hay ventas con esos filtros.</Empty>}
-        {rows.length > 150 && <p className="mt-2 text-xs text-faint">Mostrando 150 de {rows.length}. Exportá el CSV para ver todo.</p>}
-      </Card>
+      )}
+
+      <p className="mt-4 mb-1 text-sm text-muted">{rows.length} {rows.length === 1 ? 'compra' : 'compras'}</p>
+      {rows.length ? (
+        <ul className="border-t border-line">
+          {rows.slice(0, limit).map((o) => (
+            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-line py-3 md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_7rem] md:items-center">
+              <span className="num order-3 text-xs text-faint md:order-none md:text-sm md:text-muted">{dateTime(o.createdAt)}</span>
+              <span className="min-w-0 truncate font-medium md:font-normal">{o.buyerName}</span>
+              <span className="order-4 min-w-0 truncate text-right text-xs text-muted md:order-none md:text-left md:text-sm">{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}</span>
+              <span className="hidden min-w-0 truncate text-sm text-muted md:block">{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</span>
+              <span className="num order-2 text-right md:order-none">
+                {money(o.total)}
+                <span className="ml-2 inline-flex">{o.status !== 'pagada' ? <Badge tone="bad">{o.status}</Badge> : o.channel === 'efectivo' ? <Badge tone="warn">efvo.</Badge> : null}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty>No hay ventas con esos filtros.</Empty>}
+      {rows.length > limit && (
+        <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
+      )}
     </>
   );
 }

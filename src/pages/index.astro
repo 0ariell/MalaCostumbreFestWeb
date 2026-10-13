@@ -6,7 +6,7 @@ import Star from '@/components/ui/Star.astro';
 import { EVENT_CONTENT as E } from '@/config/event';
 
 const ticker = [...E.genres, E.dateLabel.replace(' · ', ' '), E.venue];
-const lineupSizes = ['text-[clamp(64px,16vw,168px)]', 'text-[clamp(44px,10vw,104px)]', 'text-[clamp(36px,8vw,80px)]', 'text-[clamp(28px,6vw,60px)]'];
+const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104px)]', 'text-[clamp(30px,7vw,80px)]', 'text-[clamp(26px,5.5vw,60px)]'];
 ---
 <WebLayout title="Mala Costumbre">
   <!-- Hero: el board de la marca hecho página. Humo real, marcas de esquina, logo, fecha. -->
@@ -26,7 +26,7 @@ const lineupSizes = ['text-[clamp(64px,16vw,168px)]', 'text-[clamp(44px,10vw,104
         <span class="text-sm text-muted"><Countdown client:only="react" to={E.startsAt} /></span>
       </div>
     </div>
-    <div class="pointer-events-none mt-10 flex justify-between px-0 sm:px-4">
+    <div class="pointer-events-none mt-10 hidden justify-between px-4 sm:flex">
       <p class="corner-mark"><span class="mb-2 block h-px w-10 bg-lilac/60"></span>{E.genres.map((g) => <>{g}<br /></>)}</p>
       <p class="corner-mark text-right"><span class="mb-2 ml-auto block h-px w-10 bg-lilac/60"></span>{E.vibes.map((v) => <>{v}<br /></>)}</p>
     </div>
@@ -53,9 +53,9 @@ const lineupSizes = ['text-[clamp(64px,16vw,168px)]', 'text-[clamp(44px,10vw,104
     <TicketSelector client:only="react" />
   </section>
 
-  <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-24 text-center">
+  <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16 text-center sm:pt-24">
     <h2 class="sr-only">Line-up</h2>
-    <ul class="flex flex-col items-center gap-3">
+    <ul class="flex flex-col items-center gap-1.5 sm:gap-3">
       {E.lineup.map((a, i) => (
         <li class="flex flex-col items-center">
           <span class={`condensed ${lineupSizes[i] ?? lineupSizes[3]} ${i === 0 ? 'text-ink' : 'text-ink/80'}`}>{a.name}</span>

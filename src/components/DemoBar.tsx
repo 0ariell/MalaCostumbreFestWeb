@@ -27,7 +27,7 @@ export default function DemoBar() {
   }
 
   return (
-    <div className="fixed right-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex flex-col items-end gap-2">
+    <div className="fixed right-3 bottom-[calc(12px+var(--bottom-nav)+env(safe-area-inset-bottom,0px))] z-40 flex flex-col items-end gap-2">
       {open && (
         <div className="card w-[min(300px,calc(100vw-24px))] p-3 shadow-[var(--shadow-float)]">
           <p className="mb-1 text-sm font-semibold">Modo demo</p>
@@ -54,9 +54,9 @@ export default function DemoBar() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong bg-surface-2 px-3 py-2 text-[13px] font-semibold text-ink shadow-[var(--shadow-float)] hover:border-chrome/60"
+        className="cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong bg-surface-2/90 px-2.5 py-1.5 text-xs font-semibold text-muted shadow-[var(--shadow-float)] backdrop-blur-sm hover:border-chrome/60 hover:text-ink"
       >
-        {open ? 'Cerrar' : 'Demo · cambiar usuario'}
+        {open ? 'Cerrar' : 'Demo'}
       </button>
     </div>
   );
