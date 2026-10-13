@@ -1,18 +1,17 @@
 -- =============================================================================
--- Respaldos: no perder datos aunque alguien borre o cambie algo por error.
+-- APLICADA en Supabase el 13/10/2026 (versión 20261013154035) · Respaldos
 --
--- 1. Respaldo automático diario (06:00 de Argentina) dentro de la base, en un
---    esquema privado que no se expone por la API. Se guardan los últimos 14.
---    Incluye todo lo del evento (también las claves de los QR, para poder
---    restaurar entradas).
--- 2. backup_export(evento): el dueño descarga desde el panel una copia completa
---    (sin claves de QR) para guardarla fuera de Supabase. Corre con los
---    permisos de quien la llama: solo el owner ve todo.
+-- No perder datos aunque alguien borre o cambie algo por error:
+--  · private.take_backup(evento): foto completa del evento (incluye claves de
+--    QR para poder restaurar entradas) en private.backups, que no se expone por
+--    la API. 14 lugares en carrusel: cada día pisa el de hace 14 días (sin borrar).
+--  · backup_export(evento): el dueño descarga desde el panel una copia completa
+--    (sin claves de QR). Corre con sus permisos: solo el owner ve todo.
 -- El plan gratis de Supabase no incluye copias descargables: esto lo cubre.
 -- =============================================================================
 
 create table if not exists private.backups (
-  id        bigint generated always as identity primary key,
+  slot      int primary key check (slot between 0 and 13),
   taken_at  timestamptz not null default now(),
   event_id  uuid not null,
   bytes     int not null,
@@ -50,22 +49,18 @@ language sql stable set search_path = public, extensions as $$
 $$;
 revoke execute on function private.event_snapshot(uuid) from public, anon, authenticated;
 
--- 1. Respaldo diario (con permisos de sistema; no se puede llamar desde la API)
-create or replace function private.take_backup(p_event uuid) returns bigint
+create or replace function private.take_backup(p_event uuid) returns int
 language plpgsql security definer set search_path = public, extensions as $$
-declare v jsonb; v_id bigint;
+declare v jsonb; v_slot int := (current_date - date '2026-01-01') % 14;
 begin
-  -- Las claves de los QR van solo en el respaldo interno (para poder restaurar entradas).
   v := private.event_snapshot(p_event) || jsonb_build_object('ticket_secrets',
     (select coalesce(jsonb_agg(to_jsonb(s)), '[]') from ticket_secrets s join tickets t on t.id = s.ticket_id where t.event_id = p_event));
-  insert into private.backups (event_id, bytes, data) values (p_event, octet_length(v::text), v) returning id into v_id;
-  delete from private.backups where event_id = p_event
-    and id not in (select id from private.backups where event_id = p_event order by id desc limit 14);
-  return v_id;
+  insert into private.backups (slot, taken_at, event_id, bytes, data) values (v_slot, now(), p_event, octet_length(v::text), v)
+  on conflict (slot) do update set taken_at = excluded.taken_at, event_id = excluded.event_id, bytes = excluded.bytes, data = excluded.data;
+  return v_slot;
 end $$;
 revoke execute on function private.take_backup(uuid) from public, anon, authenticated;
 
--- 2. Descarga del dueño (con sus permisos: RLS decide qué ve)
 create or replace function public.backup_export(p_event uuid) returns jsonb
 language plpgsql stable security invoker set search_path = public, extensions as $$
 begin
@@ -75,14 +70,3 @@ end $$;
 revoke execute on function public.backup_export(uuid) from public, anon;
 grant execute on function public.backup_export(uuid) to authenticated;
 grant execute on function private.event_snapshot(uuid) to authenticated;
-
--- Programación diaria (solo donde existe pg_cron, o sea en Supabase; en pruebas locales se saltea)
-do $do$
-begin
-  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron;
-    perform cron.unschedule(jobid) from cron.job where jobname = 'respaldo-diario';
-    perform cron.schedule('respaldo-diario', '0 9 * * *',
-      $job$select private.take_backup(id) from public.events$job$);
-  end if;
-end $do$;

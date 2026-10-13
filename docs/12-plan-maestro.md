@@ -112,7 +112,7 @@ Revisado por Claude en los registros de Supabase el 13/10. Encontró dos problem
 |---|---|---|---|
 | 2.1 | ✅ **Hecho 13/10.** Migraciones `20261013135713_owner_configura_desde_panel` y `20261013140814_catalogo_oculto_en_borrador` aplicadas por Claude con el conector de Supabase. Verificado en producción: un usuario sin rol owner no puede crear entradas ni editar el evento. | Claude | ✓ |
 | 2.2 | ✅ **Hecho 13/10.** El panel crea y edita entradas y tandas, carta, comisiones, datos del evento y bloqueados. No deja publicar hasta completar la puesta en marcha. Ya se puede probar con la cuenta real del owner. | Claude | Cargar una entrada desde el panel y verla en la web como vista previa. |
-| 2.3 | Invitar al equipo desde el panel (organizadores, públicas, puerta, barra) con una función segura que mande el mail de invitación. | IA | Una pública invitada entra y ve **solo** sus ventas. |
+| 2.3 | ✅ **Hecho 13/10.** Invitar al equipo desde el panel. El acceso queda anotado por mail y se activa al registrarse, sin depender de que llegue un mail. Las públicas reciben su código y link de venta automáticamente. | Claude | Una pública invitada entra y ve **solo** sus ventas. |
 | 2.4 | **Decisiones de ustedes** (ver §11): tipos de entrada, tandas, precios, cupos, cargo de servicio, saldo de barra, comisiones, cupo de invitados por pública, tope de efectivo por pública. | Socios | Todo cargado. La página Puesta en marcha lo marca en verde. |
 | 2.5 | Revisión de números: la suma de cupos de todas las tandas no supera el aforo. Hay al menos 5 % de aforo libre para invitados y listas. | Socios + panel | La página Puesta en marcha no muestra alertas. |
 
@@ -145,10 +145,28 @@ Cómo:
 - **Historial de cambios compacto:** guarda solo los campos que cambiaron, sin los contadores de ventas de cada tanda. Ahora se lee en castellano ("Cambió la tanda “Preventa 1” de General: precio: $15.000 → $18.000").
 - No se borró ni se resumió ningún dato.
 
-**Pendiente de tu OK: respaldos** (`supabase/pendientes/20261013180000_respaldos.sql`, probado en local):
-- Respaldo automático diario a las 06:00 dentro de la base, en un esquema privado, guardando los últimos 14.
-- Botón para que el dueño descargue una copia completa.
-- El plan gratis de Supabase no trae copias descargables. Esta migración activa la extensión `pg_cron` y borra los respaldos de más de 14 días, por eso pide confirmación.
+**Respaldos ✅ (13/10):**
+- Todos los días a las 06:00 se guarda una copia completa del evento dentro de Supabase. Va en un esquema privado, no accesible desde la web, e incluye las claves de los QR para poder restaurar entradas. Quedan las de los últimos 14 días, en carrusel: cada día pisa la de hace 14, sin borrar nada a mano.
+- En **Puesta en marcha → Copia de seguridad**, el dueño descarga una copia completa, sin claves de QR, para guardarla fuera del sistema. Conviene hacerlo antes de abrir la venta y la mañana después de la fiesta.
+
+### 2.8 · El dueño puede hacer todo ✅ (13/10)
+
+Probado en la base con los permisos reales del dueño (suite `26_owner_todo.sql`, 22 acciones). En producción están los 23 permisos que hacen falta.
+
+| Puede | Dónde |
+|---|---|
+| Editar datos del evento y ajustes de venta; abrir la venta cuando la puesta en marcha está completa | Datos del evento |
+| Crear, editar y borrar entradas y tandas (solo si no tienen ventas; las que ya vendieron no se pueden borrar) | Precios y entradas |
+| Crear, editar y borrar productos de la carta | Precios de la barra |
+| Crear, editar y borrar reglas de comisión | Comisiones |
+| Bloquear y desbloquear DNIs | Personas bloqueadas |
+| **Sumar al equipo por mail:** si ya tiene cuenta entra al instante; si no, el acceso se activa solo cuando se registra con ese mail (no depende de que llegue un mail) | Accesos del equipo |
+| Quitar y devolver accesos; nunca puede quedar el evento sin dueño | Accesos del equipo |
+| Ajustar cupo de invitados, tope de efectivo y a quién responde cada pública; ver su código y link de venta | Accesos del equipo → Ajustes |
+| Descargar copia de seguridad | Puesta en marcha |
+| Ver todo el historial de cambios, en castellano | Historial de cambios |
+
+Lo que todavía **no** se puede, a propósito: vender, cobrar en efectivo, anotar invitados, devolver plata y controlar la puerta. Son las etapas 3 y 7: hacen falta Mercado Pago y las funciones seguras de venta.
 
 ## Etapa 3 · Cobro online con Mercado Pago (semana 2)
 

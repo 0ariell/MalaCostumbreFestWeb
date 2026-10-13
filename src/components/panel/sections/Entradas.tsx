@@ -8,6 +8,7 @@ import { Badge, Card, EmptyState, Field, TableWrap } from '@/components/ui/primi
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
+import { ConfirmButton } from '../ConfirmButton';
 
 export default function Entradas() {
   const db = useDB();
@@ -57,7 +58,12 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
         <Field label="Personas por unidad" hint={type.peoplePerUnit > 1 ? 'Mesa: cada invitado recibe su QR' : undefined}><input className="input num" value={type.peoplePerUnit} disabled /></Field>
       </div>
       <Field label="Descripción en la web"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-      {dirty && <div className="mt-3 flex gap-2"><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar cambios</Button><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button></div>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {dirty && <><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar cambios</Button><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button></>}
+        {batches.every((b) => b.sold + b.reserved === 0) && (
+          <span className="ml-auto"><ConfirmButton label="Borrar entrada" confirm={`¿Borrar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} borrada`)} /></span>
+        )}
+      </div>
       {last && <p className="mt-2 text-[13px] text-faint">Último cambio: {last.who} · {dateTime(last.at)}</p>}
       <div className="mt-5">
         <TableWrap>
@@ -91,7 +97,7 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
       <td><input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-24 py-1.5" type="number" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></td>
       <td className="num text-right">{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</td>
       <td className="num text-right text-muted">{money(batch.sold * batch.price)}</td>
-      <td className="text-right">{dirty && <Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button>}</td>
+      <td className="text-right whitespace-nowrap">{dirty ? <Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button> : batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}</td>
     </tr>
   );
 }

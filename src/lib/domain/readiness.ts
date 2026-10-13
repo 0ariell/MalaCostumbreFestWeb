@@ -28,6 +28,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
   const roles = db.roles.filter((r) => r.active);
   const sellers = roles.filter((r) => r.role === 'rrpp' || r.role === 'organizador').length;
   const door = roles.filter((r) => r.role === 'puerta').length;
+  const invited = (db.invitations ?? []).filter((i) => !i.acceptedAt).length;
   const typesWithoutPrice = db.ticketTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && b.price > 0 && b.quota > 0));
   const seats = db.ticketTypes.reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
   const ev = db.event;
@@ -52,7 +53,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
     },
     {
       id: 'equipo', title: 'Equipo con accesos', why: 'Públicas para vender y al menos una persona de puerta para controlar el ingreso.', href: '/panel/usuarios', required: true,
-      ...(sellers && door ? { state: 'ok' } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta'].filter(Boolean).join(' · ') }),
+      ...(sellers && door ? { state: 'ok' } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
     },
     {
       id: 'comisiones', title: 'Comisiones', why: 'Deja claro de entrada cuánto cobra cada pública: evita discusiones al cierre.', href: '/panel/comisiones', required: sellers > 0,

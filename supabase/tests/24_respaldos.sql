@@ -9,10 +9,10 @@ create or replace function pg_temp.as_user(p uuid) returns void language sql as 
 $$;
 \echo '28. Respaldos'
 select private.take_backup(:ev);
-select pg_temp.check((select jsonb_array_length(data -> 'tickets') from private.backups order by id desc limit 1) = (select count(*) from tickets where event_id = :ev), 'el respaldo diario tiene todas las entradas');
-select pg_temp.check((select jsonb_array_length(data -> 'ticket_secrets') from private.backups order by id desc limit 1) > 0, 'el respaldo diario guarda las claves de los QR');
+select pg_temp.check((select jsonb_array_length(data -> 'tickets') from private.backups order by taken_at desc limit 1) = (select count(*) from tickets where event_id = :ev), 'el respaldo diario tiene todas las entradas');
+select pg_temp.check((select jsonb_array_length(data -> 'ticket_secrets') from private.backups order by taken_at desc limit 1) > 0, 'el respaldo diario guarda las claves de los QR');
 do $$ begin for i in 1..16 loop perform private.take_backup('e0000000-0000-0000-0000-000000000001'); end loop; end $$;
-select pg_temp.check((select count(*) from private.backups) = 14, 'se guardan los últimos 14');
+select pg_temp.check((select count(*) from private.backups) = 1, 'el mismo día pisa su lugar (carrusel de 14, sin borrar)');
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select pg_temp.check(jsonb_array_length(backup_export(:ev) -> 'orders') = (select count(*) from orders where event_id = :ev), 'el dueño descarga todas las órdenes');

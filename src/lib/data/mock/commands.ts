@@ -361,7 +361,7 @@ export const mockApi: Api = {
         if (!db.promoters.some((x) => x.userId === p!.id)) db.promoters.push({ userId: p.id, eventId: EVENT_ID, slug, code: slug.toUpperCase(), guestQuota: 10, cashLimit: 100000 });
       }
       audit(db, 'usuarios.invitar', 'role', `Invitó a ${p.name} (${input.email}) con rol ${input.role}`);
-      return ok(undefined);
+      return ok({ applied: true });
     });
   },
 
@@ -375,6 +375,78 @@ export const mockApi: Api = {
       audit(db, active ? 'usuarios.activar' : 'usuarios.desactivar', 'role', `${active ? 'Reactivó' : 'Desactivó'} el acceso de ${name}`);
       return ok(undefined);
     });
+  },
+
+  async cancelInvitation(id) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'users.manage');
+      if (!perm.ok) return perm;
+      db.invitations = (db.invitations ?? []).filter((i) => i.id !== id);
+      return ok(undefined);
+    });
+  },
+
+  async setRoleParent(userId, parentId) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'users.manage');
+      if (!perm.ok) return perm;
+      db.roles.filter((r) => r.userId === userId && r.role === 'rrpp').forEach((r) => (r.parentId = parentId ?? undefined));
+      return ok(undefined);
+    });
+  },
+
+  async updatePromoter(userId, patch) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'users.manage');
+      if (!perm.ok) return perm;
+      const pr = db.promoters.find((x) => x.userId === userId);
+      if (!pr) return fail('No existe.');
+      Object.assign(pr, patch);
+      return ok(undefined);
+    });
+  },
+
+  async deleteTicketType(id) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      if (db.tickets.some((t) => t.ticketTypeId === id)) return fail('No se puede borrar: ya hay entradas vendidas de este tipo.');
+      db.ticketTypes = db.ticketTypes.filter((t) => t.id !== id);
+      db.batches = db.batches.filter((b) => b.ticketTypeId !== id);
+      return ok(undefined);
+    });
+  },
+
+  async deleteBatch(id) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      if (db.tickets.some((t) => t.batchId === id)) return fail('No se puede borrar: ya hay entradas vendidas de esta tanda.');
+      db.batches = db.batches.filter((b) => b.id !== id);
+      return ok(undefined);
+    });
+  },
+
+  async deleteProduct(id) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      db.products = db.products.filter((p) => p.id !== id);
+      return ok(undefined);
+    });
+  },
+
+  async deleteRule(id) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      db.rules = db.rules.filter((r) => r.id !== id);
+      return ok(undefined);
+    });
+  },
+
+  async backupExport() {
+    return ok(store.get());
   },
 
   async updateEvent(patch) {

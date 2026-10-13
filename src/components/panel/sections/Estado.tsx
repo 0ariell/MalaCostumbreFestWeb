@@ -3,7 +3,11 @@ import { dateTime } from '@/lib/domain/money';
 import { readiness, type ReadyItem } from '@/lib/domain/readiness';
 import { EVENT_CONTENT } from '@/config/event';
 import { FEATURES, PLAN_URL } from '@/config/features';
-import { Card, Progress } from '@/components/ui/primitives';
+import { Card, CardTitle, Progress } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/Button';
+import { api } from '@/lib/data';
+import { report } from '@/components/ui/toast';
+import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
 
@@ -30,6 +34,7 @@ export default function Estado() {
         <ol className="flex flex-col gap-2.5">
           {r.items.map((item, i) => <Step key={item.id} item={item} n={i + 1} />)}
         </ol>
+        <BackupCard />
         <p className="text-[15px] text-muted">
           El paso a paso completo, con quién hace cada cosa, está en el{' '}
           <a className="font-medium text-ink underline" href={PLAN_URL} target="_blank" rel="noopener">plan maestro</a>.
@@ -92,3 +97,31 @@ function Step({ item, n }: { item: ReadyItem; n: number }) {
     </li>
   );
 }
+
+/** Respaldo: automático todos los días en Supabase + descarga para guardar afuera. */
+function BackupCard() {
+  const [busy, setBusy] = useState(false);
+  async function download() {
+    setBusy(true);
+    const res = await api.backupExport();
+    setBusy(false);
+    if (!res.ok) return void report(res, '');
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(res.value, null, 1)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `mala-costumbre-respaldo-${stamp}.json` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    report(res, 'Copia descargada: guardala en tu compu o en Drive');
+  }
+  return (
+    <Card as="section">
+      <CardTitle>Copia de seguridad</CardTitle>
+      <p className="text-[15px] text-muted">
+        Todos los días a las 6 de la mañana se guarda una copia completa dentro de Supabase (quedan las de los últimos 14 días).
+        Además, podés descargar una copia ahora para tenerla fuera del sistema. Conviene hacerlo antes de abrir la venta y la mañana después de la fiesta.
+      </p>
+      <Button className="mt-4" loading={busy} onClick={download}>Descargar copia</Button>
+    </Card>
+  );
+}
+
