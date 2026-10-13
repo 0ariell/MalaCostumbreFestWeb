@@ -66,15 +66,18 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
       </div>
       {last && <p className="mt-2 text-[13px] text-faint">Último cambio: {last.who} · {dateTime(last.at)}</p>}
       <div className="mt-5">
-        <TableWrap>
-          <thead><tr><th>Tanda</th><th>Estado</th><th>Precio</th><th>Cantidad disponible</th><th className="text-right">Vendidas</th><th className="text-right">Recaudado</th><th /></tr></thead>
-          <tbody>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} />)}</tbody>
-        </TableWrap>
+        {/* Compu: filas con encabezado. Celular: una tarjeta por tanda, con Guardar siempre a la vista. */}
+        <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pb-2 text-xs font-medium text-muted md:grid`}>
+          <span>Tanda</span><span>Estado</span><span>Precio</span><span>Disponibles</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
+        </div>
+        <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} />)}</ul>
         <NewBatch type={type} count={batches.length} lastPrice={batches.at(-1)?.price ?? 0} />
       </div>
     </Card>
   );
 }
+
+const BATCH_GRID = 'md:grid-cols-[minmax(0,1.2fr)_6.5rem_8.5rem_7rem_6.5rem_7.5rem_7rem] md:gap-x-3';
 
 function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof batchState> }) {
   const d = useDraft({ price: batch.price, quota: batch.quota });
@@ -89,16 +92,27 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
     if (ok) d.saved();
   }
   const tone = state === 'activa' ? 'ok' : state === 'agotada' ? 'bad' : 'neutral';
+  const badge = <Badge tone={tone}>{state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada'}</Badge>;
   return (
-    <tr>
-      <td>{batch.name}{d.remote && <span className="block text-[12px] text-warn-ink">{last?.who && last.who !== 'Vos' ? `${last.who.split(' ')[0]} la cambió` : 'Cambió en otro dispositivo'} · <button type="button" className="cursor-pointer underline" onClick={d.discard}>ver</button></span>}</td>
-      <td><Badge tone={tone}>{state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada'}</Badge></td>
-      <td><input aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-32 py-1.5" type="number" min={1} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
-      <td><input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-24 py-1.5" type="number" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></td>
-      <td className="num text-right">{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</td>
-      <td className="num text-right text-muted">{money(batch.sold * batch.price)}</td>
-      <td className="text-right whitespace-nowrap">{dirty ? <Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button> : batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}</td>
-    </tr>
+    <li className={`${BATCH_GRID} grid grid-cols-2 items-end gap-x-3 gap-y-2 border-b border-line py-3 md:items-center`}>
+      <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 md:col-span-1">
+        <span className="min-w-0 font-medium">{batch.name}{d.remote && <span className="block text-[12px] font-normal text-warn-ink">{last?.who && last.who !== 'Vos' ? `${last.who.split(' ')[0]} la cambió` : 'Cambió en otro dispositivo'} · <button type="button" className="cursor-pointer underline" onClick={d.discard}>ver</button></span>}</span>
+        <span className="md:hidden">{badge}</span>
+      </div>
+      <span className="hidden md:block">{badge}</span>
+      <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Precio ($)</span>
+        <input aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={1} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} />
+      </label>
+      <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Disponibles</span>
+        <input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} />
+      </label>
+      <p className="num text-sm md:text-right"><span className="text-muted md:hidden">Vendidas </span>{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</p>
+      <p className="num text-right text-sm text-muted"><span className="md:hidden">Recaudado </span>{money(batch.sold * batch.price)}</p>
+      <div className="col-span-2 flex justify-end gap-2 md:col-span-1">
+        {dirty ? <><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button></>
+          : batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}
+      </div>
+    </li>
   );
 }
 

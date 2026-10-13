@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDB, useSession } from '@/lib/data';
+import { useUnsavedGuard } from '@/lib/hooks/navigation';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -17,6 +18,8 @@ export function useDraft<T extends Record<string, unknown>>(server: T) {
   const latest = useRef(server);
   latest.current = server;
   const dirty = !same(draft, base);
+  // Salir de la sección (o recargar) con cambios sin guardar pide confirmación.
+  useUnsavedGuard(dirty);
   const key = JSON.stringify(server);
   useEffect(() => {
     if (same(server, base)) return;

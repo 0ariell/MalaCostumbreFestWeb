@@ -1,22 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { useDB } from '@/lib/data';
+import { useUrlParam } from '@/lib/hooks/navigation';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Badge, Empty, Stat, StatGrid } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 
-const PAGE = 30;
 import { Button } from '@/components/ui/Button';
 import { PageHeader, useScope, nameOf } from './shared';
+
+const PAGE = 30;
 
 export default function Ventas() {
   const db = useDB();
   const scope = useScope();
-  const [q, setQ] = useState('');
-  const [channel, setChannel] = useState('');
-  const [type, setType] = useState('');
-  const [promoter, setPromoter] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
+  const [q, setQ] = useUrlParam('q');
+  const [channel, setChannel] = useUrlParam('canal');
+  const [type, setType] = useUrlParam('entrada');
+  const [promoter, setPromoter] = useUrlParam('publica');
+  const term = useDeferredValue(q);
+  const [showFilters, setShowFilters] = useState(() => !!(channel || type || promoter));
   const [limit, setLimit] = useState(PAGE);
   const activeFilters = [channel, type, promoter].filter(Boolean).length;
 
@@ -28,7 +32,7 @@ export default function Ventas() {
     .filter((o) => !channel || o.channel === channel)
     .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
     .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
-    .filter((o) => !q || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((o) => !term || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.toLowerCase()))
     .slice()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const paid = rows.filter((o) => o.status === 'pagada');
@@ -105,3 +109,4 @@ export default function Ventas() {
     </>
   );
 }
+

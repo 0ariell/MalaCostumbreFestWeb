@@ -77,9 +77,13 @@ Se implementa con **un solo componente** (`<DataState>`) que reciben todas las s
 | **Cambios sin guardar avisan** antes de salir ("Tenés cambios sin guardar · Guardar / Descartar"). | Todos los formularios del panel. |
 | **Scroll restaurado** donde estabas: el contenido de arriba tiene alto fijo desde el primer pintado. | Inicio (entradas, FAQ), listados. |
 
-### A.4 · El panel como aplicación (no 16 páginas)
+### A.4 · El panel como aplicación (no 16 páginas) — ✅ 13/10
 
-Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), por eso entra antes de la venta:
+Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), por eso entra antes de la venta.
+
+> **Hecho (13/10)**, medido con datos simulados a 400 ms por pedido: cambiar de sección **~0,35 s y 0 pedidos** (antes 2,2–3 s y 4–26 pedidos, con recarga completa). Reabrir el panel: ~1 s y 1 pedido. Tema oscuro sin destello. "Más" y modales se cierran con atrás. Salir con cambios sin guardar pide confirmar. Filtros de Ventas y búsqueda de Compradores en la dirección. Precios y Compradores en tarjetas en el celular. Todas las secciones respetan los cuatro estados (esqueleto mientras carga, error con Reintentar).
+> Pendiente dentro de A.4: montos con formato en los campos de precio (hoy teclado numérico).
+
 
 - **Una sola página** para todo el panel con navegación interna: tocar una sección es instantáneo (< 100 ms), sin "Verificando tu acceso…" ni recargas.
 - **Secciones cargadas a demanda** (la de puerta no se baja si sos de barra).

@@ -12,14 +12,24 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
     document.documentElement.classList.add('has-bottom-nav');
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
-  if (!session.ready) return <div className="p-6 text-center" role="status">Verificando tu acceso…</div>;
+  if (!session.ready)
+    return (
+      <div className="flex min-h-dvh flex-col gap-4 p-4" role="status" aria-busy="true">
+        <span className="sr-only">Verificando tu acceso…</span>
+        <div className="h-12 w-40 animate-pulse rounded-[var(--radius-ctl)] bg-surface-2" />
+        <div className="flex-1 animate-pulse rounded-[var(--radius-box)] bg-surface-2" />
+      </div>
+    );
   if (!session.user || !session.can(perm))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <Card className="max-w-sm p-6 text-center">
           <h1 className="mb-2 text-lg font-bold">{title}</h1>
           <p className="mb-5 text-sm text-muted">{session.user ? 'Tu usuario no tiene acceso a esta pantalla.' : 'Ingresá con el usuario del equipo.'}</p>
-          <LinkButton href={`/login?next=${encodeURIComponent(location.pathname)}`} variant="primary">Ingresar</LinkButton>
+          <div className="flex flex-col gap-2">
+            <LinkButton href={`/login?next=${encodeURIComponent(location.pathname)}`} variant="primary">{session.user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
+            <LinkButton href={session.user ? '/panel' : '/'} variant="ghost">{session.user ? 'Ir al panel' : 'Volver a la web'}</LinkButton>
+          </div>
         </Card>
       </div>
     );
