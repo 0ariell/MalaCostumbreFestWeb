@@ -1,0 +1,7 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+import ResetPasswordForm from '@/components/web/ResetPasswordForm';
+---
+<WebLayout title="Crear nueva contraseña" noindex>
+  <div class="px-4 pt-10"><ResetPasswordForm client:only="react" /></div>
+</WebLayout>
