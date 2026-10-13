@@ -31,11 +31,14 @@ export interface Session {
   user: Profile | null;
   roles: Role[];
   can: (p: Permission) => boolean;
+  ready: boolean;
+  error: string;
 }
 
 export function useSession(): Session {
   const user = useSyncExternalStore(authStore.subscribe, authStore.snapshot, () => null);
   const roles = useSyncExternalStore(authStore.subscribe, authStore.rolesSnapshot, authStore.rolesSnapshot);
+  const status = useSyncExternalStore(authStore.subscribe, authStore.statusSnapshot, authStore.statusSnapshot);
   useEffect(() => { void auth.bootstrap(); }, []);
-  return useMemo(() => ({ user, roles, can: (p: Permission) => can(roles, p) }), [user, roles]);
+  return useMemo(() => ({ user, roles, ready: status.ready, error: status.error, can: (p: Permission) => can(roles, p) }), [user, roles, status]);
 }
