@@ -1,6 +1,6 @@
 # Estado de producción — auditoría de autenticación y operaciones
 
-**Estado: NO APTO PARA PRODUCCIÓN.** Esta rama retira la interfaz de demostración y agrega autenticación contra Supabase Auth (correo/contraseña, registro, recuperación, cierre de sesión), pero no convierte por sí sola el sistema completo en una ticketera real. No fusionar hasta resolver los bloqueantes.
+**Estado: NO APTO PARA PRODUCCIÓN.** Esta rama retira la interfaz de demostración y agrega autenticación contra Supabase Auth (correo/contraseña, registro, recuperación, cierre de sesión), pero no convierte por sí sola el sistema completo en una ticketera real. La integración del código en main fue solicitada explícitamente; habilitar autenticación pública y ventas requiere resolver los bloqueantes.
 
 ## Bloqueantes (P0)
 
@@ -23,6 +23,13 @@
 - No aceptar que `user_metadata` determine permisos; roles solo vía `event_roles` protegido por RLS.
 - Separar los perfiles privados y no guardar datos personales en registros o analíticas innecesarias.
 - Revisar privacidad, condiciones, borrado/retención y consentimiento según Ley 25.326.
+
+## Verificación de esta revisión
+
+- GitHub Actions del head anterior terminó en startup_failure; no hay build exitoso confirmado.
+- No hay acceso administrativo a Supabase ni Cloudflare en esta conexión GitHub; proyecto, variables de build y SMTP no se pueden verificar ni crear desde ella.
+- Corregida redirección posterior al login para aceptar solamente el mismo origen.
+- Una falla al cargar roles ya no invalida un login de cliente; los permisos administrativos siguen cerrados.
 
 ## Calidad, operaciones y seguridad (P1)
 
