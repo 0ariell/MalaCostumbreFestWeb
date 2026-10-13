@@ -141,14 +141,14 @@
   body.panel-light .input:focus { border-color: var(--color-chrome); }
   /* Los controles violetas tienen que llevar texto claro en el nuevo tema. */
   body.panel-light .bg-chrome,
-  body.panel-light .aria-pressed\\:bg-chrome[aria-pressed="true"] {
+  body.panel-light .aria-pressed\:bg-chrome[aria-pressed="true"] {
     color: #fff;
   }
-  body.panel-light .bg-chrome.text-\\[\\#120a1f\\],
-  body.panel-light .bg-chrome.text-\\[\\#120a1f\\] * { color: #fff; }
+  body.panel-light .bg-chrome.text-\[\#120a1f\],
+  body.panel-light .bg-chrome.text-\[\#120a1f\] * { color: #fff; }
   /* Estados visibles sobre superficies blancas. */
-  body.panel-light .text-\\[\\#86efac\\] { color: #167d45; }
-  body.panel-light .text-\\[\\#fca5a5\\],
-  body.panel-light .text-\\[\\#f87171\\] { color: #b42334; }
-  body.panel-light .text-\\[\\#fcd38a\\] { color: #955200; }
+  body.panel-light .text-\[\#86efac\] { color: #167d45; }
+  body.panel-light .text-\[\#fca5a5\],
+  body.panel-light .text-\[\#f87171\] { color: #b42334; }
+  body.panel-light .text-\[\#fcd38a\] { color: #955200; }
 }
