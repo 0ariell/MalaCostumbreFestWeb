@@ -4,6 +4,7 @@ import type { Permission } from '@/lib/domain/permissions';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
+import { ErrorBoundary } from '@/lib/monitoring';
 
 /** Marco de las apps de la noche (puerta, barra): pantalla completa, botones grandes. */
 export function StaffShell({ title, perm, right, children }: { title: string; perm: Permission; right?: ReactNode; children: ReactNode }) {
@@ -46,7 +47,7 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
           <button className="cursor-pointer text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pt-5 pb-24">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-24"><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
       <Toaster />
     </div>
   );

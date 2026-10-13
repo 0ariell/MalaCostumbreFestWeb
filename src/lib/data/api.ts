@@ -27,9 +27,10 @@ export interface RefundPending { orderId: ID; paymentId: string; reason: 'sin_cu
 
 export interface Api {
   // Autenticación [Supabase Auth]
-  loginWithEmail(email: string, password: string): Promise<Result<{ home: string }>>;
+  /** captchaToken: token de Cloudflare Turnstile cuando el anti-bots está activo (TURNSTILE_SITE_KEY). */
+  loginWithEmail(email: string, password: string, captchaToken?: string): Promise<Result<{ home: string }>>;
   loginAsDemo(userId: ID): Promise<Result<{ home: string }>>;
-  register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string }): Promise<Result<{ home: string }>>;
+  register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string; captchaToken?: string }): Promise<Result<{ home: string }>>;
   logout(): Promise<void>;
 
   // Compra online [rpc create_order → edge mp-create-preference → edge mp-webhook]

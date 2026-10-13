@@ -14,9 +14,9 @@ const implemented = {
   ...catalog,
   // Etapa 3: compra online con Mercado Pago.
   ...payments,
-  async loginWithEmail(email: string, password: string) {
+  async loginWithEmail(email: string, password: string, captchaToken?: string) {
     try {
-      await auth.login(email, password);
+      await auth.login(email, password, captchaToken);
       const roles = authStore.rolesSnapshot();
       const home = homeFor(roles);
       return ok({home});
@@ -34,8 +34,8 @@ const implemented = {
     } catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo completar el registro.'); }
   },
   async logout() { await auth.logout(); },
-  async recoverPassword(email: string) {
-    try { await auth.recover(email); return ok(undefined); }
+  async recoverPassword(email: string, captchaToken?: string) {
+    try { await auth.recover(email, captchaToken); return ok(undefined); }
     catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo enviar el correo.'); }
   },
 };
