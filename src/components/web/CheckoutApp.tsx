@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
@@ -48,7 +48,7 @@ export default function CheckoutApp() {
   );
   const total = items.reduce((a, i) => a + (i.b.price + i.b.serviceFee) * i.q, 0);
 
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (!form.terms) return toast('Aceptá los términos y condiciones para seguir.', 'bad');
     setBusy(true);

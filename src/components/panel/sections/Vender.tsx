@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, available, typesSorted } from '@/lib/domain/batches';
 import { promoterCash } from '@/lib/domain/cash';
@@ -24,7 +24,7 @@ export default function Vender() {
   const total = (batch?.price ?? 0) * f.quantity;
   const mine = db.orders.filter((o) => o.promoterId === user!.id && o.channel === 'efectivo').slice(-10).reverse();
 
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.cashSale({ ticketTypeId: typeId, ...f });

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
 import type { Role } from '@/lib/domain/types';
@@ -17,7 +17,7 @@ export default function Usuarios() {
   const staff = db.profiles.filter((p) => db.roles.some((r) => r.userId === p.id && r.role !== 'cliente'));
   const organizers = db.roles.filter((r) => r.role === 'organizador').map((r) => db.profiles.find((p) => p.id === r.userId)!);
 
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.inviteUser({ ...f, parentId: f.role === 'rrpp' ? f.parentId || undefined : undefined });

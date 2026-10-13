@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
@@ -116,7 +116,7 @@ export default function MyAccount() {
 function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
   const [f, setF] = useState({ name: '', dni: '', email: '' });
   const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (!ticket) return;
     setBusy(true);

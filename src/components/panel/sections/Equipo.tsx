@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { teamRows } from '@/lib/domain/reports';
 import { money } from '@/lib/domain/money';
@@ -16,7 +16,7 @@ export default function Equipo() {
   const [invite, setInvite] = useState({ name: '', email: '' });
   const [busy, setBusy] = useState(false);
 
-  async function sendInvite(e: FormEvent) {
+  async function sendInvite(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.invitePromoter(invite);
@@ -74,7 +74,7 @@ function ReceiveModal({ row, onClose }: { row: PromoterRow | null; onClose: () =
   const [busy, setBusy] = useState(false);
   if (!row) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   const value = amount === '' ? row.owed : amount;
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.receiveCash(row!.userId, value);
