@@ -34,7 +34,7 @@ export default function Vender() {
 
   return (
     <>
-      <PageHeader title="Vender en efectivo" />
+      <PageHeader title="Registrar venta en efectivo" description="Elegí la entrada, escribí los datos del comprador y confirmá." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card as="section">
           <form onSubmit={submit} className="flex flex-col gap-3.5">
@@ -52,8 +52,8 @@ export default function Vender() {
             </div>
             <Field label="Mail" hint="Le llega la entrada y se le crea la cuenta para verla."><input id="vs-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="bruno@mail.com" /></Field>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <div><div className="text-xs text-muted">Cobrás en efectivo</div><div className="num text-2xl font-semibold">{money(total)}</div></div>
-              <Button type="submit" variant="primary" loading={busy} disabled={!batch}>Registrar y emitir entrada</Button>
+              <div><div className="text-xs text-muted">Total a cobrar</div><div className="num text-2xl font-semibold">{money(total)}</div></div>
+              <Button type="submit" variant="primary" loading={busy} disabled={!batch}>Confirmar venta y crear entrada</Button>
             </div>
           </form>
         </Card>

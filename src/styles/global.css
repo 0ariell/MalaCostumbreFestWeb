@@ -94,3 +94,61 @@
   .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
   @keyframes marquee { to { transform: translateX(-50%); } }
 }
+
+/*
+ * Panel claro (solo /panel/*). Se redefinen los tokens dentro del body
+ * para conservar sin cambios la landing, checkout, cuenta y apps de staff.
+ */
+@layer base {
+  body.panel-light {
+    color-scheme: light;
+    --color-bg: #f8f9fc;
+    --color-surface: #ffffff;
+    --color-surface-2: #f3f0fb;
+    --color-surface-3: #ebe6f5;
+    --color-line: rgb(41 28 72 / 0.10);
+    --color-line-strong: rgb(41 28 72 / 0.19);
+    --color-chrome: #5e37b7;
+    --color-chrome-press: #4b2997;
+    --color-violet: #7646cc;
+    --color-violet-deep: #e8defb;
+    --color-violet-hi: #6536ba;
+    --color-lilac: #7646cc;
+    --color-ink: #211b2f;
+    --color-muted: #625b71;
+    --color-faint: #777084;
+    --color-ok: #167d45;
+    --color-ok-soft: #e8f7ee;
+    --color-bad: #c43743;
+    --color-bad-soft: #fff0f1;
+    --color-warn: #a45b00;
+    --shadow-float: 0 16px 45px -16px rgb(35 24 68 / 0.22);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    caret-color: var(--color-chrome);
+  }
+  body.panel-light ::selection { background: #e6dafa; color: #211b2f; }
+}
+
+@layer components {
+  body.panel-light .card {
+    box-shadow: 0 2px 10px rgb(35 24 68 / 0.025);
+  }
+  body.panel-light .input {
+    background: #fff;
+  }
+  body.panel-light .input:hover { border-color: #aa93d4; }
+  body.panel-light .input:focus { border-color: var(--color-chrome); }
+  /* Los controles violetas tienen que llevar texto claro en el nuevo tema. */
+  body.panel-light .bg-chrome,
+  body.panel-light .aria-pressed\\:bg-chrome[aria-pressed="true"] {
+    color: #fff;
+  }
+  body.panel-light .bg-chrome.text-\\[\\#120a1f\\],
+  body.panel-light .bg-chrome.text-\\[\\#120a1f\\] * { color: #fff; }
+  /* Estados visibles sobre superficies blancas. */
+  body.panel-light .text-\\[\\#86efac\\] { color: #167d45; }
+  body.panel-light .text-\\[\\#fca5a5\\],
+  body.panel-light .text-\\[\\#f87171\\] { color: #b42334; }
+  body.panel-light .text-\\[\\#fcd38a\\] { color: #955200; }
+}
