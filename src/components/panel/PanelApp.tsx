@@ -39,11 +39,20 @@ export default function PanelApp({ section }: { section: string }) {
   const event = useDB((db) => db.event);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
+    try { if (localStorage.getItem('mc-panel-theme') === 'dark') setTheme('dark'); } catch { /* storage disabled */ }
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('panel-light', theme === 'light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f8f9fc' : '#060409');
+    try { localStorage.setItem('mc-panel-theme', theme); } catch { /* storage disabled */ }
+    return () => document.body.classList.remove('panel-light');
+  }, [theme]);
 
   if (!user || !session.can('panel.access'))
     return (
@@ -81,7 +90,7 @@ export default function PanelApp({ section }: { section: string }) {
                   key={i.section}
                   href={href(i.section)}
                   aria-current={i.section === section ? 'page' : undefined}
-                  className="flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-1.5 text-[15px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-violet-deep aria-[current=page]:font-medium aria-[current=page]:text-ink"
+                  className="flex min-h-10 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-2 text-[15px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-violet-deep aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
                   {i.icon ? <Icon name={i.icon} size={17} /> : <span className="w-[17px]" />}
                   {i.label}
@@ -91,6 +100,9 @@ export default function PanelApp({ section }: { section: string }) {
           ))}
         </nav>
         <div className="border-t border-line px-5 py-4 text-sm">
+          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'} className="mb-4 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2">
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} /> {theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}
+          </button>
           <p className="truncate font-medium">{user.name}</p>
           <p className="truncate text-xs text-muted">{roleLabel}</p>
           <div className="mt-3 flex gap-4 text-muted">
@@ -106,7 +118,8 @@ export default function PanelApp({ section }: { section: string }) {
         <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg/95 px-4 backdrop-blur-sm lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="text-chrome"><Star size={16} /></a>
           <p className="min-w-0 flex-1 truncate font-semibold">{current?.label ?? 'Panel'}</p>
-          <span className="max-w-[40%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
+          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
+          <span className="max-w-[28%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
         </header>
 
         <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
