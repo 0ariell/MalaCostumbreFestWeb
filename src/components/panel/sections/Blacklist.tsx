@@ -6,7 +6,7 @@ import { Card, CardTitle, Empty, Field, TableWrap } from '@/components/ui/primit
 import { report } from '@/components/ui/toast';
 import { PageHeader, nameOf } from './shared';
 
-export default function Blacklist() {
+export default function Personas bloqueadas() {
   const db = useDB();
   const [f, setF] = useState({ name: '', dni: '', reason: '' });
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export default function Blacklist() {
   }
   return (
     <>
-      <PageHeader title="Blacklist" />
+      <PageHeader title="Personas bloqueadas" />
       <Card>
         <CardTitle>Bloquear un DNI</CardTitle>
         <form onSubmit={submit} className="grid items-end gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
