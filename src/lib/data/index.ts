@@ -34,7 +34,7 @@ export interface Session {
 
 export function useSession(): Session {
   const user = useSyncExternalStore(authStore.subscribe, authStore.snapshot, () => null);
-  const roles = useSyncExternalStore(authStore.subscribe, authStore.rolesSnapshot, () => [] as Role[]);
+  const roles = useSyncExternalStore(authStore.subscribe, authStore.rolesSnapshot, authStore.rolesSnapshot);
   useEffect(() => { void auth.bootstrap(); }, []);
   return useMemo(() => ({ user, roles, can: (p: Permission) => can(roles, p) }), [user, roles]);
 }
