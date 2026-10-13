@@ -179,7 +179,7 @@ Lo que todavía **no** se puede, a propósito: vender, cobrar en efectivo, anota
 | 3.5 | Prueba completa con **usuarios de prueba** de MP: compra aprobada, rechazada y pendiente (efectivo en Rapipago). | Socio + IA | Las tres terminan en el estado correcto y en el panel. |
 | 3.6 | Conciliación: reporte del panel "Ventas online" contra el reporte de Mercado Pago (mismo total, mismo número de pagos). | Socio | Cuadran al peso en la prueba. |
 | 3.7 | ✅ **Hecho 13/10 (falta probar con plata real en 3.8).** Panel → **Compradores** → **Reembolsar**: devuelve el total por Mercado Pago, anula las entradas, libera el cupo y anota quién lo hizo. Solo dueños. No deja devolver dos veces ni si alguien ya entró. Arriba aparece **"Hay N pagos para devolver"** cuando entró plata sin entrada (pagó con la reserva vencida y sin cupo, o un monto distinto), con su botón **Devolver**. | IA | Prueba: devolver → MP devuelve, el QR deja de servir. |
-| 3.8 | Credenciales **de producción** activadas (13/10). Falta: cargar `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` en Supabase → Edge Functions → Secrets; después una compra real de $100 con una entrada oculta "Prueba" y devolverla desde el panel. | Socio + IA | Plata real entra y sale. |
+| 3.8 | Credenciales **de producción** activadas (13/10). Falta: cargar `MP_ACCESS_TOKEN` (obligatorio) y `MP_WEBHOOK_SECRET` (recomendado: sin ella los avisos igual se verifican consultando el pago a MP) en Supabase → Edge Functions → Secrets; después una compra real de $100 con una entrada oculta "Prueba" y devolverla desde el panel. | Socio + IA | Plata real entra y sale. |
 
 ## Etapa 4 · Dominio y mails (semana 2)
 
