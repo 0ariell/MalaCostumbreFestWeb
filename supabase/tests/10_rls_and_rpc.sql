@@ -3,6 +3,12 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 
+-- Solo laboratorio descartable: la producción mantiene estas RPC sin permisos.
+-- Habilitación local para verificar internamente las reglas pendientes.
+grant execute on function create_order(uuid,jsonb,jsonb,text,text), cash_sale(uuid,uuid,int,jsonb),
+receive_cash(uuid,uuid,int), reconcile_cash(uuid), add_guest(uuid,text,text,guest_kind),
+check_in(uuid,text,text,boolean,timestamptz), door_offline_list(uuid),
+bar_charge(uuid,uuid,jsonb,text,text), transfer_ticket(uuid,text,text,text) to authenticated;
 -- Usuarios de prueba
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'owner@t'), ('00000000-0000-0000-0000-000000000002', 'org@t'),
@@ -119,7 +125,7 @@ do $$ begin
 exception when insufficient_privilege then null; end $$;
 -- Una pública no puede tocar precios
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
-update batches set price = 1 where id = 'b0000000-0000-0000-0000-000000000002';
+do $$ begin update batches set price = 1 where id = 'b0000000-0000-0000-0000-000000000002'; raise exception 'debió fallar'; exception when insufficient_privilege then null; end $$;
 reset role;
 do $$ begin assert (select price from batches where id = 'b0000000-0000-0000-0000-000000000002') = 10000, 'rrpp no cambia precios'; end $$;
 

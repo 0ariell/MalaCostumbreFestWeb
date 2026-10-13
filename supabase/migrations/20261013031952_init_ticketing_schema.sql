@@ -11,7 +11,9 @@
 --   4. La auditoría es de solo inserción.
 -- =============================================================================
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists private;
 
 -- -----------------------------------------------------------------------------
 -- Tipos
@@ -189,7 +191,7 @@ create index on tickets (promoter_id);
 -- y las Edge Functions con service_role (qr-token, check-in).
 create table ticket_secrets (
   ticket_id  uuid primary key references tickets(id) on delete cascade,
-  secret     text not null default encode(gen_random_bytes(16), 'hex'),
+  secret     text not null default encode(extensions.gen_random_bytes(16), 'hex'),
   rotated_at timestamptz not null default now()
 );
 
@@ -310,28 +312,28 @@ create index on audit_log (event_id, at desc);
 -- -----------------------------------------------------------------------------
 -- Helpers de autorización (stable, security definer para poder leer event_roles)
 -- -----------------------------------------------------------------------------
-create or replace function has_role(p_event uuid, p_role app_role)
-returns boolean language sql stable security definer set search_path = public as $$
+create or replace function private.has_role(p_event uuid, p_role app_role)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
   select exists (select 1 from event_roles
                  where user_id = auth.uid() and event_id = p_event and role = p_role and active);
 $$;
 
-create or replace function is_owner(p_event uuid)
-returns boolean language sql stable security definer set search_path = public as $$
-  select has_role(p_event, 'owner');
+create or replace function private.is_owner(p_event uuid)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select private.has_role(p_event, 'owner');
 $$;
 
 -- Públicas visibles para el usuario actual: él mismo + su equipo (si es organizador).
-create or replace function visible_promoters(p_event uuid)
-returns setof uuid language sql stable security definer set search_path = public as $$
+create or replace function private.visible_promoters(p_event uuid)
+returns setof uuid language sql stable security definer set search_path = public, extensions as $$
   select auth.uid()
   union
   select user_id from event_roles
-   where event_id = p_event and role = 'rrpp' and parent_id = auth.uid() and has_role(p_event, 'organizador');
+   where event_id = p_event and role = 'rrpp' and parent_id = auth.uid() and private.has_role(p_event, 'organizador');
 $$;
 
-create or replace function audit(p_event uuid, p_action text, p_entity text, p_entity_id text, p_detail jsonb)
-returns void language sql security definer set search_path = public as $$
+create or replace function private.audit(p_event uuid, p_action text, p_entity text, p_entity_id text, p_detail jsonb)
+returns void language sql security definer set search_path = public, extensions as $$
   insert into audit_log (event_id, actor_id, action, entity, entity_id, detail)
   values (p_event, auth.uid(), p_action, p_entity, p_entity_id, coalesce(p_detail, '{}'));
 $$;
@@ -362,7 +364,7 @@ alter table audit_log         enable row level security;
 alter table ticket_secrets    enable row level security;   -- sin políticas a propósito
 
 -- Catálogo público (la landing lo lee sin login)
-create policy "eventos visibles"   on events       for select using (status <> 'borrador' or is_owner(id));
+create policy "eventos visibles"   on events       for select using (status <> 'borrador' or private.is_owner(id));
 create policy "tipos visibles"     on ticket_types for select using (true);
 create policy "tandas visibles"    on batches      for select using (true);
 create policy "carta visible"      on bar_products for select using (true);
@@ -374,48 +376,48 @@ create policy "editar mi perfil"   on profiles for update using (id = auth.uid()
 create policy "owner ve perfiles"  on profiles for select using (
   exists (select 1 from event_roles r where r.user_id = auth.uid() and r.role = 'owner' and r.active));
 
-create policy "mis roles"          on event_roles for select using (user_id = auth.uid() or is_owner(event_id)
+create policy "mis roles"          on event_roles for select using (user_id = auth.uid() or private.is_owner(event_id)
                                                                   or parent_id = auth.uid());
 
 -- Órdenes: comprador, pública/organizador (su alcance) y owner
 create policy "ordenes visibles" on orders for select using (
   buyer_id = auth.uid()
-  or is_owner(event_id)
-  or promoter_id in (select visible_promoters(event_id)));
+  or private.is_owner(event_id)
+  or promoter_id in (select private.visible_promoters(event_id)));
 create policy "items visibles" on order_items for select using (
   exists (select 1 from orders o where o.id = order_id));   -- hereda la política de orders
 
 -- Entradas: el dueño y el owner. Puerta y barra NO leen la tabla: usan RPC.
-create policy "mis entradas" on tickets for select using (owner_id = auth.uid() or is_owner(event_id));
+create policy "mis entradas" on tickets for select using (owner_id = auth.uid() or private.is_owner(event_id));
 revoke all on ticket_secrets from anon, authenticated;
 
 create policy "mis billeteras" on wallets for select using (
-  is_owner(event_id) or exists (select 1 from tickets t where t.wallet_id = wallets.id and t.owner_id = auth.uid()));
+  private.is_owner(event_id) or exists (select 1 from tickets t where t.wallet_id = wallets.id and t.owner_id = auth.uid()));
 
 create policy "listas visibles" on guest_list for select using (
-  is_owner(event_id) or promoter_id in (select visible_promoters(event_id)));
+  private.is_owner(event_id) or promoter_id in (select private.visible_promoters(event_id)));
 
 create policy "caja visible" on cash_ledger for select using (
-  is_owner(event_id) or promoter_id in (select visible_promoters(event_id)) or organizer_id = auth.uid());
+  private.is_owner(event_id) or promoter_id in (select private.visible_promoters(event_id)) or organizer_id = auth.uid());
 
-create policy "owner: checkins"   on checkins          for select using (is_owner(event_id));
-create policy "owner: barra"      on bar_sales         for select using (is_owner(event_id) or (by = auth.uid()));
+create policy "owner: checkins"   on checkins          for select using (private.is_owner(event_id));
+create policy "owner: barra"      on bar_sales         for select using (private.is_owner(event_id) or (by = auth.uid()));
 create policy "owner: wallet txns" on wallet_txns      for select using (
-  exists (select 1 from wallets w where w.id = wallet_id and is_owner(w.event_id)));
-create policy "owner: comisiones" on commission_rules  for select using (is_owner(event_id) or has_role(event_id, 'rrpp') or has_role(event_id, 'organizador'));
-create policy "owner: cupones"    on coupons           for select using (is_owner(event_id) or promoter_id = auth.uid());
-create policy "owner: blacklist"  on blacklist         for select using (is_owner(event_id));
-create policy "owner: auditoría"  on audit_log         for select using (is_owner(event_id));
+  exists (select 1 from wallets w where w.id = wallet_id and private.is_owner(w.event_id)));
+create policy "owner: comisiones" on commission_rules  for select using (private.is_owner(event_id) or private.has_role(event_id, 'rrpp') or private.has_role(event_id, 'organizador'));
+create policy "owner: cupones"    on coupons           for select using (private.is_owner(event_id) or promoter_id = auth.uid());
+create policy "owner: blacklist"  on blacklist         for select using (private.is_owner(event_id));
+create policy "owner: auditoría"  on audit_log         for select using (private.is_owner(event_id));
 
 -- Configuración: solo owner puede escribir directo en el catálogo
-create policy "owner edita evento"  on events           for update using (is_owner(id));
-create policy "owner edita tipos"   on ticket_types     for all using (is_owner(event_id)) with check (is_owner(event_id));
+create policy "owner edita evento"  on events           for update using (private.is_owner(id));
+create policy "owner edita tipos"   on ticket_types     for all using (private.is_owner(event_id)) with check (private.is_owner(event_id));
 create policy "owner edita tandas"  on batches          for update using (
-  exists (select 1 from ticket_types t where t.id = ticket_type_id and is_owner(t.event_id)));
-create policy "owner edita carta"   on bar_products     for all using (is_owner(event_id)) with check (is_owner(event_id));
-create policy "owner edita reglas"  on commission_rules for all using (is_owner(event_id)) with check (is_owner(event_id));
-create policy "owner edita cupones" on coupons          for all using (is_owner(event_id)) with check (is_owner(event_id));
-create policy "owner blacklist"     on blacklist        for all using (is_owner(event_id)) with check (is_owner(event_id));
+  exists (select 1 from ticket_types t where t.id = ticket_type_id and private.is_owner(t.event_id)));
+create policy "owner edita carta"   on bar_products     for all using (private.is_owner(event_id)) with check (private.is_owner(event_id));
+create policy "owner edita reglas"  on commission_rules for all using (private.is_owner(event_id)) with check (private.is_owner(event_id));
+create policy "owner edita cupones" on coupons          for all using (private.is_owner(event_id)) with check (private.is_owner(event_id));
+create policy "owner blacklist"     on blacklist        for all using (private.is_owner(event_id)) with check (private.is_owner(event_id));
 
 -- La auditoría no se modifica nunca
 revoke update, delete on audit_log from anon, authenticated;
@@ -423,7 +425,7 @@ revoke update, delete on audit_log from anon, authenticated;
 -- -----------------------------------------------------------------------------
 -- Auditoría automática de cambios sensibles
 -- -----------------------------------------------------------------------------
-create or replace function trg_audit() returns trigger language plpgsql security definer set search_path = public as $$
+create or replace function private.trg_audit() returns trigger language plpgsql security definer set search_path = public, extensions as $$
 declare v_event uuid;
 begin
   v_event := case when tg_table_name = 'events'
@@ -435,15 +437,15 @@ begin
   return coalesce(new, old);
 end $$;
 
-create or replace function trg_ticket_secret() returns trigger language plpgsql security definer set search_path = public as $$
+create or replace function private.trg_ticket_secret() returns trigger language plpgsql security definer set search_path = public, extensions as $$
 begin insert into ticket_secrets (ticket_id) values (new.id); return new; end $$;
-create trigger ticket_secret_on_insert after insert on tickets for each row execute function trg_ticket_secret();
+create trigger ticket_secret_on_insert after insert on tickets for each row execute function private.trg_ticket_secret();
 
-create trigger audit_batches     after update on batches          for each row execute function trg_audit();
-create trigger audit_rules       after insert or update or delete on commission_rules for each row execute function trg_audit();
-create trigger audit_roles       after insert or update or delete on event_roles      for each row execute function trg_audit();
-create trigger audit_blacklist   after insert or delete on blacklist for each row execute function trg_audit();
-create trigger audit_events      after update on events           for each row execute function trg_audit();
+create trigger audit_batches     after update on batches          for each row execute function private.trg_audit();
+create trigger audit_rules       after insert or update or delete on commission_rules for each row execute function private.trg_audit();
+create trigger audit_roles       after insert or update or delete on event_roles      for each row execute function private.trg_audit();
+create trigger audit_blacklist   after insert or delete on blacklist for each row execute function private.trg_audit();
+create trigger audit_events      after update on events           for each row execute function private.trg_audit();
 
 -- Precio y cupo: el cupo no puede quedar por debajo de lo vendido (lo garantiza el CHECK de batches).
 
@@ -452,7 +454,7 @@ create trigger audit_events      after update on events           for each row e
 -- con el JWT del comprador y después crea la preferencia en Mercado Pago.
 -- -----------------------------------------------------------------------------
 create or replace function create_order(p_event uuid, p_items jsonb, p_buyer jsonb, p_promoter_code text default null, p_coupon text default null)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_order uuid := gen_random_uuid();
   v_uid uuid := auth.uid();
@@ -515,7 +517,7 @@ end $$;
 -- después de consultar el pago a la API de MP. Idempotente por mp_payment_id.
 -- -----------------------------------------------------------------------------
 create or replace function confirm_payment(p_order uuid, p_mp_payment_id text, p_approved boolean)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_o orders; v_i order_items; v_t ticket_types; v_w uuid; v_shared uuid; n int;
 begin
   select * into v_o from orders where id = p_order for update;
@@ -568,7 +570,7 @@ end $$;
 revoke execute on function confirm_payment(uuid, text, boolean) from public, anon, authenticated;
 
 -- Libera reservas vencidas. Programar con pg_cron:  select cron.schedule('expirar-reservas', '* * * * *', 'select expire_reservations()');
-create or replace function expire_reservations() returns int language plpgsql security definer set search_path = public as $$
+create or replace function expire_reservations() returns int language plpgsql security definer set search_path = public, extensions as $$
 declare v_o record; n int := 0;
 begin
   for v_o in select id from orders where status = 'pendiente' and reserved_until < now() for update skip locked loop
@@ -583,12 +585,12 @@ revoke execute on function expire_reservations() from public, anon, authenticate
 -- RPC: venta en efectivo de una pública (con tope de deuda)
 -- -----------------------------------------------------------------------------
 create or replace function cash_sale(p_event uuid, p_ticket_type uuid, p_quantity int, p_buyer jsonb)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_uid uuid := auth.uid(); v_p promoters; v_batch batches; v_type ticket_types;
   v_owed int; v_amount int; v_order uuid; v_buyer uuid; v_parent uuid;
 begin
-  if not (has_role(p_event, 'rrpp') or has_role(p_event, 'organizador')) then raise exception 'Sin permiso'; end if;
+  if not (private.has_role(p_event, 'rrpp') or private.has_role(p_event, 'organizador')) then raise exception 'Sin permiso'; end if;
   select * into v_p from promoters where user_id = v_uid and event_id = p_event for update;   -- serializa sus ventas
   if not found then raise exception 'No tenés código de pública'; end if;
   if exists (select 1 from blacklist where event_id = p_event and dni = p_buyer->>'dni') then raise exception 'DNI bloqueado'; end if;
@@ -620,7 +622,7 @@ begin
   select parent_id into v_parent from event_roles where user_id = v_uid and event_id = p_event and role = 'rrpp';
   insert into cash_ledger (event_id, kind, amount, promoter_id, organizer_id, order_id, by)
   values (p_event, 'venta', v_amount, v_uid, coalesce(v_parent, v_uid), v_order, v_uid);
-  perform audit(p_event, 'venta.efectivo', 'order', v_order::text, jsonb_build_object('monto', v_amount));
+  perform private.audit(p_event, 'venta.efectivo', 'order', v_order::text, jsonb_build_object('monto', v_amount));
   return v_order;
 end $$;
 
@@ -628,36 +630,36 @@ end $$;
 -- RPC: caja (rendición y conciliación)
 -- -----------------------------------------------------------------------------
 create or replace function receive_cash(p_event uuid, p_promoter uuid, p_amount int)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_owed int; v_parent uuid;
 begin
   select parent_id into v_parent from event_roles where user_id = p_promoter and event_id = p_event and role = 'rrpp';
-  if not (is_owner(p_event) or (has_role(p_event, 'organizador') and v_parent = auth.uid())) then raise exception 'Sin permiso'; end if;
+  if not (private.is_owner(p_event) or (private.has_role(p_event, 'organizador') and v_parent = auth.uid())) then raise exception 'Sin permiso'; end if;
   perform 1 from promoters where user_id = p_promoter and event_id = p_event for update;
   select coalesce(sum(amount) filter (where kind in ('venta', 'ajuste')), 0) - coalesce(sum(amount) filter (where kind = 'rendicion'), 0)
     into v_owed from cash_ledger where event_id = p_event and promoter_id = p_promoter;
   if p_amount <= 0 or p_amount > v_owed then raise exception 'Monto inválido (debe %)', v_owed; end if;
   insert into cash_ledger (event_id, kind, amount, promoter_id, organizer_id, by)
   values (p_event, 'rendicion', p_amount, p_promoter, coalesce(v_parent, auth.uid()), auth.uid());
-  perform audit(p_event, 'caja.rendicion', 'cash', p_promoter::text, jsonb_build_object('monto', p_amount));
+  perform private.audit(p_event, 'caja.rendicion', 'cash', p_promoter::text, jsonb_build_object('monto', p_amount));
 end $$;
 
 create or replace function reconcile_cash(p_entry uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_e cash_ledger;
 begin
   select * into v_e from cash_ledger where id = p_entry and kind = 'rendicion' for update;
-  if not found or not is_owner(v_e.event_id) then raise exception 'Sin permiso'; end if;
+  if not found or not private.is_owner(v_e.event_id) then raise exception 'Sin permiso'; end if;
   if v_e.reconciled then return; end if;
   update cash_ledger set reconciled = true, reconciled_by = auth.uid() where id = p_entry;
-  perform audit(v_e.event_id, 'caja.conciliar', 'cash', p_entry::text, jsonb_build_object('monto', v_e.amount));
+  perform private.audit(v_e.event_id, 'caja.conciliar', 'cash', p_entry::text, jsonb_build_object('monto', v_e.amount));
 end $$;
 
 -- -----------------------------------------------------------------------------
 -- RPC: listas free
 -- -----------------------------------------------------------------------------
 create or replace function add_guest(p_event uuid, p_name text, p_dni text, p_kind guest_kind)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_p promoters; v_n int; v_id uuid;
 begin
   select * into v_p from promoters where user_id = auth.uid() and event_id = p_event for update;
@@ -678,12 +680,12 @@ end $$;
 -- QR_SIGNING_SECRET); esta función hace la parte transaccional.
 -- -----------------------------------------------------------------------------
 create or replace function check_in(p_ticket uuid, p_gate text, p_device text, p_offline boolean default false, p_at timestamptz default now())
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare v_t tickets; v_bal int;
 begin
   select * into v_t from tickets where id = p_ticket for update;
   if not found then return jsonb_build_object('ok', false, 'reason', 'no_existe'); end if;
-  if not has_role(v_t.event_id, 'puerta') and not is_owner(v_t.event_id) then raise exception 'Sin permiso'; end if;
+  if not private.has_role(v_t.event_id, 'puerta') and not private.is_owner(v_t.event_id) then raise exception 'Sin permiso'; end if;
   if v_t.status = 'anulada' then return jsonb_build_object('ok', false, 'reason', 'anulada'); end if;
   if v_t.status = 'usada' then return jsonb_build_object('ok', false, 'reason', 'usada', 'used_at', v_t.used_at, 'name', v_t.holder_name); end if;
   if exists (select 1 from blacklist where event_id = v_t.event_id and dni = v_t.holder_dni) then
@@ -699,20 +701,20 @@ end $$;
 -- Lista de validación para el modo sin señal: id, hash del secreto, DNI y estado.
 create or replace function door_offline_list(p_event uuid)
 returns table (ticket_id uuid, holder_name text, holder_dni text, status ticket_status, secret_hash text)
-language sql stable security definer set search_path = public as $$
-  select t.id, t.holder_name, t.holder_dni, t.status, encode(digest(s.secret, 'sha256'), 'hex')
+language sql stable security definer set search_path = public, extensions as $$
+  select t.id, t.holder_name, t.holder_dni, t.status, encode(extensions.digest(s.secret, 'sha256'), 'hex')
     from tickets t join ticket_secrets s on s.ticket_id = t.id
-   where t.event_id = p_event and (has_role(p_event, 'puerta') or is_owner(p_event));
+   where t.event_id = p_event and (private.has_role(p_event, 'puerta') or private.is_owner(p_event));
 $$;
 
 -- -----------------------------------------------------------------------------
 -- RPC: barra (descuenta saldo sin permitir negativos)
 -- -----------------------------------------------------------------------------
 create or replace function bar_charge(p_event uuid, p_wallet uuid, p_items jsonb, p_method text, p_station text)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare v_total int; v_bal int := 0; v_from int := 0; v_sale uuid;
 begin
-  if not has_role(p_event, 'barra') and not is_owner(p_event) then raise exception 'Sin permiso'; end if;
+  if not private.has_role(p_event, 'barra') and not private.is_owner(p_event) then raise exception 'Sin permiso'; end if;
   select sum(p.price * (i->>'quantity')::int) into v_total
     from jsonb_array_elements(p_items) i join bar_products p on p.id = (i->>'product_id')::uuid and p.event_id = p_event and p.active;
   if v_total is null or v_total <= 0 then raise exception 'Pedido inválido'; end if;
@@ -735,7 +737,7 @@ end $$;
 -- RPC: transferencia de entrada (regenera el secreto: el QR viejo muere)
 -- -----------------------------------------------------------------------------
 create or replace function transfer_ticket(p_ticket uuid, p_to_email text, p_to_name text, p_to_dni text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_t tickets; v_to uuid; v_deadline int;
 begin
   select * into v_t from tickets where id = p_ticket and owner_id = auth.uid() and status = 'valida' for update;
@@ -749,8 +751,8 @@ begin
   update tickets set owner_id = v_to, holder_name = p_to_name, holder_dni = p_to_dni, holder_email = p_to_email,
                      transfers = transfers + 1
    where id = p_ticket;
-  update ticket_secrets set secret = encode(gen_random_bytes(16), 'hex'), rotated_at = now() where ticket_id = p_ticket;
-  perform audit(v_t.event_id, 'entrada.transferir', 'ticket', p_ticket::text, jsonb_build_object('a', p_to_email));
+  update ticket_secrets set secret = encode(extensions.gen_random_bytes(16), 'hex'), rotated_at = now() where ticket_id = p_ticket;
+  perform private.audit(v_t.event_id, 'entrada.transferir', 'ticket', p_ticket::text, jsonb_build_object('a', p_to_email));
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -772,3 +774,18 @@ select o.event_id, (o.paid_at at time zone 'America/Argentina/Buenos_Aires')::da
   from orders o join order_items oi on oi.order_id = o.id join ticket_types tt on tt.id = oi.ticket_type_id
  where o.status = 'pagada'
  group by 1, 2, 3;
+
+-- Exposición explícita. Operaciones comerciales cerradas hasta validar backend.
+revoke all on all tables in schema public from anon, authenticated;
+revoke execute on all functions in schema public from public, anon, authenticated;
+revoke execute on all functions in schema private from public, anon, authenticated;
+grant usage on schema public, private to anon, authenticated;
+grant execute on function private.has_role(uuid, app_role), private.is_owner(uuid), private.visible_promoters(uuid) to anon, authenticated;
+grant select on events, ticket_types, batches, bar_products, promoters to anon;
+grant select on all tables in schema public to authenticated;
+revoke all on ticket_secrets from anon, authenticated;
+grant update (name, dni, phone, birth_date, marketing_opt_in) on profiles to authenticated;
+grant all on all tables in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+revoke create on schema public from public, anon, authenticated;
