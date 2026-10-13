@@ -125,6 +125,12 @@ async function loadRoles(expectedEpoch: number) {
   writeRolesCache({ userId, roles: verifiedRoles, at: verifiedAt });
   emit();
 }
+/**
+ * Anti-bots (plan 13 · B.5): con Cloudflare Turnstile activo en Supabase Auth (pendiente externo E.5),
+ * registro, ingreso y recuperar contraseña mandan el token del desafío. Sin clave, no cambia nada.
+ */
+export const TURNSTILE_SITE_KEY = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined) || '';
+const captcha = (token?: string) => (token ? { gotrue_meta_security: { captcha_token: token } } : {});
 const redirectOrigin = () => typeof location !== 'undefined' ? location.origin : 'https://malacostumbrefestweb.arlmp135.workers.dev';
 async function consumeConfirmation() {
   if (typeof location === 'undefined') return;
@@ -190,18 +196,19 @@ export const auth = {
     })();
     return bootstrapPending;
   },
-  async login(email: string,password: string) {
+  async login(email: string,password: string,captchaToken?: string) {
     const attempt = ++epoch;
-    const data = await request('token?grant_type=password',{email:email.trim(),password});
+    const data = await request('token?grant_type=password',{email:email.trim(),password,...captcha(captchaToken)});
     if (!saveSession(data,attempt)) throw new Error('La solicitud de acceso fue reemplazada. Intentá nuevamente.');
     try { await loadRoles(attempt); if (attempt === epoch) setStatus(); }
     catch { if (attempt === epoch) { verifiedRoles = EMPTY_ROLES; setStatus('No se pudieron verificar tus permisos.'); } }
     if (attempt !== epoch) throw new Error('La solicitud de acceso fue reemplazada.');
   },
-  async register(input: {name:string;dni:string;email:string;password:string;birthDate:string;phone?:string}) {
+  async register(input: {name:string;dni:string;email:string;password:string;birthDate:string;phone?:string;captchaToken?:string}) {
     const attempt = ++epoch;
     const data = await request(`signup?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{
       email:input.email.trim(),password:input.password,data:{name:input.name.trim(),dni:input.dni.trim(),birth_date:input.birthDate,phone:input.phone},
+      ...captcha(input.captchaToken),
     });
     const signedIn = saveSession(data,attempt);
     if (signedIn) { try { await loadRoles(attempt); } catch { if (attempt === epoch) verifiedRoles = EMPTY_ROLES; } }
@@ -210,7 +217,7 @@ export const auth = {
   },
   /** Reenvía el mail de confirmación de la cuenta. */
   async resendConfirmation(email: string) { await request(`resend?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{type:'signup',email:email.trim()}); },
-  async recover(email: string) { await request(`recover?redirect_to=${encodeURIComponent(redirectOrigin()+'/restablecer')}`,{email:email.trim()}); },
+  async recover(email: string,captchaToken?: string) { await request(`recover?redirect_to=${encodeURIComponent(redirectOrigin()+'/restablecer')}`,{email:email.trim(),...captcha(captchaToken)}); },
   async refresh(): Promise<boolean> {
     if (refreshPending) return refreshPending;
     load();

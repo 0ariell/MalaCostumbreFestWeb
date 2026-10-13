@@ -1,0 +1,58 @@
+# Configuración de Supabase versionada (plan 13 · B.3).
+# Sirve para `supabase start` (local) y para `supabase link` + `supabase config push` (staging/producción).
+# Lo que está acá es la verdad: si cambia en el panel de Supabase, se actualiza este archivo en una PR.
+project_id = "malacostumbre"
+
+[api]
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "https://malacostumbrefestweb.arlmp135.workers.dev"
+additional_redirect_urls = [
+  "https://malacostumbrefestweb.arlmp135.workers.dev/**",
+  "http://localhost:4321/**",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+# Igual que la web (src/lib/domain/validation.ts: MIN_PASSWORD).
+minimum_password_length = 12
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+
+[auth.rate_limit]
+# Con SMTP propio (etapa 4) se puede subir; con el envío incluido, Supabase lo limita igual.
+email_sent = 30
+sign_in_sign_ups = 30
+token_refresh = 150
+
+# Anti-bots (plan 13 · B.5 / E.5): se activa cuando haya claves de Cloudflare Turnstile.
+# [auth.captcha]
+# enabled = true
+# provider = "turnstile"
+# secret = "env(TURNSTILE_SECRET_KEY)"
+
+# Funciones: todas validan por su cuenta (sesión del comprador o firma de Mercado Pago),
+# por eso no usan la verificación de JWT de la plataforma. Ver cada index.ts.
+[functions.crear-pago]
+verify_jwt = false
+
+[functions.mp-webhook]
+verify_jwt = false
+
+[functions.devolver-pago]
+verify_jwt = false
+
+[functions.send-auth-email]
+verify_jwt = false

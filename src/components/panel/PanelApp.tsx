@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type L
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { useBackToClose } from '@/lib/hooks/navigation';
+import { ErrorBoundary } from '@/lib/monitoring';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
@@ -189,7 +190,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>
               : !load.ready ? (load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />)
-              : <Suspense fallback={<SectionSkeleton />}><View key={section} /></Suspense>}
+              : <ErrorBoundary area={`panel/${section || 'inicio'}`} resetKey={section}><Suspense fallback={<SectionSkeleton />}><View key={section} /></Suspense></ErrorBoundary>}
           </SectionHelp.Provider>
         </main>
       </div>

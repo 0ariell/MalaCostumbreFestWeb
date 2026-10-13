@@ -156,7 +156,7 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 | A.8.9 | Panel en blanco 4,3 s, con las 16 secciones y la librería de QR en un solo paquete. | Ver A.4 + carga diferida de secciones y de `qrcode`. | Panel visible < 1,5 s; cambios de sección instantáneos. | Claude |
 | 🟡 A.8.10 | Re-verificación de sesión cada 60 s y en cada foco (2 pedidos) y re-dibujo de todo por minuto; `sync_markers` hace ~20 conteos cada 5 s. | Verificar solo cerca del vencimiento; tabla de versiones mantenida por la base; consultas cada ≥ 15 s. | Menos tráfico y batería. | Claude |
 | A.8.11 | Panel con miles de ventas: recálculo de reportes en cada dibujo, búsqueda sin pausa, caché de 4 MB escrita de golpe. | Selectores, cálculos memorizados, búsqueda diferida, caché por tabla en IndexedDB. | Fluido con 2.000 entradas. | Claude |
-| A.8.12 | Políticas de seguridad de la base que se evalúan **fila por fila**. | Reescribirlas para que se evalúen una vez por consulta. | Consultas más rápidas al crecer. | Claude |
+| ✅ A.8.12 | Políticas de seguridad de la base que se evalúan **fila por fila**. | Reescribirlas para que se evalúen una vez por consulta. | Consultas más rápidas al crecer. | Claude |
 
 ---
 
@@ -168,9 +168,9 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 |---|---|---|---|
 | B.1 | **Chequeos automáticos funcionando** (GitHub Actions) y `main` protegida. Mientras tanto, Cloudflare corre los tests antes de publicar (`npm test && npm run build`). | Hoy cualquier cambio llega a la web sin control. | S |
 | B.2 | **Entorno de prueba (staging)**: segundo proyecto de Supabase gratis + Mercado Pago de prueba. Cada PR publica una vista previa contra staging. La web **deja de tener la base real "por defecto"**: si falta configuración, no compila. | Probar sin tocar la base real ni plata real. | M |
-| B.3 | **`supabase/config.toml` y migraciones por CLI**: configuración de Auth, funciones y cron versionada. Las migraciones van primero a staging, después a producción, siempre desde el repo. | Hoy se aplican primero y se guardan después: no hay forma de saber si coinciden. | S |
-| B.4 | **Registro de errores (Sentry, plan gratis)** en la web y en las funciones de pago, sin DNI ni mails. Alertas por mail a los dos dueños si falla un pago. **Límites de error** con "Reintentar" en cada isla (hoy un error deja el panel en blanco). | Enterarse antes que el cliente. | S |
-| B.5 | **Anti-bots en registro e ingreso (Cloudflare Turnstile)**, integrado a Supabase Auth. | Evita que cuentas falsas acaparen entradas el día de apertura. | S–M |
+| ✅ B.3 | **`supabase/config.toml` y migraciones por CLI**: configuración de Auth, funciones y cron versionada. Las migraciones van primero a staging, después a producción, siempre desde el repo. | Hoy se aplican primero y se guardan después: no hay forma de saber si coinciden. | S |
+| 🟡 B.4 | **Registro de errores (Sentry, plan gratis)** en la web y en las funciones de pago, sin DNI ni mails. Alertas por mail a los dos dueños si falla un pago. **Límites de error** con "Reintentar" en cada isla (hoy un error deja el panel en blanco). | Enterarse antes que el cliente. | S |
+| 🟡 B.5 | **Anti-bots en registro e ingreso (Cloudflare Turnstile)**, integrado a Supabase Auth. | Evita que cuentas falsas acaparen entradas el día de apertura. | S–M |
 | B.6 | **Clave secreta del webhook** cargada (hoy opcional). | Evita que cualquiera gaste la cuota de funciones. | S |
 | B.7 | **Supabase Pro del 27/10 al 27/11** (~US$25/mes). | Saca la pausa automática, suma respaldos diarios, más tráfico y soporte. El seguro más barato. | S |
 | ✅ B.8 | **Datos personales mínimos**: el panel del dueño deja de bajar *todos* los perfiles registrados (hoy baja nombre, DNI, mail y teléfono de cualquier usuario y lo guarda en el celular). Solo el equipo; los compradores salen de sus órdenes. | Ley 25.326 y menos tráfico. | S |
@@ -350,6 +350,8 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 **Contratos entre carriles** (para no esperarse):
 - ✅ **Claude** expone `useLoadState()` en `src/lib/data` (`ready`, `loading`, `error`, `retry()`). Codex lo usa en la web pública: **con `ready` en false se muestra esqueleto, nunca "vacío"**.
 - **Pedido a Codex (A.8.4)**: en el `<head>` de la portada, arrancar el catálogo antes de que baje el código: `<script is:inline define:vars={{ url: catalogUrl() }}>window.__mcCatalog = fetch(url)</script>` (importando `catalogUrl` de `@/lib/data/supabase/store` en el frontmatter). El store ya lo aprovecha si existe.
+- **Pedido a Codex (B.4)**: envolver cada isla pública con `<ErrorBoundary area="web/checkout">` de `@/lib/monitoring` (ya lo usan panel y staff). Reporta a Sentry solo si existe `PUBLIC_SENTRY_DSN` (E.4).
+- **Pedido a Codex (B.5)**: si `TURNSTILE_SITE_KEY` (de `@/lib/data/auth`) no está vacío, mostrar el widget de Cloudflare Turnstile en registro, ingreso y "olvidé mi contraseña", y pasar el token: `api.loginWithEmail(mail, clave, token)`, `api.register({..., captchaToken: token})`, `auth.recover(mail, token)`. Sin clave, no se muestra nada.
 - **Pedido a Codex (A.8.3)**: sacar `<DataStatus>` de `BaseLayout`; el aviso de error va dentro de cada isla con datos (usando `useLoadState().error` y `retry`). Las páginas legales quedan sin pedidos.
 - **Codex** crea `<DataState>`, `<Skeleton>`, `<PageHeader>` y `<Button>` v5 en `src/components/ui` en la semana 1. Claude los adopta en el panel; hasta que estén, el panel usa los actuales.
 - **Base de datos: solo Claude.** Si Codex necesita un dato nuevo, lo pide en la PR o como issue; nunca aplica migraciones ni toca Supabase de producción.
