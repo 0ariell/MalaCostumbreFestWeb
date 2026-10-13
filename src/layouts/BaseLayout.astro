@@ -1,6 +1,5 @@
 ---
 import '@/styles/global.css';
-import DemoBar from '@/components/DemoBar';
 
 interface Props {
   title: string;
@@ -36,6 +35,6 @@ const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toStr
   </head>
   <body class:list={["min-h-dvh", bodyClass]}>
     <slot />
-    {demoBar && <DemoBar client:only="react" />}
+
   </body>
 </html>

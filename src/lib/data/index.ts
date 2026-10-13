@@ -1,6 +1,6 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Api } from './api';
-import { mockApi } from './mock/commands';
+import { auth, authStore } from './auth';
 import { store } from './mock/store';
 import { supabaseApi } from './supabase/commands';
 import type { DB, Profile, Role } from '@/lib/domain/types';
@@ -12,9 +12,9 @@ import { can, type Permission } from '@/lib/domain/permissions';
  *   useDB    → lecturas reactivas. En producción se reemplaza por consultas a Supabase
  *              + Realtime con la misma firma, sin tocar los componentes.
  */
-export const DATA_SOURCE = (import.meta.env.PUBLIC_DATA_SOURCE ?? 'mock') as 'mock' | 'supabase';
-export const api: Api = DATA_SOURCE === 'supabase' ? supabaseApi : mockApi;
-export const isDemo = DATA_SOURCE === 'mock';
+export const DATA_SOURCE = 'supabase' as const;
+export const api: Api = supabaseApi;
+export const isDemo = false;
 
 const getDB = () => store.get();
 
@@ -33,11 +33,8 @@ export interface Session {
 }
 
 export function useSession(): Session {
-  const userId = useSyncExternalStore(store.subscribe, store.getSession, () => null);
-  const db = useDB();
-  return useMemo(() => {
-    const user = db.profiles.find((p) => p.id === userId) ?? null;
-    const roles = user ? db.roles.filter((r) => r.userId === user.id && r.active).map((r) => r.role) : [];
-    return { user, roles, can: (p: Permission) => can(roles, p) };
-  }, [db, userId]);
+  const user = useSyncExternalStore(authStore.subscribe, authStore.snapshot, () => null);
+  const roles = useSyncExternalStore(authStore.subscribe, authStore.rolesSnapshot, authStore.rolesSnapshot);
+  useEffect(() => { void auth.bootstrap(); }, []);
+  return useMemo(() => ({ user, roles, can: (p: Permission) => can(roles, p) }), [user, roles]);
 }
