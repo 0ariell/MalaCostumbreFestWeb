@@ -1,167 +1,179 @@
-/**
- * Cliente de autenticación Supabase GoTrue para el sitio estático.
- * No almacena contraseñas. Los tokens de sesión provienen exclusivamente de Supabase.
- * Sin PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY, todas las acciones fallan cerradas.
- */
-import { supabaseUrl, supabaseKey } from '@/config/supabase';
+/** Supabase Auth: claves públicas en apikey; sesiones verificadas por el servidor. */
+import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import type { Profile, Role } from '@/lib/domain/types';
 
-type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown>; email_confirmed_at?: string | null };
+type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: AuthUser };
 const KEY = 'mc-auth-session';
 const listeners = new Set<() => void>();
+const EMPTY_ROLES: Role[] = [];
 let session: Session | null = null;
 let initialized = false;
 let cachedProfile: Profile | null = null;
-const EMPTY_ROLES: Role[] = [];
-let verifiedRoles: Role[] = EMPTY_ROLES;
-let bootstrapRunning = false;
-const url = supabaseUrl;
-const anon = supabaseKey;
-export const authConfigured = Boolean(url && anon);
-
-function emit() { listeners.forEach((l) => l()); }
+let verifiedRoles = EMPTY_ROLES;
+let epoch = 0;
+let bootstrapPending: Promise<void> | null = null;
+let refreshPending: Promise<boolean> | null = null;
+let status = { ready: false, error: '' };
+export const authConfigured = Boolean(supabaseUrl && supabaseKey);
+const emit = () => listeners.forEach(fn => fn());
+function setStatus(error = '') { status = { ready: true, error }; emit(); }
 function load() {
   if (initialized) return;
   initialized = true;
-  if (typeof window === 'undefined') return;
+  if (typeof localStorage === 'undefined') return;
   try {
-    const raw = localStorage.getItem(KEY);
-    session = null;
-    if (raw) {
-      const saved = JSON.parse(raw) as Session;
-      session = saved.access_token && saved.refresh_token && saved.user?.id ? saved : null;
-    }
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null') as Session | null;
+    session = saved?.access_token && saved.refresh_token && saved.user?.id && Number.isFinite(saved.expires_at) ? saved : null;
   } catch { session = null; }
 }
 function persist(next: Session | null) {
   initialized = true;
+  const sameUser = session?.user.id === next?.user.id;
   session = next;
-  try {
-    if (next) localStorage.setItem(KEY, JSON.stringify(next));
-    else localStorage.removeItem(KEY);
-  } catch { /* sesión en memoria si storage está deshabilitado */ }
   cachedProfile = null;
-  verifiedRoles = EMPTY_ROLES;
+  if (!sameUser || !next) verifiedRoles = EMPTY_ROLES;
+  try { next ? localStorage.setItem(KEY, JSON.stringify(next)) : localStorage.removeItem(KEY); } catch { /* sesión en memoria */ }
   emit();
 }
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
-    if (e.key !== KEY) return;
-    initialized = false;
-    load();
-    cachedProfile = null;
-    verifiedRoles = EMPTY_ROLES;
-    emit();
+class AuthError extends Error { constructor(message: string, readonly status: number) { super(message); } }
+async function request(path: string, body?: unknown, bearer?: string, method = 'POST') {
+  if (!authConfigured) throw new Error('El acceso todavía no está configurado.');
+  const response = await fetch(`${supabaseUrl}/auth/v1/${path}`, {
+    method, headers: { apikey: supabaseKey, ...(bearer ? {Authorization:`Bearer ${bearer}`} : {}), 'Content-Type':'application/json' },
+    ...(body === undefined ? {} : {body:JSON.stringify(body)}), signal:AbortSignal.timeout(15000),
   });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new AuthError(response.status === 429 ? 'Demasiados intentos. Volvé a probar más tarde.' : String(data.msg || data.error_description || data.message || 'No se pudo completar la operación.'), response.status);
+  return data;
+}
+function saveSession(data: any, expectedEpoch: number) {
+  if (expectedEpoch !== epoch || !data.access_token || !data.refresh_token || !data.user?.id) return false;
+  const expiry = Number(data.expires_in ?? 3600);
+  if (!Number.isFinite(expiry) || expiry <= 0) return false;
+  persist({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Math.floor(Date.now()/1000)+expiry,user:data.user});
+  return true;
+}
+async function loadRoles(expectedEpoch: number) {
+  const token = session?.access_token;
+  const userId = session?.user.id;
+  if (!token || !userId) return;
+  const query = new URLSearchParams({select:'role',user_id:`eq.${userId}`,event_id:`eq.${activeEventId}`,active:'eq.true'});
+  const response = await fetch(`${supabaseUrl}/rest/v1/event_roles?${query}`,{headers:{apikey:supabaseKey,Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
+  if (!response.ok) throw new Error('No se pudieron verificar tus permisos. Intentá nuevamente.');
+  const rows = await response.json() as {role:Role}[];
+  if (epoch !== expectedEpoch || session?.access_token !== token) return;
+  const valid = new Set<Role>(['owner','organizador','rrpp','puerta','barra','cliente']);
+  verifiedRoles = Array.from(new Set(rows.map(r => r.role).filter(r => valid.has(r))));
+  emit();
+}
+const redirectOrigin = () => typeof location !== 'undefined' ? location.origin : 'https://malacostumbrefestweb.arlmp135.workers.dev';
+async function consumeConfirmation() {
+  if (typeof location === 'undefined') return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get('type') !== 'signup') return;
+  const token = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (!token || !refreshToken) return;
+  const attempt = ++epoch;
+  try {
+    const user = await request('user',undefined,token,'GET');
+    if (!saveSession({access_token:token,refresh_token:refreshToken,expires_in:Number(params.get('expires_in') || 3600),user},attempt)) throw new Error('No se pudo confirmar la sesión.');
+  } finally {
+    history.replaceState(null,'',location.pathname + location.search);
+  }
 }
 export const authStore = {
-  rolesSnapshot() { return verifiedRoles; },
-  subscribe(fn: () => void) { listeners.add(fn); return () => listeners.delete(fn); },
+  rolesSnapshot: () => verifiedRoles,
+  statusSnapshot: () => status,
+  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   snapshot(): Profile | null {
     load();
     const u = session?.user;
-    if (!u || session!.expires_at <= Date.now() / 1000) return null;
-    if (!cachedProfile) cachedProfile = { id: u.id, name: String(u.user_metadata?.name || u.email?.split('@')[0] || 'Usuario'), email: u.email ?? '', dni: String(u.user_metadata?.dni || '') };
+    if (!u || session!.expires_at <= Date.now()/1000) return null;
+    if (!cachedProfile) cachedProfile = {id:u.id,name:String(u.user_metadata?.name || u.email?.split('@')[0] || 'Usuario'),email:u.email || '',dni:String(u.user_metadata?.dni || '')};
     return cachedProfile;
   },
 };
-
-async function request(path: string, body: unknown, bearer?: string) {
-  if (!authConfigured) throw new Error('El acceso todavía no está configurado. Contactá a la organización.');
-  const res = await fetch(`${url}/auth/v1/${path}`, {
-    method: 'POST',
-    headers: { apikey: anon, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(res.status === 429 ? 'Demasiados intentos. Volvé a probar más tarde.' : String(data.msg || data.error_description || data.message || 'No se pudo completar la operación.'));
-  return data;
-}
-function saveSession(data: any) {
-  if (!data.access_token || !data.refresh_token || !data.user) return false;
-  persist({
-    access_token: data.access_token, refresh_token: data.refresh_token,
-    expires_at: Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600), user: data.user,
-  });
-  return true;
-}
-async function loadRoles() {
-  load();
-  if (!session || !authConfigured) return;
-  const response = await fetch(`${url}/rest/v1/event_roles?select=role&user_id=eq.${encodeURIComponent(session.user.id)}&active=eq.true`, {
-    headers: { apikey: anon, Authorization: `Bearer ${session.access_token}` },
-  });
-  if (!response.ok) throw new Error('No se pudieron verificar tus permisos.');
-  const rows = await response.json() as { role: Role }[];
-  verifiedRoles = Array.from(new Set(rows.map(r => r.role)));
-  emit();
-}
-
-let refreshPending: Promise<boolean> | null = null;
 export const auth = {
   async accessToken() {
     load();
-    if (session && session.expires_at <= Date.now() / 1000 + 60) await auth.refresh();
-    return session?.access_token ?? null;
+    if (session && session.expires_at <= Date.now()/1000+60) await auth.refresh();
+    return session && session.expires_at > Date.now()/1000 ? session.access_token : null;
   },
-  async bootstrap() {
-    if (bootstrapRunning) return;
-    bootstrapRunning = true;
-    try {
+  async bootstrap(): Promise<void> {
+    if (bootstrapPending) return bootstrapPending;
+    bootstrapPending = (async () => {
       load();
-      if (!session) return;
-      if (session.expires_at <= Date.now() / 1000 + 60) await auth.refresh();
-      await loadRoles();
-    } catch { verifiedRoles = EMPTY_ROLES; emit(); }
-    finally { bootstrapRunning = false; }
+      let attempt = epoch;
+      try {
+        await consumeConfirmation();
+        attempt = epoch;
+        const token = await auth.accessToken();
+        if (attempt !== epoch) return;
+        if (token) {
+          const user = await request('user',undefined,token,'GET') as AuthUser;
+          if (attempt !== epoch) return;
+          if (!user?.id || !session) throw new Error('No se pudo verificar la sesión.');
+          persist({...session,user});
+          await loadRoles(attempt);
+        }
+        if (attempt === epoch) setStatus();
+      } catch (error) {
+        if (attempt !== epoch) return;
+        verifiedRoles = EMPTY_ROLES;
+        if (error instanceof AuthError && error.status === 401) { epoch++; persist(null); }
+        setStatus(error instanceof Error ? error.message : 'No se pudo verificar la sesión.');
+      } finally { bootstrapPending = null; }
+    })();
+    return bootstrapPending;
   },
-  async login(email: string, password: string) {
-    const data = await request('token?grant_type=password', { email: email.trim(), password });
-    if (!saveSession(data)) throw new Error('No se pudo iniciar sesión.');
-    try { await loadRoles(); } catch { verifiedRoles = EMPTY_ROLES; emit(); }
+  async login(email: string,password: string) {
+    const attempt = ++epoch;
+    const data = await request('token?grant_type=password',{email:email.trim(),password});
+    if (!saveSession(data,attempt)) throw new Error('La solicitud de acceso fue reemplazada. Intentá nuevamente.');
+    try { await loadRoles(attempt); if (attempt === epoch) setStatus(); }
+    catch { if (attempt === epoch) { verifiedRoles = EMPTY_ROLES; setStatus('No se pudieron verificar tus permisos.'); } }
+    if (attempt !== epoch) throw new Error('La solicitud de acceso fue reemplazada.');
   },
-  async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string }) {
-    const data = await request('signup', {
-      email: input.email.trim(), password: input.password,
-      data: { name: input.name.trim(), dni: input.dni.trim(), birth_date: input.birthDate, phone: input.phone },
+  async register(input: {name:string;dni:string;email:string;password:string;birthDate:string;phone?:string}) {
+    const attempt = ++epoch;
+    const data = await request(`signup?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{
+      email:input.email.trim(),password:input.password,data:{name:input.name.trim(),dni:input.dni.trim(),birth_date:input.birthDate,phone:input.phone},
     });
-    if (saveSession(data)) {
-      try { await loadRoles(); } catch { verifiedRoles = EMPTY_ROLES; emit(); }
-    }
-    return Boolean(data.access_token);
+    const signedIn = saveSession(data,attempt);
+    if (signedIn) { try { await loadRoles(attempt); } catch { if (attempt === epoch) verifiedRoles = EMPTY_ROLES; } }
+    if (attempt === epoch) setStatus();
+    return signedIn;
   },
-  async recover(email: string) {
-    await request(`recover?redirect_to=${encodeURIComponent(location.origin + '/restablecer')}`, { email: email.trim() });
-  },
-  async refresh() {
+  async recover(email: string) { await request(`recover?redirect_to=${encodeURIComponent(redirectOrigin()+'/restablecer')}`,{email:email.trim()}); },
+  async refresh(): Promise<boolean> {
     if (refreshPending) return refreshPending;
     load();
     if (!session?.refresh_token) return false;
     const token = session.refresh_token;
+    const attempt = epoch;
     refreshPending = (async () => {
-      try { return saveSession(await request('token?grant_type=refresh_token', { refresh_token: token })); }
-      catch { persist(null); return false; }
-      finally { refreshPending = null; }
+      try { return saveSession(await request('token?grant_type=refresh_token',{refresh_token:token}),attempt); }
+      catch (error) {
+        if (attempt === epoch && error instanceof AuthError && [400,401,403].includes(error.status)) { epoch++; persist(null); }
+        return false;
+      } finally { refreshPending = null; }
     })();
     return refreshPending;
   },
-  async updatePassword(password: string, accessToken: string) {
-    if (!authConfigured) throw new Error('El acceso no está configurado.');
-    const response = await fetch(`${url}/auth/v1/user`, { method: 'PUT', headers: { apikey: anon, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
-    if (!response.ok) throw new Error('El enlace venció o no se pudo actualizar la contraseña.');
-  },
+  async updatePassword(password: string,token: string) { await request('user',{password},token,'PUT'); },
   async logout() {
-    load();
-    const token = session?.access_token;
-    persist(null);
-    if (token && authConfigured) {
-      try { await request('logout', {}, token); } catch { /* cierre local garantizado */ }
-    }
+    load(); const token = session?.access_token;
+    epoch++; persist(null); setStatus();
+    if (token) { try { await request('logout',{},token); } catch { /* cierre local garantizado */ } }
   },
 };
-
 if (typeof window !== 'undefined') {
-  window.setInterval(() => { if (session) void auth.bootstrap(); }, 60_000);
-  window.addEventListener('focus', () => { void auth.bootstrap(); });
+  window.addEventListener('storage',e => {
+    if (e.key !== KEY && e.key !== null) return;
+    epoch++; session = null; initialized = false; cachedProfile = null; verifiedRoles = EMPTY_ROLES; load(); emit(); const running = bootstrapPending; void Promise.resolve(running).then(() => auth.bootstrap());
+  });
+  window.setInterval(() => { if (session && document.visibilityState === 'visible') void auth.bootstrap(); },60000);
+  window.addEventListener('focus',() => { void auth.bootstrap(); });
 }
