@@ -99,4 +99,25 @@ export const payments = {
       })));
     } catch { return fail('No hay conexión.'); }
   },
+
+  /** Conciliación con Mercado Pago (solo dueños; solo lee). */
+  async reconcileMp(days = 60): Promise<Result<Reconciliation>> {
+    const token = await authed();
+    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/conciliar-mp`, {
+        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: activeEventId, days }), signal: AbortSignal.timeout(60000),
+      });
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? ok(data as Reconciliation) : fail(data.error || 'No se pudo conciliar.');
+    } catch { return fail('No hay conexión o Mercado Pago tardó demasiado.'); }
+  },
 };
+
+export interface Reconciliation {
+  days: number;
+  mp: { approved: number; total: number; fees: number };
+  ours: { paid: number; total: number };
+  issues: { kind: 'pago_sin_entrada' | 'entrada_sin_pago' | 'devuelto_en_mp' | 'monto_distinto'; orderId: string; paymentId?: string; buyer?: string; mp?: number; total?: number; detail: string }[];
+}
