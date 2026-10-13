@@ -155,7 +155,7 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 | A.8.8 | Formularios (ingresar, checkout, mi cuenta) se dibujan solo en el navegador: el pie salta. | Dibujarlos desde el servidor o reservar su alto. Cuenta regresiva estática. | CLS < 0,1. | Codex |
 | A.8.9 | Panel en blanco 4,3 s, con las 16 secciones y la librería de QR en un solo paquete. | Ver A.4 + carga diferida de secciones y de `qrcode`. | Panel visible < 1,5 s; cambios de sección instantáneos. | Claude |
 | 🟡 A.8.10 | Re-verificación de sesión cada 60 s y en cada foco (2 pedidos) y re-dibujo de todo por minuto; `sync_markers` hace ~20 conteos cada 5 s. | Verificar solo cerca del vencimiento; tabla de versiones mantenida por la base; consultas cada ≥ 15 s. | Menos tráfico y batería. | Claude |
-| A.8.11 | Panel con miles de ventas: recálculo de reportes en cada dibujo, búsqueda sin pausa, caché de 4 MB escrita de golpe. | Selectores, cálculos memorizados, búsqueda diferida, caché por tabla en IndexedDB. | Fluido con 2.000 entradas. | Claude |
+| 🟡 A.8.11 | Panel con miles de ventas: recálculo de reportes en cada dibujo, búsqueda sin pausa, caché de 4 MB escrita de golpe. | Selectores, cálculos memorizados, búsqueda diferida, caché por tabla en IndexedDB. | Fluido con 2.000 entradas. | Claude |
 | ✅ A.8.12 | Políticas de seguridad de la base que se evalúan **fila por fila**. | Reescribirlas para que se evalúen una vez por consulta. | Consultas más rápidas al crecer. | Claude |
 
 ---
