@@ -9,9 +9,9 @@ import { dateTime, money, pct } from '@/lib/domain/money';
 import type { DB } from '@/lib/domain/types';
 import { SalesChart } from '@/components/ui/BarChart';
 import { CapacityGrid, type Segment } from '@/components/ui/CapacityGrid';
-import { Card, CardTitle, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
+import { ActionCard, Card, CardTitle, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
 import { Button, LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
@@ -38,132 +38,148 @@ export function capacitySegments(db: DB): Segment[] {
   ];
 }
 
-interface Todo { text: ReactNode; href: string; cta: string; tone?: 'warn' }
+interface Todo { title: ReactNode; detail?: ReactNode; href: string; icon: IconName; tone?: 'warn' | 'vio' }
 
-/** "Para hacer": lo que el owner tiene que resolver hoy, con el botón que lleva a hacerlo. */
+/** "Para hacer": lo que el owner tiene que resolver hoy. Cada uno es un botón que lleva a hacerlo. */
 function ownerTodos(db: DB): Todo[] {
   const todos: Todo[] = [];
   const pending = db.cash.filter((c) => c.kind === 'rendicion' && !c.reconciled);
   if (pending.length) {
     const orgs = new Set(pending.map((c) => c.organizerId)).size;
-    todos.push({ text: <><b className="num">{money(pending.reduce((a, c) => a + c.amount, 0))}</b> en efectivo para recibir de {orgs === 1 ? '1 organizador' : `${orgs} organizadores`}</>, href: '/panel/caja', cta: 'Conciliar' });
+    todos.push({ icon: 'wallet', title: <>Recibir <span className="num">{money(pending.reduce((a, c) => a + c.amount, 0))}</span> en efectivo</>, detail: `De ${orgs === 1 ? '1 organizador' : `${orgs} organizadores`} · conciliar en Caja`, href: '/panel/caja' });
   }
   const nearLimit = db.promoters.filter((p) => promoterCash(db, p.userId).owed > p.cashLimit * 0.8);
-  if (nearLimit.length) todos.push({ text: <><b>{nearLimit.length}</b> {nearLimit.length === 1 ? 'pública está' : 'públicas están'} cerca del tope de efectivo</>, href: '/panel/publicas', cta: 'Ver', tone: 'warn' });
+  if (nearLimit.length) todos.push({ icon: 'users', tone: 'warn', title: `${nearLimit.length} ${nearLimit.length === 1 ? 'pública cerca' : 'públicas cerca'} del tope de efectivo`, detail: 'Pediles que rindan', href: '/panel/publicas' });
   for (const t of db.ticketTypes) {
     const b = activeBatch(db, t.id);
-    if (b && available(b) <= 10) todos.push({ text: <><b>{t.name}</b>: quedan {available(b)} en {b.name}</>, href: '/panel/entradas', cta: 'Revisar' });
+    if (b && available(b) <= 10) todos.push({ icon: 'receipt', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
   }
   return todos;
 }
 
-function TodoList({ todos }: { todos: Todo[] }) {
+function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { todos: Todo[]; empty?: string }) {
   return (
-    <section aria-labelledby="todo" className="mb-8">
-      <h2 id="todo" className="mb-2 text-[15px] font-semibold">Para hacer</h2>
+    <section aria-labelledby="todo">
+      <h2 id="todo" className="mb-3 text-base font-semibold">Para hacer</h2>
       {todos.length ? (
-        <ul className="divide-y divide-line rounded-[var(--radius-box)] border border-line-strong bg-surface">
-          {todos.map((t, i) => (
-            <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className={`min-w-0 text-[15px] ${t.tone === 'warn' ? 'text-[#fcd38a]' : ''}`}>{t.text}</span>
-              <LinkButton href={t.href} size="sm" variant="secondary" className="shrink-0">{t.cta}</LinkButton>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2">
+          {todos.map((t, i) => <ActionCard key={i} href={t.href} icon={t.icon} tone={t.tone} title={t.title} detail={t.detail} />)}
+        </div>
       ) : (
-        <p className="rounded-[var(--radius-box)] border border-line px-4 py-3 text-muted">Todo al día. No hay nada pendiente.</p>
+        <p className="card px-5 py-4 text-[15px] text-muted">{empty}</p>
       )}
     </section>
   );
 }
 
+/** Número héroe: responde "¿cómo venimos?" de un vistazo. */
+function SoldHero({ db }: { db: DB }) {
+  const s = eventSummary(db);
+  const segs = capacitySegments(db);
+  return (
+    <a href="/panel/ventas" className="card block p-5 transition-colors hover:border-line-strong sm:p-6">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[15px] text-muted">Entradas vendidas</p>
+          <p className="num mt-1 leading-none font-bold [font-stretch:112%]"><span className="text-[52px]">{s.people}</span><span className="text-2xl text-muted"> / {s.capacity}</span></p>
+        </div>
+        <p className="num pb-1 text-lg font-semibold text-chrome">{pct(s.people, s.capacity)}%</p>
+      </div>
+      <div className="mt-4 md:hidden"><Progress value={s.people} max={s.capacity} tone="chrome" thick /></div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted md:hidden">
+        {segs.filter((x) => x.count).map((x) => <li key={x.label}><span className="num font-semibold text-ink">{x.count}</span> {x.label.toLowerCase()}</li>)}
+      </ul>
+      <div className="mt-5 hidden md:block"><CapacityGrid total={db.event.capacity} segments={segs} /></div>
+    </a>
+  );
+}
+
 function OwnerOverview() {
   const db = useDB();
+  const { user } = useSession();
   const s = eventSummary(db);
   const cash = cashSummary(db);
   const rows = promoterRows(db).slice(0, 5);
+  const days = salesByDay(db).slice(-14);
   return (
     <>
-      <PageHeader title="Inicio" description={`Faltan ${daysLeft(db)} días para la fiesta`} />
-      <TodoList todos={ownerTodos(db)} />
+      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta`} />
+      <div className="flex flex-col gap-8">
+        <SoldHero db={db} />
+        <TodoList todos={ownerTodos(db)} />
 
-      <section aria-labelledby="aforo" className="mb-8">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="aforo" className="text-[15px] font-semibold">Aforo: <span className="num">{s.people}</span> de <span className="num">{s.capacity}</span> vendidas</h2>
-          <span className="text-sm text-muted">{pct(s.people, s.capacity)}%</span>
-        </div>
-        <CapacityGrid total={db.event.capacity} segments={capacitySegments(db)} />
-      </section>
-
-      <StatGrid>
-        <Stat label="Recaudado" value={money(s.gross)} />
-        <Stat label="Neto estimado" value={money(s.net)} />
-        <Stat label="Efectivo sin rendir" value={money(cash.inStreet)} tone={cash.inStreet > 0 ? 'warn' : undefined} />
-        <Stat label="Saldo de barra" value={money(s.barCreditSold)} />
-      </StatGrid>
-      <details className="group mt-1 border-b border-line">
-        <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-muted hover:text-ink">
-          Cómo se calcula el neto
-          <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />
-        </summary>
-        <div className="pb-4">
-          <ListRow><span>Online</span><span className="num">{money(s.online)}</span></ListRow>
-          <ListRow><span>Efectivo de públicas</span><span className="num">{money(s.cash)}</span></ListRow>
-          <ListRow><span className="text-muted">Mercado Pago (estimado {db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
-          <ListRow><span className="text-muted">Comisiones de públicas</span><span className="num text-muted">−{money(s.rrppCommissions)}</span></ListRow>
-          <ListRow><span className="text-muted">Comisiones de organizadores</span><span className="num text-muted">−{money(s.organizerCommissions)}</span></ListRow>
-          <ListRow className="border-t border-line-strong"><b>Neto estimado</b><b className="num">{money(s.net)}</b></ListRow>
-        </div>
-      </details>
-
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section>
-          <CardTitle>Entradas vendidas por día</CardTitle>
-          <SalesChart data={salesByDay(db)} />
+        <section aria-label="Plata">
+          <StatGrid>
+            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.online)} online`} href="/panel/ventas" />
+            <Stat label="Neto estimado" value={money(s.net)} sub="Después de MP y comisiones" />
+            <Stat label="Efectivo afuera" value={money(cash.inStreet)} tone={cash.inStreet > 0 ? 'warn' : undefined} sub="Sin rendir" href="/panel/caja" />
+            <Stat label="Saldo de barra" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} usado`} href="/panel/barra" />
+          </StatGrid>
+          <details className="group mt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
+              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Cómo se calcula el neto
+            </summary>
+            <div className="card mt-2 px-5 py-2">
+              <ListRow><span>Online</span><span className="num">{money(s.online)}</span></ListRow>
+              <ListRow><span>Efectivo de públicas</span><span className="num">{money(s.cash)}</span></ListRow>
+              <ListRow><span className="text-muted">Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
+              <ListRow><span className="text-muted">Comisiones de públicas</span><span className="num text-muted">−{money(s.rrppCommissions)}</span></ListRow>
+              <ListRow><span className="text-muted">Comisiones de organizadores</span><span className="num text-muted">−{money(s.organizerCommissions)}</span></ListRow>
+              <ListRow><b>Neto estimado</b><b className="num">{money(s.net)}</b></ListRow>
+            </div>
+          </details>
         </section>
-        <section>
-          <CardTitle right={<a href="/panel/entradas" className="hover:text-ink">Editar</a>}>Tandas</CardTitle>
-          {batchProgress(db).map(({ type, batches }) => {
-            const a = activeBatch(db, type.id);
-            const sold = batches.reduce((x, b) => x + b.sold, 0), quota = batches.reduce((x, b) => x + b.quota, 0);
-            return (
-              <div key={type.id} className="border-b border-line py-3 last:border-b-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">{type.name}</span>
-                  <span className="num text-sm text-muted">{sold}/{quota}</span>
+
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <Card as="section">
+            <CardTitle right={<a href="/panel/ventas">Ver ventas</a>}>Últimos 14 días</CardTitle>
+            <SalesChart data={days} />
+          </Card>
+          <Card as="section">
+            <CardTitle right={<a href="/panel/entradas">Editar</a>}>Tandas</CardTitle>
+            {batchProgress(db).map(({ type, batches }) => {
+              const a = activeBatch(db, type.id);
+              const sold = batches.reduce((x, b) => x + b.sold, 0), quota = batches.reduce((x, b) => x + b.quota, 0);
+              return (
+                <div key={type.id} className="border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{type.name}</span>
+                    <span className="num text-sm text-muted">{sold}/{quota}</span>
+                  </div>
+                  <div className="mt-2"><Progress value={sold} max={quota} /></div>
+                  <p className="mt-1.5 text-[13px] text-muted">{a ? `${a.name} · ${money(a.price)} · quedan ${available(a)}` : 'Agotado'}</p>
                 </div>
-                <div className="mt-1.5 flex items-center gap-3">
-                  <div className="flex-1"><Progress value={sold} max={quota} /></div>
-                  <span className="text-xs whitespace-nowrap text-muted">{a ? `${a.name} · ${money(a.price)}` : 'Agotado'}</span>
-                </div>
+              );
+            })}
+          </Card>
+        </div>
+
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card as="section">
+            <CardTitle right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</CardTitle>
+            {rows.map((r, i) => (
+              <ListRow key={r.userId}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 text-sm font-semibold">{i + 1}</span>
+                  <span className="min-w-0 truncate">{r.name}</span>
+                </span>
+                <span className="text-right">
+                  <span className="num block font-semibold">{r.people}</span>
+                  {r.owed > 0 && <span className="num block text-[13px] text-warn">debe {money(r.owed)}</span>}
+                </span>
+              </ListRow>
+            ))}
+          </Card>
+          <Card as="section">
+            <CardTitle right={<a href="/panel/auditoria">Ver todo</a>}>Últimos movimientos</CardTitle>
+            {db.audit.slice(0, 4).map((a) => (
+              <div key={a.id} className="border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
+                <p className="text-[15px]">{a.detail}</p>
+                <p className="mt-0.5 text-[13px] text-muted">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
               </div>
-            );
-          })}
-        </section>
-      </div>
-
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">
-        <section>
-          <CardTitle right={<a href="/panel/publicas" className="hover:text-ink">Ver todas</a>}>Públicas que más venden</CardTitle>
-          {rows.map((r, i) => (
-            <ListRow key={r.userId}>
-              <span className="min-w-0 truncate"><span className="num mr-2 text-faint">{i + 1}</span>{r.name}</span>
-              <span className="text-right">
-                <span className="num block">{r.people} vendidas</span>
-                {r.owed > 0 && <span className="num block text-xs text-warn">debe {money(r.owed)}</span>}
-              </span>
-            </ListRow>
-          ))}
-        </section>
-        <section>
-        <CardTitle right={<a href="/panel/auditoria" className="hover:text-ink">Ver todo</a>}>Últimos movimientos</CardTitle>
-        {db.audit.slice(0, 5).map((a) => (
-          <div key={a.id} className="border-b border-line py-2.5 last:border-b-0">
-            <p className="text-[15px]">{a.detail}</p>
-            <p className="text-xs text-faint">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
-          </div>
-        ))}
-        </section>
+            ))}
+          </Card>
+        </div>
       </div>
     </>
   );
@@ -180,11 +196,12 @@ function OrganizerOverview() {
     .filter((r) => r.owed > 0)
     .sort((a, b) => b.owed - a.owed)
     .slice(0, 4)
-    .map((r) => ({ text: <><b>{r.name}</b> te tiene que rendir <b className="num">{money(r.owed)}</b></>, href: '/panel/equipo', cta: 'Recibir' }));
+    .map((r) => ({ icon: 'wallet' as IconName, title: <>{r.name} te debe <span className="num">{money(r.owed)}</span></>, detail: 'Tocá para registrar lo que te rinda', href: '/panel/equipo' }));
   return (
     <>
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`${team.length} públicas en tu equipo · faltan ${daysLeft(db)} días`} />
-      <TodoList todos={todos} />
+      <TodoList todos={todos} empty="Tu equipo está al día con el efectivo." />
+      <div className="mt-8" />
       <StatGrid>
         <Stat label="Vendidas por el equipo" value={tot.people + (own?.people ?? 0)} />
         <Stat label="Efectivo sin rendirte" value={money(tot.owed)} tone={tot.owed > 0 ? 'warn' : undefined} />
@@ -210,9 +227,8 @@ function PromoterOverview() {
       <ShareCard />
       <div className="mt-6">
         <StatGrid>
-          <Stat label="Vendidas" value={me.people} sub={`${me.checkedIn} ya entraron`} />
-          <Stat label="Tu comisión" value={money(me.commission)} />
-          <Stat label="Lista free" value={`${me.guests}/${me.guestQuota}`} />
+          <Stat label="Vendidas" value={me.people} sub={`${me.checkedIn} ya entraron`} href="/panel/ventas" />
+          <Stat label="Tu comisión" value={money(me.commission)} sub="Estimada" />
         </StatGrid>
       </div>
       <div className="mt-8"><PromoterBlocks share={false} /></div>
@@ -276,16 +292,16 @@ function PromoterBlocks({ share = true }: { share?: boolean }) {
   const visible = rows.filter((_, i) => i < 5 || i === myPos);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       {share && <ShareCard />}
-      <div className="grid gap-8 sm:grid-cols-2">
-        <section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card as="section">
           <CardTitle>Tu efectivo</CardTitle>
           <p className="num text-2xl font-semibold">{money(cash.owed)} <span className="text-sm font-normal text-faint">de {money(promoter.cashLimit)}</span></p>
           <div className="my-2.5"><Progress value={cash.owed} max={promoter.cashLimit} tone={cash.owed > promoter.cashLimit * 0.85 ? 'bad' : cash.owed > promoter.cashLimit * 0.6 ? 'warn' : 'vio'} /></div>
           <p className="text-sm text-muted">Es lo que vendiste en efectivo y todavía no rendiste. Al llegar al tope, rendí para seguir vendiendo.</p>
-        </section>
-        <section>
+        </Card>
+        <Card as="section">
           <CardTitle>Tu comisión</CardTitle>
           {rule ? (
             <>
@@ -300,9 +316,9 @@ function PromoterBlocks({ share = true }: { share?: boolean }) {
               <p className="mt-3 text-sm text-muted">{nextTier ? <>Con <b className="text-ink">{nextTier.from - com.people}</b> entradas más pasás al {nextTier.value}% de todo lo vendido.</> : 'Estás en el escalón más alto.'}</p>
             </>
           ) : <p className="text-sm text-muted">Todavía no hay una regla de comisión.</p>}
-        </section>
+        </Card>
       </div>
-      <section>
+      <Card as="section">
         <CardTitle>Ranking</CardTitle>
         <ol>
           {visible.map((r) => {
@@ -318,7 +334,7 @@ function PromoterBlocks({ share = true }: { share?: boolean }) {
             );
           })}
         </ol>
-      </section>
+      </Card>
     </div>
   );
 }

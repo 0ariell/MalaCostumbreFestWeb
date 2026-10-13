@@ -1,38 +1,39 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
 
-/** Contenedor para agrupar un formulario o una tabla. No usar como estructura de página. */
+/** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
 export function Card({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' | 'article' }) {
-  return <Tag className={`card p-4 sm:p-5 ${className}`}>{children}</Tag>;
+  return <Tag className={`card p-5 ${className}`}>{children}</Tag>;
 }
 
-/** Título de un bloque: oración en negrita, sin mayúsculas ni espaciado de "eyebrow". */
+/** Título de bloque: oración en negrita, sin mayúsculas. */
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="text-[15px] font-semibold text-ink">{children}</h2>
-      {right && <div className="text-sm text-muted">{right}</div>}
+      <h2 className="text-base font-semibold text-ink">{children}</h2>
+      {right && <div className="text-sm text-muted [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-ink">{right}</div>}
     </div>
   );
 }
 
 type Tone = 'neutral' | 'vio' | 'ok' | 'bad' | 'warn';
-const dot: Record<Tone, string> = { neutral: 'bg-faint', vio: 'bg-violet', ok: 'bg-ok', bad: 'bg-bad', warn: 'bg-warn' };
-const text: Record<Tone, string> = { neutral: 'text-muted', vio: 'text-violet-hi', ok: 'text-[#86efac]', bad: 'text-[#fca5a5]', warn: 'text-[#fcd38a]' };
+const chip: Record<Tone, string> = {
+  neutral: 'bg-surface-3 text-muted',
+  vio: 'bg-violet/18 text-violet-hi',
+  ok: 'bg-ok/14 text-[#86efac]',
+  bad: 'bg-bad/14 text-[#fca5a5]',
+  warn: 'bg-warn/14 text-[#fcd38a]',
+};
 
-/** Estado: un punto de color y texto. Sin cápsula con borde. */
+/** Chip de estado: fondo suave + texto del color del estado. Se escanea de un vistazo. */
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium ${text[tone]}`}>
-      <span className={`size-1.5 shrink-0 rounded-full ${dot[tone]}`} aria-hidden />
-      {children}
-    </span>
-  );
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${chip[tone]}`}>{children}</span>;
 }
 
-/** Etiqueta neutra rectangular (tipo de entrada, tanda). */
+/** Etiqueta neutra (tipo de entrada, tanda). */
 export function Tag({ children, active }: { children: ReactNode; active?: boolean }) {
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-[3px] border px-1.5 py-px text-xs ${active ? 'border-chrome/70 text-ink' : 'border-line-strong text-muted'}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${active ? 'bg-chrome font-semibold text-[#120a1f]' : 'bg-surface-3 text-muted'}`}>
       {children}
     </span>
   );
@@ -40,61 +41,74 @@ export function Tag({ children, active }: { children: ReactNode; active?: boolea
 
 export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-muted ${className}`}>
+    <label className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
       {label}
       {children}
-      {hint && <span className="text-xs font-normal text-faint">{hint}</span>}
+      {hint && <span className="text-[13px] font-normal text-muted">{hint}</span>}
     </label>
   );
 }
 
-export function Progress({ value, max, tone = 'vio' }: { value: number; max: number; tone?: 'vio' | 'warn' | 'bad' | 'ok' }) {
+export function Progress({ value, max, tone = 'vio', thick }: { value: number; max: number; tone?: 'vio' | 'warn' | 'bad' | 'ok' | 'chrome'; thick?: boolean }) {
   const w = max > 0 ? Math.min(100, Math.round((value * 100) / max)) : 0;
-  const bg = { vio: 'bg-violet', warn: 'bg-warn', bad: 'bg-bad', ok: 'bg-ok' }[tone];
+  const bg = { vio: 'bg-violet', warn: 'bg-warn', bad: 'bg-bad', ok: 'bg-ok', chrome: 'bg-chrome' }[tone];
   return (
-    <div className="h-1.5 overflow-hidden rounded-[1px] bg-surface-3" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
-      <div className={`h-full ${bg}`} style={{ width: `${w}%` }} />
+    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-surface-3`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <div className={`h-full rounded-full ${bg}`} style={{ width: `${w}%` }} />
     </div>
   );
 }
 
-/**
- * Banda de cifras: los números clave en una sola franja con divisores,
- * no en cajas sueltas con sombra.
- */
+/** Grilla de tarjetas de cifras: 2 por fila en el celular, hasta 4 en la compu. */
 export function StatGrid({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid border-y border-line [grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))] [&>*]:border-line max-sm:[&>*+*]:border-t sm:[&>*+*]:border-l">
-      {children}
-    </div>
-  );
+  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 }
 
-export function Stat({ label, value, sub, children, tone }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok' }) {
-  return (
-    <div className="min-w-0 px-0 py-3.5 sm:px-4 sm:first:pl-0">
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className={`num mt-1 truncate text-[26px] leading-tight font-semibold [font-stretch:112%] ${tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-[#86efac]' : 'text-ink'}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-faint">{sub}</div>}
-      {children && <div className="mt-2">{children}</div>}
-    </div>
+/** Tarjeta de cifra: etiqueta, número grande y una línea de contexto. Si tiene href, se toca entera. */
+export function Stat({ label, value, sub, children, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok'; href?: string }) {
+  const body = (
+    <>
+      <div className="text-sm text-muted">{label}</div>
+      <div className={`num mt-1.5 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-[#86efac]' : 'text-ink'}`}>{value}</div>
+      {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
+      {children && <div className="mt-2.5">{children}</div>}
+    </>
   );
+  const cls = 'card block min-w-0 p-4 sm:p-5';
+  return href ? <a href={href} className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}>{body}</a> : <div className={cls}>{body}</div>;
+}
+
+/** Fila-tarjeta tocable: ícono + título + detalle + flecha. Toda la fila es el botón. */
+export function ActionCard({ href, icon, title, detail, tone, onClick }: { href?: string; icon?: IconName; title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'vio'; onClick?: () => void }) {
+  const ring = tone === 'warn' ? 'bg-warn/14 text-warn' : 'bg-violet/18 text-violet-hi';
+  const inner = (
+    <>
+      {icon && <span className={`grid size-10 shrink-0 place-items-center rounded-full ${ring}`}><Icon name={icon} size={20} /></span>}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-ink">{title}</span>
+        {detail && <span className="mt-0.5 block text-sm text-muted">{detail}</span>}
+      </span>
+      <Icon name="chevron" size={18} className="text-faint" />
+    </>
+  );
+  const cls = 'card flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:border-line-strong hover:bg-surface-2';
+  return href ? <a href={href} className={cls}>{inner}</a> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-8 text-center text-sm text-muted">{children}</p>;
+  return <p className="py-10 text-center text-[15px] text-muted">{children}</p>;
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-[var(--radius-ctl)] border border-line-strong">
-      {options.map((o, i) => (
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[var(--radius-ctl)] bg-surface-3 p-1">
+      {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`cursor-pointer whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-[#120a1f] ${i ? 'border-l border-line-strong' : ''}`}
+          className="min-h-9 cursor-pointer rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-[#120a1f]"
         >
           {o.label}
         </button>
@@ -103,6 +117,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   );
 }
 
+/** Modal: en el celular sube desde abajo (hoja), en la compu queda centrado. */
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -116,13 +131,14 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(520px,calc(100%-32px))] rounded-[var(--radius-box)] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-[#030106]/80"
+      className="mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
     >
       {open && (
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button onClick={onClose} className="cursor-pointer rounded-[var(--radius-ctl)] px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-ink">Cerrar</button>
+        <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+          <div className="mx-auto -mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{title}</h2>
+            <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
           </div>
           {children}
         </div>
@@ -134,7 +150,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
     <div className="-mx-1 overflow-x-auto">
-      <table className="w-full border-collapse text-sm [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-2.5 [&_td]:py-2.5 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-faint [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
+      <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
         {children}
       </table>
     </div>
@@ -142,5 +158,5 @@ export function TableWrap({ children }: { children: ReactNode }) {
 }
 
 export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`flex min-w-0 items-center justify-between gap-3 border-b border-line py-2.5 last:border-b-0 [&>*:last-child]:shrink-0 [&>*:last-child]:whitespace-nowrap ${className}`}>{children}</div>;
+  return <div className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-b border-line py-3 last:border-b-0 [&>*:last-child]:shrink-0 [&>*:last-child]:whitespace-nowrap ${className}`}>{children}</div>;
 }

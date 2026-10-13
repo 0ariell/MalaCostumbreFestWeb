@@ -14,6 +14,7 @@ El plan completo está dividido en documentos, en `docs/`:
 | 6 | [Organización y operación](docs/06-organizacion.md) | Quién hace qué, cómo trabajamos, circuito del efectivo, runbook de la noche |
 | 7 | [Roadmap](docs/07-roadmap.md) | Semana por semana y qué necesitamos de ustedes |
 | 8 | [Mejora UX/UI v3](docs/08-plan-ux.md) | Auditoría en celular y compu, principios, cambios por pantalla y cómo medimos |
+| 9 | [Sistema de diseño v4](docs/09-diseno-v4.md) | Investigación (Baymard, dashboards mobile, Apple/Material), tokens nuevos y patrones |
 
 ## Dónde estamos
 
