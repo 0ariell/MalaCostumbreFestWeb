@@ -33,16 +33,16 @@ function OwnerCash() {
   const barQr = db.barSales.filter((b) => b.extraMethod === 'qr_mp').reduce((a, b) => a + b.paidExtra, 0);
   return (
     <>
-      <PageHeader title="Caja" />
+      <PageHeader title="Control de efectivo" description="Consultá quién tiene el dinero y confirmá las entregas recibidas." />
       <StatGrid>
-        <Stat label="En la calle (públicas)" value={money(s.inStreet)} tone={s.inStreet > 0 ? 'warn' : undefined} sub="Vendido en efectivo y no rendido" />
-        <Stat label="En poder de organizadores" value={money(s.withOrganizers)} sub="Rendido, falta entregarte" />
+        <Stat label="En manos de vendedores" value={money(s.inStreet)} tone={s.inStreet > 0 ? 'warn' : undefined} sub="Vendido en efectivo y no rendido" />
+        <Stat label="En manos de organizadores" value={money(s.withOrganizers)} sub="Rendido, falta entregarte" />
         <Stat label="Conciliado" value={money(s.reconciled)} tone="ok" sub="Ya está en tu caja" />
         <Stat label="Barra (cobrado aparte)" value={money(barCash + barQr)} sub={`${money(barCash)} efectivo · ${money(barQr)} QR`} />
       </StatGrid>
       <Flow />
       <Card className="mt-4">
-        <CardTitle>Rendiciones por conciliar</CardTitle>
+        <CardTitle>Entregas pendientes de confirmar</CardTitle>
         {pending.length ? byOrg.map((org) => {
           const list = pending.filter((c) => c.organizerId === org);
           return (
@@ -70,7 +70,7 @@ function OwnerCash() {
       <Card className="mt-4">
         <CardTitle>Saldo por pública</CardTitle>
         <TableWrap>
-          <thead><tr><th>Pública</th><th className="text-right">Vendió en efectivo</th><th className="text-right">Rindió</th><th className="text-right">Debe</th><th>Tope</th></tr></thead>
+          <thead><tr><th>Pública</th><th className="text-right">Vendió en efectivo</th><th className="text-right">Entregó</th><th className="text-right">Debe</th><th>Límite</th></tr></thead>
           <tbody>
             {db.promoters.map((p) => {
               const c = promoterCash(db, p.userId);
@@ -129,16 +129,16 @@ function PromoterCashView() {
     <>
       <PageHeader title="Tu caja" />
       <StatGrid>
-        <Stat label="Tenés para rendir" value={money(c.owed)} tone={c.owed > 0 ? 'warn' : undefined}><Progress value={c.owed} max={p?.cashLimit ?? 1} /></Stat>
+        <Stat label="Efectivo por entregar" value={money(c.owed)} tone={c.owed > 0 ? 'warn' : undefined}><Progress value={c.owed} max={p?.cashLimit ?? 1} /></Stat>
         <Stat label="Vendiste en efectivo" value={money(c.sold)} />
-        <Stat label="Rendiste" value={money(c.rendered)} />
-        <Stat label="Tope" value={money(p?.cashLimit ?? 0)} sub="Máximo sin rendir" />
+        <Stat label="Entregaste" value={money(c.rendered)} />
+        <Stat label="Límite" value={money(p?.cashLimit ?? 0)} sub="Máximo sin rendir" />
       </StatGrid>
       <Card className="mt-4">
         <CardTitle>Movimientos</CardTitle>
         {history.length ? history.map((x) => (
           <ListRow key={x.id}>
-            <span className="min-w-0 truncate"><span className="num text-xs text-faint">{dateTime(x.at)}</span>&nbsp; {x.kind === 'venta' ? 'Venta en efectivo' : x.kind === 'rendicion' ? `Rendiste a ${nameOf(db, x.organizerId)}` : x.note ?? 'Ajuste'}</span>
+            <span className="min-w-0 truncate"><span className="num text-xs text-faint">{dateTime(x.at)}</span>&nbsp; {x.kind === 'venta' ? 'Venta en efectivo' : x.kind === 'rendicion' ? `Entregaste a ${nameOf(db, x.organizerId)}` : x.note ?? 'Ajuste'}</span>
             <span className={`num ${x.kind === 'venta' ? '' : 'text-muted'}`}>{x.kind === 'venta' ? '+' : '−'}{money(Math.abs(x.amount))}</span>
           </ListRow>
         )) : <Empty>Sin movimientos.</Empty>}
