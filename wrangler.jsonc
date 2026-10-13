@@ -1,8 +1,10 @@
 // Publicación en Cloudflare Workers (sitio estático, gratis, sin dominio propio).
-// El link queda en https://malacostumbre.<tu-subdominio>.workers.dev
+// El link queda en https://malacostumbrefestweb.<tu-subdominio>.workers.dev
 {
-  "name": "malacostumbre",
+  "name": "malacostumbrefestweb",
   "compatibility_date": "2026-09-01",
+  // Compila el sitio antes de publicar (así no hace falta configurar el comando en el panel)
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
