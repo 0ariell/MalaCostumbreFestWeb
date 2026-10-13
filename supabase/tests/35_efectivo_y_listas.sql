@@ -66,3 +66,16 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
 select pg_temp.check(pg_temp.err(format('select remove_guest(%L)', :'g1')) like 'Ya ingresó%', 'no se saca a quien ya entró');
 reset role;
 \echo 'OK: efectivo, caja y listas'
+\echo '53. Anular una venta en efectivo cargada por error'
+update promoters set cash_limit = 200000 where user_id = '00000000-0000-0000-0000-000000000004';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
+select cash_sale(:'ev', '70000000-0000-0000-0000-000000000002', 1, '{"name":"Error Carga","dni":"40777888","email":"error@cash.com"}') as ov \gset
+select pg_temp.check(pg_temp.err(format('select cash_void(%L)', :'ov')) like '%Sin permiso%', 'la pública no anula sola');
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select cash_void(:'ov');
+reset role;
+select pg_temp.check((select status from orders where id = :'ov') = 'anulada', 'venta anulada');
+select pg_temp.check(not exists (select 1 from tickets where order_id = :'ov' and status <> 'anulada'), 'entradas anuladas');
+select pg_temp.check((select sum(amount) from cash_ledger where order_id = :'ov') = 0, 'la caja de la pública vuelve a cero por esa venta');
+\echo 'OK: anular efectivo'
