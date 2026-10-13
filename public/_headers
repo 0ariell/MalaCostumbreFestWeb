@@ -11,3 +11,6 @@
   X-Robots-Tag: noindex, nofollow
 /staff/*
   X-Robots-Tag: noindex, nofollow
+/staff/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /staff/
