@@ -24,7 +24,6 @@ import Blacklist from './sections/Blacklist';
 import Auditoria from './sections/Auditoria';
 import Estado from './sections/Estado';
 import { SectionHelp } from './sections/shared';
-import { FEATURES } from '@/config/features';
 
 const HELP: Record<string, string> = {
   "": "",
@@ -52,12 +51,12 @@ const VIEWS: Record<string, ComponentType> = {
 };
 
 /** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
-const READ_ONLY = new Set(['entradas', 'comisiones', 'barra', 'evento', 'usuarios', 'blacklist', 'vender', 'listas', 'caja', 'compradores']);
+const READ_ONLY = new Set(['usuarios', 'vender', 'listas', 'caja', 'compradores']);
 
 function ReadOnlyNotice() {
   return (
     <div role="note" className="mb-6 flex flex-col gap-1 rounded-[var(--radius-box)] border border-warn/40 bg-warn/8 px-4 py-3 text-[15px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <span><b className="font-semibold">Solo lectura por ahora.</b> <span className="text-muted">Los cambios todavía no se guardan: falta habilitar la etapa 2 del plan.</span></span>
+      <span><b className="font-semibold">Solo lectura por ahora.</b> <span className="text-muted">Esta sección se habilita en una etapa siguiente del plan (invitar al equipo o abrir la venta).</span></span>
       <a href="/panel/estado" className="inline-flex min-h-10 shrink-0 items-center font-semibold text-chrome underline">Ver qué falta</a>
     </div>
   );
@@ -159,7 +158,7 @@ export default function PanelApp({ section }: { section: string }) {
         </header>
 
         <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
-          {!FEATURES.ownerWrites && READ_ONLY.has(section) && <ReadOnlyNotice />}
+          {READ_ONLY.has(section) && <ReadOnlyNotice />}
           <SectionHelp.Provider value={HELP[section]}>
             {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
           </SectionHelp.Provider>

@@ -437,6 +437,39 @@ export const mockApi: Api = {
     });
   },
 
+  async createTicketType(input, first) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      const id = uid('tt');
+      db.ticketTypes.push({ ...input, id, eventId: EVENT_ID, sortOrder: db.ticketTypes.length + 1 });
+      db.batches.push({ ...first, id: uid('b'), ticketTypeId: id, sortOrder: 1, sold: 0, reserved: 0 });
+      audit(db, 'entradas.crear', 'ticket_type', `Creó la entrada ${input.name}`);
+      return ok(undefined);
+    });
+  },
+
+  async createBatch(ticketTypeId, input) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      const order = db.batches.filter((b) => b.ticketTypeId === ticketTypeId).length + 1;
+      db.batches.push({ ...input, id: uid('b'), ticketTypeId, sortOrder: order, sold: 0, reserved: 0 });
+      audit(db, 'tandas.crear', 'batch', `Creó la tanda ${input.name}`);
+      return ok(undefined);
+    });
+  },
+
+  async createProduct(input) {
+    return tx((db) => {
+      const perm = requirePerm(db, 'config.edit');
+      if (!perm.ok) return perm;
+      db.products.push({ id: uid('p'), eventId: EVENT_ID, name: input.name, category: input.category as never, price: input.price, active: true });
+      audit(db, 'barra.carta', 'product', `Agregó ${input.name} a la carta`);
+      return ok(undefined);
+    });
+  },
+
   async updateProduct(id, patch) {
     return tx((db) => {
       const perm = requirePerm(db, 'config.edit');

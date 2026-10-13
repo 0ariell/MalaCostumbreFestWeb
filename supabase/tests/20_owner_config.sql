@@ -1,4 +1,4 @@
--- Pruebas de supabase/pendientes/*_owner_configura_desde_panel.sql
+-- Pruebas de supabase/migrations/20261013135713_owner_configura_desde_panel.sql
 -- Usa los datos que deja 10_rls_and_rpc.sql (owner = …001, organizador = …002, cliente = …007).
 \set ON_ERROR_STOP on
 \set QUIET on

@@ -4,10 +4,13 @@ import { homeFor } from '@/lib/domain/permissions';
 import { fail, ok } from '@/lib/domain/types';
 import { ageOn } from '@/lib/domain/validation';
 import { EVENT_CONTENT } from '@/config/event';
+import { catalog } from './catalog';
 
 /** Las funciones con dinero, accesos y entradas permanecen cerradas hasta implementar RPC segura. */
 const unavailable = (name: string) => async () => fail(`La función ${name} todavía no está habilitada para operaciones reales.`);
 const implemented = {
+  // Etapa 2.2: el owner configura la fiesta (RLS decide; todo queda auditado).
+  ...catalog,
   async loginWithEmail(email: string, password: string) {
     try {
       await auth.login(email, password);

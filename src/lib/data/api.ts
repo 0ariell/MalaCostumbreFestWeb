@@ -52,10 +52,14 @@ export interface Api {
   setUserActive(userId: ID, active: boolean): Promise<Result>;
   updateEvent(patch: Partial<Pick<EventInfo, 'name' | 'venue' | 'address' | 'capacity' | 'doorsOpen' | 'status'>>): Promise<Result>;
   updateTicketType(id: ID, patch: Partial<Pick<TicketType, 'name' | 'description' | 'barCredit' | 'maxPerOrder'>>): Promise<Result>;
+  /** Crea un tipo de entrada con su primera tanda (sin tanda no se puede vender). */
+  createTicketType(input: Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>, first: Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'>): Promise<Result>;
+  createBatch(ticketTypeId: ID, input: Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'>): Promise<Result>;
   updateBatch(id: ID, patch: Partial<Pick<Batch, 'price' | 'quota' | 'serviceFee' | 'name'>>): Promise<Result>;
   saveRule(rule: CommissionRule): Promise<Result>;
   updateSettings(patch: Partial<Settings>): Promise<Result>;
   updateProduct(id: ID, patch: { price?: number; active?: boolean }): Promise<Result>;
+  createProduct(input: { name: string; category: string; price: number }): Promise<Result>;
   blockDni(input: { dni: string; name: string; reason: string }): Promise<Result>;
   unblockDni(dni: string): Promise<Result>;
   refundOrder(orderId: ID): Promise<Result>;

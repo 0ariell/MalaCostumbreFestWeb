@@ -20,7 +20,7 @@ export default function Comisiones() {
   return (
     <>
       <PageHeader title="Comisiones" description="Cuánto cobra cada pública u organizador por cada entrada que vende.">
-        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla de pago de pago</Button>
+        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla</Button>
       </PageHeader>
       <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-muted">
         Para cada venta se usa la regla más específica: la de una pública gana sobre la de un tipo de entrada, que gana sobre la general. El escalón alcanzado se aplica a todas las ventas de esa persona. Todo se recalcula en vivo hasta que se liquida.

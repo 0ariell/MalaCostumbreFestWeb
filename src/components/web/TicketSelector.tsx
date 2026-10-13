@@ -54,6 +54,11 @@ export default function TicketSelector() {
 
   return (
     <div>
+      {db.event.status === 'borrador' && (
+        <p className="mb-5 rounded-[var(--radius-ctl)] border border-warn/40 bg-warn/10 px-4 py-3 text-[15px]">
+          <b>Vista previa del equipo.</b> La venta no está publicada: el público todavía ve “La venta abre pronto”.
+        </p>
+      )}
       {promoterName && (
         <p className="mb-5 rounded-[var(--radius-ctl)] bg-violet/14 px-4 py-3 text-[15px] text-ink">
           Venís de parte de <b>{promoterName}</b>.
