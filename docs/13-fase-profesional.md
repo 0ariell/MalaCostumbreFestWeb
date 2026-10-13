@@ -286,7 +286,63 @@ Se mide en cada PR (Playwright + axe + size-limit) y se publica el resultado en 
 
 ---
 
-## 10. Cómo se trabaja en esta fase
+## 10. Dos IAs a la par: Claude y Codex
+
+Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que evita que se pisen: **cada archivo tiene un solo dueño**. Si una tarea necesita tocar un archivo del otro carril, se pide en la PR (o se espera a que el otro lo mergee) — nunca se edita "de paso".
+
+### 10.1 · Quién hace qué
+
+| | **Carril Claude** — datos, panel, staff, seguridad | **Carril Codex** — web pública, sistema de diseño, calidad |
+|---|---|---|
+| **Fase A (UX)** | A.4 panel como app (rutas internas, sesión una vez, tema sin flash, tablas → tarjetas en celular) · A.2 en el panel (adoptar `<DataState>` en todas las secciones) · A.3 en el panel (menú "Más", modales y cambios sin guardar con el botón atrás; filtros en la URL) | A.1 completo (checkout, Mi cuenta, volver de MP, botones de ingreso, arrepentimiento, promesa de transferir) · A.2 crea `<DataState>` y esqueletos · A.3 en la web pública (login, recuperar contraseña, scroll al volver) · A.5 sistema de diseño v5 + página de muestra `/panel/_ui` · A.6 accesibilidad · A.7 detalles de la página pública |
+| **Fase B (base técnica)** | B.2 staging · B.3 `config.toml` y migraciones por CLI · B.4 Sentry en funciones de pago + límites de error del panel · B.5 anti-bots (toca la sesión) · B.6 webhook · B.8 datos personales mínimos · B.9 aforo y contracargos · B.11 | B.1 chequeos automáticos (GitHub Actions) · B.4 Sentry en la web pública + límites de error de las islas públicas · B.10 Playwright (punta a punta) + axe + medición de §7 en cada PR |
+| **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | Pruebas de punta a punta de puerta y barra (sobre lo que entrega Claude) · PDF del plan B (lista impresa) |
+| **Fase D (después)** | D.2 supabase-js · D.3 TanStack Query · D.6 tablas de pagos · D.9–D.12 escala | D.1 limpieza + Biome · D.4 Zod + React Hook Form en formularios públicos · D.5 Radix · D.7 CI completo · D.8 cabeceras y fuentes |
+
+### 10.2 · Archivos de cada uno
+
+| Dueño | Archivos |
+|---|---|
+| **Claude** | `supabase/**` (migraciones, funciones, pruebas de base) · `src/lib/data/**` (store, sesión, pagos, catálogo) · `src/components/panel/**` · `src/components/staff/**` · `src/pages/panel/**`, `src/pages/staff/**` · `src/config/supabase.ts` |
+| **Codex** | `src/components/ui/**` · `src/components/web/**` · `src/layouts/**` · `src/styles/global.css` · `src/pages/*.astro` públicas · `e2e/**`, `playwright.config.*` · `.github/**` · `biome.json` |
+| **Compartidos** (avisar en la PR, cambios chicos) | `package.json` / `package-lock.json` · `astro.config.mjs` · `src/lib/domain/**` · `docs/**` |
+
+**Contratos entre carriles** (para no esperarse):
+- **Claude** expone en la semana 1 `useLoadState()` (¿cargó?, ¿hubo error?, `reintentar()`) en `src/lib/data`. Codex lo usa en la web pública; hasta que exista, usa `remoteStore.status()`.
+- **Codex** crea `<DataState>`, `<Skeleton>`, `<PageHeader>` y `<Button>` v5 en `src/components/ui` en la semana 1. Claude los adopta en el panel; hasta que estén, el panel usa los actuales.
+- **Base de datos: solo Claude.** Si Codex necesita un dato nuevo, lo pide en la PR o como issue; nunca aplica migraciones ni toca Supabase de producción.
+
+### 10.3 · Reglas de trabajo
+
+1. **Ramas**: `claude/<tema>` y `codex/<tema>`. Una PR = un ítem de este plan (ej. "A.1.3 botones de ingreso"). Título con el número del ítem.
+2. **Antes de empezar** cada ítem: traer `main` actualizado. **Antes de pedir merge**: traer `main` de nuevo y correr todo (`npm run check`, `npm test`, `scripts/test-db.sh` si tocó base, Playwright cuando exista).
+3. **Nunca** mergear una PR propia con chequeos en rojo. Las PR las mergean los socios (o la IA, si los socios lo autorizan para ese ítem).
+4. **Estado** en este documento: al abrir la PR el ítem pasa a 🟡, al mergear a ✅. Si dos IAs editan este archivo a la vez, cada una toca **solo la fila de su ítem**.
+5. **Evidencia** en cada PR de UX: captura celular 390 px y compu 1440 px, antes y después.
+6. **Conflicto** de archivos o de criterio: se para y se pregunta a los socios, no se resuelve pisando.
+
+### 10.4 · Modelo grande para lo difícil, modelo liviano para lo simple
+
+Cada IA usa su modelo más capaz **solo donde hace falta pensar**, y delega lo mecánico a modelos o agentes más baratos y rápidos.
+
+| Tipo de tarea | Modelo | Ejemplos de esta fase |
+|---|---|---|
+| **Diseño de solución, seguridad, plata, base de datos, refactors grandes** | **El más capaz**, con razonamiento alto | C.1 QR · C.3 sin señal · A.4 panel como app · B.2/B.3 staging y migraciones · B.9 aforo · D.2–D.3 capa de datos · revisión final de cada PR |
+| **Implementar algo ya diseñado, componentes, estados, accesibilidad** | Intermedio | A.1, A.2, A.5, A.6 · B.10 pruebas de punta a punta |
+| **Mecánico y verificable** | **Liviano**, como subagente | Correr pruebas y resumir fallas · capturas de pantalla antes/después · buscar en el código dónde se usa algo · renombres · textos y traducciones de errores · actualizar tablas de estado en docs · medir CLS/LCP/peso |
+
+- **Claude**: el modelo grande coordina y decide; lanza **subagentes con modelos livianos** para búsquedas, capturas, mediciones y correr pruebas, y solo revisa sus conclusiones.
+- **Codex**: usar el modelo de mayor razonamiento para A.5 (sistema de diseño) y B.10 (arquitectura de pruebas); el liviano o con razonamiento bajo para ajustes de componentes, accesibilidad puntual y correcciones de estilo.
+- Regla de corte: **si el error cuesta plata, entradas o datos → modelo grande. Si el error se ve en una captura o lo atrapa una prueba → modelo liviano.**
+
+### 10.5 · Pedido tipo para Codex
+
+> Leé `docs/13-fase-profesional.md` (sobre todo §10) y `docs/11-investigacion-ux.md`. Sos el **carril Codex**: solo tocás los archivos de tu carril (§10.2). Hacé el ítem **A.1.3** (o el siguiente pendiente de tu carril en orden). Creá la rama `codex/a1-3-botones-ingreso`, corré `npm run check` y `npm test`, sacá capturas 390 px y 1440 px antes/después, abrí una PR con el número del ítem en el título y marcá el ítem 🟡 en la tabla. No toques `supabase/`, `src/lib/data/`, `src/components/panel/` ni `src/components/staff/`. No mergees.
+
+**Orden sugerido para Codex (semana 1)**: A.1.3 → A.2 (`<DataState>`, `<Skeleton>`) → A.1.1 → A.1.2 → A.1.5/A.1.6 → A.3 web → B.1 → B.10.
+**Orden de Claude (semana 1)**: `useLoadState()` → A.4 panel como app → B.2 staging → B.3 → C.1 QR → B.9.
+
+## 11. Cómo se trabaja en esta fase
 
 - Cada ítem de este documento = una PR con: problema (con captura o número), arreglo, evidencia de antes/después, pruebas.
 - Las PR de UX incluyen capturas de celular (390 px) y compu (1440 px), modo claro y oscuro donde aplique.
