@@ -54,11 +54,13 @@ export function eventSummary(db: DB): EventSummary {
 
 export interface DayPoint { date: string; online: number; cash: number }
 
+const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+
 /** Personas vendidas por día (online vs efectivo), desde la primera venta hasta hoy. */
 export function salesByDay(db: DB, until = new Date()): DayPoint[] {
   const os = paid(db);
   if (!os.length) return [];
-  const key = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  const key = (d: Date) => DAY_KEY.format(d);
   const first = new Date(Math.min(...os.map((o) => new Date(o.createdAt).getTime())));
   const map = new Map<string, DayPoint>();
   for (let d = new Date(first); key(d) <= key(until); d.setDate(d.getDate() + 1)) map.set(key(d), { date: key(d), online: 0, cash: 0 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { useDB, useSession } from '@/lib/data';
 import { eventSummary, promoterRows, salesByDay, teamRows, batchProgress } from '@/lib/domain/reports';
@@ -98,10 +98,8 @@ function SoldHero({ db }: { db: DB }) {
 function OwnerOverview() {
   const db = useDB();
   const { user } = useSession();
-  const s = eventSummary(db);
-  const cash = cashSummary(db);
-  const rows = promoterRows(db).slice(0, 5);
-  const days = salesByDay(db).slice(-14);
+  // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
+  const { s, cash, rows, days } = useMemo(() => ({ s: eventSummary(db), cash: cashSummary(db), rows: promoterRows(db).slice(0, 5), days: salesByDay(db).slice(-14) }), [db]);
   const ready = useReadiness();
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
