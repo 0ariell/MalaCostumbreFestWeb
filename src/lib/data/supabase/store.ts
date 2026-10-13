@@ -118,6 +118,9 @@ async function loadTable(key: TableKey, ctx: Ctx, base: DB, since?: string): Pro
     }
     default: {
       const filters: Record<string,string> = key === 'profiles' ? {} : {event_id:`eq.${ctx.eventId}`};
+      // Invitados sacados de la lista (baja lógica): la carga completa los omite; los cambios sí los traen
+      // (para poder quitarlos de lo que ya está en pantalla, ver mergeRows).
+      if (key === 'guests' && !since) filters.removed_at = 'is.null';
       if (ctx.customer && ctx.userId) {
         if (key === 'profiles') filters.id=`eq.${ctx.userId}`;
         if (key === 'orders') filters.buyer_id=`eq.${ctx.userId}`;
@@ -139,7 +142,7 @@ export function mergeRows(key: TableKey, current: any[], incoming: any[]): any[]
     // Las órdenes traen sus ítems aparte: si una orden cambió de estado, conserva sus ítems.
     map.set(k, key === 'orders' && prev && !r.items ? {...r,items:prev.items} : r);
   }
-  const merged = [...map.values()];
+  const merged = key === 'guests' ? [...map.values()].filter((r) => !r.removedAt) : [...map.values()];
   return key === 'audit' ? merged.sort((a,b) => Number(b.id) - Number(a.id)).slice(0,AUDIT_LIMIT) : merged;
 }
 

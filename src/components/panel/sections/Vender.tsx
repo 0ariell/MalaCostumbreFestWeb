@@ -29,7 +29,7 @@ export default function Vender() {
     setBusy(true);
     const res = await api.cashSale({ ticketTypeId: typeId, ...f });
     setBusy(false);
-    if (report(res, `Entrada emitida y enviada a ${f.email}. Sumaste ${money(total)} a tu caja.`)) setF(EMPTY);
+    if (report(res, `Listo: entrada a nombre de ${f.name.trim()}. La ve en "Mis entradas" ingresando con ${f.email.trim()}. Sumaste ${money(total)} a tu caja.`)) setF(EMPTY);
   }
 
   return (
@@ -50,7 +50,7 @@ export default function Vender() {
               <Field label="Nombre y apellido del comprador"><input id="vs-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Bruno Sánchez" /></Field>
               <Field label="DNI"><input id="vs-dni" className="input" required inputMode="numeric" value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} placeholder="40.123.456" /></Field>
             </div>
-            <Field label="Mail" hint="Le llega la entrada y se le crea la cuenta para verla."><input id="vs-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="bruno@mail.com" /></Field>
+            <Field label="Mail" hint="Con este mail ve la entrada (y su QR) en Mis entradas. Si no tiene cuenta, la ve apenas se registra."><input id="vs-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="bruno@mail.com" /></Field>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <div><div className="text-xs text-muted">Total a cobrar</div><div className="num text-2xl font-semibold">{money(total)}</div></div>
               <Button type="submit" variant="primary" loading={busy} disabled={!batch}>Confirmar venta y crear entrada</Button>

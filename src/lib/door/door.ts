@@ -12,18 +12,21 @@ import { auth } from '@/lib/data/auth';
 import { admitOffline, checkOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
+const KIND: Record<DoorGuest['kind'], string> = { free: 'Lista free', descuento: 'Lista con descuento', free_consumicion: 'Free + consumición' };
 const ONLINE_TIMEOUT = 4000;
 
 interface Queued { ticket_id: string; at: string; gate: string }
+export interface DoorGuest { guestId: string; name: string; dni: string; kind: 'free' | 'descuento' | 'free_consumicion'; validUntil: string | null; promoterName: string | null; checkedInAt: string | null }
+interface QueuedGuest { guest_id: string; at: string; gate: string }
 export interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
-interface Saved { eventId: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string }
+interface Saved { eventId: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string; guests: DoorGuest[]; guestQueue: QueuedGuest[] }
 
 function load(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null') as Saved | null;
-    if (v && v.eventId === activeEventId) return { ...v, conflicts: v.conflicts ?? [] };
+    if (v && v.eventId === activeEventId) return { ...v, conflicts: v.conflicts ?? [], guests: v.guests ?? [], guestQueue: v.guestQueue ?? [] };
   } catch { /* sin almacenamiento */ }
-  return { eventId: activeEventId, savedAt: 0, entries: [], queue: [], conflicts: [], device: `cel-${Math.random().toString(36).slice(2, 8)}`, gate: 'Puerta 1' };
+  return { eventId: activeEventId, savedAt: 0, entries: [], queue: [], conflicts: [], device: `cel-${Math.random().toString(36).slice(2, 8)}`, gate: 'Puerta 1', guests: [], guestQueue: [] };
 }
 let state = load();
 let index = new Map(state.entries.map((e) => [e.ticketId, e]));
@@ -75,7 +78,12 @@ export const door = {
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
     try {
-      const rows = await rpc<any[]>('door_list', { p_event: activeEventId }, 30000);
+      const [rows, guests] = await Promise.all([
+        rpc<any[]>('door_list', { p_event: activeEventId }, 30000),
+        rpc<any[]>('door_guests', { p_event: activeEventId }, 30000),
+      ]);
+      const pendingGuests = new Map(state.guestQueue.map((q) => [q.guest_id, q.at]));
+      state.guests = guests.map((g) => ({ guestId: g.guest_id, name: g.name, dni: g.dni, kind: g.kind, validUntil: g.valid_until, promoterName: g.promoter_name, checkedInAt: pendingGuests.get(g.guest_id) ?? g.checked_in_at }));
       // Lo que esta puerta marcó y todavía no subió sigue contando como usado.
       const pending = new Map(state.queue.map((q) => [q.ticket_id, q.at]));
       state.entries = rows.map((r) => ({
@@ -138,7 +146,13 @@ export const door = {
 
   /** Sube los ingresos hechos sin señal. Devuelve cuántos subió. */
   async sync(): Promise<number> {
-    if (!state.queue.length || (typeof navigator !== 'undefined' && navigator.onLine === false)) return 0;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+    // Invitados ingresados sin señal: se suben uno por uno con la hora real del ingreso.
+    for (const q of [...state.guestQueue]) {
+      try { await rpc('guest_admit', { p_guest: q.guest_id, p_gate: q.gate, p_at: q.at }, 10000); state.guestQueue = state.guestQueue.filter((x) => x !== q); save(); }
+      catch (e) { if (isNetwork(e)) break; state.guestQueue = state.guestQueue.filter((x) => x !== q); save(); }
+    }
+    if (!state.queue.length) return 0;
     const batch = state.queue.slice(0, 200);
     try {
       const r = await rpc<{ ok: number; conflicts: { ticket_id: string; reason: string; name?: string; used_at?: string }[] }>(
@@ -154,6 +168,34 @@ export const door = {
   },
 
   clearConflicts() { state.conflicts = []; save(); },
+
+  /** Ingreso de alguien de una lista de invitados (con señal: la base controla horario y bloqueos). */
+  async admitGuest(guestId: string): Promise<DoorVerdict & { guestDetail?: string }> {
+    const g = state.guests.find((x) => x.guestId === guestId);
+    const detail = g ? `${KIND[g.kind]}${g.promoterName ? ` · lista de ${g.promoterName.split(' ')[0]}` : ''}` : undefined;
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      try {
+        const r = await rpc<Record<string, any>>('guest_admit', { p_guest: guestId, p_gate: state.gate }, ONLINE_TIMEOUT);
+        if (r.ok) { this.markGuest(guestId, new Date().toISOString()); return { ok: true, ticketId: guestId, name: r.name, dni: r.dni, typeName: detail, fijo: false, offline: false, manual: true }; }
+        return { ok: false, reason: r.reason === 'fuera_de_horario' ? 'vencido' : (r.reason as DoorReason) || 'error', name: r.name ?? g?.name, dni: g?.dni, usedAt: r.used_at, offline: false, ...(r.reason === 'fuera_de_horario' ? { guestDetail: `La lista vencía ${r.valid_until}` } : {}) };
+      } catch (e) {
+        if (!isNetwork(e)) return { ok: false, reason: 'error', offline: false };
+      }
+    }
+    if (!g) return { ok: false, reason: 'no_existe', offline: true };
+    if (g.checkedInAt) return { ok: false, reason: 'usada', name: g.name, dni: g.dni, usedAt: g.checkedInAt, offline: true };
+    const at = new Date().toISOString();
+    state.guestQueue.push({ guest_id: guestId, at, gate: state.gate });
+    this.markGuest(guestId, at);
+    return { ok: true, ticketId: guestId, name: g.name, dni: g.dni, typeName: detail, fijo: false, offline: true, manual: true };
+  },
+  markGuest(guestId: string, at: string) { state.guests = state.guests.map((x) => (x.guestId === guestId ? { ...x, checkedInAt: at } : x)); save(); },
+
+  searchGuests(term: string): DoorGuest[] {
+    const t = term.trim().toLowerCase().replace(/\./g, '');
+    if (t.length < 2) return [];
+    return state.guests.filter((g) => g.dni.includes(t) || g.name.toLowerCase().includes(t)).slice(0, 5);
+  },
 
   search(term: string): DoorEntry[] {
     const t = term.trim().toLowerCase().replace(/\./g, '');

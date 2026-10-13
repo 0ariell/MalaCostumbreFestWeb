@@ -191,6 +191,8 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 | C.5 | **Conciliación diaria con Mercado Pago** | Tarea programada que compara los pagos de MP con las órdenes y muestra diferencias en Puesta en marcha. |
 | C.6 | **Copias fuera de Supabase** | Descarga antes de abrir y el 21/11 + copia automática nocturna a Cloudflare R2 (10 GB gratis). |
 
+| ✅ C.7 | **Venta en efectivo, caja y listas** (13/10) | Las públicas venden en efectivo con su tope; si el comprador no tiene cuenta, la entrada aparece en su "Mis entradas" apenas se registra con ese mail. Rendición y conciliación habilitadas. Listas con cupo, sin DNI repetido, baja lógica y horario; la puerta las busca y les da ingreso (también sin señal). |
+
 **Congelamiento 17/11 → 23/11**: solo arreglos de emergencia, por PR, probados en staging.
 
 ---

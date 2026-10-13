@@ -137,11 +137,11 @@ do $$ begin assert (select price from batches where id = 'b0000000-0000-0000-000
 \echo '4. Efectivo: venta, tope, rendición y conciliación'
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
-select cash_sale(:ev, '70000000-0000-0000-0000-000000000001', 2, '{"name":"Otro","dni":"40000008","email":"otro@t"}') as cash_order \gset
+select cash_sale(:ev, '70000000-0000-0000-0000-000000000001', 2, '{"name":"Otro","dni":"40000008","email":"otro@test.com"}') as cash_order \gset
 do $$ begin
-  perform cash_sale('e0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', 1, '{"name":"Otro","dni":"40000008","email":"otro@t"}');
+  perform cash_sale('e0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', 1, '{"name":"Otro","dni":"40000008","email":"otro@test.com"}');
   raise exception 'debió fallar por tope';
-exception when raise_exception then
+exception when others then
   if sqlerrm not like '%tope%' then raise; end if;
 end $$;
 -- rrpp B no puede recibir rendiciones; el organizador de A sí
