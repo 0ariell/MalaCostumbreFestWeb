@@ -111,14 +111,16 @@ export const auth = {
   async login(email: string, password: string) {
     const data = await request('token?grant_type=password', { email: email.trim(), password });
     if (!saveSession(data)) throw new Error('No se pudo iniciar sesión.');
-    await loadRoles();
+    try { await loadRoles(); } catch { verifiedRoles = EMPTY_ROLES; emit(); }
   },
   async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string }) {
     const data = await request('signup', {
       email: input.email.trim(), password: input.password,
       data: { name: input.name.trim(), dni: input.dni.trim(), birth_date: input.birthDate, phone: input.phone },
     });
-    if (saveSession(data)) await loadRoles();
+    if (saveSession(data)) {
+      try { await loadRoles(); } catch { verifiedRoles = EMPTY_ROLES; emit(); }
+    }
     return Boolean(data.access_token);
   },
   async recover(email: string) {
