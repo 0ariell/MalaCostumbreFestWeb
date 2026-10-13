@@ -1,12 +1,18 @@
 import type { Api } from '@/lib/data/api';
-import { auth } from '@/lib/data/auth';
+import { auth, authStore } from '@/lib/data/auth';
+import { homeFor } from '@/lib/domain/permissions';
 import { fail, ok } from '@/lib/domain/types';
 
 /** Las funciones con dinero, accesos y entradas permanecen cerradas hasta implementar RPC segura. */
 const unavailable = (name: string) => async () => fail(`La función ${name} todavía no está habilitada para operaciones reales.`);
 const implemented = {
   async loginWithEmail(email: string, password: string) {
-    try { await auth.login(email, password); return ok({ home: '/mi-cuenta' }); }
+    try {
+      await auth.login(email, password);
+      const roles = authStore.rolesSnapshot();
+      const home = homeFor(roles);
+      return ok({home});
+    }
     catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo ingresar.'); }
   },
   async register(input: Parameters<Api['register']>[0]) {
