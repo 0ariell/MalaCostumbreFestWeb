@@ -7,7 +7,8 @@ import { Toaster, toast } from '@/components/ui/toast';
 
 function next(home: string) {
   const n = new URLSearchParams(location.search).get('next');
-  location.href = n && n.startsWith('/') && !n.startsWith('//') ? n : home;
+  const target = new URL(n || home, location.origin);
+  location.href = target.origin === location.origin ? target.href : home;
 }
 export default function AuthForm({ mode }: { mode: 'login' | 'registro' }) {
   const [busy, setBusy] = useState(false);
