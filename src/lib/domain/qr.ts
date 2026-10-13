@@ -3,11 +3,13 @@
  *
  * Formato:  MC1.<ticketId>.<ventana>.<firma>
  *   ventana = floor(epoch / 30 s) para el QR dinámico, o "S" para el QR fijo del mail.
- *   firma   = primeros 12 hex de HMAC-SHA256(secreto_de_la_entrada, "<ticketId>.<ventana>")
+ *   firma   = primeros 12 hex de HMAC-SHA256(K, "<ticketId>.<ventana>")
+ *   K       = clave de verificación = sha256(secreto de la entrada) en hex. La base se la da al dueño de la
+ *             entrada (para mostrar el QR) y a la puerta (para verificar sin señal); el secreto crudo no sale.
+ *             En línea verifica la base: check_in_token (supabase/migrations/*_qr_verificable.sql).
  *
  * El QR dinámico cambia cada 30 s: una captura deja de valer al minuto.
  * Se acepta la ventana actual y la anterior para tolerar relojes desfasados.
- * El secreto de cada entrada se deriva en el servidor: HMAC(QR_SIGNING_SECRET, ticketId).
  */
 
 export const QR_PREFIX = 'MC1';

@@ -13,6 +13,6 @@ PSQL="psql -h $DIR -p 5499 -U postgres -v ON_ERROR_STOP=1 -q"
 $PSQL -c "create database mc" >/dev/null
 shopt -s nullglob
 # pendientes/: migraciones propuestas que todavía no se aplicaron en Supabase (ver docs/12-plan-maestro.md)
-for f in supabase/tests/00_supabase_stub.sql supabase/migrations/*.sql supabase/tests/10_rls_and_rpc.sql supabase/pendientes/*.sql supabase/tests/2*.sql; do
+for f in supabase/tests/00_supabase_stub.sql supabase/migrations/*.sql supabase/tests/10_rls_and_rpc.sql supabase/pendientes/*.sql supabase/tests/[2-9]*.sql; do
   $PSQL -d mc -f "$f"
 done
