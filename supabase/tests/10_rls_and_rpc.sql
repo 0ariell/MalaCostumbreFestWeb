@@ -4,13 +4,13 @@
 \set QUIET on
 
 -- Usuarios de prueba
-insert into auth.users values
+insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'owner@t'), ('00000000-0000-0000-0000-000000000002', 'org@t'),
   ('00000000-0000-0000-0000-000000000003', 'rrppa@t'), ('00000000-0000-0000-0000-000000000004', 'rrppb@t'),
   ('00000000-0000-0000-0000-000000000005', 'puerta@t'), ('00000000-0000-0000-0000-000000000006', 'barra@t'),
   ('00000000-0000-0000-0000-000000000007', 'cliente@t'), ('00000000-0000-0000-0000-000000000008', 'otro@t');
 insert into profiles (id, name, email, dni)
-select id, split_part(email, '@', 1), email, '4000000' || right(id::text, 1) from auth.users;
+select id, split_part(email, '@', 1), email, '4000000' || right(id::text, 1) from auth.users on conflict (id) do update set dni = excluded.dni;
 
 insert into events (id, name, starts_at, venue, capacity, status)
 values ('e0000000-0000-0000-0000-000000000001', 'Mala Costumbre', now() + interval '30 days', 'Sucht', 400, 'en_venta');

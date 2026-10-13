@@ -1,7 +1,7 @@
 -- Imita lo mínimo de Supabase para probar la migración en un Postgres local:
 -- esquema auth, auth.uid() leído del JWT simulado, y los roles anon/authenticated/service_role.
 create schema if not exists auth;
-create table if not exists auth.users (id uuid primary key, email text);
+create table if not exists auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}');
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

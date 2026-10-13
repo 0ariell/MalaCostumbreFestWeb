@@ -1,37 +1,57 @@
 # Mala Costumbre · web, entradas y panel
 
-Web Astro/React desplegada en Cloudflare Workers. La autenticación usa Supabase Auth; la rama ya no ofrece acceso demo.
+Sistema completo de la fiesta **Mala Costumbre by TTF** (20/11/2026, Sucht): web de promoción y venta, entradas con QR en la cuenta del comprador, panel para públicas, organizadores y owners, y apps de puerta y barra para la noche.
 
-## Estado actual
+Estado: **prototipo completo con datos de ejemplo**. Ver el plan en [`PLAN.md`](PLAN.md).
 
-El código de login, registro, recuperación y cambio de contraseña está integrado. Sin configurar Supabase, el acceso muestra un error explícito. El panel todavía lee datos locales de ejemplo y las operaciones de negocio están bloqueadas: no está listo para vender entradas reales.
+## Correrlo
 
-## Activar autenticación con lo existente
-
-1. Reutilizar un proyecto Supabase Free si ya existe; si no, crear uno Free.
-2. Aplicar y probar `supabase/migrations/0001_init.sql`. Falta sincronizar los usuarios de Auth con `profiles`; los roles administrativos se otorgan desde servidor, nunca desde el registro público.
-3. Configurar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en el entorno de compilación de Cloudflare Workers y reconstruir. Son variables públicas; nunca usar una clave service_role.
-4. Configurar Site URL con el dominio real de Cloudflare y permitir la redirección a `/restablecer`.
-5. Conectar SMTP propio para confirmación y recuperación de correo. El SMTP predeterminado de Supabase no permite enviar a cualquier cliente. Reutilizar un proveedor existente compatible con SMTP dentro de su cuota gratuita.
-6. Crear y confirmar la cuenta administradora en Supabase y otorgarle el rol owner del evento desde un entorno administrativo.
-7. Probar registro, confirmación, login, recuperación, vencimiento de sesión y permisos antes de habilitar usuarios.
-
-No se verificó la existencia de un proyecto remoto Supabase ni las variables privadas de Cloudflare desde GitHub. GitHub no aprovisiona estos servicios por agregar una migración.
-
-## Desarrollo
+Requiere Node 20+.
 
 ```bash
-npm ci
-npm run dev
-npm run build
-npm test
-npm run test:db
+npm install
+npm run dev        # http://localhost:4321
 ```
 
-Ver [PRODUCTION_GAPS.md](PRODUCTION_GAPS.md) para los pendientes de datos, pagos, QR, caja y seguridad.
+Abrí **`/demo`** para una guía paso a paso, o usá el botón **Demo** (abajo a la derecha) para cambiar de usuario. Los datos viven en tu navegador; "Reiniciar datos de ejemplo" los vuelve al inicio.
 
-## Hosting existente
+| Cuenta de prueba | Qué ve |
+|---|---|
+| Owner | `/panel`: todo |
+| Organizador (Tomás Rivero) | `/panel`: su equipo, caja |
+| Pública (Juani Cabrera) | `/panel`: su link, ventas, efectivo, lista |
+| Puerta | `/staff/puerta` |
+| Barra | `/staff/barra` |
+| Cliente (Martina López) | `/mi-cuenta` |
 
-https://malacostumbrefestweb.arlmp135.workers.dev
+Para probar la puerta con la cámara: abrí `/mi-cuenta` como Martina en un celular y `/staff/puerta` en otro. Los datos de ejemplo son los mismos en cualquier navegador, así que el QR de Martina se valida.
 
-Según la configuración del proyecto, los cambios en main se publican automáticamente. Un merge no confirma que el despliegue haya terminado.
+## Publicación
+
+Publicado en Cloudflare Workers (gratis): **https://malacostumbrefestweb.arlmp135.workers.dev**. Cada cambio en `main` se publica solo. La configuración está en `wrangler.jsonc` (compila con `npm run build` y sube `dist/`).
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Chequeo de tipos + build estático en `dist/` |
+| `npm test` | Pruebas de reglas de negocio (Vitest) |
+| `npm run test:db` | Aplica la migración en un Postgres local y prueba permisos (RLS) y funciones |
+
+## Estructura
+
+```
+src/lib/domain/     reglas de negocio puras (tandas, comisiones, caja, QR, puerta, barra, permisos)
+src/lib/data/       contrato de datos (api.ts) + implementación mock + adaptador Supabase
+src/components/     ui/ (design system) · web/ · panel/ · staff/
+src/pages/          rutas: /, /checkout, /mi-cuenta, /panel/*, /staff/*, /r/:slug, /demo
+supabase/           migraciones (esquema + RLS + RPC) y sus pruebas
+docs/               planes: producto, diseño, arquitectura, sistema, seguridad, organización, roadmap
+```
+
+Detalle en [docs/03-arquitectura.md](docs/03-arquitectura.md).
+
+## Qué está simulado en el prototipo
+
+Mercado Pago (pantalla de pago simulada), mails, login con Google y magic link. Todo lo demás (cupos, tandas, comisiones, caja, QR rotativo, transferencias, puerta, barra, permisos, auditoría) funciona con las mismas reglas que va a tener el sistema real.

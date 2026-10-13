@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import DataStatus from '@/components/web/DataStatus';
 
 interface Props {
   title: string;
@@ -9,7 +10,7 @@ interface Props {
   demoBar?: boolean;
   bodyClass?: string;
 }
-const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, demoBar = true, bodyClass = '' } = Astro.props;
+const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '' } = Astro.props;
 const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
 ---
@@ -34,6 +35,7 @@ const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toStr
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap" />
   </head>
   <body class:list={["min-h-dvh", bodyClass]}>
+    <DataStatus client:only="react" />
     <slot />
 
   </body>

@@ -60,9 +60,9 @@ export default function MyAccount() {
               {t.status === 'usada' ? (
                 <div className="flex size-[220px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-[15px] text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
               ) : (
-                <TicketQR ticketId={t.id} secret={t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
+                t.qrSecret ? <TicketQR ticketId={t.id} secret={t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} /> : <p className="text-sm text-muted">El QR de acceso todavía no está habilitado.</p>
               )}
-              {t.status === 'valida' && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
+              {t.status === 'valida' && t.qrSecret && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
             </div>
             {/* Perforación */}
             <div className="relative h-0 border-t border-dashed border-line-strong md:hidden" aria-hidden>
