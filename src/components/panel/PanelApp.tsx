@@ -22,18 +22,22 @@ import Evento from './sections/Evento';
 import Usuarios from './sections/Usuarios';
 import Blacklist from './sections/Blacklist';
 import Auditoria from './sections/Auditoria';
+import Estado from './sections/Estado';
+import { SectionHelp } from './sections/shared';
+import { FEATURES } from '@/config/features';
 
 const HELP: Record<string, string> = {
-  "": "Consultá los resultados de la fiesta y las tareas pendientes.",
+  "": "",
+  "estado": "Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.",
   "vender": "Registrá ventas en efectivo y creá entradas.",
-  "ventas": "Revisá entradas vendidas, vendedores y recaudación.",
+  "ventas": "Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.",
   "listas": "Agregá invitados y consultá las personas anotadas.",
   "equipo": "Revisá las ventas y el efectivo de tu equipo.",
-  "publicas": "Consultá los resultados de cada vendedor.",
+  "publicas": "Cuánto vendió cada pública, cuánto efectivo tiene y cuánto cobra.",
   "compradores": "Buscá compradores y gestioná sus entradas.",
   "caja": "Controlá quién tiene el efectivo y confirmá las entregas.",
   "entradas": "Cambiá precios y cantidades disponibles.",
-  "comisiones": "Definí cuánto cobra cada persona por sus ventas.",
+  "comisiones": "Cuánto cobra cada pública u organizador por cada entrada que vende.",
   "barra": "Actualizá los productos y precios de la barra.",
   "evento": "Actualizá los datos generales de la fiesta.",
   "usuarios": "Invitá personas y elegí sus permisos.",
@@ -44,8 +48,20 @@ const HELP: Record<string, string> = {
 const VIEWS: Record<string, ComponentType> = {
   '': Resumen, vender: Vender, ventas: Ventas, listas: Listas, equipo: Equipo, publicas: Publicas,
   compradores: Compradores, caja: Caja, comisiones: Comisiones, entradas: Entradas, barra: Barra,
-  evento: Evento, usuarios: Usuarios, blacklist: Blacklist, auditoria: Auditoria,
+  evento: Evento, usuarios: Usuarios, blacklist: Blacklist, auditoria: Auditoria, estado: Estado,
 };
+
+/** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
+const READ_ONLY = new Set(['entradas', 'comisiones', 'barra', 'evento', 'usuarios', 'blacklist', 'vender', 'listas', 'caja', 'compradores']);
+
+function ReadOnlyNotice() {
+  return (
+    <div role="note" className="mb-6 flex flex-col gap-1 rounded-[var(--radius-box)] border border-warn/40 bg-warn/8 px-4 py-3 text-[15px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <span><b className="font-semibold">Solo lectura por ahora.</b> <span className="text-muted">Los cambios todavía no se guardan: falta habilitar la etapa 2 del plan.</span></span>
+      <a href="/panel/estado" className="inline-flex min-h-10 shrink-0 items-center font-semibold text-chrome underline">Ver qué falta</a>
+    </div>
+  );
+}
 
 /**
  * Shell del panel (docs/08-plan-ux.md §8.3):
@@ -143,8 +159,10 @@ export default function PanelApp({ section }: { section: string }) {
         </header>
 
         <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
-          {HELP[section] && <p className="mb-6 max-w-3xl text-sm leading-relaxed text-muted" role="note">{HELP[section]}</p>}
-          {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
+          {!FEATURES.ownerWrites && READ_ONLY.has(section) && <ReadOnlyNotice />}
+          <SectionHelp.Provider value={HELP[section]}>
+            {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
+          </SectionHelp.Provider>
         </main>
       </div>
 

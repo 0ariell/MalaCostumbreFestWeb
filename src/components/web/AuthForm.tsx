@@ -1,72 +1,296 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { api } from '@/lib/data';
 import { auth } from '@/lib/data/auth';
+import { EVENT_CONTENT } from '@/config/event';
+import {
+  MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
+} from '@/lib/domain/validation';
 import { Button } from '@/components/ui/Button';
 import { Card, Field } from '@/components/ui/primitives';
-import { Toaster, toast } from '@/components/ui/toast';
+import { Star } from '@/components/ui/Star';
 
-function next(home: string) {
+/**
+ * Ingreso, registro y recuperación de contraseña (docs/11-investigacion-ux.md §3):
+ *  - se valida al salir de cada campo, no mientras se escribe (Wroblewski 2009);
+ *  - el error va pegado al campo y dice cómo arreglarlo;
+ *  - lo importante ("revisá tu mail") es una pantalla, no un aviso que se va solo.
+ */
+type Mode = 'login' | 'registro';
+type View = 'form' | 'recover' | 'recover-sent' | 'check-email';
+type Key = 'name' | 'dni' | 'birth' | 'email' | 'phone' | 'password';
+
+const EVENT_DATE = new Date(EVENT_CONTENT.startsAt);
+
+function goNext(home: string) {
   const n = new URLSearchParams(location.search).get('next');
   const target = new URL(n || home, location.origin);
   location.href = target.origin === location.origin ? target.href : home;
 }
-export default function AuthForm({ mode }: { mode: 'login' | 'registro' }) {
+
+export default function AuthForm({ mode }: { mode: Mode }) {
+  const [view, setView] = useState<View>('form');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [recover, setRecover] = useState(false);
-  const [f, setF] = useState({ name: '', dni: '', email: '', password: '', birthDate: '', phone: '' });
+  const [f, setF] = useState<Record<Key, string>>({ name: '', dni: '', birth: '', email: '', phone: '', password: '' });
+  const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
+  const [serverError, setServerError] = useState('');
+  const [params, setParams] = useState<URLSearchParams | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { setParams(new URLSearchParams(location.search)); }, []);
+  useEffect(() => { if (serverError) alertRef.current?.focus(); }, [serverError]);
+
+  const registering = mode === 'registro' && view === 'form';
+  const fields: Key[] = view === 'recover' ? ['email'] : registering ? ['name', 'dni', 'birth', 'email', 'password'] : ['email', 'password'];
+
+  function issue(k: Key): string {
+    switch (k) {
+      case 'name': return nameIssue(f.name);
+      case 'dni': return dniIssue(f.dni);
+      case 'birth': return birthDateIssue(f.birth, EVENT_DATE);
+      case 'email': return emailIssue(f.email);
+      case 'password': return registering ? passwordIssue(f.password) : f.password ? '' : 'Escribí tu contraseña.';
+      default: return '';
+    }
+  }
+  const errorOf = (k: Key) => (touched[k] ? issue(k) : '');
+  const set = (k: Key, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const blur = (k: Key) => () => setTouched((t) => ({ ...t, [k]: true }));
+  /** Props comunes de accesibilidad para cada input. */
+  const a11y = (k: Key) => ({
+    id: `auth-${k}`,
+    name: k,
+    onBlur: blur(k),
+    'aria-invalid': errorOf(k) ? true : undefined,
+    'aria-describedby': errorOf(k) ? `auth-${k}-err` : undefined,
+  });
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
+    setServerError('');
+    const bad = fields.find((k) => issue(k));
+    if (bad) {
+      setTouched(Object.fromEntries(fields.map((k) => [k, true])));
+      document.getElementById(`auth-${bad}`)?.focus();
+      return;
+    }
     setBusy(true);
     try {
-      if (recover) {
+      if (view === 'recover') {
         await auth.recover(f.email);
-        toast('Si existe una cuenta con ese correo, vas a recibir instrucciones para recuperar el acceso.');
-        setRecover(false);
+        setView('recover-sent');
         return;
       }
-      const result = mode === 'login' ? await api.loginWithEmail(f.email, f.password) : await api.register(f);
-      if (!result.ok) { toast(result.error, 'bad'); return; }
-      if (mode === 'registro' && result.value.home.includes('registrado')) {
-        toast('Revisá tu correo para confirmar la cuenta antes de ingresar.');
-        location.href = result.value.home;
-        return;
-      }
-      next(result.value.home);
+      const result = mode === 'login'
+        ? await api.loginWithEmail(f.email, f.password)
+        : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined });
+      if (!result.ok) { setServerError(result.error); return; }
+      if (mode === 'registro' && result.value.home.includes('registrado')) { setView('check-email'); return; }
+      goNext(result.value.home);
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'No se pudo completar la solicitud.', 'bad');
+      setServerError(error instanceof Error ? error.message : 'No se pudo completar. Probá de nuevo.');
     } finally { setBusy(false); }
   }
 
+  if (view === 'check-email')
+    return <CheckEmail email={f.email.trim()} onBack={() => { setView('form'); setServerError(''); }} />;
+
+  if (view === 'recover-sent')
+    return (
+      <Shell>
+        <Sent title="Revisá tu mail" email={f.email.trim()}>
+          Si hay una cuenta con ese mail, te llega un link para crear una contraseña nueva. Vence en una hora.
+        </Sent>
+        <Button className="mt-6 w-full" onClick={() => { setView('form'); setTouched({}); }}>Volver a ingresar</Button>
+      </Shell>
+    );
+
+  const staff = params?.get('next')?.startsWith('/panel') || params?.get('next')?.startsWith('/staff');
+  const title = view === 'recover' ? 'Recuperar contraseña' : mode === 'login' ? (staff ? 'Ingresá con tu cuenta del equipo' : 'Ingresar') : 'Crear tu cuenta';
+  const subtitle = view === 'recover'
+    ? 'Escribí el mail de tu cuenta y te mandamos un link para crear una contraseña nueva.'
+    : mode === 'login' ? 'Con el mail y la contraseña de tu cuenta.' : 'Tus datos quedan guardados: comprar después te lleva un minuto. La entrada sale a tu nombre y se controla con tu DNI.';
+
   return (
-    <div className="mx-auto max-w-lg">
-      <Card as="section" className="p-6 sm:p-8">
-        <h1 className="mb-2 text-3xl font-bold">{recover ? 'Recuperar acceso' : mode === 'login' ? 'Ingresar a mi cuenta' : 'Crear una cuenta'}</h1>
-        <p className="mb-6 text-sm text-muted">{recover ? 'Te enviaremos un correo para restablecer la contraseña.' : mode === 'login' ? 'Ingresá con tu correo electrónico y contraseña.' : 'Completá tus datos para registrarte.'}</p>
-        {typeof window !== 'undefined' && new URLSearchParams(location.search).has('registrado') && <p className="mb-4 rounded-lg bg-surface-2 p-3 text-sm">Si te registraste, revisá tu correo para confirmar el acceso.</p>}
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          {mode === 'registro' && !recover && <>
-            <Field label="Nombre y apellido"><input className="input" required autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="DNI"><input className="input" required inputMode="numeric" value={f.dni} onChange={e => setF({ ...f, dni: e.target.value })} /></Field>
-              <Field label="Fecha de nacimiento"><input className="input" type="date" required value={f.birthDate} onChange={e => setF({ ...f, birthDate: e.target.value })} /></Field>
+    <Shell>
+      <h1 className="text-[28px] leading-tight font-bold [font-stretch:110%]">{title}</h1>
+      <p className="mt-1.5 mb-6 text-[15px] text-muted">{subtitle}</p>
+
+      {params?.has('registrado') && mode === 'login' && view === 'form' && (
+        <p className="mb-5 rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">Cuenta creada. Confirmá tu mail con el link que te mandamos y después ingresá acá.</p>
+      )}
+      {serverError && (
+        <div ref={alertRef} tabIndex={-1} role="alert" className="mb-5 rounded-[var(--radius-ctl)] border border-bad/40 bg-bad-soft px-4 py-3 text-[15px] text-ink outline-none">
+          {serverError}
+          {/no confirmaste/.test(serverError) && <ResendInline email={f.email.trim()} />}
+        </div>
+      )}
+
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {registering && (
+          <>
+            <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={errorOf('name')} errorId="auth-name-err">
+              <input {...a11y('name')} className="input" autoComplete="name" autoCapitalize="words" value={f.name} onChange={(e) => set('name', e.target.value)} />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="DNI" hint="Sin puntos." error={errorOf('dni')} errorId="auth-dni-err">
+                <input {...a11y('dni')} className="input" inputMode="numeric" autoComplete="off" placeholder="40123456" value={f.dni} onChange={(e) => set('dni', e.target.value)} />
+              </Field>
+              <Field label="Fecha de nacimiento" hint="Día/mes/año." error={errorOf('birth')} errorId="auth-birth-err">
+                <input {...a11y('birth')} className="input" inputMode="numeric" autoComplete="bday" placeholder="20/03/1999" maxLength={10} value={f.birth} onChange={(e) => set('birth', maskDate(e.target.value))} />
+              </Field>
             </div>
-            <Field label="Celular (opcional)"><input className="input" type="tel" autoComplete="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} /></Field>
-          </>}
-          <Field label="Correo electrónico"><input className="input" type="email" required autoComplete="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></Field>
-          {!recover && <Field label="Contraseña" hint={mode === 'registro' ? 'Usá 12 caracteres o más.' : undefined}>
-            <div className="relative">
-              <input className="input pr-20" type={showPassword ? 'text' : 'password'} required minLength={mode === 'registro' ? 12 : 1} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
-              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-2 text-sm text-muted" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
-            </div>
-          </Field>}
-          <Button type="submit" variant="primary" loading={busy}>{recover ? 'Enviar instrucciones' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}</Button>
-        </form>
-        {mode === 'login' && <button type="button" className="mt-4 text-sm text-chrome underline" onClick={() => setRecover(!recover)}>{recover ? 'Volver al inicio de sesión' : 'Olvidé mi contraseña'}</button>}
-        <p className="mt-5 text-sm text-muted">{mode === 'login' ? <>¿No tenés cuenta? <a className="text-ink underline" href="/registro">Registrate</a></> : <>¿Ya tenés cuenta? <a className="text-ink underline" href="/login">Ingresá</a></>}</p>
-      </Card>
-      <Toaster />
+          </>
+        )}
+        <Field label="Mail" hint={registering ? 'Ahí te llegan las entradas.' : undefined} error={errorOf('email')} errorId="auth-email-err">
+          <input {...a11y('email')} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={f.email} onChange={(e) => set('email', e.target.value)} />
+        </Field>
+        {registering && (
+          <Field label="Celular (opcional)" hint="Solo para avisarte si cambia algo de la fiesta.">
+            <input id="auth-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+          </Field>
+        )}
+        {view === 'form' && (
+          <Field
+            label="Contraseña"
+            error={errorOf('password')}
+            errorId="auth-password-err"
+            hint={registering ? <PasswordMeter length={f.password.length} /> : undefined}
+          >
+            <span className="relative block">
+              <input
+                {...a11y('password')}
+                className="input pr-24"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={f.password}
+                onChange={(e) => set('password', e.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute top-1/2 right-1 h-10 -translate-y-1/2 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-sm font-medium text-muted hover:text-ink"
+                aria-pressed={showPassword}
+                aria-controls="auth-password"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </span>
+          </Field>
+        )}
+        {mode === 'login' && view === 'form' && (
+          <button type="button" className="-mt-1 min-h-10 cursor-pointer self-start text-[15px] font-medium text-chrome underline" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
+            Olvidé mi contraseña
+          </button>
+        )}
+        {registering && (
+          <p className="text-[13px] text-muted">
+            Al crear tu cuenta aceptás los <a href="/terminos" target="_blank" className="text-ink underline">términos</a> y la{' '}
+            <a href="/privacidad" target="_blank" className="text-ink underline">política de privacidad</a>. No compartimos tus datos.
+          </p>
+        )}
+        <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
+          {view === 'recover' ? 'Mandarme el link' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
+        </Button>
+      </form>
+
+      <div className="mt-6 border-t border-line pt-5 text-[15px] text-muted">
+        {view === 'recover' ? (
+          <button type="button" className="cursor-pointer text-ink underline" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
+        ) : mode === 'login' ? (
+          <>¿Primera vez? <a className="font-medium text-ink underline" href={`/registro${location.search}`}>Creá tu cuenta</a></>
+        ) : (
+          <>¿Ya tenés cuenta? <a className="font-medium text-ink underline" href={`/login${location.search}`}>Ingresá</a></>
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-[440px]">
+      <Card as="section" className="p-6 sm:p-8">{children}</Card>
     </div>
+  );
+}
+
+/** Progreso hacia el mínimo (NIST: largo antes que símbolos). */
+function PasswordMeter({ length }: { length: number }) {
+  const ok = length >= MIN_PASSWORD;
+  return (
+    <span className="flex items-center gap-2" aria-live="polite">
+      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+        <span className={`block h-full rounded-full transition-[width] ${ok ? 'bg-ok' : 'bg-violet'}`} style={{ width: `${Math.min(100, (length / MIN_PASSWORD) * 100)}%` }} />
+      </span>
+      {ok ? <span className="text-ok-ink">Largo suficiente</span> : <span>{length} de {MIN_PASSWORD} caracteres · una frase corta sirve</span>}
+    </span>
+  );
+}
+
+function Sent({ title, email, children }: { title: string; email: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-violet/15"><Star size={24} className="text-chrome" /></span>
+      <h1 className="mt-4 text-[26px] leading-tight font-bold [font-stretch:110%]">{title}</h1>
+      <p className="mt-2 text-[15px] text-muted">Lo mandamos a</p>
+      <p className="mt-0.5 max-w-full truncate text-[17px] font-semibold">{email}</p>
+      <p className="mt-4 text-[15px] text-muted">{children}</p>
+      <p className="mt-3 text-[13px] text-muted">Puede tardar unos minutos. Si no aparece, mirá en Spam o Promociones.</p>
+    </div>
+  );
+}
+
+function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
+  return (
+    <Shell>
+      <Sent title="Confirmá tu mail" email={email}>
+        Tocá el link del mail para activar tu cuenta. Después ingresás y listo.
+      </Sent>
+      <div className="mt-6 flex flex-col gap-2">
+        <ResendButton email={email} />
+        <Button variant="ghost" className="w-full" onClick={onBack}>Me equivoqué de mail</Button>
+      </div>
+    </Shell>
+  );
+}
+
+/** Reenviar con espera de 60 s, para no gastar el cupo de mails ni chocar con el límite. */
+function useResend(email: string) {
+  const [wait, setWait] = useState(0);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!wait) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+  async function send() {
+    setMsg('');
+    try { await auth.resendConfirmation(email); setMsg('Listo, te lo mandamos de nuevo.'); setWait(60); }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'No se pudo reenviar.'); }
+  }
+  return { wait, msg, send };
+}
+
+function ResendButton({ email }: { email: string }) {
+  const { wait, msg, send } = useResend(email);
+  return (
+    <>
+      <Button className="w-full" disabled={wait > 0} onClick={send}>{wait ? `Reenviar en ${wait} s` : 'Reenviar el mail'}</Button>
+      {msg && <p role="status" className="text-center text-[13px] text-muted">{msg}</p>}
+    </>
+  );
+}
+
+function ResendInline({ email }: { email: string }) {
+  const { wait, msg, send } = useResend(email);
+  if (!email) return null;
+  return (
+    <span className="mt-2 block">
+      <button type="button" className="cursor-pointer font-medium underline disabled:no-underline disabled:opacity-60" disabled={wait > 0} onClick={send}>
+        {wait ? `Reenviar en ${wait} s` : 'Reenviar el mail de confirmación'}
+      </button>
+      {msg && <span role="status" className="mt-1 block text-[13px] text-muted">{msg}</span>}
+    </span>
   );
 }

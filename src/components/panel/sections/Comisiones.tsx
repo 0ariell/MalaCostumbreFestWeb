@@ -4,12 +4,12 @@ import { promoterRows } from '@/lib/domain/reports';
 import { money } from '@/lib/domain/money';
 import type { CommissionRule } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle, Field, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, Field, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
 const blank = (eventId: string): CommissionRule => ({
-  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla de pago de pago', beneficiary: 'rrpp', calc: 'porcentaje',
+  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla', beneficiary: 'rrpp', calc: 'porcentaje',
   tiers: [{ from: 0, value: 10 }], appliesTo: 'ambas', requiresCheckIn: false, active: true,
 });
 
@@ -19,7 +19,7 @@ export default function Comisiones() {
   const rows = promoterRows(db);
   return (
     <>
-      <PageHeader title="Comisiones" description="Configurá cuánto gana cada vendedor por las entradas que vende.">
+      <PageHeader title="Comisiones" description="Cuánto cobra cada pública u organizador por cada entrada que vende.">
         <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla de pago de pago</Button>
       </PageHeader>
       <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-muted">
@@ -28,10 +28,15 @@ export default function Comisiones() {
       <div className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col gap-3">
           {draft && !db.rules.some((r) => r.id === draft.id) && <RuleEditor rule={draft} onDone={() => setDraft(null)} />}
+          {!draft && db.rules.length === 0 && (
+            <EmptyState title="Todavía no hay comisiones" action={<Button variant="primary" onClick={() => setDraft(blank(db.event.id))}>Crear la primera regla</Button>}>
+              Empezá por una regla general (por ejemplo, 10% de cada entrada). Después podés hacer reglas especiales para una pública o un tipo de entrada.
+            </EmptyState>
+          )}
           {db.rules.map((r) => <RuleEditor key={r.id} rule={r} />)}
         </div>
         <Card className="h-fit">
-          <CardTitle>Cuánto cobraría cada vendedor</CardTitle>
+          <CardTitle>Cuánto cobraría cada pública hoy</CardTitle>
           <TableWrap>
             <thead><tr><th>Pública</th><th className="text-right">Vendidas</th><th className="text-right">Recaudación</th><th className="text-right">Comisión</th></tr></thead>
             <tbody>

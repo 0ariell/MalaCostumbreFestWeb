@@ -36,15 +36,43 @@ function persist(next: Session | null) {
   try { next ? localStorage.setItem(KEY, JSON.stringify(next)) : localStorage.removeItem(KEY); } catch { /* sesión en memoria */ }
   emit();
 }
-class AuthError extends Error { constructor(message: string, readonly status: number) { super(message); } }
+class AuthError extends Error { constructor(message: string, readonly status: number, readonly code = '') { super(message); } }
+
+/**
+ * Los mensajes de Supabase llegan en inglés y en lenguaje técnico.
+ * Acá se traducen a qué pasó y qué hacer (docs/11-investigacion-ux.md §3).
+ */
+export function humanAuthError(status: number, raw: string, code = ''): string {
+  const m = `${code} ${raw}`.toLowerCase();
+  if (m.includes('invalid login credentials') || code === 'invalid_credentials') return 'El mail o la contraseña no coinciden. Revisalos o recuperá tu contraseña.';
+  if (m.includes('email not confirmed') || code === 'email_not_confirmed') return 'Todavía no confirmaste tu mail. Buscá el mail de confirmación (mirá también en Spam o Promociones).';
+  if (m.includes('already registered') || m.includes('already been registered') || code === 'user_already_exists') return 'Ya hay una cuenta con ese mail. Ingresá o recuperá tu contraseña.';
+  if (m.includes('weak') || m.includes('pwned') || code === 'weak_password') return 'Esa contraseña es muy común o ya apareció en filtraciones. Elegí otra (una frase corta funciona bien).';
+  if (m.includes('should be different') || code === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
+  if (m.includes('expired') || (m.includes('invalid') && m.includes('token')) || code === 'otp_expired') return 'El link venció o ya se usó. Pedí uno nuevo.';
+  if ((m.includes('signup') && m.includes('not allowed')) || code === 'signup_disabled') return 'El registro está cerrado por ahora.';
+  if (m.includes('invalid format') || code === 'email_address_invalid') return 'Ese mail no parece válido. Revisalo.';
+  if (status === 429 || m.includes('rate limit')) return 'Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.';
+  if (status >= 500) return 'El sistema de cuentas no responde. Probá de nuevo en unos minutos.';
+  return 'No se pudo completar. Probá de nuevo y, si sigue, escribinos.';
+}
+
 async function request(path: string, body?: unknown, bearer?: string, method = 'POST') {
   if (!authConfigured) throw new Error('El acceso todavía no está configurado.');
-  const response = await fetch(`${supabaseUrl}/auth/v1/${path}`, {
-    method, headers: { apikey: supabaseKey, ...(bearer ? {Authorization:`Bearer ${bearer}`} : {}), 'Content-Type':'application/json' },
-    ...(body === undefined ? {} : {body:JSON.stringify(body)}), signal:AbortSignal.timeout(15000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${supabaseUrl}/auth/v1/${path}`, {
+      method, headers: { apikey: supabaseKey, ...(bearer ? {Authorization:`Bearer ${bearer}`} : {}), 'Content-Type':'application/json' },
+      ...(body === undefined ? {} : {body:JSON.stringify(body)}), signal:AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new AuthError('No hay conexión o el sistema tardó demasiado. Revisá tu internet y probá de nuevo.', 0);
+  }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new AuthError(response.status === 429 ? 'Demasiados intentos. Volvé a probar más tarde.' : String(data.msg || data.error_description || data.message || 'No se pudo completar la operación.'), response.status);
+  if (!response.ok) {
+    const code = String(data.error_code || data.code || '');
+    throw new AuthError(humanAuthError(response.status, String(data.msg || data.error_description || data.message || ''), code), response.status, code);
+  }
   return data;
 }
 function saveSession(data: any, expectedEpoch: number) {
@@ -146,6 +174,8 @@ export const auth = {
     if (attempt === epoch) setStatus();
     return signedIn;
   },
+  /** Reenvía el mail de confirmación de la cuenta. */
+  async resendConfirmation(email: string) { await request(`resend?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{type:'signup',email:email.trim()}); },
   async recover(email: string) { await request(`recover?redirect_to=${encodeURIComponent(redirectOrigin()+'/restablecer')}`,{email:email.trim()}); },
   async refresh(): Promise<boolean> {
     if (refreshPending) return refreshPending;

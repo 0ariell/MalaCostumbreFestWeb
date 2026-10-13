@@ -49,7 +49,7 @@ export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: st
       <Button variant={on ? 'secondary' : 'primary'} size="lg" onClick={() => { setError(''); setOn((v) => !v); }}>
         {on ? 'Cerrar cámara' : label}
       </Button>
-      {error && <p className="text-sm text-[#fca5a5]">{error}</p>}
+      {error && <p className="text-sm text-bad-ink">{error}</p>}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Api } from '@/lib/data/api';
 import { auth, authStore } from '@/lib/data/auth';
 import { homeFor } from '@/lib/domain/permissions';
 import { fail, ok } from '@/lib/domain/types';
+import { ageOn } from '@/lib/domain/validation';
+import { EVENT_CONTENT } from '@/config/event';
 
 /** Las funciones con dinero, accesos y entradas permanecen cerradas hasta implementar RPC segura. */
 const unavailable = (name: string) => async () => fail(`La función ${name} todavía no está habilitada para operaciones reales.`);
@@ -18,8 +20,9 @@ const implemented = {
   async register(input: Parameters<Api['register']>[0]) {
     try {
       if (input.password.length < 12) return fail('Usá una contraseña de al menos 12 caracteres.');
-      const age = (Date.now() - new Date(input.birthDate).getTime()) / (365.25 * 864e5);
-      if (!Number.isFinite(age) || age < 18) return fail('Tenés que ser mayor de 18 años.');
+      // Mayor de 18 el día de la fiesta (misma regla que el formulario).
+      const iso = /^\d{4}-\d{2}-\d{2}$/.test(input.birthDate) ? input.birthDate : '';
+      if (!iso || ageOn(iso, new Date(EVENT_CONTENT.startsAt)) < 18) return fail('La fiesta es para mayores de 18 el día del evento.');
       const signedIn = await auth.register(input);
       return ok({ home: signedIn ? '/mi-cuenta' : '/login?registrado=1' });
     } catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo completar el registro.'); }

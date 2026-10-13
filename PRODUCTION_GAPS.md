@@ -1,5 +1,7 @@
 # Estado verificado de Mala Costumbre
 
+> **Los pendientes y el orden de trabajo ahora están en [docs/12-plan-maestro.md](docs/12-plan-maestro.md).** Este archivo queda como registro de lo que se verificó en Supabase.
+
 ## Implementado y aplicado
 
 - Proyecto Supabase `tdjcdjnonufvieicazxz` activo, organización en plan Free.

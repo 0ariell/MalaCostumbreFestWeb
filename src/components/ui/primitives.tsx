@@ -20,9 +20,9 @@ type Tone = 'neutral' | 'vio' | 'ok' | 'bad' | 'warn';
 const chip: Record<Tone, string> = {
   neutral: 'bg-surface-3 text-muted',
   vio: 'bg-violet/18 text-violet-hi',
-  ok: 'bg-ok/14 text-[#86efac]',
-  bad: 'bg-bad/14 text-[#fca5a5]',
-  warn: 'bg-warn/14 text-[#fcd38a]',
+  ok: 'bg-ok/14 text-ok-ink',
+  bad: 'bg-bad/14 text-bad-ink',
+  warn: 'bg-warn/14 text-warn-ink',
 };
 
 /** Chip de estado: fondo suave + texto del color del estado. Se escanea de un vistazo. */
@@ -33,18 +33,30 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; dot?: boole
 /** Etiqueta neutra (tipo de entrada, tanda). */
 export function Tag({ children, active }: { children: ReactNode; active?: boolean }) {
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${active ? 'bg-chrome font-semibold text-[#120a1f]' : 'bg-surface-3 text-muted'}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${active ? 'bg-chrome font-semibold text-on-chrome' : 'bg-surface-3 text-muted'}`}>
       {children}
     </span>
   );
 }
 
-export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
+/**
+ * Campo de formulario: etiqueta arriba en peso medio (Penzo 2006), ayuda debajo
+ * y el error en texto al lado del campo, no solo en color (WCAG 3.3.1). Si hay
+ * error, se muestra en lugar de la ayuda. `errorId` se usa en aria-describedby.
+ */
+export function Field({ label, hint, error, errorId, children, className = '' }: { label: string; hint?: ReactNode; error?: string; errorId?: string; children: ReactNode; className?: string }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
       {label}
       {children}
-      {hint && <span className="text-[13px] font-normal text-muted">{hint}</span>}
+      {error ? (
+        <span id={errorId} className="flex items-start gap-1.5 text-[13px] font-normal text-bad-ink">
+          <span aria-hidden className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-bad text-[11px] font-bold text-white">!</span>
+          {error}
+        </span>
+      ) : (
+        hint && <span className="text-[13px] font-normal text-muted">{hint}</span>
+      )}
     </label>
   );
 }
@@ -69,7 +81,7 @@ export function Stat({ label, value, sub, children, tone, href }: { label: strin
   const body = (
     <>
       <div className="text-sm text-muted">{label}</div>
-      <div className={`num mt-1.5 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-[#86efac]' : 'text-ink'}`}>{value}</div>
+      <div className={`num mt-1.5 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>
@@ -99,6 +111,23 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-[15px] text-muted">{children}</p>;
 }
 
+/**
+ * Estado vacío completo (NN/g): qué pasa, qué va acá y el camino para completarlo.
+ * Nunca una pantalla en blanco.
+ */
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <span className="mb-1 grid size-12 place-items-center rounded-full bg-violet/14 text-violet-hi" aria-hidden>
+        <Icon name="plus" size={22} />
+      </span>
+      <p className="text-[17px] font-semibold">{title}</p>
+      {children && <p className="max-w-[46ch] text-[15px] text-muted">{children}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[var(--radius-ctl)] bg-surface-3 p-1">
@@ -108,7 +137,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="min-h-9 cursor-pointer rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-[#120a1f]"
+          className="min-h-9 cursor-pointer rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-on-chrome"
         >
           {o.label}
         </button>

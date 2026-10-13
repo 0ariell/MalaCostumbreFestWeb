@@ -35,7 +35,7 @@ function OwnerCash() {
     <>
       <PageHeader title="Control de efectivo" description="Consultá quién tiene el dinero y confirmá las entregas recibidas." />
       <StatGrid>
-        <Stat label="En manos de vendedores" value={money(s.inStreet)} tone={s.inStreet > 0 ? 'warn' : undefined} sub="Vendido en efectivo y no rendido" />
+        <Stat label="En manos de las públicas" value={money(s.inStreet)} tone={s.inStreet > 0 ? 'warn' : undefined} sub="Vendido en efectivo y no rendido" />
         <Stat label="En manos de organizadores" value={money(s.withOrganizers)} sub="Rendido, falta entregarte" />
         <Stat label="Conciliado" value={money(s.reconciled)} tone="ok" sub="Ya está en tu caja" />
         <Stat label="Barra (cobrado aparte)" value={money(barCash + barQr)} sub={`${money(barCash)} efectivo · ${money(barQr)} QR`} />
