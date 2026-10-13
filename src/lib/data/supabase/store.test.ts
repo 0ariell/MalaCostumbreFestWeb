@@ -3,7 +3,7 @@ import { remoteStore, checkForChanges } from './store';
 import { auth,authStore } from '../auth';
 import { activeEventId } from '@/config/supabase';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
-function mockResponse(data: unknown) { return {ok:true,status:200,json:async()=>data}; }
+function mockResponse(data: unknown) { return {ok:true,status:200,json:async()=>data,text:async()=>JSON.stringify(data)}; }
 describe('role scoped data',()=>{
   it('only requests customer data with ownership filters and related IDs',async()=>{
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
@@ -53,28 +53,38 @@ describe('role scoped data',()=>{
     expect(remoteStore.get().ticketTypes).toHaveLength(0);
     expect(remoteStore.get().event.status).toBe('borrador');
   });
-  it('sincroniza: si otro dueño cambia algo, la versión cambia y se recargan los datos',async()=>{
+  it('sincroniza solo lo que cambió: baja las filas nuevas de la tabla que cambió y nada más',async()=>{
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue('owner-jwt');
     vi.spyOn(authStore,'snapshot').mockReturnValue({id:'owner',name:'Owner',email:'o@example.invalid',dni:''});
     vi.spyOn(authStore,'rolesSnapshot').mockReturnValue(['owner']);
-    let version='1:0';
-    let eventLoads=0;
+    const t0='2026-11-20T23:00:00.000Z', t1='2026-11-20T23:05:00.000Z';
+    let marks: Record<string,string>={events:`${t0}|1`,tickets:`${t0}|1`,orders:`${t0}|1`,audit_log:'0|0'};
+    let tickets=[{id:'t1',event_id:activeEventId,status:'valida',updated_at:t0}];
+    const calls: URL[]=[];
     vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
-      const url=new URL(input);
-      if(url.pathname.endsWith('/rpc/data_version')) return mockResponse(version);
-      if(url.pathname.endsWith('/events')) { eventLoads++; return mockResponse([{id:activeEventId,status:'borrador',settings:{}}]); }
-      return mockResponse([]);
+      const url=new URL(input); calls.push(url);
+      const table=url.pathname.split('/').pop();
+      if(table==='sync_markers') return {ok:true,status:200,text:async()=>JSON.stringify(marks),json:async()=>marks};
+      const data: Record<string,unknown[]>={events:[{id:activeEventId,status:'en_venta',starts_at:t0,settings:{},updated_at:t0}],tickets,orders:[{id:'o1',event_id:activeEventId,updated_at:t0}]};
+      let rows=(data[table!]||[]) as any[];
+      const since=url.searchParams.get('updated_at');
+      if(since) rows=rows.filter(r=>r.updated_at>=since.slice(4));
+      return {ok:true,status:200,text:async()=>JSON.stringify(rows),json:async()=>rows};
     }));
     const stop=remoteStore.subscribe(()=>{});
     await remoteStore.refresh(true);
-    const before=eventLoads;
-    expect(await checkForChanges()).toBe(false);        // primera lectura: solo guarda la versión
-    expect(await checkForChanges()).toBe(false);        // sin cambios: no recarga
-    expect(eventLoads).toBe(before);
-    version='2:0';                                       // el otro dueño guardó algo
+    expect(await checkForChanges()).toBe(false);                 // nada cambió: una sola consulta mínima
+    calls.length=0;
+    tickets=[{id:'t1',event_id:activeEventId,status:'usada',updated_at:t1},{id:'t2',event_id:activeEventId,status:'valida',updated_at:t1}];
+    marks={...marks,tickets:`${t1}|2`};                          // la puerta registró un ingreso y se vendió otra
     expect(await checkForChanges()).toBe(true);
-    expect(eventLoads).toBe(before+1);
+    const tables=calls.map(u=>u.pathname.split('/').pop());
+    expect(tables).toContain('tickets');
+    expect(tables).not.toContain('orders');                      // las tablas sin cambios no se vuelven a bajar
+    expect(tables).not.toContain('events');
+    expect(calls.find(u=>u.pathname.endsWith('/tickets'))?.searchParams.get('updated_at')).toMatch(/^gte\./);
+    expect(remoteStore.get().tickets.map(t=>t.id+':'+t.status).sort()).toEqual(['t1:usada','t2:valida']);
     stop();
   });
   it('una recarga pedida durante otra en curso se encadena (no se pierde lo recién guardado)',async()=>{

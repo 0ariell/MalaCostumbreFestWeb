@@ -67,7 +67,8 @@ async function rest(method: 'POST' | 'PATCH' | 'DELETE', table: string, query: R
 
 async function done(r: Result<unknown[]>): Promise<Result> {
   if (!r.ok) return r;
-  await remoteStore.refresh(true);
+  // Solo lo que cambió (no toda la base): ahorra tráfico de Supabase.
+  await remoteStore.sync();
   return ok(undefined);
 }
 
