@@ -3,6 +3,7 @@
  * No almacena contraseñas. Los tokens de sesión provienen exclusivamente de Supabase.
  * Sin PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY, todas las acciones fallan cerradas.
  */
+import { supabaseUrl, supabaseKey } from '@/config/supabase';
 import type { Profile, Role } from '@/lib/domain/types';
 
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown>; email_confirmed_at?: string | null };
@@ -15,8 +16,8 @@ let cachedProfile: Profile | null = null;
 const EMPTY_ROLES: Role[] = [];
 let verifiedRoles: Role[] = EMPTY_ROLES;
 let bootstrapRunning = false;
-const url = (import.meta.env.PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
-const anon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
+const url = supabaseUrl;
+const anon = supabaseKey;
 export const authConfigured = Boolean(url && anon);
 
 function emit() { listeners.forEach((l) => l()); }
@@ -26,9 +27,10 @@ function load() {
   if (typeof window === 'undefined') return;
   try {
     const raw = localStorage.getItem(KEY);
+    session = null;
     if (raw) {
       const saved = JSON.parse(raw) as Session;
-      if (saved.access_token && saved.refresh_token && saved.user?.id) session = saved;
+      session = saved.access_token && saved.refresh_token && saved.user?.id ? saved : null;
     }
   } catch { session = null; }
 }
@@ -69,7 +71,7 @@ async function request(path: string, body: unknown, bearer?: string) {
   if (!authConfigured) throw new Error('El acceso todavía no está configurado. Contactá a la organización.');
   const res = await fetch(`${url}/auth/v1/${path}`, {
     method: 'POST',
-    headers: { apikey: anon, Authorization: `Bearer ${bearer || anon}`, 'Content-Type': 'application/json' },
+    headers: { apikey: anon, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
@@ -96,7 +98,13 @@ async function loadRoles() {
   emit();
 }
 
+let refreshPending: Promise<boolean> | null = null;
 export const auth = {
+  async accessToken() {
+    load();
+    if (session && session.expires_at <= Date.now() / 1000 + 60) await auth.refresh();
+    return session?.access_token ?? null;
+  },
   async bootstrap() {
     if (bootstrapRunning) return;
     bootstrapRunning = true;
@@ -127,10 +135,16 @@ export const auth = {
     await request(`recover?redirect_to=${encodeURIComponent(location.origin + '/restablecer')}`, { email: email.trim() });
   },
   async refresh() {
+    if (refreshPending) return refreshPending;
     load();
     if (!session?.refresh_token) return false;
-    try { return saveSession(await request('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
-    catch { persist(null); return false; }
+    const token = session.refresh_token;
+    refreshPending = (async () => {
+      try { return saveSession(await request('token?grant_type=refresh_token', { refresh_token: token })); }
+      catch { persist(null); return false; }
+      finally { refreshPending = null; }
+    })();
+    return refreshPending;
   },
   async updatePassword(password: string, accessToken: string) {
     if (!authConfigured) throw new Error('El acceso no está configurado.');
@@ -146,3 +160,8 @@ export const auth = {
     }
   },
 };
+
+if (typeof window !== 'undefined') {
+  window.setInterval(() => { if (session) void auth.bootstrap(); }, 60_000);
+  window.addEventListener('focus', () => { void auth.bootstrap(); });
+}
