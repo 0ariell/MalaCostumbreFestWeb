@@ -31,6 +31,11 @@ export interface Api {
 
   // Compra online [rpc create_order → edge mp-create-preference → edge mp-webhook]
   createOrder(input: PurchaseInput): Promise<Result<Order>>;
+  /** Compra online real: crea la orden en el servidor y devuelve el link de Mercado Pago. */
+  startCheckout(input: PurchaseInput): Promise<Result<{ orderId: ID; initPoint: string }>>;
+  orderStatus(orderId: ID): Promise<Result<{ status: string; total: number; buyerEmail: string }>>;
+  /** Claves de las entradas propias, para el QR. */
+  ticketSecrets(): Promise<Result<Record<ID, string>>>;
   /** En producción esto lo hace el webhook de Mercado Pago, nunca el navegador. */
   simulatePayment(orderId: ID, outcome: 'aprobado' | 'rechazado'): Promise<Result<Order>>;
 

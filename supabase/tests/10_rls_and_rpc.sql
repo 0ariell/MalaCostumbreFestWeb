@@ -64,7 +64,7 @@ $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 select create_order(:ev, '[{"ticket_type_id":"70000000-0000-0000-0000-000000000001","quantity":2},{"ticket_type_id":"70000000-0000-0000-0000-000000000002","quantity":1}]',
-                    '{"name":"Cliente","dni":"40000007","email":"cliente@t"}', 'rrppa', null) as order_id \gset
+                    '{"name":"Cliente","dni":"40000007","email":"cliente@test.com"}', 'rrppa', null) as order_id \gset
 reset role;
 do $$ begin
   assert (select reserved from batches where id = 'b0000000-0000-0000-0000-000000000001') = 2, 'reserva';
@@ -89,8 +89,8 @@ end $$;
 \echo '2. No se puede sobrevender: la Preventa 1 tiene 1 lugar, pasa a Preventa 2'
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000008');
-select create_order(:ev, '[{"ticket_type_id":"70000000-0000-0000-0000-000000000001","quantity":1}]', '{"name":"Otro","dni":"40000008","email":"otro@t"}') as o2 \gset
-select create_order(:ev, '[{"ticket_type_id":"70000000-0000-0000-0000-000000000001","quantity":1}]', '{"name":"Otro","dni":"40000008","email":"otro@t"}') as o3 \gset
+select create_order(:ev, '[{"ticket_type_id":"70000000-0000-0000-0000-000000000001","quantity":1}]', '{"name":"Otro","dni":"40000008","email":"otro@test.com"}') as o2 \gset
+select create_order(:ev, '[{"ticket_type_id":"70000000-0000-0000-0000-000000000001","quantity":1}]', '{"name":"Otro","dni":"40000008","email":"otro@test.com"}') as o3 \gset
 reset role;
 do $$ begin
   assert (select batch_id from order_items oi join orders o on o.id = oi.order_id order by o.created_at desc, oi.batch_id desc limit 1) = 'b0000000-0000-0000-0000-000000000002', 'tanda siguiente';

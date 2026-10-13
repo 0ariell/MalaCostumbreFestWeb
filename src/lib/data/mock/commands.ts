@@ -445,6 +445,21 @@ export const mockApi: Api = {
     });
   },
 
+  async startCheckout(input) {
+    const res = await mockApi.createOrder(input);
+    if (!res.ok) return res;
+    return ok({ orderId: res.value.id, initPoint: `/checkout?orden=${res.value.id}&estado=aprobado` });
+  },
+
+  async orderStatus(orderId) {
+    const o = store.get().orders.find((x) => x.id === orderId);
+    return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyerEmail }) : fail('No existe.');
+  },
+
+  async ticketSecrets() {
+    return ok(Object.fromEntries(store.get().tickets.map((t) => [t.id, t.qrSecret])));
+  },
+
   async backupExport() {
     return ok(store.get());
   },

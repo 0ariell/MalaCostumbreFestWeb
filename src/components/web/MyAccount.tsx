@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
@@ -12,6 +12,13 @@ export default function MyAccount() {
   const db = useDB();
   const [transfer, setTransfer] = useState<Ticket | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
+  // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
+  const [secrets, setSecrets] = useState<Record<string, string>>({});
+  const ticketCount = db.tickets.filter((t) => t.ownerId === user?.id && t.status === 'valida').length;
+  useEffect(() => {
+    if (!user || !ticketCount) return;
+    void api.ticketSecrets().then((r) => { if (r.ok) setSecrets(r.value); });
+  }, [user?.id, ticketCount]);
 
   if (!ready) return <Card><p role="status">Verificando tu cuenta…</p></Card>;
 
@@ -62,9 +69,9 @@ export default function MyAccount() {
               {t.status === 'usada' ? (
                 <div className="flex size-[220px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-[15px] text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
               ) : (
-                t.qrSecret ? <TicketQR ticketId={t.id} secret={t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} /> : <p className="text-sm text-muted">El QR de acceso todavía no está habilitado.</p>
+                secrets[t.id] || t.qrSecret ? <TicketQR ticketId={t.id} secret={secrets[t.id] || t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} /> : <div className="grid size-[220px] place-items-center rounded-[var(--radius-box)] bg-white/5 text-sm text-muted" role="status">Cargando QR…</div>
               )}
-              {t.status === 'valida' && t.qrSecret && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
+              {t.status === 'valida' && (secrets[t.id] || t.qrSecret) && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
             </div>
             {/* Perforación */}
             <div className="relative h-0 border-t border-dashed border-line-strong md:hidden" aria-hidden>
@@ -90,7 +97,7 @@ export default function MyAccount() {
               )}
               {t.status === 'valida' && (
                 <div className="mt-auto grid grid-cols-2 gap-2">
-                  <Button onClick={() => setTransfer(t)}>Transferir</Button>
+                  <Button disabled title="Se habilita en los próximos días">Transferir (pronto)</Button>
                   <Button variant="ghost" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'QR dinámico' : 'QR del mail'}</Button>
                 </div>
               )}
