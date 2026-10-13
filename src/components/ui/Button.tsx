@@ -16,9 +16,9 @@ const variants: Record<Variant, string> = {
   danger: 'text-[#fecaca] border border-bad/50 bg-bad/10 hover:bg-bad/20',
 };
 const sizes: Record<Size, string> = {
-  sm: 'text-[13px] h-8 px-3',
-  md: 'text-[15px] h-10 px-4',
-  lg: 'text-base h-12 px-6 [font-stretch:110%]',
+  sm: 'text-sm h-9 px-3.5',
+  md: 'text-[15px] h-11 px-5',
+  lg: 'text-base h-[52px] px-6 [font-stretch:110%]',
 };
 
 export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', extra = '') {

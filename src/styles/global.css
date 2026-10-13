@@ -7,11 +7,11 @@
  */
 @theme {
   --color-bg: #060409;
-  --color-surface: #0f0a16;
-  --color-surface-2: #171021;
-  --color-surface-3: #21182f;
-  --color-line: rgb(214 204 255 / 0.12);
-  --color-line-strong: rgb(214 204 255 / 0.24);
+  --color-surface: #120c1c;
+  --color-surface-2: #1a1228;
+  --color-surface-3: #251a38;
+  --color-line: rgb(214 204 255 / 0.09);
+  --color-line-strong: rgb(214 204 255 / 0.2);
   --color-chrome: #d6ccff;
   --color-chrome-press: #bfb0f7;
   --color-violet: #8b5cf6;
@@ -30,8 +30,8 @@
   --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  --radius-ctl: 4px;
-  --radius-box: 6px;
+  --radius-ctl: 10px;
+  --radius-box: 16px;
   --shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5);
 }
 
@@ -74,7 +74,7 @@
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-box); min-width: 0; }
   .input {
     width: 100%; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-ctl); padding: 0.6rem 0.75rem; color: var(--color-ink);
+    border-radius: var(--radius-ctl); min-height: 48px; padding: 0.7rem 0.9rem; color: var(--color-ink); font-size: 16px;
     transition: border-color .15s;
   }
   .input:hover { border-color: rgb(214 204 255 / 0.4); }

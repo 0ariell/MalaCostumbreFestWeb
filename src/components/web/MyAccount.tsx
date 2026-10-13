@@ -3,7 +3,7 @@ import { api, useDB, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
 import { Button, LinkButton } from '@/components/ui/Button';
-import { Badge, Card, Field, ListRow, Modal } from '@/components/ui/primitives';
+import { Badge, Card, Field, ListRow, Modal, Tag } from '@/components/ui/primitives';
 import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
 
@@ -50,43 +50,51 @@ export default function MyAccount() {
         const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
         const consumos = wallet ? db.barSales.filter((s) => s.walletId === wallet.id) : [];
         return (
-          <Card key={t.id} as="article" className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-            <div className="flex flex-col items-center gap-2">
-              {t.status === 'usada' ? (
-                <div className="flex size-[180px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-sm text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
-              ) : (
-                <TicketQR ticketId={t.id} secret={t.qrSecret} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
-              )}
-              {t.status === 'valida' && (
-                <button className="cursor-pointer text-xs text-muted underline hover:text-ink" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>
-                  {staticQr[t.id] ? 'Ver QR dinámico' : 'Ver QR del mail (respaldo)'}
-                </button>
-              )}
-            </div>
-            <div className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-wrap gap-2">
-                <Badge tone={t.status === 'valida' ? 'ok' : 'neutral'} dot>{t.status === 'valida' ? 'Válida' : 'Usada'}</Badge>
-                <Badge>{type.name} · {batch.name}</Badge>
-                {t.seatRole && <Badge tone="vio">{t.seatRole === 'titular' ? 'Titular de mesa' : 'Invitado de mesa'}</Badge>}
+          <article key={t.id} className="card mx-auto w-full max-w-md overflow-hidden p-0 md:max-w-none md:grid md:grid-cols-[300px_minmax(0,1fr)]">
+            {/* Talón con el QR: lo que se muestra en la puerta */}
+            <div className="flex flex-col items-center gap-3 bg-surface-2 px-5 pt-6 pb-5">
+              <div className="flex w-full items-center justify-between">
+                <span className="display text-[15px]">Mala Costumbre</span>
+                <Badge tone={t.status === 'valida' ? 'ok' : 'neutral'}>{t.status === 'valida' ? 'Válida' : 'Usada'}</Badge>
               </div>
-              <h2 className="display text-2xl">Mala Costumbre</h2>
-              <p className="text-muted">Vie 20/11 · Sucht · {t.holderName}{t.holderDni !== '—' && ` · DNI ${t.holderDni}`}</p>
-              <p className="num text-xs text-faint">{t.id}</p>
+              {t.status === 'usada' ? (
+                <div className="flex size-[220px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-[15px] text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
+              ) : (
+                <TicketQR ticketId={t.id} secret={t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
+              )}
+              {t.status === 'valida' && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
+            </div>
+            {/* Perforación */}
+            <div className="relative h-0 border-t border-dashed border-line-strong md:hidden" aria-hidden>
+              <span className="absolute -top-3 -left-3 size-6 rounded-full bg-bg" />
+              <span className="absolute -top-3 -right-3 size-6 rounded-full bg-bg" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-4 p-5">
+              <div>
+                <p className="text-xl font-bold">{t.holderName}</p>
+                <p className="text-[15px] text-muted">{t.holderDni !== '—' ? `DNI ${t.holderDni} · ` : ''}Vie 20/11 · Sucht</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Tag>{type.name}</Tag>
+                <Tag>{batch.name}</Tag>
+                {t.seatRole && <Tag>{t.seatRole === 'titular' ? 'Titular de mesa' : 'Invitado de mesa'}</Tag>}
+              </div>
               {wallet && (
-                <div>
-                  <div className="text-xs text-muted">{type.kind === 'mesa' ? 'Saldo compartido de la mesa' : 'Saldo en barra'}</div>
-                  <div className="num text-xl font-semibold">{money(wallet.balance)} <span className="text-xs text-faint">de {money(wallet.initial)}</span></div>
-                  {consumos.length > 0 && <div className="mt-1 text-xs text-faint">{consumos.length} consumo(s) · último {dateTime(consumos[consumos.length - 1]!.at)}</div>}
+                <div className="rounded-[var(--radius-ctl)] bg-chrome/8 px-4 py-3">
+                  <p className="text-sm text-muted">{type.kind === 'mesa' ? 'Saldo compartido de la mesa' : 'Saldo para la barra'}</p>
+                  <p className="num text-2xl font-bold">{money(wallet.balance)} <span className="text-sm font-normal text-muted">de {money(wallet.initial)}</span></p>
+                  {consumos.length > 0 && <p className="mt-1 text-[13px] text-muted">{consumos.length} consumo(s) · último {dateTime(consumos[consumos.length - 1]!.at)}</p>}
                 </div>
               )}
               {t.status === 'valida' && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button size="sm" onClick={() => setTransfer(t)}>Transferir</Button>
-                  <span className="text-xs text-faint">El día de la fiesta abrí esta pantalla en la puerta.</span>
+                <div className="mt-auto grid grid-cols-2 gap-2">
+                  <Button onClick={() => setTransfer(t)}>Transferir</Button>
+                  <Button variant="ghost" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'QR dinámico' : 'QR del mail'}</Button>
                 </div>
               )}
+              <p className="code text-[11px] text-faint">{t.id}</p>
             </div>
-          </Card>
+          </article>
         );
       })}
 

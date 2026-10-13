@@ -4,10 +4,10 @@ import { teamOf } from '@/lib/domain/commissions';
 
 export function PageHeader({ title, description, children }: { title: string; description?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 lg:mb-8">
       <div className="min-w-0">
-        <h1 className="text-[clamp(22px,3vw,28px)] leading-tight font-bold [font-stretch:112%]">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="text-[28px] leading-tight font-bold [font-stretch:110%] lg:text-[32px]">{title}</h1>
+        {description && <p className="mt-1.5 text-[15px] text-muted">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
