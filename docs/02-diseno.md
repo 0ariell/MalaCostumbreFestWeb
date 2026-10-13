@@ -1,77 +1,103 @@
 # 2 · Plan de diseño
 
-## 2.1 Concepto
+> Versión 2. La primera versión del prototipo tenía casi todos los rasgos de una interfaz generada por IA (ver §2.1). Esta versión parte de la marca real y de cómo se ve la cultura de la fiesta, no de una plantilla.
 
-Noche, cromo violeta y brillo, tomado del board de marca (`public/brand/mala-costumbre-ttf-board.jpg`). *"La fiesta que no se explica."* Un solo tema, oscuro, a propósito: la identidad de la fiesta es nocturna, y en una puerta o una barra con poca luz una pantalla oscura encandila menos.
+## 2.1 Diagnóstico: por qué se veía "hecho con IA"
 
-Hay **tres superficies** con el mismo ADN visual pero distinto tratamiento:
+Las guías sobre interfaces genéricas de 2026 coinciden en los mismos rasgos ([925 Studios](https://www.925studios.co/blog/ai-slop-web-design-guide), [Noqta](https://noqta.tn/en/blog/ai-design-slop-overused-ui-patterns-fix-2026), [925 Studios: fuentes y gradientes](https://www.925studios.co/blog/ai-slop-design-tells)), y el skill de diseño open source más usado para combatirlos, [pbakaus/impeccable](https://github.com/pbakaus/impeccable), los lista como "rechazos" por defecto. El prototipo v1 tenía estos:
 
-| Superficie | Prioridad | Tratamiento |
+| Rasgo genérico | Dónde estaba | Qué hacemos ahora |
 |---|---|---|
-| **Web pública** (`/`, checkout, mi cuenta) | Emocionar y vender | Logo grande, glow violeta, tipografía display, una sola llamada a la acción por pantalla |
-| **Panel** (`/panel`) | Leer rápido y operar | Sobrio: tarjetas, tablas, números en monoespaciada, colores solo para estados |
-| **La noche** (`/staff/*`) | Decidir en 1 segundo | Botones grandes, pantalla verde/rojo a todo color, DNI grande, sin decoración |
+| Etiqueta en mayúsculas con mucho espaciado arriba de cada título ("eyebrow") | 40+ lugares | **Eliminada.** El título se sostiene solo |
+| Botón con gradiente violeta y halo brillante | Todos los CTA | Botón **sólido lila cromo con texto negro**, sin halo |
+| Tarjetas iguales con el mismo radio grande y sombra | Toda la web y el panel | Radio chico (4–6 px), **filas y listas** en vez de tarjetas; tarjeta solo donde agrupa algo de verdad |
+| Fila de "KPIs": número grande + etiqueta chica en cajas | Resumen de cada rol | **Banda de cifras** sin cajas + la jugada propia: **la grilla de 400** (§2.4) |
+| Glow radial violeta de fondo | Hero | **Humo real** recortado del arte de la marca |
+| Emoji / caracteres Unicode como íconos (✦) | Separadores | El **destello de 4 puntas del logo dibujado en SVG**, usado como marca, no como viñeta |
+| Monoespaciada para "parecer técnico" | Todos los números | Monoespaciada **solo** para códigos y DNI; cifras con números tabulares de la fuente principal |
+| Pill "en vivo" con puntito | Encabezados | Estado solo cuando es cierto y aporta |
+| Fuente "segura" sin carácter | Cuerpo | **Archivo variable** (ver §2.3) |
+| Elementos del navegador sin diseñar | Selección, scroll, foco | Selección, cursor de texto, scrollbar y foco con colores de la marca |
 
-## 2.2 Tokens
+## 2.2 El mundo visual
 
-Definidos una sola vez en `src/styles/global.css` (bloque `@theme` de Tailwind 4). Ningún componente usa colores sueltos.
+La marca ya existe y manda: el board de **Mala Costumbre by TTF** (`public/brand/`). De ahí salen todas las decisiones:
 
-| Token | Valor | Uso |
+- **Negro con humo violeta**, no un violeta plano.
+- **Cromo lila**: el color está en las letras (el logo), no en los fondos.
+- **"COSTUMBRE" en una sans muy ancha** y "MALA" en una serif con remates filosos.
+- **El destello de 4 puntas** sobre el logo y en la elipse de TTF.
+- **Marcas en las esquinas** con texto chico ("La fiesta que no se explica", "Reggaetón · Trap · Perreo"): el lenguaje del flyer.
+
+El otro referente es **el flyer de fiesta urbana**: line-up apilado y centrado con tamaños distintos, fecha enorme, la info clave en bloque, texto que corre. Y para la venta, lo que hacen DICE, Shotgun y Resident Advisor: **listas** limpias de entradas con precio a la derecha, no grillas de tarjetas.
+
+Hay tres superficies con el mismo ADN y distinta intensidad:
+
+| Superficie | Modo | Cuánto "mundo" lleva |
 |---|---|---|
-| `bg` | `#07040D` | Fondo (negro violáceo) |
-| `surface` / `surface-2` / `surface-3` | `#110A1D` / `#1A1030` / `#24173F` | Tarjetas, inputs, hover |
-| `line` / `line-strong` | lila al 14% / 28% | Bordes y divisores |
-| `violet` / `violet-hi` / `lilac` | `#8B5CF6` / `#C4B5FD` / `#A78BFA` | Marca, acciones, eyebrows |
-| `ink` / `muted` / `faint` | `#EDE9FE` / `#A39BB8` / `#6E6585` | Texto principal, secundario, terciario |
-| `ok` / `bad` / `warn` | verde / rojo / ámbar | **Solo estados**: pasa/no pasa, deudas, agotado |
+| Web pública | Persuadir | Todo: humo, logo, tipografía ancha, texto corriendo, line-up de flyer |
+| Panel | Operar | Solo tipografía, paleta, densidad y **una** jugada propia (la grilla de 400). Navegación y controles estándar |
+| Puerta y barra | Decidir en 1 segundo | Casi nada: pantalla completa verde o roja, nombre y DNI enormes |
 
-**Tipografía** (Google Fonts, con fallbacks):
-- **Michroma** (display): títulos y la fecha. Ancha y técnica como el "COSTUMBRE" del logo. Uso medido.
-- **Albert Sans** (texto): todo lo demás.
-- **JetBrains Mono** (datos): precios, cantidades, DNIs, códigos. Siempre con `tabular-nums` para que las columnas alineen.
-- Etiquetas chicas en mayúsculas con mucho tracking (`.eyebrow`), como las esquinas del board.
+## 2.3 Tipografía
 
-**Recursos gráficos**: el destello ✦ como separador e ícono; glow violeta suave en los CTA; el logo con `mix-blend-mode: screen` para que su fondo negro desaparezca sobre el fondo de la web.
+**Una sola familia, Archivo variable** (Google Fonts, ancho 62–125% y peso 100–900, con números tabulares), más **JetBrains Mono** solo para códigos y DNI.
 
-## 2.3 Componentes
+| Rol | Ajuste | Por qué |
+|---|---|---|
+| Display (fecha, títulos, precios grandes) | Archivo **125% de ancho**, 800, mayúsculas, interletra −0.01em | Repite el "COSTUMBRE" del logo |
+| Line-up (web) | Archivo **62% de ancho**, 800, mayúsculas, apilado | Tipografía de flyer |
+| Texto | Archivo 100%, 400/500, 16 px | Legible, con carácter grotesco |
+| Datos del panel | Archivo 100%, `tabular-nums` | Columnas alineadas sin disfrazarse de "código" |
+| Códigos, DNI | JetBrains Mono | Datos que se leen carácter por carácter |
 
-En `src/components/ui/`: `Button` (primary, secondary, ghost, danger), `Card`, `Badge` (tonos por estado), `Field`, `Stat` y `StatGrid` (KPIs), `Progress`, `Segmented`, `Modal` (con `<dialog>` nativo), `TableWrap`, `ListRow`, `Toaster`, `TicketQR` y `SalesChart` (SVG propio, sin librerías).
+El **ancho** es la firma tipográfica: expandido para la voz de la fiesta, condensado para listas largas, normal para leer.
 
-Reglas:
-- **Un botón primario por pantalla.** El resto, secundario o ghost.
-- **Los estados se codifican con forma y color** (pill verde "Válida", ámbar "Debe rendir", rojo "Agotado"), no solo con números.
-- **Números siempre en monoespaciada**, alineados a la derecha en tablas.
-- **Las acciones dicen lo que hacen**: "Registrar y emitir entrada", "Recibí la plata", "Confirmar reembolso". Los mensajes de error explican qué pasó y qué hacer ("Superarías tu tope de $150.000 en efectivo. Rendile a tu organizador primero.").
-- **Voseo argentino**, frases cortas.
+## 2.4 Color y forma
 
-## 2.4 Mapa de pantallas
+| Token | Valor | Trabajo |
+|---|---|---|
+| `bg` | `#060409` | Fondo, negro con un toque violeta |
+| `surface` / `surface-2` | `#0F0A16` / `#171021` | Zonas (riel del panel, filas destacadas) |
+| `line` / `line-strong` | lila 12% / 24% | Divisores |
+| `chrome` | `#D6CCFF` | **Acción primaria** (fondo del botón, texto negro) y selección |
+| `violet` | `#8B5CF6` | Marca: activo, foco, series de datos |
+| `violet-deep` | `#3B1F7A` | Ingresados en la grilla, fondo del activo en el riel |
+| `ink` / `muted` / `faint` | `#F1EDFA` / `#A79FBA` / `#6B6380` | Texto |
+| `ok` / `bad` / `warn` | verde / rojo / ámbar | **Solo estados** (pasa / no pasa / deuda) |
 
-```mermaid
-flowchart LR
-  subgraph Web pública
-    L["/ landing + entradas"] --> C["/checkout"] --> MP[Mercado Pago] --> OK["/checkout · listo"] --> MC["/mi-cuenta"]
-    R["/r/:slug"] --> L
-    LG["/login · /registro"] --> MC
-  end
-  subgraph Panel
-    P["/panel resumen por rol"] --- V[vender] & VT[ventas] & LS[listas] & EQ[equipo] & PU[públicas] & CO[compradores] & CA[caja] & CM[comisiones] & EN[entradas] & BA[barra] & EV[evento] & US[usuarios] & BL[blacklist] & AU[auditoría]
-  end
-  subgraph La noche
-    PT["/staff/puerta"]
-    BR["/staff/barra"]
-  end
-  LG --> P & PT & BR
-```
+- **Radio**: 4 px en controles y 6 px en contenedores. Redondo completo solo en el stepper de cantidad y en los puntos de estado.
+- **Profundidad**: sin halos. Sombra con desplazamiento real solo en lo que flota (modal, menú demo).
+- **Íconos**: el destello de la marca en SVG; nada de emoji.
 
-La navegación del panel se arma sola según los permisos (`src/components/panel/nav.ts`): cada rol ve solo sus secciones.
+**La jugada propia del panel: la grilla de 400.** El aforo de Sach es de 400 personas. El resumen del owner y la puerta lo dibujan como 400 casillas: vacías (disponibles), rellenas (vendidas, por canal) y encendidas (adentro). Se entiende de un vistazo cuánto falta vender y cuánto falta que entre, y no existe en ningún dashboard genérico.
 
-## 2.5 Responsive y accesibilidad
+## 2.5 Composición
 
-- Todo funciona a 390 px de ancho (celular). El panel pasa de barra lateral a navegación horizontal deslizable. Las tablas scrollean dentro de su tarjeta, nunca la página.
-- Contraste AA sobre el fondo oscuro; foco visible en todo lo interactivo; `aria-live` en el resultado de puerta y en los toasts; `prefers-reduced-motion` desactiva animaciones.
-- Puerta y barra: objetivos táctiles de 44 px o más, vibración distinta para "pasa" y "no pasa".
+- **Web**: hero con el logo sobre humo y las marcas de esquina del board; la fecha enorme en display ancho; una banda que corre con "Reggaetón · Trap · Perreo · Vie 20 Nov · Sach". **Entradas como lista de precios** (fila: nombre, qué incluye, escalera de tandas, precio, cantidad). La escalera de tandas muestra la tanda vendida tachada, la actual y la próxima con su precio: urgencia real, no inventada. Line-up como flyer. Info como lista de datos, no tarjetas.
+- **Panel**: riel lateral teñido con la marca, título de página sin etiqueta arriba, una banda de cifras, y debajo tablas. Tarjetas solo para agrupar un formulario o una tabla.
+- **Noche**: nada que no sea la decisión.
 
-## 2.6 Pendiente de marca
+## 2.6 Movimiento
 
-- Logos **Mala Costumbre** y **TTF** por separado en **PNG transparente o SVG** (hoy están recortados del board, con fondo negro).
-- Imagen para compartir (Open Graph 1200×630) y fotos/video de ediciones anteriores para la landing.
+Un solo momento con intención: el **texto que corre** en la web (vernáculo de flyer/pantalla de club). El resto, transiciones cortas de estado (hover, presión de botón). Todo se apaga con `prefers-reduced-motion`.
+
+## 2.7 Texto
+
+Voseo, corto, concreto. Botones que dicen lo que hacen ("Registrar y emitir entrada", "Recibí la plata"). Errores que dicen qué pasó y qué hacer. Nada de frases de relleno.
+
+## 2.8 Reglas para no volver atrás
+
+Este documento es la referencia para cualquier pantalla nueva, la haga una persona o una IA:
+
+1. Sin etiquetas en mayúsculas arriba de títulos.
+2. Sin gradientes en botones ni en texto; sin halos de color.
+3. Sin filas de tarjetas iguales como estructura de página.
+4. Monoespaciada solo para códigos.
+5. Un botón primario (lila cromo) por pantalla.
+6. Colores de estado solo para estados.
+7. Si un elemento podría estar en la web de cualquier otro producto, reescribirlo desde la marca.
+
+## 2.9 Pendiente de marca
+
+Logos **Mala Costumbre** y **TTF** por separado en PNG transparente o SVG; imagen para compartir 1200×630; fotos o video de ediciones anteriores para la landing.

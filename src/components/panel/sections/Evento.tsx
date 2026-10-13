@@ -14,7 +14,7 @@ export default function Evento() {
   const setSet = (p: Partial<Settings>) => setS({ ...s, ...p });
   return (
     <>
-      <PageHeader eyebrow="Configuración" title="Evento y ajustes" />
+      <PageHeader title="Evento y ajustes" />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardTitle>Evento</CardTitle>

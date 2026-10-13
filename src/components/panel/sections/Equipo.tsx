@@ -26,7 +26,7 @@ export default function Equipo() {
 
   return (
     <>
-      <PageHeader eyebrow="Gente" title="Mi equipo" />
+      <PageHeader title="Mi equipo" />
       <Card>
         <CardTitle>Públicas de tu equipo</CardTitle>
         {team.length ? (

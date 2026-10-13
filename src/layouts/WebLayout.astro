@@ -1,20 +1,21 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import AccountLink from '@/components/web/AccountLink';
+import Star from '@/components/ui/Star.astro';
 
 interface Props { title: string; description?: string; noindex?: boolean }
 const props = Astro.props;
 ---
 <BaseLayout {...props}>
-  <header class="sticky top-[env(safe-area-inset-top,0px)] z-30 border-b border-line bg-bg/85 backdrop-blur-md">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-      <a href="/" class="display text-[11px] tracking-[.14em] whitespace-nowrap sm:text-sm sm:tracking-[.18em]" aria-label="Mala Costumbre, inicio">
-        MALA <span class="spark">✦</span> COSTUMBRE
+  <header class="sticky top-[env(safe-area-inset-top,0px)] z-30 border-b border-line bg-bg/90 backdrop-blur-sm">
+    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+      <a href="/" class="display flex items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
+        <Star size={12} class="text-chrome" /> Mala Costumbre
       </a>
-      <nav class="flex items-center gap-1 text-sm" aria-label="Principal">
-        <a href="/#entradas" class="hidden rounded-full px-3 py-1.5 text-muted hover:text-ink sm:inline">Entradas</a>
-        <a href="/#la-fiesta" class="hidden rounded-full px-3 py-1.5 text-muted hover:text-ink sm:inline">La fiesta</a>
-        <a href="/#preguntas" class="hidden rounded-full px-3 py-1.5 text-muted hover:text-ink md:inline">Preguntas</a>
+      <nav class="flex items-center gap-5 text-sm" aria-label="Principal">
+        <a href="/#entradas" class="hidden text-muted hover:text-ink sm:inline">Entradas</a>
+        <a href="/#line-up" class="hidden text-muted hover:text-ink sm:inline">Line-up</a>
+        <a href="/#info" class="hidden text-muted hover:text-ink md:inline">Info</a>
         <AccountLink client:only="react" />
       </nav>
     </div>
@@ -22,16 +23,18 @@ const props = Astro.props;
   <main id="contenido">
     <slot />
   </main>
-  <footer class="mx-auto mt-20 flex max-w-6xl flex-wrap items-center justify-between gap-6 border-t border-line px-4 pt-8 pb-24">
-    <div class="flex flex-col gap-2">
-      <span class="eyebrow">Buenas vibras · Buena gente · Mala costumbre</span>
-      <span class="text-xs text-faint">Evento para mayores de 18. Se controla DNI en el ingreso.</span>
-      <nav class="flex gap-4 text-xs text-muted" aria-label="Legales">
-        <a href="/terminos" class="hover:text-ink">Términos y condiciones</a>
-        <a href="/privacidad" class="hover:text-ink">Privacidad</a>
-        <a href="/login" class="hover:text-ink">Acceso staff</a>
-      </nav>
+  <footer class="mt-24 border-t border-line">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-28 sm:grid-cols-[1fr_auto]">
+      <div class="flex flex-col gap-3">
+        <p class="display text-xl">Buenas vibras.<br />Buena gente.<br />Mala costumbre.</p>
+        <p class="text-sm text-muted">Evento para mayores de 18. Se controla DNI en el ingreso.</p>
+        <nav class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Legales">
+          <a href="/terminos" class="hover:text-ink">Términos y condiciones</a>
+          <a href="/privacidad" class="hover:text-ink">Privacidad</a>
+          <a href="/login" class="hover:text-ink">Acceso del equipo</a>
+        </nav>
+      </div>
+      <img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24 self-end" loading="lazy" />
     </div>
-    <img src="/brand/logo-ttf.jpg" alt="TTF" width="88" height="85" class="logo-blend w-20" loading="lazy" />
   </footer>
 </BaseLayout>

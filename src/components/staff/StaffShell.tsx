@@ -12,7 +12,7 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <Card className="max-w-sm p-6 text-center">
-          <h1 className="display mb-2 text-lg">{title}</h1>
+          <h1 className="mb-2 text-lg font-bold">{title}</h1>
           <p className="mb-5 text-sm text-muted">{session.user ? 'Tu usuario no tiene acceso a esta pantalla.' : 'Ingresá con el usuario del equipo.'}</p>
           <LinkButton href={`/login?next=${encodeURIComponent(location.pathname)}`} variant="primary">Ingresar</LinkButton>
         </Card>
@@ -22,14 +22,13 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
     <div className="min-h-dvh">
       <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md">
         <div>
-          <div className="eyebrow">Mala Costumbre · noche</div>
-          <h1 className="display text-lg">{title}</h1>
+          <h1 className="text-xl font-bold [font-stretch:112%]">{title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-4 text-sm">
           {right}
-          {session.can('panel.access') && <a href="/panel" className="rounded-full px-3 py-1.5 text-muted hover:text-ink">Panel</a>}
+          {session.can('panel.access') && <a href="/panel" className="text-muted hover:text-ink">Panel</a>}
           <span className="text-muted">{session.user.name}</span>
-          <button className="cursor-pointer rounded-full px-3 py-1.5 text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
+          <button className="cursor-pointer text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-24">{children}</main>

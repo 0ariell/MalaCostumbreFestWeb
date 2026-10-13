@@ -16,7 +16,7 @@ export default function Barra() {
   db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
     <>
-      <PageHeader eyebrow="Configuración" title="Barra" />
+      <PageHeader title="Barra" />
       <StatGrid>
         <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${db.wallets.length} billeteras`} />
         <Stat label="Crédito consumido" value={money(used)} />

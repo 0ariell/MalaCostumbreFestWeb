@@ -3,16 +3,23 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
+/**
+ * Primario: sólido lila cromo con texto negro (un solo primario por pantalla).
+ * Sin gradientes ni halos: la marca está en las letras, no en los botones.
+ */
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition active:scale-[.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-ctl)] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed disabled:active:translate-y-0 cursor-pointer select-none';
 const variants: Record<Variant, string> = {
-  primary:
-    'text-white border border-[#b79cfb] bg-gradient-to-b from-[#9d74fa] to-[#7444e8] shadow-[var(--shadow-glow)] hover:brightness-110',
-  secondary: 'text-ink border border-line-strong bg-surface-2 hover:bg-surface-3',
-  ghost: 'text-ink border border-transparent hover:bg-surface-2',
-  danger: 'text-[#fca5a5] border border-bad/40 bg-bad/10 hover:bg-bad/20',
+  primary: 'bg-chrome text-[#120a1f] border border-chrome hover:bg-white active:bg-chrome-press',
+  secondary: 'text-ink border border-line-strong bg-transparent hover:border-chrome/60 hover:bg-surface-2',
+  ghost: 'text-muted border border-transparent hover:text-ink hover:bg-surface-2',
+  danger: 'text-[#fecaca] border border-bad/50 bg-bad/10 hover:bg-bad/20',
 };
-const sizes: Record<Size, string> = { sm: 'text-[13px] px-3 py-1.5', md: 'text-sm px-4 py-2.5', lg: 'text-base px-6 py-3' };
+const sizes: Record<Size, string> = {
+  sm: 'text-[13px] h-8 px-3',
+  md: 'text-[15px] h-10 px-4',
+  lg: 'text-base h-12 px-6 [font-stretch:110%]',
+};
 
 export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', extra = '') {
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
@@ -22,8 +29,8 @@ type Common = { variant?: Variant; size?: Size; children: ReactNode; className?:
 
 export function Button({ variant, size, className = '', loading, children, disabled, ...rest }: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} disabled={disabled || loading} className={buttonClass(variant, size, className)}>
-      {loading && <span className="size-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden />}
+    <button {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, size, className)}>
+      {loading && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
       {children}
     </button>
   );

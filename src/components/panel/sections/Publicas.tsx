@@ -21,7 +21,7 @@ export default function Publicas() {
 
   return (
     <>
-      <PageHeader eyebrow="Gente" title="Públicas">
+      <PageHeader title="Públicas">
         <Button size="sm" onClick={exportLiquidacion}>Exportar liquidación</Button>
       </PageHeader>
       <Card>

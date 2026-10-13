@@ -16,9 +16,9 @@ export default function Caja() {
 
 function Flow() {
   return (
-    <ol className="mt-4 grid gap-2 text-sm text-muted sm:grid-cols-3">
+    <ol className="mt-6 grid gap-x-6 gap-y-2 border-l border-line pl-4 text-sm text-muted sm:grid-cols-3 sm:border-l-0 sm:pl-0">
       {['La pública cobra en efectivo y la entrada se emite al instante.', 'La pública le rinde la plata a su organizador, que la registra.', 'El organizador se la entrega al owner, que la concilia.'].map((t, i) => (
-        <li key={i} className="card flex gap-3 p-3"><b className="num text-violet-hi">{i + 1}</b>{t}</li>
+        <li key={i} className="flex gap-2"><b className="num text-ink">{i + 1}.</b>{t}</li>
       ))}
     </ol>
   );
@@ -33,7 +33,7 @@ function OwnerCash() {
   const barQr = db.barSales.filter((b) => b.extraMethod === 'qr_mp').reduce((a, b) => a + b.paidExtra, 0);
   return (
     <>
-      <PageHeader eyebrow="Plata" title="Caja" />
+      <PageHeader title="Caja" />
       <StatGrid>
         <Stat label="En la calle (públicas)" value={money(s.inStreet)} tone={s.inStreet > 0 ? 'warn' : undefined} sub="Vendido en efectivo y no rendido" />
         <Stat label="En poder de organizadores" value={money(s.withOrganizers)} sub="Rendido, falta entregarte" />
@@ -99,7 +99,7 @@ function OrganizerCash() {
   const history = db.cash.filter((c) => c.kind === 'rendicion' && c.organizerId === user!.id).slice().reverse();
   return (
     <>
-      <PageHeader eyebrow="Plata" title="Caja de tu equipo" />
+      <PageHeader title="Caja de tu equipo" />
       <StatGrid>
         <Stat label="Efectivo en la calle" value={money(team.reduce((a, r) => a + r.owed, 0))} tone="warn" sub="Tus públicas todavía lo tienen" />
         <Stat label="En tu poder" value={money(holding)} sub="Entregáselo al owner" />
@@ -127,7 +127,7 @@ function PromoterCashView() {
   const history = db.cash.filter((x) => x.promoterId === user!.id).slice().reverse();
   return (
     <>
-      <PageHeader eyebrow="Plata" title="Tu caja" />
+      <PageHeader title="Tu caja" />
       <StatGrid>
         <Stat label="Tenés para rendir" value={money(c.owed)} tone={c.owed > 0 ? 'warn' : undefined}><Progress value={c.owed} max={p?.cashLimit ?? 1} /></Stat>
         <Stat label="Vendiste en efectivo" value={money(c.sold)} />

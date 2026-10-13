@@ -12,7 +12,7 @@ export default function Entradas() {
   const db = useDB();
   return (
     <>
-      <PageHeader eyebrow="Configuración" title="Entradas y tandas" />
+      <PageHeader title="Entradas y tandas" />
       <p className="-mt-2 mb-4 max-w-[70ch] text-sm text-muted">
         Cada tipo de entrada tiene tandas con precio y cupo. Cuando una tanda se agota pasa sola a la siguiente. Los cambios de precio aplican a las compras nuevas y quedan en la auditoría.
       </p>

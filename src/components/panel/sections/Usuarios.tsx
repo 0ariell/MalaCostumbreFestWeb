@@ -27,7 +27,7 @@ export default function Usuarios() {
 
   return (
     <>
-      <PageHeader eyebrow="Control" title="Usuarios y roles" />
+      <PageHeader title="Usuarios y roles" />
       <Card>
         <CardTitle>Invitar a alguien del equipo</CardTitle>
         <form onSubmit={submit} className="grid items-end gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))]">

@@ -29,22 +29,22 @@ export default function DemoBar() {
   return (
     <div className="fixed right-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex flex-col items-end gap-2">
       {open && (
-        <div className="card w-[min(300px,calc(100vw-24px))] p-3 shadow-[0_20px_60px_rgba(0,0,0,.7)]">
-          <div className="eyebrow mb-1">Modo demo</div>
+        <div className="card w-[min(300px,calc(100vw-24px))] p-3 shadow-[var(--shadow-float)]">
+          <p className="mb-1 text-sm font-semibold">Modo demo</p>
           <p className="mb-3 text-xs text-muted">
             {user ? <>Estás como <b className="text-ink">{user.name}</b> · {roles.map((r) => ROLE_LABEL[r]).join(', ')}</> : 'No iniciaste sesión.'}
           </p>
           <div className="grid gap-1.5">
             {SHORTCUTS.map((s) => (
-              <button key={s.id} onClick={() => as(s.id, s.go)} className="cursor-pointer rounded-lg border border-line bg-surface-2 px-3 py-2 text-left text-sm hover:border-violet">
+              <button key={s.id} onClick={() => as(s.id, s.go)} className="cursor-pointer rounded-[var(--radius-ctl)] border border-line px-3 py-2 text-left text-sm hover:border-chrome/60 hover:bg-surface-2">
                 Entrar como {s.label}
               </button>
             ))}
-            <a href="/" className="rounded-lg px-3 py-2 text-sm text-violet-hi hover:bg-surface-2">Ir a la web pública</a>
-            <a href="/demo" className="rounded-lg px-3 py-2 text-sm text-violet-hi hover:bg-surface-2">Guía del prototipo</a>
+            <a href="/" className="rounded-[var(--radius-ctl)] px-3 py-2 text-sm text-chrome hover:bg-surface-2">Ir a la web pública</a>
+            <a href="/demo" className="rounded-[var(--radius-ctl)] px-3 py-2 text-sm text-chrome hover:bg-surface-2">Guía del prototipo</a>
             <button
               onClick={async () => { await api.resetDemo(); location.reload(); }}
-              className="cursor-pointer rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-surface-2"
+              className="cursor-pointer rounded-[var(--radius-ctl)] px-3 py-2 text-left text-sm text-muted hover:bg-surface-2"
             >
               Reiniciar datos de ejemplo
             </button>
@@ -54,9 +54,9 @@ export default function DemoBar() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="cursor-pointer rounded-full border border-violet-hi/60 bg-violet-hi px-3.5 py-2 text-xs font-bold tracking-[.14em] text-bg uppercase shadow-[0_8px_30px_rgba(139,92,246,.5)]"
+        className="cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong bg-surface-2 px-3 py-2 text-[13px] font-semibold text-ink shadow-[var(--shadow-float)] hover:border-chrome/60"
       >
-        {open ? 'Cerrar' : 'Demo'}
+        {open ? 'Cerrar' : 'Demo · cambiar usuario'}
       </button>
     </div>
   );

@@ -29,7 +29,7 @@ export default function Listas() {
 
   return (
     <>
-      <PageHeader eyebrow="Operación" title={viewAll ? 'Listas free' : 'Tu lista free'} />
+      <PageHeader title={viewAll ? 'Listas free' : 'Tu lista free'} />
       <StatGrid>
         <Stat label={viewAll ? 'Invitados en listas' : 'Cargados'} value={viewAll ? db.guests.length : `${mine.length} / ${promoter?.guestQuota ?? 0}`}>{!viewAll && <Progress value={mine.length} max={promoter?.guestQuota ?? 1} />}</Stat>
         <Stat label="Ingresaron" value={list.filter((g) => g.checkedInAt).length} />

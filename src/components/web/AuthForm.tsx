@@ -35,8 +35,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'registro' }) {
   return (
     <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-[1fr_1fr]">
       <Card as="section" className="p-6">
-        <div className="eyebrow">{mode === 'login' ? 'Ingresá' : 'Creá tu cuenta'}</div>
-        <h1 className="display mt-1.5 mb-5 text-xl">{mode === 'login' ? 'Tu cuenta' : 'Registrate'}</h1>
+        <h1 className="display mb-5 text-[28px]">{mode === 'login' ? 'Ingresá' : 'Creá tu cuenta'}</h1>
         <form onSubmit={submit} className="flex flex-col gap-3.5">
           {mode === 'registro' && (
             <>
@@ -61,18 +60,17 @@ export default function AuthForm({ mode }: { mode: 'login' | 'registro' }) {
           </div>
         )}
         <p className="mt-5 text-sm text-muted">
-          {mode === 'login' ? <>¿No tenés cuenta? <a className="text-violet-hi underline" href="/registro">Registrate</a></> : <>¿Ya tenés cuenta? <a className="text-violet-hi underline" href="/login">Ingresá</a></>}
+          {mode === 'login' ? <>¿No tenés cuenta? <a className="text-ink underline" href="/registro">Registrate</a></> : <>¿Ya tenés cuenta? <a className="text-ink underline" href="/login">Ingresá</a></>}
         </p>
       </Card>
 
       {isDemo && (
         <Card as="section" className="p-6">
-          <div className="eyebrow">Prototipo</div>
-          <h2 className="mt-1.5 mb-1 font-semibold">Entrar con una cuenta de prueba</h2>
+          <h2 className="mb-1 text-[15px] font-semibold">Cuentas de prueba del prototipo</h2>
           <p className="mb-4 text-sm text-muted">Cada cuenta tiene un rol distinto y ve un panel distinto.</p>
           <div className="grid gap-2">
             {DEMO.map((d) => (
-              <button key={d.id} onClick={async () => { const r = await api.loginAsDemo(d.id); if (r.ok) next(r.value.home); }} className="cursor-pointer rounded-xl border border-line bg-surface-2 px-4 py-3 text-left hover:border-violet">
+              <button key={d.id} onClick={async () => { const r = await api.loginAsDemo(d.id); if (r.ok) next(r.value.home); }} className="cursor-pointer rounded-[var(--radius-ctl)] border border-line px-4 py-3 text-left hover:border-chrome/60 hover:bg-surface-2">
                 <b className="block">{d.label}</b>
                 <span className="text-xs text-muted">{d.desc}</span>
               </button>

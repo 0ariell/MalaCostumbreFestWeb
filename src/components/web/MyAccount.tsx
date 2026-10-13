@@ -16,7 +16,7 @@ export default function MyAccount() {
   if (!user)
     return (
       <Card className="mx-auto max-w-md p-6 text-center">
-        <h1 className="display mb-2 text-xl">Mis entradas</h1>
+        <h1 className="display mb-2 text-2xl">Tus entradas</h1>
         <p className="mb-5 text-muted">Ingresá con el mail con el que compraste.</p>
         <LinkButton href="/login?next=/mi-cuenta" variant="primary">Ingresar</LinkButton>
       </Card>
@@ -29,8 +29,7 @@ export default function MyAccount() {
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="eyebrow">Mi cuenta</div>
-          <h1 className="display mt-1.5 text-2xl">Hola, {user.name.split(' ')[0]}</h1>
+          <h1 className="display text-[clamp(26px,4vw,36px)]">Tus entradas</h1>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted">
           <span>{user.email}{user.dni && ` · DNI ${user.dni}`}</span>
@@ -54,12 +53,12 @@ export default function MyAccount() {
           <Card key={t.id} as="article" className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
             <div className="flex flex-col items-center gap-2">
               {t.status === 'usada' ? (
-                <div className="flex size-[180px] items-center justify-center rounded-xl border border-line-strong text-center text-sm text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
+                <div className="flex size-[180px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-sm text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
               ) : (
                 <TicketQR ticketId={t.id} secret={t.qrSecret} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
               )}
               {t.status === 'valida' && (
-                <button className="cursor-pointer text-xs text-violet-hi underline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>
+                <button className="cursor-pointer text-xs text-muted underline hover:text-ink" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>
                   {staticQr[t.id] ? 'Ver QR dinámico' : 'Ver QR del mail (respaldo)'}
                 </button>
               )}
@@ -70,7 +69,7 @@ export default function MyAccount() {
                 <Badge>{type.name} · {batch.name}</Badge>
                 {t.seatRole && <Badge tone="vio">{t.seatRole === 'titular' ? 'Titular de mesa' : 'Invitado de mesa'}</Badge>}
               </div>
-              <h2 className="display text-xl">MALA COSTUMBRE</h2>
+              <h2 className="display text-2xl">Mala Costumbre</h2>
               <p className="text-muted">Vie 20/11 · Sach · {t.holderName}{t.holderDni !== '—' && ` · DNI ${t.holderDni}`}</p>
               <p className="num text-xs text-faint">{t.id}</p>
               {wallet && (
@@ -93,7 +92,7 @@ export default function MyAccount() {
 
       {orders.length > 0 && (
         <Card as="section">
-          <h2 className="eyebrow mb-2">Mis compras</h2>
+          <h2 className="mb-2 text-[15px] font-semibold">Tus compras</h2>
           {orders.map((o) => (
             <ListRow key={o.id}>
               <span className="min-w-0 truncate">

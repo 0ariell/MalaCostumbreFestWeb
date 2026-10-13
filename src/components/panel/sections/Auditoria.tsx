@@ -14,7 +14,7 @@ export default function Auditoria() {
   const list = db.audit.filter((a) => (!area || a.action.startsWith(area + '.')) && (!q || `${a.detail} ${a.actorName}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
-      <PageHeader eyebrow="Control" title="Auditoría">
+      <PageHeader title="Auditoría">
         <Button size="sm" onClick={() => downloadCsv('auditoria.csv', [['Fecha', 'Quién', 'Acción', 'Detalle'], ...list.map((a) => [dateTime(a.at), a.actorName, a.action, a.detail])])}>Exportar CSV</Button>
       </PageHeader>
       <Card>

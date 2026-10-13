@@ -34,7 +34,7 @@ export default function Vender() {
 
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Vender en efectivo" />
+      <PageHeader title="Vender en efectivo" />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card as="section">
           <form onSubmit={submit} className="flex flex-col gap-3.5">

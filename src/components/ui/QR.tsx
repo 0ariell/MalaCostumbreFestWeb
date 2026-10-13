@@ -33,7 +33,7 @@ export function TicketQR({ ticketId, secret, mode = 'dynamic', size = 180 }: { t
   return (
     <div className="flex flex-col items-center gap-2">
       <div
-        className="rounded-xl bg-white p-2.5 [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
+        className="rounded-[var(--radius-box)] bg-white p-2.5 [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
         style={{ width: size, height: size }}
         aria-label="Código QR de la entrada"
         role="img"
@@ -41,8 +41,8 @@ export function TicketQR({ ticketId, secret, mode = 'dynamic', size = 180 }: { t
       />
       {mode === 'dynamic' && (
         <>
-          <div className="h-1 overflow-hidden rounded-full bg-surface-2" style={{ width: size }}>
-            <div className="h-full bg-violet-hi transition-[width] duration-1000 ease-linear" style={{ width: `${(left / ROTATION_SECONDS) * 100}%` }} />
+          <div className="h-[3px] overflow-hidden bg-surface-3" style={{ width: size }}>
+            <div className="h-full bg-chrome transition-[width] duration-1000 ease-linear" style={{ width: `${(left / ROTATION_SECONDS) * 100}%` }} />
           </div>
           <span className="text-xs text-faint">El código cambia cada {ROTATION_SECONDS} s</span>
         </>

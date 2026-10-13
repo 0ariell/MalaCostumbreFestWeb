@@ -81,16 +81,16 @@ export default function BarApp() {
             if (!ps.length) return null;
             return (
               <div key={c.id} className="mb-4 last:mb-0">
-                <h2 className="eyebrow mb-2">{c.label}</h2>
+                <h2 className="mb-2 text-sm font-semibold text-muted">{c.label}</h2>
                 <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))]">
                   {ps.map((p) => (
                     <button
                       key={p.id}
                       onClick={() => { setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 }); setLast(''); }}
-                      className="flex min-h-[84px] cursor-pointer flex-col gap-1 rounded-xl border border-line-strong bg-surface-2 p-3 text-left hover:border-violet active:scale-[.98]"
+                      className="flex min-h-[84px] cursor-pointer flex-col gap-1 rounded-[var(--radius-box)] border border-line-strong bg-surface-2 p-3 text-left hover:border-chrome/60 active:scale-[.98]"
                     >
                       <b className="font-semibold">{p.name}</b>
-                      <span className="num text-violet-hi">{money(p.price)}</span>
+                      <span className="num text-muted">{money(p.price)}</span>
                       {cart[p.id] ? <span className="self-start"><Badge tone="vio">× {cart[p.id]}</Badge></span> : null}
                     </button>
                   ))}

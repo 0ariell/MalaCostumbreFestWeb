@@ -23,7 +23,7 @@ export default function Compradores() {
 
   return (
     <>
-      <PageHeader eyebrow="Gente" title="Compradores" />
+      <PageHeader title="Compradores" />
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length ? (

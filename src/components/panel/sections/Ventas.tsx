@@ -37,7 +37,7 @@ export default function Ventas() {
 
   return (
     <>
-      <PageHeader eyebrow="Operación" title={scope.all ? 'Ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
+      <PageHeader title={scope.all ? 'Ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
         <Button size="sm" onClick={exportCsv}>Exportar CSV</Button>
       </PageHeader>
       <StatGrid>

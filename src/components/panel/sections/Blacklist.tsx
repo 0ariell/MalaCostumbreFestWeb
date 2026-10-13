@@ -19,7 +19,7 @@ export default function Blacklist() {
   }
   return (
     <>
-      <PageHeader eyebrow="Control" title="Blacklist" />
+      <PageHeader title="Blacklist" />
       <Card>
         <CardTitle>Bloquear un DNI</CardTitle>
         <form onSubmit={submit} className="grid items-end gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">

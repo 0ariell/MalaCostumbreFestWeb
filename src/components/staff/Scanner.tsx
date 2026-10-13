@@ -41,9 +41,9 @@ export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: st
   return (
     <div className="flex flex-col gap-2">
       {on && (
-        <div className="relative overflow-hidden rounded-2xl border border-line-strong bg-black">
+        <div className="relative overflow-hidden rounded-[var(--radius-box)] border border-line-strong bg-black">
           <video ref={video} className="aspect-square w-full object-cover" muted playsInline />
-          <div className="pointer-events-none absolute inset-[18%] rounded-2xl border-2 border-violet-hi/80 shadow-[0_0_0_999px_rgba(0,0,0,.35)]" />
+          <div className="pointer-events-none absolute inset-[18%] rounded-[var(--radius-box)] border-2 border-chrome/80 shadow-[0_0_0_999px_rgba(0,0,0,.35)]" />
         </div>
       )}
       <Button variant={on ? 'secondary' : 'primary'} size="lg" onClick={() => { setError(''); setOn((v) => !v); }}>

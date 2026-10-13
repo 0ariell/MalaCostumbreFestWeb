@@ -34,7 +34,7 @@ export function Toaster() {
         <div
           key={t.id}
           role="status"
-          className={`pointer-events-auto max-w-md rounded-xl border px-4 py-3 text-sm shadow-[0_10px_40px_rgba(0,0,0,.6)] ${
+          className={`pointer-events-auto max-w-md rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
             t.tone === 'bad' ? 'border-bad/50 bg-bad-soft text-[#fecaca]' : 'border-line-strong bg-surface-2 text-ink'
           }`}
         >

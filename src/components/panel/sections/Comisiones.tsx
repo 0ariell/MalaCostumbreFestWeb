@@ -19,7 +19,7 @@ export default function Comisiones() {
   const rows = promoterRows(db);
   return (
     <>
-      <PageHeader eyebrow="Plata" title="Comisiones">
+      <PageHeader title="Comisiones">
         <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla</Button>
       </PageHeader>
       <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-muted">

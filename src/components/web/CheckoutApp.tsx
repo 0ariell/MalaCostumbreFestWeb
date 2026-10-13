@@ -7,6 +7,7 @@ import type { Order } from '@/lib/domain/types';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, Field, ListRow } from '@/components/ui/primitives';
 import { Toaster, toast } from '@/components/ui/toast';
+import { Star } from '@/components/ui/Star';
 
 type Step = 'datos' | 'pago' | 'listo';
 
@@ -84,8 +85,8 @@ export default function CheckoutApp() {
   if (step === 'listo' && order)
     return (
       <Card className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center">
-        <div className="spark text-4xl" aria-hidden>✦</div>
-        <h1 className="display text-2xl">¡Listo, estás adentro!</h1>
+        <Star size={34} className="text-chrome" />
+        <h1 className="display text-[30px]">¡Listo, estás adentro!</h1>
         <p className="text-muted">
           Pago aprobado. Tus entradas ya están en tu cuenta y te mandamos un mail a <b className="text-ink">{order.buyerEmail}</b>.
         </p>
@@ -107,7 +108,7 @@ export default function CheckoutApp() {
     <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.3fr_1fr]">
       {step === 'datos' ? (
         <Card as="section">
-          <h1 className="display mb-1 text-xl">Tus datos</h1>
+          <h1 className="display mb-1 text-[28px]">Tus datos</h1>
           <p className="mb-5 text-sm text-muted">La entrada es nominal: va a tu nombre y se controla con tu DNI en la puerta.</p>
           <form onSubmit={submit} className="flex flex-col gap-3.5">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -122,14 +123,14 @@ export default function CheckoutApp() {
               <Field label="Cupón"><input id="co-coupon" className="input uppercase" value={form.coupon} onChange={(e) => setForm({ ...form, coupon: e.target.value })} placeholder="Opcional · probá MALA10" /></Field>
             </div>
             <label className="flex items-start gap-2.5 text-sm text-muted">
-              <input id="co-terms" type="checkbox" className="mt-1 accent-violet" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} />
-              <span>Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-violet-hi underline">términos y condiciones</a> y la <a href="/privacidad" target="_blank" className="text-violet-hi underline">política de privacidad</a>.</span>
+              <input id="co-terms" type="checkbox" className="mt-1" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} />
+              <span>Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-ink underline">términos y condiciones</a> y la <a href="/privacidad" target="_blank" className="text-ink underline">política de privacidad</a>.</span>
             </label>
             <Button type="submit" variant="primary" size="lg" loading={busy}>Ir a pagar {money(total)}</Button>
           </form>
         </Card>
       ) : (
-        <section className="flex flex-col gap-3 rounded-[14px] bg-white p-6 text-[#1b1b1b]">
+        <section className="flex flex-col gap-3 rounded-[var(--radius-box)] bg-white p-6 text-[#1b1b1b]">
           <div className="flex items-center gap-2 font-bold text-[#00336f]"><span className="inline-block size-7 rounded-full bg-[#00b1ea]" aria-hidden />Mercado Pago <span className="text-xs font-normal text-[#666]">(simulado en el prototipo)</span></div>
           <p className="text-sm text-[#555]">Mala Costumbre · {order?.items.reduce((a, i) => a + i.quantity, 0)} entrada(s)</p>
           <p className="num text-3xl font-semibold">{money(order?.total ?? 0)}</p>
@@ -143,7 +144,7 @@ export default function CheckoutApp() {
       )}
 
       <Card as="section" className="h-fit">
-        <h2 className="eyebrow mb-2">Resumen</h2>
+        <h2 className="mb-2 text-[15px] font-semibold">Tu compra</h2>
         {items.map((i) => (
           <ListRow key={i.t.id}>
             <span className="min-w-0 truncate">{i.q} × {i.t.name} <span className="text-faint">· {i.b.name}</span></span>

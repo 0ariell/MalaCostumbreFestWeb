@@ -22,10 +22,10 @@ export default function DemoTour() {
       {STEPS.map((s, i) => (
         <li key={s.title}>
           <Card className="flex h-full flex-col gap-2">
-            <span className="num text-sm text-violet-hi">Paso {i + 1}</span>
+            <span className="num text-sm text-muted">{i + 1}.</span>
             <h2 className="font-semibold">{s.title}</h2>
             <p className="text-sm text-muted">{s.text}</p>
-            <button onClick={() => go(s)} className="mt-auto cursor-pointer self-start rounded-full border border-line-strong bg-surface-2 px-4 py-2 text-sm font-semibold hover:bg-surface-3">{s.cta} →</button>
+            <button onClick={() => go(s)} className="mt-auto cursor-pointer self-start rounded-[var(--radius-ctl)] border border-line-strong px-4 py-2 text-sm font-semibold hover:border-chrome/60 hover:bg-surface-2">{s.cta} →</button>
           </Card>
         </li>
       ))}

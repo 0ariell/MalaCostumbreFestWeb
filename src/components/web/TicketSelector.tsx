@@ -3,10 +3,13 @@ import { useDB } from '@/lib/data';
 import { activeBatch, available, batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import { captureRefFromUrl, getCart, getRef, setCart, type Cart } from '@/lib/data/cart';
-import { Badge } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/toast';
 
+/**
+ * Lista de precios, no grilla de tarjetas: cada tipo de entrada es una fila con
+ * su escalera de tandas (la vendida tachada, la actual marcada, la próxima con su precio).
+ */
 export default function TicketSelector() {
   const db = useDB();
   const [cart, setCartState] = useState<Cart>({});
@@ -22,11 +25,7 @@ export default function TicketSelector() {
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
 
   const lines = useMemo(
-    () =>
-      typesSorted(db).map((t) => {
-        const b = activeBatch(db, t.id);
-        return { t, b, all: batchesOf(db, t.id), q: cart[t.id] ?? 0 };
-      }),
+    () => typesSorted(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
     [db, cart],
   );
   const count = lines.reduce((a, l) => a + l.q, 0);
@@ -44,56 +43,64 @@ export default function TicketSelector() {
   return (
     <div>
       {promoterName && (
-        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
-          <Badge tone="vio" dot>Link de pública</Badge> Venís de parte de <b className="text-ink">{promoterName}</b>
+        <p className="mb-5 border-l-0 text-sm text-muted">
+          Venís de parte de <b className="font-semibold text-ink">{promoterName}</b>. Tu compra le suma a su cuenta.
         </p>
       )}
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))]">
+      <ul className="border-t border-line-strong">
         {lines.map(({ t, b, all, q }) => {
           const left = b ? available(b) : 0;
           return (
-            <article key={t.id} className={`card flex flex-col gap-3 p-5 ${q ? 'border-violet shadow-[0_0_0_1px_var(--color-violet),var(--shadow-glow)]' : ''}`}>
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-lg font-semibold">{t.name}</h3>
-                {!b ? <Badge tone="bad">Agotado</Badge> : left <= 15 ? <Badge tone="warn">Últimas {left}</Badge> : <Badge tone="vio">{b.name}</Badge>}
+            <li key={t.id} className={`grid gap-x-8 gap-y-4 border-b border-line py-6 transition-colors md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] md:items-center ${q ? 'bg-surface/70' : ''}`}>
+              <div className="min-w-0 md:pl-1">
+                <h3 className="display text-[clamp(20px,3vw,28px)]">{t.name}</h3>
+                <p className="mt-1.5 max-w-[46ch] text-sm text-muted">{t.description}</p>
               </div>
-              <p className="text-sm text-muted">{t.description}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {all.filter((x) => x.quota > 0).map((x) => {
+
+              <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm" aria-label={`Tandas de ${t.name}`}>
+                {all.map((x, i) => {
                   const st = batchState(db, x);
                   return (
-                    <span key={x.id} className={`rounded-md border px-2 py-0.5 text-[11px] ${st === 'activa' ? 'border-violet bg-violet/15 text-ink' : 'border-line text-faint'} ${st === 'agotada' ? 'line-through' : ''}`}>
-                      {x.name} · {money(x.price)}
-                    </span>
+                    <li key={x.id} className="flex items-center gap-1">
+                      {i > 0 && <span className="px-1 text-faint" aria-hidden>→</span>}
+                      <span className={st === 'activa' ? 'rounded-[3px] bg-chrome px-1.5 py-0.5 font-semibold text-[#120a1f]' : st === 'agotada' ? 'text-faint line-through decoration-faint' : 'text-muted'}>
+                        <span className="sr-only">{st === 'agotada' ? 'Agotada: ' : st === 'activa' ? 'Tanda actual: ' : 'Próxima: '}</span>
+                        {x.name} <span className="num">{money(x.price)}</span>
+                      </span>
+                    </li>
                   );
                 })}
-              </div>
-              <div className="mt-auto flex items-end justify-between gap-3">
-                <div>
-                  <div className="num text-[28px] leading-none font-semibold">{b ? money(b.price) : '—'}</div>
-                  <div className="mt-1 text-xs text-faint">{t.barCredit ? `Incluye ${money(t.barCredit)} en barra` : ' '}</div>
+              </ol>
+
+              <div className="flex items-center justify-between gap-6 md:justify-end">
+                <div className="text-right">
+                  <div className="num text-[28px] leading-none font-bold [font-stretch:115%]">{b ? money(b.price) : 'Agotado'}</div>
+                  <div className="mt-1.5 text-xs text-muted">
+                    {!b ? 'Sin lugares' : left <= 15 ? <span className="text-[#fcd38a]">Quedan {left} en esta tanda</span> : t.barCredit ? `Incluye ${money(t.barCredit)} en barra` : b.name}
+                  </div>
                 </div>
                 {b && (
-                  <div className="inline-flex items-center rounded-full border border-line-strong">
-                    <button className="size-10 cursor-pointer text-lg disabled:opacity-40" onClick={() => change(t.id, -1)} disabled={!q} aria-label={`Quitar ${t.name}`}>−</button>
-                    <b className="num min-w-7 text-center" aria-live="polite">{q}</b>
-                    <button className="size-10 cursor-pointer text-lg disabled:opacity-40" onClick={() => change(t.id, 1)} disabled={q >= Math.min(t.maxPerOrder, left)} aria-label={`Agregar ${t.name}`}>+</button>
+                  <div className="flex items-center rounded-[var(--radius-ctl)] border border-line-strong">
+                    <button className="size-11 cursor-pointer text-xl text-muted hover:text-ink disabled:cursor-default disabled:opacity-30" onClick={() => change(t.id, -1)} disabled={!q} aria-label={`Quitar ${t.name}`}>−</button>
+                    <span className="num w-7 text-center text-lg font-semibold" aria-live="polite">{q}</span>
+                    <button className="size-11 cursor-pointer text-xl text-muted hover:text-ink disabled:cursor-default disabled:opacity-30" onClick={() => change(t.id, 1)} disabled={q >= Math.min(t.maxPerOrder, left)} aria-label={`Agregar ${t.name}`}>+</button>
                   </div>
                 )}
               </div>
-            </article>
+            </li>
           );
         })}
-      </div>
-      {count > 0 && (
-        <div className="sticky bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line-strong bg-surface-2/95 py-3 pr-3 pl-5 backdrop-blur-md">
-          <div>
-            <b className="num">{count} {count === 1 ? 'entrada' : 'entradas'}</b> <span className="text-muted">· {money(total)}</span>
-            {promoterName && <div className="text-xs text-faint">Se atribuye a {promoterName}</div>}
-          </div>
-          <Button variant="primary" onClick={() => (location.href = '/checkout')}>Continuar</Button>
+      </ul>
+
+      <div className={`sticky bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-20 mt-6 transition-opacity ${count ? 'opacity-100' : 'pointer-events-none opacity-0'}`} aria-hidden={!count}>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-box)] border border-line-strong bg-surface-2 py-3 pr-3 pl-5 shadow-[var(--shadow-float)]">
+          <p>
+            <b className="num">{count} {count === 1 ? 'entrada' : 'entradas'}</b>
+            <span className="num ml-2 text-muted">{money(total)}</span>
+          </p>
+          <Button variant="primary" onClick={() => (location.href = '/checkout')} tabIndex={count ? 0 : -1}>Continuar con la compra</Button>
         </div>
-      )}
+      </div>
       <Toaster />
     </div>
   );

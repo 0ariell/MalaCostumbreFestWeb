@@ -5,7 +5,8 @@ import { insideCount, isBlacklisted } from '@/lib/domain/access';
 import { dynamicToken, signToken, windowAt } from '@/lib/domain/qr';
 import { money, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle, Field, ListRow, Progress } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, Field, ListRow } from '@/components/ui/primitives';
+import { CapacityGrid } from '@/components/ui/CapacityGrid';
 import { toast } from '@/components/ui/toast';
 import { Scanner } from './Scanner';
 import { StaffShell } from './StaffShell';
@@ -83,7 +84,7 @@ export default function DoorApp() {
       perm="door.scan"
       right={
         <button
-          className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${offline ? 'border-warn/50 text-[#fcd38a]' : 'border-ok/40 text-[#86efac]'}`}
+          className={`cursor-pointer rounded-[var(--radius-ctl)] border px-3 py-1.5 text-xs font-semibold ${offline ? 'border-warn/50 text-[#fcd38a]' : 'border-ok/40 text-[#86efac]'}`}
           onClick={async () => {
             if (offline) { const n = await api.syncOffline(); toast(n ? `Señal recuperada: ${n} ingresos sincronizados` : 'Conectado'); }
             else toast('Modo sin señal: se sigue escaneando con la lista descargada.');
@@ -98,7 +99,7 @@ export default function DoorApp() {
         <div className="flex flex-col gap-4">
           <div
             aria-live="assertive"
-            className={`flex min-h-[260px] flex-col justify-center gap-1.5 rounded-3xl border-2 p-6 text-center ${
+            className={`flex min-h-[260px] flex-col justify-center gap-1.5 rounded-[var(--radius-box)] border-2 p-6 text-center ${
               !shown ? 'border-line-strong bg-surface' : shown.ok ? 'border-ok bg-ok-soft' : 'border-bad bg-bad-soft'
             }`}
           >
@@ -137,9 +138,16 @@ export default function DoorApp() {
 
         <div className="flex flex-col gap-4">
           <Card>
-            <CardTitle right={<span className="num">{inside} / {db.event.capacity}</span>}>Aforo</CardTitle>
-            <Progress value={inside} max={db.event.capacity} tone={inside > db.event.capacity * 0.95 ? 'bad' : inside > db.event.capacity * 0.8 ? 'warn' : 'vio'} />
-            <p className="mt-2 text-xs text-muted">{db.tickets.filter((t) => t.status === 'usada').length} con entrada · {db.guests.filter((g) => g.checkedInAt).length} de listas</p>
+            <CardTitle right={<span className={`num ${inside > db.event.capacity * 0.95 ? 'text-[#fca5a5]' : ''}`}>{inside} adentro de {db.event.capacity}</span>}>Aforo</CardTitle>
+            <CapacityGrid
+              total={db.event.capacity}
+              columns={25}
+              caption={`${inside} personas adentro`}
+              segments={[
+                { label: 'Con entrada', count: db.tickets.filter((t) => t.status === 'usada').length, color: '#d6ccff' },
+                { label: 'De listas', count: db.guests.filter((g) => g.checkedInAt).length, color: '#a78bfa' },
+              ]}
+            />
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Field label="Puerta"><select id="door-gate" className="input" value={gate} onChange={(e) => setGate(e.target.value)}>{GATES.map((g) => <option key={g}>{g}</option>)}</select></Field>
               <Field label="Hora (simulada)" hint="Para probar los free con horario"><select id="door-hour" className="input" value={hhmm} onChange={(e) => setHhmm(e.target.value)}>{['23:50', '00:40', '01:20', '01:45', '02:30'].map((h) => <option key={h}>{h}</option>)}</select></Field>
