@@ -3,7 +3,7 @@
  * No almacena contraseñas. Los tokens de sesión provienen exclusivamente de Supabase.
  * Sin PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY, todas las acciones fallan cerradas.
  */
-import type { Profile } from '@/lib/domain/types';
+import type { Profile, Role } from '@/lib/domain/types';
 
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown>; email_confirmed_at?: string | null };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: AuthUser };
@@ -12,6 +12,9 @@ const listeners = new Set<() => void>();
 let session: Session | null = null;
 let initialized = false;
 let cachedProfile: Profile | null = null;
+const EMPTY_ROLES: Role[] = [];
+let verifiedRoles: Role[] = EMPTY_ROLES;
+let bootstrapRunning = false;
 const url = (import.meta.env.PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
 const anon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 export const authConfigured = Boolean(url && anon);
@@ -37,6 +40,7 @@ function persist(next: Session | null) {
     else localStorage.removeItem(KEY);
   } catch { /* sesión en memoria si storage está deshabilitado */ }
   cachedProfile = null;
+  verifiedRoles = EMPTY_ROLES;
   emit();
 }
 if (typeof window !== 'undefined') {
@@ -45,10 +49,12 @@ if (typeof window !== 'undefined') {
     initialized = false;
     load();
     cachedProfile = null;
+    verifiedRoles = EMPTY_ROLES;
     emit();
   });
 }
 export const authStore = {
+  rolesSnapshot() { return verifiedRoles; },
   subscribe(fn: () => void) { listeners.add(fn); return () => listeners.delete(fn); },
   snapshot(): Profile | null {
     load();
@@ -78,27 +84,56 @@ function saveSession(data: any) {
   });
   return true;
 }
+async function loadRoles() {
+  load();
+  if (!session || !authConfigured) return;
+  const response = await fetch(`${url}/rest/v1/event_roles?select=role&user_id=eq.${encodeURIComponent(session.user.id)}&active=eq.true`, {
+    headers: { apikey: anon, Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error('No se pudieron verificar tus permisos.');
+  const rows = await response.json() as { role: Role }[];
+  verifiedRoles = Array.from(new Set(rows.map(r => r.role)));
+  emit();
+}
+
 export const auth = {
+  async bootstrap() {
+    if (bootstrapRunning) return;
+    bootstrapRunning = true;
+    try {
+      load();
+      if (!session) return;
+      if (session.expires_at <= Date.now() / 1000 + 60) await auth.refresh();
+      await loadRoles();
+    } catch { verifiedRoles = EMPTY_ROLES; emit(); }
+    finally { bootstrapRunning = false; }
+  },
   async login(email: string, password: string) {
     const data = await request('token?grant_type=password', { email: email.trim(), password });
     if (!saveSession(data)) throw new Error('No se pudo iniciar sesión.');
+    await loadRoles();
   },
   async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string }) {
     const data = await request('signup', {
       email: input.email.trim(), password: input.password,
       data: { name: input.name.trim(), dni: input.dni.trim(), birth_date: input.birthDate, phone: input.phone },
     });
-    saveSession(data);
+    if (saveSession(data)) await loadRoles();
     return Boolean(data.access_token);
   },
   async recover(email: string) {
-    await request('recover', { email: email.trim() });
+    await request(`recover?redirect_to=${encodeURIComponent(location.origin + '/restablecer')}`, { email: email.trim() });
   },
   async refresh() {
     load();
     if (!session?.refresh_token) return false;
     try { return saveSession(await request('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
     catch { persist(null); return false; }
+  },
+  async updatePassword(password: string, accessToken: string) {
+    if (!authConfigured) throw new Error('El acceso no está configurado.');
+    const response = await fetch(`${url}/auth/v1/user`, { method: 'PUT', headers: { apikey: anon, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+    if (!response.ok) throw new Error('El enlace venció o no se pudo actualizar la contraseña.');
   },
   async logout() {
     load();
