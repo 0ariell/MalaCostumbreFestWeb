@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Api } from './api';
 import { auth, authStore } from './auth';
-import { store } from './mock/store';
+import { remoteStore as store } from './supabase/store';
 import { supabaseApi } from './supabase/commands';
 import type { DB, Profile, Role } from '@/lib/domain/types';
 import { can, type Permission } from '@/lib/domain/permissions';
@@ -22,6 +22,7 @@ export function useDB(): DB;
 export function useDB<T>(select: (db: DB) => T, deps?: unknown[]): T;
 export function useDB<T>(select?: (db: DB) => T, deps: unknown[] = []) {
   const db = useSyncExternalStore(store.subscribe, getDB, getDB);
+  useEffect(() => { void store.refresh(); }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => (select ? select(db) : db), [db, ...deps]);
 }
