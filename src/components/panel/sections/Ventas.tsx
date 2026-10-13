@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useDB } from '@/lib/data';
+import { useDB, useSession } from '@/lib/data';
 import { useUrlParam } from '@/lib/hooks/navigation';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
@@ -8,12 +8,14 @@ import { Icon } from '@/components/ui/Icon';
 
 import { Button } from '@/components/ui/Button';
 import { PageHeader, useScope, nameOf } from './shared';
+import { ConciliacionCard } from './Conciliacion';
 
 const PAGE = 30;
 
 export default function Ventas() {
   const db = useDB();
   const scope = useScope();
+  const { can } = useSession();
   // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
   const [q, setQ] = useUrlParam('q');
   const [channel, setChannel] = useUrlParam('canal');
@@ -106,6 +108,7 @@ export default function Ventas() {
       {rows.length > limit && (
         <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
       )}
+      {can('config.edit') && <ConciliacionCard />}
     </>
   );
 }
