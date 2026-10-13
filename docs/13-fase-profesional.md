@@ -7,7 +7,7 @@
 
 ## 0. Diagnóstico en una página
 
-La web **no es lenta por pesada** (la página de inicio pesa ~180 KB, el panel ~33 KB). La lentitud y los "bugs" que vieron salen de **tres causas de fondo**, todas herencia del prototipo:
+La web **no es lenta por pesada** (la página de inicio pesa ~180 KB). Es lenta por **idas y vueltas**: el primer pedido de datos sale recién a los ~4 s en 4G, porque los archivos no quedan en caché, el código se descarga en cadena y cada pedido a Supabase espera al anterior (detalle y arreglos en A.8). Y los "bugs" que vieron salen de **tres causas de fondo**, todas herencia del prototipo:
 
 | # | Causa | Qué ven ustedes | Por qué pasa |
 |---|---|---|---|
@@ -125,6 +125,34 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 - Line-up: no mostrar "TBA" ×4; si no está, ocultar la sección o mostrar "Line-up muy pronto".
 - "Tus compras": nombres sin cortar.
 - Fuentes propias servidas desde la web (hoy bloquean desde Google Fonts).
+
+### A.8 · Velocidad (medido en 4G lento, celular de gama media)
+
+**Hallazgo central**: la lentitud no es por peso ni por procesador (el bloqueo es < 80 ms en todas las páginas). Es por **idas y vueltas**: el primer pedido a Supabase arranca recién **a los 4,1–4,3 s** de abrir cualquier página, incluso en visitas repetidas. Con la venta abierta, las entradas aparecerían a los **7–9 s**.
+
+| Página | Primer pintado | Contenido principal | Datos de Supabase | Salto (CLS) |
+|---|---|---|---|---|
+| Inicio | 1,6 s | 3,3 s | 5,6 s | 0,06 |
+| Checkout | 2,1 s | 2,1 s | 5,7 s | 0,22 |
+| Mi cuenta | 2,2 s | 2,2 s | 5,6 s | 0,22 |
+| Ingresar | 1,5 s | 1,5 s | 4,3 s | **0,53** |
+| Panel | **4,3 s (en blanco)** | 4,3 s | 5,1 s | 0 |
+| Términos | 2,0 s | 2,0 s | 5,1 s (¡pide datos sin necesidad!) | 0 |
+
+| # | Causa | Arreglo | Ganancia | Carril |
+|---|---|---|---|---|
+| A.8.1 | Los archivos de la web **nunca quedan en caché**: cada navegación vuelve a preguntar por 13–21 archivos. | Caché de un año para `/_astro/*` (tienen nombre único por versión) y de una semana para `/brand/*`. | −1 a −2 s en cada página después de la primera. **1 línea.** | Codex |
+| A.8.2 | Cada link interno hace una **redirección** (falta la `/` final): ~0,6 s cada una. | Configurar el formato de URLs y corregir los links. | −0,6 s por navegación. | Codex |
+| A.8.3 | Un componente global (`DataStatus`) arranca **toda la capa de datos en todas las páginas**, incluso Términos; con sesión de dueño, consulta cada 5 s desde la portada. | Sacarlo del layout; el aviso de error va dentro de cada pantalla con datos. Consultas periódicas solo en panel y staff. | Páginas legales sin pedidos; menos tráfico. | Codex (layout) + Claude (store) |
+| A.8.4 | El catálogo se pide **en cadena** (evento → tipos → tandas), y cada pedido paga un "permiso previo" del navegador (CORS) por usar una cabecera propia. | **Un solo pedido** con todo anidado, sin cabecera propia (sin permiso previo), y que arranque desde el HTML sin esperar al código de la página. | Entradas visibles a ~1,5–2 s en vez de 5,5+ s. | Claude |
+| A.8.5 | Con sesión, cadena **sesión → roles → datos → claves del QR**: ~8–12 s en 4G hasta ver el QR. | Mostrar con la sesión guardada y verificar en paralelo; un pedido único "todo lo mío" (`my_bootstrap`). | QR visible en < 3 s. | Claude |
+| A.8.6 | Fuentes de Google **bloquean el primer pintado**; la tipografía pesa 89 KB (el archivo más grande de la web). | Fuente propia recortada a castellano, precargada, con fuente de respaldo de medidas iguales; sacar la monoespaciada. | −0,7 s en primer pintado; sin salto del título. | Codex |
+| A.8.7 | Imagen principal (humo) en JPEG y descubierta tarde; logos de 48 KB mostrados a 96 px. | AVIF/WebP al tamaño real, precargada. | −0,5 a −1 s en contenido principal. | Codex |
+| A.8.8 | Formularios (ingresar, checkout, mi cuenta) se dibujan solo en el navegador: el pie salta. | Dibujarlos desde el servidor o reservar su alto. Cuenta regresiva estática. | CLS < 0,1. | Codex |
+| A.8.9 | Panel en blanco 4,3 s, con las 16 secciones y la librería de QR en un solo paquete. | Ver A.4 + carga diferida de secciones y de `qrcode`. | Panel visible < 1,5 s; cambios de sección instantáneos. | Claude |
+| A.8.10 | Re-verificación de sesión cada 60 s y en cada foco (2 pedidos) y re-dibujo de todo por minuto; `sync_markers` hace ~20 conteos cada 5 s. | Verificar solo cerca del vencimiento; tabla de versiones mantenida por la base; consultas cada ≥ 15 s. | Menos tráfico y batería. | Claude |
+| A.8.11 | Panel con miles de ventas: recálculo de reportes en cada dibujo, búsqueda sin pausa, caché de 4 MB escrita de golpe. | Selectores, cálculos memorizados, búsqueda diferida, caché por tabla en IndexedDB. | Fluido con 2.000 entradas. | Claude |
+| A.8.12 | Políticas de seguridad de la base que se evalúan **fila por fila**. | Reescribirlas para que se evalúen una vez por consulta. | Consultas más rápidas al crecer. | Claude |
 
 ---
 
@@ -244,12 +272,20 @@ Cloudflare: web estática + R2 para copias · Sentry: errores · Resend: mails
 
 | Medida | Objetivo | Hoy (peor caso medido) |
 |---|---|---|
-| Saltos de diseño (CLS) | < 0,1 en todas las páginas | 0,72 Mi cuenta · 0,63 Registro · 0,47 Login |
-| Contenido visible (LCP), 4G | < 2,5 s | ~5 s inicio en primera visita |
+| Saltos de diseño (CLS) | < 0,1 (meta 0,05) | 0,72 Mi cuenta · 0,63 Registro · 0,53 Login |
+| Contenido principal (LCP), 4G lento | ≤ 2,5 s | 3,3 s inicio · panel 4,3 s en blanco |
+| Primer pintado (FCP) | ≤ 1,8 s | 1,5–2,2 s · panel 4,3 s |
+| Entradas o "Mis entradas" visibles | ≤ 2,5 s (≤ 1 s desde caché) | 5,6 s (y 8–12 s estimado con sesión) |
 | Cambiar de sección en el panel | < 100 ms | 2,2–3,0 s |
-| Pedidos a Supabase por página pública sin sesión | ≤ 1 (y 0 en páginas legales) | 1 en todas, incluso legales |
+| Respuesta al tocar (INP) | ≤ 200 ms (≤ 150 ms en puerta y venta) | sin medir con datos reales |
+| Pedidos a Supabase antes de los primeros datos | 1, sin permiso previo | 2 en cadena + permisos previos |
+| Pedidos por página pública sin sesión | ≤ 1 (y 0 en páginas legales) | 2 en todas, incluso legales |
 | Pedidos por página con sesión de comprador | ≤ 3 | 9 |
-| JS por página pública (comprimido) | ≤ 120 KB | ~100 KB ✔ |
+| Archivos re-validados al navegar | 0 | 13–21 por página |
+| Tráfico en segundo plano | ninguno sin sesión · ≤ 4 pedidos/min en panel | consulta cada 5 s en cualquier página |
+| JS por página pública (brotli) | ≤ 60 KB (páginas legales 0) | 71–85 KB |
+| JS panel (base + sección actual, brotli) | ≤ 110 KB | 109 KB con las 16 secciones |
+| Fuentes | 1 archivo ≤ 60 KB, propio, precargado | 2 de Google, 89 KB + 31 KB, bloquean |
 | Áreas tocables | ≥ 44 px | varias de 12–26 px |
 | Contraste de texto | ≥ 4,5:1 | 3,2:1 |
 | Falsos vacíos ("no tenés…", "$0") | 0 | 4 pantallas |
@@ -294,7 +330,7 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 
 | | **Carril Claude** — datos, panel, staff, seguridad | **Carril Codex** — web pública, sistema de diseño, calidad |
 |---|---|---|
-| **Fase A (UX)** | A.4 panel como app (rutas internas, sesión una vez, tema sin flash, tablas → tarjetas en celular) · A.2 en el panel (adoptar `<DataState>` en todas las secciones) · A.3 en el panel (menú "Más", modales y cambios sin guardar con el botón atrás; filtros en la URL) | A.1 completo (checkout, Mi cuenta, volver de MP, botones de ingreso, arrepentimiento, promesa de transferir) · A.2 crea `<DataState>` y esqueletos · A.3 en la web pública (login, recuperar contraseña, scroll al volver) · A.5 sistema de diseño v5 + página de muestra `/panel/_ui` · A.6 accesibilidad · A.7 detalles de la página pública |
+| **Fase A (UX)** | A.4 panel como app (rutas internas, sesión una vez, tema sin flash, tablas → tarjetas en celular) · A.2 en el panel (adoptar `<DataState>` en todas las secciones) · A.3 en el panel (menú "Más", modales y cambios sin guardar con el botón atrás; filtros en la URL) · **A.8 velocidad**: A.8.3 (store), A.8.4 catálogo en un pedido, A.8.5 `my_bootstrap`, A.8.9, A.8.10, A.8.11, A.8.12 | A.1 completo (checkout, Mi cuenta, volver de MP, botones de ingreso, arrepentimiento, promesa de transferir) · A.2 crea `<DataState>` y esqueletos · A.3 en la web pública (login, recuperar contraseña, scroll al volver) · A.5 sistema de diseño v5 + página de muestra `/panel/_ui` · A.6 accesibilidad · A.7 detalles de la página pública · **A.8 velocidad**: A.8.1 caché (primero de todo: 1 línea), A.8.2 redirecciones, A.8.3 (layout), A.8.6 fuentes, A.8.7 imágenes, A.8.8 formularios sin salto |
 | **Fase B (base técnica)** | B.2 staging · B.3 `config.toml` y migraciones por CLI · B.4 Sentry en funciones de pago + límites de error del panel · B.5 anti-bots (toca la sesión) · B.6 webhook · B.8 datos personales mínimos · B.9 aforo y contracargos · B.11 | B.1 chequeos automáticos (GitHub Actions) · B.4 Sentry en la web pública + límites de error de las islas públicas · B.10 Playwright (punta a punta) + axe + medición de §7 en cada PR |
 | **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | Pruebas de punta a punta de puerta y barra (sobre lo que entrega Claude) · PDF del plan B (lista impresa) |
 | **Fase D (después)** | D.2 supabase-js · D.3 TanStack Query · D.6 tablas de pagos · D.9–D.12 escala | D.1 limpieza + Biome · D.4 Zod + React Hook Form en formularios públicos · D.5 Radix · D.7 CI completo · D.8 cabeceras y fuentes |
@@ -304,7 +340,7 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 | Dueño | Archivos |
 |---|---|
 | **Claude** | `supabase/**` (migraciones, funciones, pruebas de base) · `src/lib/data/**` (store, sesión, pagos, catálogo) · `src/components/panel/**` · `src/components/staff/**` · `src/pages/panel/**`, `src/pages/staff/**` · `src/config/supabase.ts` |
-| **Codex** | `src/components/ui/**` · `src/components/web/**` · `src/layouts/**` · `src/styles/global.css` · `src/pages/*.astro` públicas · `e2e/**`, `playwright.config.*` · `.github/**` · `biome.json` |
+| **Codex** | `src/components/ui/**` · `src/components/web/**` · `src/layouts/**` · `src/styles/global.css` · `src/pages/*.astro` públicas · `public/**` (`_headers`, imágenes, fuentes) · `e2e/**`, `playwright.config.*` · `.github/**` · `biome.json` |
 | **Compartidos** (avisar en la PR, cambios chicos) | `package.json` / `package-lock.json` · `astro.config.mjs` · `src/lib/domain/**` · `docs/**` |
 
 **Contratos entre carriles** (para no esperarse):
@@ -337,10 +373,10 @@ Cada IA usa su modelo más capaz **solo donde hace falta pensar**, y delega lo m
 
 ### 10.5 · Pedido tipo para Codex
 
-> Leé `docs/13-fase-profesional.md` (sobre todo §10) y `docs/11-investigacion-ux.md`. Sos el **carril Codex**: solo tocás los archivos de tu carril (§10.2). Hacé el ítem **A.1.3** (o el siguiente pendiente de tu carril en orden). Creá la rama `codex/a1-3-botones-ingreso`, corré `npm run check` y `npm test`, sacá capturas 390 px y 1440 px antes/después, abrí una PR con el número del ítem en el título y marcá el ítem 🟡 en la tabla. No toques `supabase/`, `src/lib/data/`, `src/components/panel/` ni `src/components/staff/`. No mergees.
+> Leé `docs/13-fase-profesional.md` (sobre todo §10) y `docs/11-investigacion-ux.md`. Sos el **carril Codex**: solo tocás los archivos de tu carril (§10.2). Hacé el ítem **A.8.1** (o el siguiente pendiente de tu carril en orden). Creá la rama `codex/a8-1-cache`, corré `npm run check` y `npm test`, sacá capturas 390 px y 1440 px antes/después, abrí una PR con el número del ítem en el título y marcá el ítem 🟡 en la tabla. No toques `supabase/`, `src/lib/data/`, `src/components/panel/` ni `src/components/staff/`. No mergees.
 
-**Orden sugerido para Codex (semana 1)**: A.1.3 → A.2 (`<DataState>`, `<Skeleton>`) → A.1.1 → A.1.2 → A.1.5/A.1.6 → A.3 web → B.1 → B.10.
-**Orden de Claude (semana 1)**: `useLoadState()` → A.4 panel como app → B.2 staging → B.3 → C.1 QR → B.9.
+**Orden sugerido para Codex (semana 1)**: A.8.1 caché → A.8.2 → A.1.3 → A.2 (`<DataState>`, `<Skeleton>`) → A.1.1 → A.1.2 → A.1.5/A.1.6 → A.3 web → B.1 → B.10.
+**Orden de Claude (semana 1)**: `useLoadState()` → A.8.4 catálogo en un pedido → A.8.3 store → A.4 panel como app → B.2 staging → B.3 → C.1 QR → B.9.
 
 ## 11. Cómo se trabaja en esta fase
 
