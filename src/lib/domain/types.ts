@@ -125,7 +125,7 @@ export interface Ticket {
   holderName: string;
   holderDni: string;
   holderEmail?: string;
-  /** Secreto para firmar el QR. En producción NUNCA viaja al navegador de puerta. */
+  /** Secreto para firmar el QR. En producción vive en la tabla ticket_secrets (sin acceso por API). */
   qrSecret: string;
   status: TicketStatus;
   walletId?: ID;
