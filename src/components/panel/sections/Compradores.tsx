@@ -44,7 +44,7 @@ export default function Compradores() {
                     <td className="num text-muted">{wallet ? money(wallet.balance) : '—'}</td>
                     <td>
                       <span className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" onClick={async () => report(await api.resendTicket(t.id), `Entrada reenviada a ${t.holderEmail ?? t.holderName} (simulado)`)}>Reenviar</Button>
+                        <Button size="sm" variant="ghost" onClick={async () => report(await api.resendTicket(t.id), `Entrada reenviada a ${t.holderEmail ?? t.holderName}`)}>Reenviar</Button>
                         {can('buyers.manage') && order.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>{order.channel === 'online' ? 'Reembolsar' : 'Anular'}</Button>}
                         {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
                       </span>

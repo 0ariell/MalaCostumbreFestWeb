@@ -8,10 +8,12 @@ import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
 
 export default function MyAccount() {
-  const { user } = useSession();
+  const { user, ready } = useSession();
   const db = useDB();
   const [transfer, setTransfer] = useState<Ticket | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
+
+  if (!ready) return <Card><p role="status">Verificando tu cuenta…</p></Card>;
 
   if (!user)
     return (

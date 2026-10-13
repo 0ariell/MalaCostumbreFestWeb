@@ -29,3 +29,15 @@
 Build frontend y 23 pruebas unitarias pasaron en la revisión de conexión anterior. Esta revisión aplica y comprueba SQL sobre Supabase real; no ejecutó todas las pruebas RPC comerciales (están bloqueadas deliberadamente). El script de tests usa un Postgres local descartable y grants de laboratorio que no deben aplicarse en producción.
 
 No se crearon servicios pagos ni ramas de Supabase.
+
+## Continuación: sesiones, datos y retiro del demo restante
+
+- Web publicada HTTP 200 en /login/; bundle de la versión anterior con URL y clave pública del proyecto verificado. No equivale a registro o envío real.
+- Renovaciones y respuestas de roles atrasadas se descartan al salir/cambiar de cuenta. Fallos transitorios de red preservan el refresh token.
+- Bootstrap verifica usuario con Auth. Callback de confirmación carga sesión verificada y limpia tokens de la URL.
+- Permisos y datos limitados mediante PUBLIC_EVENT_ID; se limpian datos cuando cambia usuario o roles.
+- Compradores no consultan auditoría, caja, comisiones, blacklist ni ventas de barra. Filtros de propiedad y relaciones; paginación ordenada.
+- Pantallas esperan verificación de acceso. Login redirige según rol.
+- Checkout, puerta y barra ya no muestran simulaciones de clientes, QR, hora, pagos ni offline. Muestran operación todavía no habilitada.
+- Build y 32 pruebas pasaron: carreras logout/refresh/roles, callback verificado, permisos por evento, filtros de compradores y 501 filas paginadas. Bundle sin store demo ni controles de simulación.
+- Correo, cuenta administradora, ventas y aforo definitivo siguen pendientes. Sin prueba de carga de 500 usuarios.
