@@ -9,7 +9,7 @@ import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
 const blank = (eventId: string): CommissionRule => ({
-  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla', beneficiary: 'rrpp', calc: 'porcentaje',
+  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla de pago', beneficiary: 'rrpp', calc: 'porcentaje',
   tiers: [{ from: 0, value: 10 }], appliesTo: 'ambas', requiresCheckIn: false, active: true,
 });
 
@@ -19,8 +19,8 @@ export default function Comisiones() {
   const rows = promoterRows(db);
   return (
     <>
-      <PageHeader title="Comisiones">
-        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla</Button>
+      <PageHeader title="Comisiones" description="Configurá cuánto gana cada vendedor por las entradas que vende.">
+        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla de pago</Button>
       </PageHeader>
       <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-muted">
         Para cada venta se usa la regla más específica: la de una pública gana sobre la de un tipo de entrada, que gana sobre la general. El escalón alcanzado se aplica a todas las ventas de esa persona. Todo se recalcula en vivo hasta que se liquida.
@@ -31,7 +31,7 @@ export default function Comisiones() {
           {db.rules.map((r) => <RuleEditor key={r.id} rule={r} />)}
         </div>
         <Card className="h-fit">
-          <CardTitle>Cómo queda la liquidación</CardTitle>
+          <CardTitle>Cuánto cobraría cada vendedor</CardTitle>
           <TableWrap>
             <thead><tr><th>Pública</th><th className="text-right">Vendidas</th><th className="text-right">Recaudación</th><th className="text-right">Comisión</th></tr></thead>
             <tbody>
@@ -88,7 +88,7 @@ function RuleEditor({ rule, onDone }: { rule: CommissionRule; onDone?: () => voi
         </Field>
       </div>
       <div className="mt-4">
-        <div className="mb-2 text-[13px] text-muted">Escalones (por cantidad de entradas vendidas)</div>
+        <div className="mb-2 text-[13px] text-muted">Cambios de comisión por cantidad vendida</div>
         <div className="flex flex-col gap-2">
           {r.tiers.map((t, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
