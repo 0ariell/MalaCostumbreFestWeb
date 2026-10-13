@@ -9,7 +9,7 @@ import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
 const blank = (eventId: string): CommissionRule => ({
-  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla de pago', beneficiary: 'rrpp', calc: 'porcentaje',
+  id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla de pago de pago', beneficiary: 'rrpp', calc: 'porcentaje',
   tiers: [{ from: 0, value: 10 }], appliesTo: 'ambas', requiresCheckIn: false, active: true,
 });
 
@@ -20,7 +20,7 @@ export default function Comisiones() {
   return (
     <>
       <PageHeader title="Comisiones" description="Configurá cuánto gana cada vendedor por las entradas que vende.">
-        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla de pago</Button>
+        <Button size="sm" variant="primary" onClick={() => setDraft(blank(db.event.id))}>Nueva regla de pago de pago</Button>
       </PageHeader>
       <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-muted">
         Para cada venta se usa la regla más específica: la de una pública gana sobre la de un tipo de entrada, que gana sobre la general. El escalón alcanzado se aplica a todas las ventas de esa persona. Todo se recalcula en vivo hasta que se liquida.
