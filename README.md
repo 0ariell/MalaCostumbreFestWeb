@@ -1,6 +1,6 @@
 # Mala Costumbre · web, entradas y panel
 
-Sistema completo de la fiesta **Mala Costumbre by TTF** (20/11/2026, Sach): web de promoción y venta, entradas con QR en la cuenta del comprador, panel para públicas, organizadores y owners, y apps de puerta y barra para la noche.
+Sistema completo de la fiesta **Mala Costumbre by TTF** (20/11/2026, Sucht): web de promoción y venta, entradas con QR en la cuenta del comprador, panel para públicas, organizadores y owners, y apps de puerta y barra para la noche.
 
 Estado: **prototipo completo con datos de ejemplo**. Ver el plan en [`PLAN.md`](PLAN.md).
 

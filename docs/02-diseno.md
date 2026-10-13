@@ -70,11 +70,11 @@ El **ancho** es la firma tipográfica: expandido para la voz de la fiesta, conde
 - **Profundidad**: sin halos. Sombra con desplazamiento real solo en lo que flota (modal, menú demo).
 - **Íconos**: el destello de la marca en SVG; nada de emoji.
 
-**La jugada propia del panel: la grilla de 400.** El aforo de Sach es de 400 personas. El resumen del owner y la puerta lo dibujan como 400 casillas: vacías (disponibles), rellenas (vendidas, por canal) y encendidas (adentro). Se entiende de un vistazo cuánto falta vender y cuánto falta que entre, y no existe en ningún dashboard genérico.
+**La jugada propia del panel: la grilla de 400.** El aforo de Sucht es de 400 personas. El resumen del owner y la puerta lo dibujan como 400 casillas: vacías (disponibles), rellenas (vendidas, por canal) y encendidas (adentro). Se entiende de un vistazo cuánto falta vender y cuánto falta que entre, y no existe en ningún dashboard genérico.
 
 ## 2.5 Composición
 
-- **Web**: hero con el logo sobre humo y las marcas de esquina del board; la fecha enorme en display ancho; una banda que corre con "Reggaetón · Trap · Perreo · Vie 20 Nov · Sach". **Entradas como lista de precios** (fila: nombre, qué incluye, escalera de tandas, precio, cantidad). La escalera de tandas muestra la tanda vendida tachada, la actual y la próxima con su precio: urgencia real, no inventada. Line-up como flyer. Info como lista de datos, no tarjetas.
+- **Web**: hero con el logo sobre humo y las marcas de esquina del board; la fecha enorme en display ancho; una banda que corre con "Reggaetón · Trap · Perreo · Vie 20 Nov · Sucht". **Entradas como lista de precios** (fila: nombre, qué incluye, escalera de tandas, precio, cantidad). La escalera de tandas muestra la tanda vendida tachada, la actual y la próxima con su precio: urgencia real, no inventada. Line-up como flyer. Info como lista de datos, no tarjetas.
 - **Panel**: riel lateral teñido con la marca, título de página sin etiqueta arriba, una banda de cifras, y debajo tablas. Tarjetas solo para agrupar un formulario o una tabla.
 - **Noche**: nada que no sea la decisión.
 

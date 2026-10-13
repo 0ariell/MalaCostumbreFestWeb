@@ -5,7 +5,7 @@ import type { Batch, CommissionRule, DB, EventRole, Order, Profile, Promoter, Ti
  * en cualquier navegador. Así, un QR de la cuenta demo abierto en un celular
  * se puede escanear con la app de puerta abierta en otro.
  */
-export const DEMO_VERSION = 3;
+export const DEMO_VERSION = 4;
 export const EVENT_ID = 'ev-mala-2026-11';
 
 function rng(seed: number) {
@@ -89,7 +89,7 @@ export function createSeed(): DB {
 
   const db: DB = {
     version: DEMO_VERSION,
-    event: { id: EVENT_ID, name: 'Mala Costumbre', date: '2026-11-21T02:00:00.000Z', venue: 'Sach', address: 'Dirección a confirmar', capacity: 400, doorsOpen: 'A confirmar', minAge: 18, status: 'en_venta' },
+    event: { id: EVENT_ID, name: 'Mala Costumbre', date: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Dirección a confirmar', capacity: 400, doorsOpen: 'A confirmar', minAge: 18, status: 'en_venta' },
     profiles, roles, ticketTypes, batches, promoters,
     orders: [], tickets: [], wallets: [], walletTxns: [], guests: [], checkins: [], cash: [], barSales: [], coupons: [], blacklist: [], audit: [],
     products: [

@@ -1,6 +1,6 @@
 # MalaCostumbreFest · Plan
 
-> Fiesta: **viernes 20 de noviembre de 2026 en Sach** · ~400 personas · infraestructura US$0.
+> Fiesta: **viernes 20 de noviembre de 2026 en Sucht** · ~400 personas · infraestructura US$0.
 
 El plan completo está dividido en documentos, en `docs/`:
 

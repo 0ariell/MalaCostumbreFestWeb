@@ -9,8 +9,8 @@ interface Props {
   noindex?: boolean;
   demoBar?: boolean;
 }
-const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sach. Reggaetón, trap y perreo. Entradas online.', noindex = false, demoBar = true } = Astro.props;
-const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sach' : `${title} · Mala Costumbre`;
+const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, demoBar = true } = Astro.props;
+const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
 ---
 <!doctype html>

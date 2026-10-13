@@ -1,6 +1,6 @@
 # 1 · Plan de producto
 
-> Qué construimos, para quién y por qué. Fiesta: **viernes 20/11/2026 en Sach**, ~400 personas.
+> Qué construimos, para quién y por qué. Fiesta: **viernes 20/11/2026 en Sucht**, ~400 personas.
 
 ## 1.1 Objetivo
 

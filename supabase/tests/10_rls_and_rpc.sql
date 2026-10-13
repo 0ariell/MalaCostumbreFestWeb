@@ -13,7 +13,7 @@ insert into profiles (id, name, email, dni)
 select id, split_part(email, '@', 1), email, '4000000' || right(id::text, 1) from auth.users;
 
 insert into events (id, name, starts_at, venue, capacity, status)
-values ('e0000000-0000-0000-0000-000000000001', 'Mala Costumbre', now() + interval '30 days', 'Sach', 400, 'en_venta');
+values ('e0000000-0000-0000-0000-000000000001', 'Mala Costumbre', now() + interval '30 days', 'Sucht', 400, 'en_venta');
 \set ev '\'e0000000-0000-0000-0000-000000000001\''
 
 insert into event_roles (user_id, event_id, role, parent_id) values

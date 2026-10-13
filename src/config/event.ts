@@ -10,7 +10,7 @@ export const EVENT_CONTENT = {
   dateLong: 'Viernes 20 de noviembre',
   /** Para la cuenta regresiva. Ajustar cuando se confirme el horario. */
   startsAt: '2026-11-21T02:00:00.000Z',
-  venue: 'Sach',
+  venue: 'Sucht',
   address: 'Dirección a confirmar',
   doors: 'Horario a confirmar',
   genres: ['Reggaetón', 'Trap', 'Perreo'],

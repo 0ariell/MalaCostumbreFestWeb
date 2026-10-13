@@ -70,7 +70,7 @@ export default function MyAccount() {
                 {t.seatRole && <Badge tone="vio">{t.seatRole === 'titular' ? 'Titular de mesa' : 'Invitado de mesa'}</Badge>}
               </div>
               <h2 className="display text-2xl">Mala Costumbre</h2>
-              <p className="text-muted">Vie 20/11 · Sach · {t.holderName}{t.holderDni !== '—' && ` · DNI ${t.holderDni}`}</p>
+              <p className="text-muted">Vie 20/11 · Sucht · {t.holderName}{t.holderDni !== '—' && ` · DNI ${t.holderDni}`}</p>
               <p className="num text-xs text-faint">{t.id}</p>
               {wallet && (
                 <div>
