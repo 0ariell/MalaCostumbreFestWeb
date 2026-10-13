@@ -591,6 +591,10 @@ export const mockApi: Api = {
     });
   },
 
+  async refundsPending() {
+    return ok([]);
+  },
+
   async refundOrder(orderId) {
     return tx((db) => {
       const perm = requirePerm(db, 'buyers.manage');

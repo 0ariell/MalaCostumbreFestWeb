@@ -22,6 +22,9 @@ export interface ScanOutcome {
   batchName?: string;
 }
 
+/** Pago que entró sin entrada y hay que devolver. */
+export interface RefundPending { orderId: ID; paymentId: string; reason: 'sin_cupo' | 'monto_distinto'; amount: number; buyerName: string; at: string }
+
 export interface Api {
   // Autenticación [Supabase Auth]
   loginWithEmail(email: string, password: string): Promise<Result<{ home: string }>>;
@@ -77,7 +80,9 @@ export interface Api {
   createProduct(input: { name: string; category: string; price: number }): Promise<Result>;
   blockDni(input: { dni: string; name: string; reason: string }): Promise<Result>;
   unblockDni(dni: string): Promise<Result>;
-  refundOrder(orderId: ID): Promise<Result>;
+  /** Online: devolución total por Mercado Pago (función devolver-pago). paymentId: un pago que entró sin entrada. */
+  refundOrder(orderId: ID, paymentId?: string): Promise<Result>;
+  refundsPending(): Promise<Result<RefundPending[]>>;
   resendTicket(ticketId: ID): Promise<Result>;
 
   // Puerta [rpc check_in, rpc admit_guest, sync offline]

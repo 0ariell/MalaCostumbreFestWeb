@@ -5,8 +5,9 @@
  */
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
+import { remoteStore } from './store';
 import { fail, ok, type Result } from '@/lib/domain/types';
-import type { PurchaseInput } from '@/lib/data/api';
+import type { PurchaseInput, RefundPending } from '@/lib/data/api';
 
 async function authed(): Promise<string | null> {
   return auth.accessToken();
@@ -55,6 +56,44 @@ export const payments = {
       });
       const rows = await res.json().catch(() => []);
       return res.ok && Array.isArray(rows) ? ok(Object.fromEntries(rows.map((r: { ticket_id: string; secret: string }) => [r.ticket_id, r.secret]))) : fail('No se pudieron cargar los QR.');
+    } catch { return fail('No hay conexión.'); }
+  },
+
+  /** Devolución total por Mercado Pago (solo dueños; lo verifica el servidor). */
+  async refundOrder(orderId: string, paymentId?: string): Promise<Result> {
+    const token = await authed();
+    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/devolver-pago`, {
+        method: 'POST',
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, paymentId }),
+        signal: AbortSignal.timeout(40000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return fail(data.error || 'No se pudo devolver. Probá de nuevo.');
+      remoteStore.sync();
+      return ok(undefined);
+    } catch {
+      return fail('No hay conexión o Mercado Pago tardó demasiado. Revisá en unos minutos si quedó devuelto antes de reintentar.');
+    }
+  },
+
+  /** Pagos que entraron sin entrada (pago tardío sin cupo o monto distinto): hay que devolverlos. */
+  async refundsPending(): Promise<Result<RefundPending[]>> {
+    const token = await authed();
+    if (!token) return fail('Sin sesión.');
+    try {
+      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/refunds_pending`, {
+        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_event: activeEventId }), signal: AbortSignal.timeout(10000),
+      });
+      const rows = await res.json().catch(() => []);
+      if (!res.ok || !Array.isArray(rows)) return fail('No se pudieron revisar los pagos.');
+      return ok(rows.map((r: { order_id: string; payment_id: string; motivo: string; total: number; buyer_name: string; at: string }) => ({
+        orderId: r.order_id, paymentId: r.payment_id, reason: r.motivo === 'pago.sin_cupo' ? 'sin_cupo' as const : 'monto_distinto' as const,
+        amount: r.total, buyerName: r.buyer_name, at: r.at,
+      })));
     } catch { return fail('No hay conexión.'); }
   },
 };

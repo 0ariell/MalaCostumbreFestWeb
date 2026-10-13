@@ -18,3 +18,12 @@ describe('historial en castellano', () => {
     expect(describeAudit({ entity: 'x', action: 'y', detail: 'Editó algo' }, db)).toBe('Editó algo');
   });
 });
+
+describe('describeAudit · pagos', () => {
+  const empty = { ticketTypes: [], batches: [], products: [], rules: [], profiles: [] };
+  it('explica una devolución y un pago a devolver', () => {
+    expect(describeAudit({ entity: 'orders', action: 'pago.devuelto', detail: JSON.stringify({ total: 18000, comprador: 'Ana', mp_payment_id: '123' }) }, empty))
+      .toMatch(/^Devolvió \$\s?18\.000 por Mercado Pago a Ana \(pago 123\)$/);
+    expect(describeAudit({ entity: 'orders', action: 'pago.sin_cupo', detail: JSON.stringify({ total: 5000, mp_payment_id: '9' }) }, empty)).toContain('hay que devolverlo');
+  });
+});
