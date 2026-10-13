@@ -116,6 +116,13 @@ Revisado por Claude en los registros de Supabase el 13/10. Encontró dos problem
 | 2.4 | **Decisiones de ustedes** (ver §11): tipos de entrada, tandas, precios, cupos, cargo de servicio, saldo de barra, comisiones, cupo de invitados por pública, tope de efectivo por pública. | Socios | Todo cargado. La página Puesta en marcha lo marca en verde. |
 | 2.5 | Revisión de números: la suma de cupos de todas las tandas no supera el aforo. Hay al menos 5 % de aforo libre para invitados y listas. | Socios + panel | La página Puesta en marcha no muestra alertas. |
 
+### 2.6 · Dos dueños trabajando a la vez ✅ (13/10)
+
+- **Mismo estado para los dos:** la Puesta en marcha y todo el panel salen de la base, no del celular de cada uno. Cada 5 segundos (con la pantalla abierta) el panel pregunta a la base si cambió algo (`data_version`, una consulta mínima) y, si cambió, se actualiza solo. Al volver a la pestaña se chequea en el momento.
+- **Edición simultánea:** se guardan solo los campos que tocó cada uno. Si los dos cambian campos distintos, quedan los dos; si cambian el mismo, queda el último que guardó. Si estás editando y el otro guarda, te aparece "Tomás cambió esto" con la opción de ver lo nuevo.
+- **Altas simultáneas:** el orden de tipos y tandas lo asigna la base con un bloqueo (probado con 50 altas en paralelo: 1 a 50, sin repetidos). Los nombres son únicos: si los dos crean "General", el segundo recibe "Ya hay una entrada con ese nombre".
+- **Quién hizo qué:** cada formulario muestra el último cambio y quién lo hizo; el detalle completo está en Historial de cambios.
+
 ## Etapa 3 · Cobro online con Mercado Pago (semana 2)
 
 | # | Paso | Quién | Listo cuando… |

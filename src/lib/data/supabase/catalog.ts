@@ -18,7 +18,14 @@ export function toRow(patch: Record<string, unknown>, allowed: readonly string[]
 }
 
 /** Errores de Postgres/PostgREST explicados para alguien que no es técnico. */
-export function humanDbError(status: number, body: { code?: string; message?: string; details?: string }): string {
+const DUPLICATE: Record<string, string> = {
+  ticket_types: 'Ya hay una entrada con ese nombre. Puede que la haya creado el otro dueño recién: mirá la lista.',
+  batches: 'Esa entrada ya tiene una tanda con ese nombre.',
+  bar_products: 'Ya hay un producto con ese nombre en la carta.',
+  blacklist: 'Ese DNI ya está bloqueado.',
+};
+
+export function humanDbError(status: number, body: { code?: string; message?: string; details?: string }, table = ''): string {
   const code = body.code || '';
   const msg = `${body.message || ''} ${body.details || ''}`;
   if (status === 401 || code === 'PGRST301') return 'Tu sesión venció. Volvé a ingresar.';
@@ -29,7 +36,7 @@ export function humanDbError(status: number, body: { code?: string; message?: st
     if (/capacity/.test(msg)) return 'El aforo tiene que ser mayor a 0.';
     return 'Algún número no es válido (no puede ser negativo ni cero). Revisalo.';
   }
-  if (code === '23505') return 'Ya existe uno igual.';
+  if (code === '23505') return DUPLICATE[table] ?? 'Ya existe uno igual.';
   if (code === '23503') return 'No se puede borrar: ya hay ventas o datos que dependen de esto.';
   if (code === '22P02' || code === '23502') return 'Falta completar un dato o tiene un formato inválido.';
   if (status === 0) return 'No hay conexión. Revisá tu internet y probá de nuevo.';
@@ -51,7 +58,7 @@ async function rest(method: 'POST' | 'PATCH' | 'DELETE', table: string, query: R
     return fail(humanDbError(0, {}));
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) return fail(humanDbError(response.status, data));
+  if (!response.ok) return fail(humanDbError(response.status, data, table));
   const rows = Array.isArray(data) ? data : [];
   // Con RLS, un cambio sin permiso no da error: simplemente no toca ninguna fila.
   if (rows.length === 0) return fail('No se guardó: no tenés permiso o el dato ya no existe. Recargá la página.');
@@ -68,8 +75,10 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 export const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sortOrder'] as const;
-export const BATCH_COLS = ['name', 'sortOrder', 'price', 'serviceFee', 'quota'] as const;
+// El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
+// creando a la vez no generen tandas con el mismo orden.
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder'] as const;
+export const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota'] as const;
 export const RULE_COLS = ['name', 'beneficiary', 'ticketTypeId', 'batchId', 'promoterId', 'calc', 'tiers', 'appliesTo', 'requiresCheckIn', 'active'] as const;
 
 export type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
@@ -93,11 +102,10 @@ export const catalog = {
     if (!input.name.trim()) return fail('Ponele un nombre a la entrada.');
     if (!positive(first.price)) return fail('La primera tanda necesita un precio mayor a 0.');
     if (!positive(first.quota)) return fail('La primera tanda necesita un cupo mayor a 0.');
-    const order = remoteStore.get().ticketTypes.reduce((m, t) => Math.max(m, t.sortOrder), 0) + 1;
-    const created = await rest('POST', 'ticket_types', { select: 'id' }, { event_id: activeEventId, ...toRow({ ...input, sortOrder: order }, TYPE_COLS) });
+    const created = await rest('POST', 'ticket_types', { select: 'id' }, { event_id: activeEventId, ...toRow({ ...input, name: input.name.trim() }, TYPE_COLS) });
     if (!created.ok) return created;
     const typeId = (created.value[0] as { id: string }).id;
-    const batch = await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: typeId, ...toRow({ ...first, sortOrder: 1 }, BATCH_COLS) });
+    const batch = await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: typeId, ...toRow({ ...first, name: first.name.trim() }, BATCH_COLS) });
     if (!batch.ok) {
       // Sin tanda no se puede vender: se deshace el tipo para no dejarlo a medias.
       await rest('DELETE', 'ticket_types', { id: `eq.${typeId}` });
@@ -115,8 +123,7 @@ export const catalog = {
   async createBatch(ticketTypeId: string, input: NewBatch): Promise<Result> {
     if (!positive(input.price)) return fail('El precio tiene que ser mayor a 0.');
     if (!positive(input.quota)) return fail('El cupo tiene que ser mayor a 0.');
-    const order = remoteStore.get().batches.filter((b) => b.ticketTypeId === ticketTypeId).reduce((m, b) => Math.max(m, b.sortOrder), 0) + 1;
-    return done(await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: ticketTypeId, ...toRow({ ...input, sortOrder: order }, BATCH_COLS) }));
+    return done(await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: ticketTypeId, ...toRow({ ...input, name: input.name.trim() }, BATCH_COLS) }));
   },
 
   async updateBatch(id: string, patch: Partial<Batch>): Promise<Result> {

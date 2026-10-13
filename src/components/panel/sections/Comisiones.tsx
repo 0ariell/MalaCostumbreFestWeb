@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, Field, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 
 const blank = (eventId: string): CommissionRule => ({
   id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla', beneficiary: 'rrpp', calc: 'porcentaje',
@@ -51,14 +52,17 @@ export default function Comisiones() {
 
 function RuleEditor({ rule, onDone }: { rule: CommissionRule; onDone?: () => void }) {
   const db = useDB();
-  const [r, setR] = useState(rule);
+  const d = useDraft(rule as unknown as Record<string, unknown>);
+  const r = d.draft as unknown as CommissionRule;
+  const last = useLastChange(rule.id);
   const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(r) !== JSON.stringify(rule) || !!onDone;
-  const set = (patch: Partial<CommissionRule>) => setR({ ...r, ...patch });
+  const dirty = d.dirty || !!onDone;
+  const set = (patch: Partial<CommissionRule>) => d.set(patch as Record<string, unknown>);
   const unit = r.calc === 'porcentaje' ? '%' : '$';
 
   return (
     <Card>
+      {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <input aria-label="Nombre de la regla" id={`rn-${r.id}`} className="input max-w-xs font-semibold" value={r.name} onChange={(e) => set({ name: e.target.value })} />
         <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="accent-violet" checked={r.active} onChange={(e) => set({ active: e.target.checked })} /> Activa</label>
@@ -114,7 +118,7 @@ function RuleEditor({ rule, onDone }: { rule: CommissionRule; onDone?: () => voi
         {dirty && (
           <span className="flex gap-2">
             {onDone && <Button size="sm" variant="ghost" onClick={onDone}>Cancelar</Button>}
-            <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.saveRule(r), 'Regla guardada. Comisiones recalculadas.'); setBusy(false); if (ok) onDone?.(); }}>Guardar</Button>
+            <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.saveRule(r), 'Regla guardada. Comisiones recalculadas.'); setBusy(false); if (ok) { d.saved(); onDone?.(); } }}>Guardar</Button>
           </span>
         )}
       </div>

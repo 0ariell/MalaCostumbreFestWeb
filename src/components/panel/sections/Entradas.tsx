@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
-import { money } from '@/lib/domain/money';
+import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, EmptyState, Field, TableWrap } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 
 export default function Entradas() {
   const db = useDB();
@@ -34,10 +35,21 @@ export default function Entradas() {
 
 function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const db = useDB();
-  const [f, setF] = useState({ name: type.name, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder });
-  const dirty = f.name !== type.name || f.description !== type.description || f.barCredit !== type.barCredit || f.maxPerOrder !== type.maxPerOrder;
+  const d = useDraft({ name: type.name, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder });
+  const last = useLastChange(type.id);
+  const [busy, setBusy] = useState(false);
+  const f = d.draft;
+  const setF = (x: typeof f) => d.set(x);
+  const dirty = d.dirty;
+  async function save() {
+    setBusy(true);
+    const ok = report(await api.updateTicketType(type.id, d.changes()), 'Tipo de entrada actualizado');
+    setBusy(false);
+    if (ok) d.saved();
+  }
   return (
     <Card>
+      {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
       <div className="mb-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
         <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Dinero incluido para consumir en la barra"><input id={`tt-credit-${type.id}`} className="input num" type="number" min={0} step={1000} value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
@@ -45,7 +57,8 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
         <Field label="Personas por unidad" hint={type.peoplePerUnit > 1 ? 'Mesa: cada invitado recibe su QR' : undefined}><input className="input num" value={type.peoplePerUnit} disabled /></Field>
       </div>
       <Field label="Descripción en la web"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-      {dirty && <div className="mt-3"><Button size="sm" variant="primary" onClick={async () => report(await api.updateTicketType(type.id, f), 'Tipo de entrada actualizado')}>Guardar cambios</Button></div>}
+      {dirty && <div className="mt-3 flex gap-2"><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar cambios</Button><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button></div>}
+      {last && <p className="mt-2 text-[13px] text-faint">Último cambio: {last.who} · {dateTime(last.at)}</p>}
       <div className="mt-5">
         <TableWrap>
           <thead><tr><th>Tanda</th><th>Estado</th><th>Precio</th><th>Cantidad disponible</th><th className="text-right">Vendidas</th><th className="text-right">Recaudado</th><th /></tr></thead>
@@ -58,19 +71,27 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
 }
 
 function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof batchState> }) {
-  const [price, setPrice] = useState(batch.price);
-  const [quota, setQuota] = useState(batch.quota);
-  const dirty = price !== batch.price || quota !== batch.quota;
+  const d = useDraft({ price: batch.price, quota: batch.quota });
+  const last = useLastChange(batch.id);
+  const [busy, setBusy] = useState(false);
+  const { price, quota } = d.draft;
+  const dirty = d.dirty;
+  async function save() {
+    setBusy(true);
+    const ok = report(await api.updateBatch(batch.id, d.changes()), `${batch.name} actualizada`);
+    setBusy(false);
+    if (ok) d.saved();
+  }
   const tone = state === 'activa' ? 'ok' : state === 'agotada' ? 'bad' : 'neutral';
   return (
     <tr>
-      <td>{batch.name}</td>
+      <td>{batch.name}{d.remote && <span className="block text-[12px] text-warn-ink">{last?.who && last.who !== 'Vos' ? `${last.who.split(' ')[0]} la cambió` : 'Cambió en otro dispositivo'} · <button type="button" className="cursor-pointer underline" onClick={d.discard}>ver</button></span>}</td>
       <td><Badge tone={tone}>{state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada'}</Badge></td>
-      <td><input aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-32 py-1.5" type="number" min={1} step={500} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></td>
-      <td><input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-24 py-1.5" type="number" min={batch.sold} value={quota} onChange={(e) => setQuota(Number(e.target.value))} /></td>
+      <td><input aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-32 py-1.5" type="number" min={1} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
+      <td><input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-24 py-1.5" type="number" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></td>
       <td className="num text-right">{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</td>
       <td className="num text-right text-muted">{money(batch.sold * batch.price)}</td>
-      <td className="text-right">{dirty && <Button size="sm" variant="primary" onClick={async () => report(await api.updateBatch(batch.id, { price, quota }), `${batch.name} actualizada`)}>Guardar</Button>}</td>
+      <td className="text-right">{dirty && <Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button>}</td>
     </tr>
   );
 }
