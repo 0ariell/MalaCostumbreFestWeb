@@ -1,0 +1,2 @@
+# Cloudflare Pages. Links de públicas: /r/juani → /?r=juani (la landing guarda la atribución)
+/r/*  /?r=:splat  302

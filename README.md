@@ -1,73 +1,60 @@
-# Welcome to your Lovable project
+# Mala Costumbre · web, entradas y panel
 
-## Project info
+Sistema completo de la fiesta **Mala Costumbre by TTF** (20/11/2026, Sucht): web de promoción y venta, entradas con QR en la cuenta del comprador, panel para públicas, organizadores y owners, y apps de puerta y barra para la noche.
 
-**URL**: https://lovable.dev/projects/683059fe-b909-4bb8-805f-134dd6d86737
+Estado: **prototipo completo con datos de ejemplo**. Ver el plan en [`PLAN.md`](PLAN.md).
 
-## How can I edit this code?
+## Correrlo
 
-There are several ways of editing your application.
+Requiere Node 20+.
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/683059fe-b909-4bb8-805f-134dd6d86737) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+npm install
+npm run dev        # http://localhost:4321
 ```
 
-**Edit a file directly in GitHub**
+Abrí **`/demo`** para una guía paso a paso, o usá el botón **Demo** (abajo a la derecha) para cambiar de usuario. Los datos viven en tu navegador; "Reiniciar datos de ejemplo" los vuelve al inicio.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+| Cuenta de prueba | Qué ve |
+|---|---|
+| Owner | `/panel`: todo |
+| Organizador (Tomás Rivero) | `/panel`: su equipo, caja |
+| Pública (Juani Cabrera) | `/panel`: su link, ventas, efectivo, lista |
+| Puerta | `/staff/puerta` |
+| Barra | `/staff/barra` |
+| Cliente (Martina López) | `/mi-cuenta` |
 
-**Use GitHub Codespaces**
+Para probar la puerta con la cámara: abrí `/mi-cuenta` como Martina en un celular y `/staff/puerta` en otro. Los datos de ejemplo son los mismos en cualquier navegador, así que el QR de Martina se valida.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Publicarlo gratis (Cloudflare Pages)
 
-## What technologies are used for this project?
+1. Crear una cuenta gratis en [Cloudflare](https://dash.cloudflare.com/sign-up).
+2. **Workers & Pages → Create → Pages → Connect to Git** y elegir este repositorio.
+3. Configuración: *Framework preset* **Astro**, *Build command* `npm run build`, *Build output* `dist`, variable `NODE_VERSION` = `22`.
+4. **Save and Deploy.** Queda en `https://<nombre>.pages.dev` y se vuelve a publicar solo con cada cambio. Cada rama tiene su propio link de prueba.
 
-This project is built with:
+## Scripts
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Chequeo de tipos + build estático en `dist/` |
+| `npm test` | Pruebas de reglas de negocio (Vitest) |
+| `npm run test:db` | Aplica la migración en un Postgres local y prueba permisos (RLS) y funciones |
 
-## How can I deploy this project?
+## Estructura
 
-Simply open [Lovable](https://lovable.dev/projects/683059fe-b909-4bb8-805f-134dd6d86737) and click on Share -> Publish.
+```
+src/lib/domain/     reglas de negocio puras (tandas, comisiones, caja, QR, puerta, barra, permisos)
+src/lib/data/       contrato de datos (api.ts) + implementación mock + adaptador Supabase
+src/components/     ui/ (design system) · web/ · panel/ · staff/
+src/pages/          rutas: /, /checkout, /mi-cuenta, /panel/*, /staff/*, /r/:slug, /demo
+supabase/           migraciones (esquema + RLS + RPC) y sus pruebas
+docs/               planes: producto, diseño, arquitectura, sistema, seguridad, organización, roadmap
+```
 
-## Can I connect a custom domain to my Lovable project?
+Detalle en [docs/03-arquitectura.md](docs/03-arquitectura.md).
 
-Yes, you can!
+## Qué está simulado en el prototipo
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Mercado Pago (pantalla de pago simulada), mails, login con Google y magic link. Todo lo demás (cupos, tandas, comisiones, caja, QR rotativo, transferencias, puerta, barra, permisos, auditoría) funciona con las mismas reglas que va a tener el sistema real.

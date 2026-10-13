@@ -1,0 +1,20 @@
+---
+/**
+ * Links de públicas: /r/juani → guarda la atribución y manda a la landing.
+ * En Cloudflare Pages, public/_redirects resuelve también los slugs creados después del build.
+ */
+import { createSeed } from '@/lib/data/mock/seed';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  return createSeed().promoters.map((p) => ({ params: { slug: p.slug } }));
+}
+const { slug } = Astro.params;
+---
+<BaseLayout title="Mala Costumbre" demoBar={false}>
+  <p class="p-8 text-center text-muted">Entrando…</p>
+  <script is:inline define:vars={{ slug }}>
+    try { localStorage.setItem('mc-ref', JSON.stringify({ slug, at: Date.now() })); } catch (e) {}
+    location.replace('/#entradas');
+  </script>
+</BaseLayout>

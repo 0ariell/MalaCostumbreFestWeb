@@ -1,0 +1,7 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BarApp from '@/components/staff/BarApp';
+---
+<BaseLayout title="Barra" noindex>
+  <BarApp client:only="react" />
+</BaseLayout>

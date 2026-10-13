@@ -1,0 +1,7 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+import AuthForm from '@/components/web/AuthForm';
+---
+<WebLayout title="Registrarse" noindex>
+  <div class="px-4 pt-10"><AuthForm client:only="react" mode="registro" /></div>
+</WebLayout>

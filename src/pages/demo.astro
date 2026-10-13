@@ -1,0 +1,14 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+import DemoTour from '@/components/web/DemoTour';
+---
+<WebLayout title="Guía del prototipo" noindex>
+  <section class="mx-auto max-w-6xl px-4 pt-10">
+    <h1 class="display text-[clamp(28px,5vw,44px)]">Cómo recorrer el prototipo</h1>
+    <p class="mt-3 max-w-[70ch] text-muted">
+      Todo funciona de punta a punta con datos de ejemplo que viven en tu navegador: lo que hacés en una pantalla se ve en las demás (también entre pestañas).
+      Lo único simulado es el cobro de Mercado Pago, los mails y el login con Google. El botón <b class="text-ink">Demo</b> de abajo a la derecha cambia de usuario y reinicia los datos.
+    </p>
+    <div class="mt-8"><DemoTour client:only="react" /></div>
+  </section>
+</WebLayout>

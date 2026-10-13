@@ -1,0 +1,21 @@
+# MalaCostumbreFest · Plan
+
+> Fiesta: **viernes 20 de noviembre de 2026 en Sucht** · ~400 personas · infraestructura US$0.
+
+El plan completo está dividido en documentos, en `docs/`:
+
+| # | Plan | Qué responde |
+|---|---|---|
+| 1 | [Producto](docs/01-producto.md) | Qué construimos, para quién, qué aprendimos de las ticketeras, alcance y decisiones |
+| 2 | [Diseño](docs/02-diseno.md) | Identidad, tokens, componentes, mapa de pantallas, accesibilidad |
+| 3 | [Arquitectura y estructura](docs/03-arquitectura.md) | Stack 100% gratis, capas del código, estructura del repo, flujo de compra, entornos |
+| 4 | [Sistema](docs/04-sistema.md) | Modelo de datos y reglas: tandas, atribución, comisiones, caja, QR, puerta, barra |
+| 5 | [Seguridad](docs/05-seguridad.md) | Amenazas y controles, RLS, pagos, QR, datos personales, checklist |
+| 6 | [Organización y operación](docs/06-organizacion.md) | Quién hace qué, cómo trabajamos, circuito del efectivo, runbook de la noche |
+| 7 | [Roadmap](docs/07-roadmap.md) | Semana por semana y qué necesitamos de ustedes |
+
+## Dónde estamos
+
+- ✅ **Prototipo completo y usable** con datos de ejemplo: web pública, compra, mis entradas con QR rotativo, panel por rol (owner, organizador, pública), puerta y barra. Ver [README](README.md) para correrlo y `/demo` para recorrerlo.
+- ✅ **Base de datos diseñada y probada**: esquema, permisos por rol (RLS) y funciones transaccionales en `supabase/migrations/0001_init.sql`, con pruebas que corren contra un Postgres real.
+- ⏭️ **Próximo**: conectar Supabase, Mercado Pago y mails (semanas 1–2 del roadmap).

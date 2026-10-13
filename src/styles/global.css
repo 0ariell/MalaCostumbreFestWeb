@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/*
+ * Sistema visual · docs/02-diseno.md
+ * Negro con humo violeta, cromo lila en la acción, Archivo variable (el ancho es la firma).
+ * Un solo tema oscuro, a propósito. Colores de estado solo para estados.
+ */
+@theme {
+  --color-bg: #060409;
+  --color-surface: #0f0a16;
+  --color-surface-2: #171021;
+  --color-surface-3: #21182f;
+  --color-line: rgb(214 204 255 / 0.12);
+  --color-line-strong: rgb(214 204 255 / 0.24);
+  --color-chrome: #d6ccff;
+  --color-chrome-press: #bfb0f7;
+  --color-violet: #8b5cf6;
+  --color-violet-deep: #3b1f7a;
+  --color-violet-hi: #c4b5fd;
+  --color-lilac: #a78bfa;
+  --color-ink: #f1edfa;
+  --color-muted: #a79fba;
+  --color-faint: #6b6380;
+  --color-ok: #22c55e;
+  --color-ok-soft: #08250f;
+  --color-bad: #ef4444;
+  --color-bad-soft: #2b080c;
+  --color-warn: #f5b544;
+
+  --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --radius-ctl: 4px;
+  --radius-box: 6px;
+  --shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  html, body { background: var(--color-bg); color: var(--color-ink); }
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--color-chrome);
+  }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+  ::selection { background: var(--color-chrome); color: #120a1f; }
+  :focus-visible { outline: 2px solid var(--color-chrome); outline-offset: 2px; border-radius: 2px; }
+  a { text-underline-offset: 3px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-surface-3) transparent; }
+  input[type="checkbox"] { accent-color: var(--color-violet); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@layer components {
+  /* Voz de la fiesta: Archivo expandido, como el "COSTUMBRE" del logo */
+  .display { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; line-height: 0.95; }
+  /* Tipografía de flyer para el line-up */
+  .condensed { font-stretch: 62%; font-weight: 800; text-transform: uppercase; line-height: 0.88; }
+  /* Datos que se leen carácter por carácter: códigos y DNI */
+  .code { font-family: var(--font-mono); font-size: 0.86em; letter-spacing: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* Marca de esquina del board (solo en la web, como en el arte original) */
+  .corner-mark { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-lilac); line-height: 1.7; }
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-box); min-width: 0; }
+  .input {
+    width: 100%; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-ctl); padding: 0.6rem 0.75rem; color: var(--color-ink);
+    transition: border-color .15s;
+  }
+  .input:hover { border-color: rgb(214 204 255 / 0.4); }
+  .input:focus { outline: none; border-color: var(--color-chrome); }
+  .input::placeholder { color: var(--color-faint); }
+  .smoke {
+    background:
+      linear-gradient(to bottom, var(--color-bg) 0%, transparent 18%, transparent 70%, var(--color-bg) 100%),
+      url('/brand/humo.jpg') center 65% / cover no-repeat,
+      var(--color-bg);
+  }
+  .logo-blend {
+    mix-blend-mode: screen;
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
+    mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
+  }
+  .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+}

@@ -1,0 +1,14 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PanelApp from '@/components/panel/PanelApp';
+import { NAV } from '@/components/panel/nav';
+
+export function getStaticPaths() {
+  return NAV.map((n) => ({ params: { section: n.section || undefined }, props: { label: n.label } }));
+}
+const section = Astro.params.section ?? '';
+const { label } = Astro.props;
+---
+<BaseLayout title={`${label} · Panel`} noindex>
+  <PanelApp client:only="react" section={section} />
+</BaseLayout>

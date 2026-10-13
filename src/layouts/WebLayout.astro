@@ -1,0 +1,40 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import AccountLink from '@/components/web/AccountLink';
+import Star from '@/components/ui/Star.astro';
+
+interface Props { title: string; description?: string; noindex?: boolean }
+const props = Astro.props;
+---
+<BaseLayout {...props}>
+  <header class="sticky top-[env(safe-area-inset-top,0px)] z-30 border-b border-line bg-bg/90 backdrop-blur-sm">
+    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+      <a href="/" class="display flex items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
+        <Star size={12} class="text-chrome" /> Mala Costumbre
+      </a>
+      <nav class="flex items-center gap-5 text-sm" aria-label="Principal">
+        <a href="/#entradas" class="hidden text-muted hover:text-ink sm:inline">Entradas</a>
+        <a href="/#line-up" class="hidden text-muted hover:text-ink sm:inline">Line-up</a>
+        <a href="/#info" class="hidden text-muted hover:text-ink md:inline">Info</a>
+        <AccountLink client:only="react" />
+      </nav>
+    </div>
+  </header>
+  <main id="contenido">
+    <slot />
+  </main>
+  <footer class="mt-24 border-t border-line">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-28 sm:grid-cols-[1fr_auto]">
+      <div class="flex flex-col gap-3">
+        <p class="display text-xl">Buenas vibras.<br />Buena gente.<br />Mala costumbre.</p>
+        <p class="text-sm text-muted">Evento para mayores de 18. Se controla DNI en el ingreso.</p>
+        <nav class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Legales">
+          <a href="/terminos" class="hover:text-ink">Términos y condiciones</a>
+          <a href="/privacidad" class="hover:text-ink">Privacidad</a>
+          <a href="/login" class="hover:text-ink">Acceso del equipo</a>
+        </nav>
+      </div>
+      <img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24 self-end" loading="lazy" />
+    </div>
+  </footer>
+</BaseLayout>
