@@ -18,9 +18,10 @@
 | Efectivo | **Sí**, las públicas venden en efectivo y queda registrado con control de caja |
 | Frees | **Sí**, con cupo por pública |
 | Consumiciones | **Sí**. Entradas con **crédito de barra incluido** (ej.: entrada $10.000 = $10.000 en consumición) y combos prepagos |
-| Pagos | Mercado Pago en **modo prueba** (sandbox) hasta tener credenciales |
-| Dominio | Provisorio: `malacostumbre.vercel.app`. Se cambia por variable de entorno cuando esté el definitivo |
-| Contenido | Logo, flyers, etc. en el próximo mensaje |
+| Costo de infraestructura | **US$0**: Cloudflare + Supabase Free + Gmail/Brevo + GitHub (ver §5) |
+| Pagos | Mercado Pago en **modo prueba** (sandbox) hasta tener credenciales. Solo cobra comisión por venta |
+| Dominio | Provisorio y gratis: `malacostumbre.pages.dev`. Se cambia por variable de entorno cuando haya uno propio |
+| Marca | Logo recibido (Mala Costumbre by TTF). Identidad en §14 |
 
 ---
 
@@ -153,28 +154,66 @@ cuenta si:   vendida | vendida e INGRESADA (opcional)
 
 ---
 
-## 5. Stack técnico
+## 5. Stack técnico — 100% gratis
 
-Para 400 personas el reto no es la escala, sino **velocidad de desarrollo, confiabilidad y control**.
+Requisito: **US$0 de infraestructura**. Para 400 personas los planes gratuitos alcanzan de sobra, siempre que la arquitectura esté pensada para eso.
 
-| Capa | Elección | Por qué |
-|---|---|---|
-| Frontend | **Astro 5** (SSR) + islas **React** | Landing rapidísima. React solo en paneles, scanner y barra |
-| UI | **Tailwind CSS** + **shadcn/ui** | Rápido y consistente |
-| Backend | **Endpoints API de Astro** + **Supabase** | Un solo repo y un solo deploy. Supabase trae Postgres, Auth, RLS, Realtime y Storage |
-| Validación | **Zod** | Mismos esquemas en frontend y API |
-| DB | Postgres (Supabase) + migraciones SQL versionadas + tipos TS generados | Transacciones para cupos y saldos |
-| Auth | Supabase Auth | Email/clave, magic link, Google |
-| Tiempo real | Supabase Realtime | Tablero, aforo, ranking |
-| Pagos | **Mercado Pago Checkout Pro** + webhooks con firma `x-signature` | Estándar AR, con reembolsos por API |
-| Mails | **Resend** + **React Email** | Entrada con QR, transferencias, recordatorios |
-| QR | Token firmado HMAC + TOTP rotativo, escaneo con `@zxing/browser` | Propio y funciona offline |
-| Offline | Service Worker + IndexedDB (scanner y barra) | Puerta y barra sin señal |
-| Hosting | **Vercel** | Deploy por push, previews por rama |
-| Calidad | **Vitest** (lógica), **Playwright** (flujo de compra end-to-end en sandbox) | No romper la venta |
-| Monitoreo | **Sentry** + Vercel Analytics / PostHog | Errores y embudo de compra |
+### 5.1 La idea clave: sitio estático + lógica en la base de datos
+- **Astro genera la web como archivos estáticos** (`output: 'static'`). Servir archivos estáticos en Cloudflare es **gratis e ilimitado**, así que la landing aguanta cualquier pico de tráfico sin costo.
+- Los paneles (pública, organizador, owner, puerta, barra) son **islas React** que hablan **directo con Supabase** desde el navegador. La seguridad la pone **RLS** en Postgres, no un servidor.
+- La lógica crítica (reservar cupo, venta cash, check-in, descontar saldo de barra, calcular comisiones) vive en **funciones SQL (RPC)** dentro de Postgres. Son atómicas, rápidas y no consumen cómputo de servidor.
+- Solo lo que necesita secretos (crear el pago en MP, recibir el webhook, mandar mails, firmar QR) corre en **Supabase Edge Functions** (500.000 ejecuciones/mes gratis).
+- Las tareas programadas (expirar reservas, abrir y cerrar tandas, recordatorios) corren con **`pg_cron`** dentro de Supabase. Gratis y sin servidor extra.
 
-**Costos estimados de infraestructura** (verificar al contratar): Supabase **Pro** (~US$25/mes, porque el gratuito se pausa por inactividad y no queremos eso en la fiesta), Vercel **Pro** (~US$20/mes, porque el plan Hobby no permite uso comercial), Resend gratis hasta cierto volumen de mails. El costo grande es **la comisión de Mercado Pago**, que depende del plazo de acreditación elegido.
+### 5.2 Servicios
+
+| Capa | Servicio (plan gratis) | Límites del plan gratis* | ¿Alcanza para 400 personas? |
+|---|---|---|---|
+| Hosting web | **Cloudflare Pages / Workers** | Estáticos ilimitados. 100.000 req/día a funciones. **No prohíbe uso comercial** | ✅ De sobra (casi todo es estático) |
+| Base de datos + Auth + Realtime + Storage | **Supabase Free** | 500 MB de DB, 50.000 MAU, 5 GB de egreso, 1 GB de storage, 200 conexiones realtime, 2 proyectos | ✅ 400 personas ocupan unos pocos MB. Realtime solo lo usa el staff (~30) |
+| Funciones con secretos | **Supabase Edge Functions** | 500.000 invocaciones/mes | ✅ |
+| Cron | **pg_cron** (Supabase) + **GitHub Actions** | Gratis | ✅ |
+| Mails | **Gmail SMTP** (cuenta dedicada) + **Brevo** de respaldo | Gmail ~500/día. Brevo 300/día | ✅ Hasta ~800/día. Ver 5.3 |
+| Pagos | **Mercado Pago** | Sin costo fijo. **Solo comisión por venta** | ✅ (se puede trasladar al comprador como *cargo por servicio*, configurable) |
+| Dominio | **`malacostumbre.pages.dev`** (subdominio gratis de Cloudflare) | — | ✅ Para arrancar. Ver 5.4 |
+| DNS / CDN / SSL | **Cloudflare** | Gratis | ✅ |
+| Errores | **Sentry** (plan Developer) | ~5.000 errores/mes | ✅ |
+| Analytics | **Cloudflare Web Analytics** + **PostHog** (embudo) | PostHog: 1M eventos/mes | ✅ |
+| Backups | **GitHub Actions** (`pg_dump` nocturno) → **Cloudflare R2** cifrado | R2: 10 GB gratis | ✅ |
+| Código / CI | **GitHub** + GitHub Actions | 2.000 min/mes en repos privados | ✅ |
+
+\*Límites tomados de fuentes de 2026. Se verifican al crear cada cuenta.
+
+**Descartado por costo:** Vercel Hobby, porque **prohíbe uso comercial** (cobrar entradas lo es) y obligaría a pagar Pro. Resend, porque el plan gratis solo permite 100 mails/día y **requiere dominio propio** para mandarle a terceros.
+
+### 5.3 Cómo resolvemos los límites del plan gratis
+
+| Problema del plan gratis | Solución |
+|---|---|
+| **Supabase pausa el proyecto tras 7 días sin actividad** | GitHub Action diaria que hace una consulta liviana (keep-alive). Además, con la venta abierta hay tráfico todos los días. Igual se monitorea con una alerta |
+| **Supabase Free no tiene backups descargables** | `pg_dump` cada noche por GitHub Actions, **cifrado con GPG** (hay DNIs) y subido a Cloudflare R2. Se prueba restaurar en la semana 4 |
+| **El SMTP que trae Supabase Auth manda poquísimos mails por hora** | Se configura **SMTP propio** (Gmail o Brevo) para los mails de login y magic link |
+| **Tope diario de mails** | Cola de mails en la DB (`email_queue`) + envío por Edge Function con **reparto entre proveedores** (Gmail → Brevo). Si se llega al tope, se reintenta al día siguiente. **La entrada siempre está en "Mis entradas"**: el mail es un extra, no la única forma de recibirla |
+| **Mails masivos** (ej. "abren puertas a las 00") | Se mandan en tandas a lo largo de 1–2 días. Para urgencias del día del evento: Instagram + grupo de WhatsApp de públicas |
+| **Workers Free: 10 ms de CPU por request** | No usamos SSR. Todo es estático + RPC en Postgres + Edge Functions (que tienen más margen) |
+| **Sin soporte / SLA** | Plan B con Passline/Venti (ver §11) y modo offline en puerta |
+| **Supabase anunció un cambio en la Data API para proyectos free desde el 30/10/2026** | Revisarlo al hacer el setup (semana 1) y adaptar si hace falta |
+
+### 5.4 Lo único que recomiendo pagar (opcional)
+- **Un dominio `.com.ar`** en NIC Argentina. Cuesta poco al año (verificar el precio vigente) y suma confianza al comprar, links más lindos para las públicas y mails desde `entradas@malacostumbre.com.ar`, que caen menos en spam. **No es obligatorio**: el sistema funciona completo con `pages.dev` + Gmail.
+- Si no hay presupuesto, seguimos 100% gratis. Pasar al dominio después es cambiar una variable y un DNS.
+
+### 5.5 Librerías
+| Uso | Elección |
+|---|---|
+| Frontend | **Astro 5** (static) + **React** islands |
+| UI | **Tailwind CSS** + **shadcn/ui** |
+| Datos | `@supabase/supabase-js` + tipos TS generados |
+| Validación | **Zod** |
+| Mails | **React Email** (templates) + `nodemailer`/SMTP desde Edge Function |
+| QR | `qrcode` (generar) + `@zxing/browser` (escanear). Token HMAC + TOTP rotativo |
+| Offline | Service Worker + IndexedDB (`idb`) |
+| Tests | **Vitest** + **Playwright** (compra end-to-end en sandbox de MP) |
 
 ---
 
@@ -188,7 +227,7 @@ blacklist         dni, motivo, creado_por
 
 ticket_types      id, event_id, nombre, kind[general|vip|mesa], capacidad_por_unidad,
                   credito_incluido, combos_incluidos(jsonb)
-batches           id, ticket_type_id, nombre, orden, precio, cupo, vendidos, abre_en, cierra_en
+batches           id, ticket_type_id, nombre, orden, precio, cargo_servicio, cupo, vendidos, abre_en, cierra_en
 tables_layout     id, event_id, ticket_type_id, numero, zona, estado         (mesas físicas)
 
 promoters         user_id, event_id, codigo, slug, cupo_frees, tope_deuda_cash
@@ -216,6 +255,7 @@ checkins          ticket_id | guest_id, tipo[in|out], gate, device_id, scanned_b
 cash_ledger       id, event_id, user_id, tipo[venta|rendicion|ajuste], monto, ref, confirmado_por
 payouts           promoter_id, event_id, monto, detalle(jsonb), pagado_at
 audit_log         actor_id, event_id, accion, entidad, entidad_id, datos(jsonb), at
+email_queue       id, to, template, datos(jsonb), proveedor, estado[pendiente|enviado|error], intentos, enviar_desde
 ```
 
 **Reglas de integridad:**
@@ -229,14 +269,16 @@ audit_log         actor_id, event_id, accion, entidad, entidad_id, datos(jsonb),
 
 ## 7. Entornos y configuración
 
-| Entorno | Dominio | Mercado Pago | Uso |
-|---|---|---|---|
-| Local | `localhost` | Sandbox | Desarrollo |
-| Preview | `*.vercel.app` por rama | Sandbox | Revisar cambios antes de publicar |
-| Producción | `malacostumbre.vercel.app` → dominio final | Sandbox → **Producción** cuando estén las credenciales | La web real |
+| Entorno | Dominio | Supabase | Mercado Pago | Uso |
+|---|---|---|---|---|
+| Local | `localhost` | Supabase CLI local (Docker) | Sandbox | Desarrollo |
+| Preview | `<rama>.malacostumbre.pages.dev` | Proyecto **staging** (2º proyecto free) | Sandbox | Revisar cambios antes de publicar |
+| Producción | `malacostumbre.pages.dev` → dominio final | Proyecto **prod** | Sandbox → **Producción** | La web real |
 
 Variables de entorno (`.env.example` en el repo):
-`PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `QR_SIGNING_SECRET`, `SENTRY_DSN`.
+- **Públicas (front):** `PUBLIC_SITE_URL`, `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `PUBLIC_MP_PUBLIC_KEY`, `PUBLIC_SENTRY_DSN`, `PUBLIC_POSTHOG_KEY`
+- **Secretos (Edge Functions):** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `QR_SIGNING_SECRET`, `SMTP_GMAIL_USER`, `SMTP_GMAIL_APP_PASSWORD`, `BREVO_API_KEY`, `MAIL_FROM`
+- **CI (GitHub Actions):** `SUPABASE_DB_URL`, `BACKUP_GPG_PUBLIC_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
 
 Pasar a producción = cambiar variables, **sin tocar código**. Hay un checklist de go-live en el §10.
 
@@ -246,18 +288,23 @@ Pasar a producción = cambiar variables, **sin tocar código**. Hay un checklist
 
 ```
 /src
-  /pages            landing, /r/[slug], /checkout, /mis-entradas, /login
+  /pages            index (landing), checkout, mis-entradas, login, gracias
     /panel          owner (tablero, config, caja, liquidaciones, compradores)
     /rrpp           pública y organizador
-    /puerta         scanner
-    /barra          app de barra
-    /api            mp/webhook, checkout, cash-sale, scan, bar, ...
+    /puerta         scanner (PWA)
+    /barra          app de barra (PWA)
   /components       UI (shadcn) + islas React
-  /lib              supabase, mp, mail, qr, commissions, money
-  /emails           templates React Email
+  /lib              supabase client, qr, money, commissions (preview), offline store
+  /styles           tokens de marca (§14)
+/public
+  /brand            logos y material de marca
+  _redirects        /r/:slug → /?r=:slug (links de públicas, sin servidor)
 /supabase
-  /migrations       SQL versionado (tablas, RLS, funciones)
+  /migrations       SQL versionado: tablas, RLS, funciones RPC, pg_cron
+  /functions        Edge Functions: mp-create-preference, mp-webhook, send-mail, qr-token, refund
+  /emails           templates React Email (se compilan a HTML)
   seed.sql          evento de prueba, tandas, carta, usuarios por rol
+/.github/workflows  deploy, keep-alive, backup nocturno, tests
 /tests              vitest + playwright
 PLAN.md
 ```
@@ -268,7 +315,7 @@ PLAN.md
 
 | Semana | Fechas | Entregable | Hecho cuando… |
 |---|---|---|---|
-| **1** | 13–19 oct | Setup Astro + Supabase + Vercel. Esquema + RLS + seed. **Landing de promo online** con contenido real. Login y perfil | La landing está publicada y se puede crear cuenta |
+| **1** | 13–19 oct | Setup Astro + Supabase (prod + staging) + Cloudflare Pages + GitHub Actions (keep-alive y backup). SMTP Gmail. Esquema + RLS + seed. **Landing de promo online** con contenido real. Login y perfil | La landing está publicada y se puede crear cuenta |
 | **2** | 20–26 oct | Tipos, tandas, checkout MP (sandbox), webhook, emisión, QR, mail, "Mis entradas", links de pública | Una compra de prueba llega por mail con QR y queda atribuida a la pública. **Lista para abrir Preventa 1** |
 | **3** | 27 oct–2 nov | Panel RRPP y organizador: venta cash, tope de deuda, frees, ranking, rendiciones. Motor de comisiones. Cupones | Una pública vende cash y carga frees, y el organizador ve y recibe la plata |
 | **4** | 3–9 nov | Panel owner: tablero en vivo, configuración, caja, liquidaciones, compradores, reembolsos, blacklist, auditoría. Mesas. Transferencias | El owner puede operar todo sin tocar la base de datos |
@@ -283,7 +330,9 @@ PLAN.md
 
 **Go‑live (antes de abrir Preventa 1):**
 - [ ] Credenciales MP de producción y webhook apuntando al dominio final
-- [ ] Dominio final + SPF/DKIM/DMARC para Resend
+- [ ] Gmail dedicado con verificación en 2 pasos + contraseña de aplicación. Brevo verificado como respaldo
+- [ ] (Si hay dominio) DNS en Cloudflare + SPF/DKIM/DMARC
+- [ ] Keep-alive y backup nocturno corriendo, y una restauración probada
 - [ ] Compra real de $ mínimo + reembolso, de punta a punta
 - [ ] Términos, privacidad y política de reembolsos publicados
 - [ ] Sentry recibiendo errores
@@ -309,7 +358,8 @@ PLAN.md
 | Efectivo que no se rinde | Tope de deuda por pública + `cash_ledger` + conciliación en 2 pasos |
 | Saldo de barra duplicado | Descuento atómico en servidor. En barra offline, solo combos prepagos (saldo requiere señal) |
 | Menores | Validación 18+ y DNI visible en puerta |
-| Mails en spam | Dominio con SPF/DKIM/DMARC desde temprano |
+| Mails en spam / tope diario | Gmail dedicado + Brevo, cola con reintentos, la entrada siempre visible en la web. Dominio propio si hay presupuesto |
+| Plan gratis: pausa o caída de Supabase | Keep-alive diario, backups cifrados nocturnos, alerta de monitoreo, plan B con ticketera |
 
 ---
 
@@ -327,7 +377,28 @@ PLAN.md
 - Cantidad y capacidad de mesas, consumición mínima.
 - Carta de barra y combos.
 - ¿Reingreso permitido? ¿Hasta qué hora valen los frees?
-- Dominio final y credenciales de MP de producción.
+- Dominio propio (opcional) y credenciales de MP de producción.
+- Contenido: line-up, horarios, dirección de Sach, FAQ, fotos/videos y **logos por separado en PNG transparente o SVG**.
+
+
+---
+
+## 14. Identidad visual
+
+Tomada del board de marca (`public/brand/mala-costumbre-ttf-board.jpg`).
+
+- **Concepto**: noche, cromo violeta, brillo. *"La fiesta que no se explica."*
+- **Taglines**: "Reggaetón · Trap · Perreo", "Buenas vibras · Buena gente · Mala costumbre", "Mala Costumbre by TTF".
+- **Paleta** (tokens CSS, a ajustar con los archivos originales):
+  - Fondo `#07040D` (negro violáceo) · superficie `#120A1F`
+  - Violeta principal `#8B5CF6` · violeta claro/brillo `#C4B5FD` · lila cromo `#A78BFA`
+  - Texto `#EDE9FE` · texto secundario `#A39BB8`
+  - Éxito `#22C55E` / error `#EF4444` (solo en puerta y barra, donde verde/rojo tiene que ser inequívoco)
+- **Tipografía**: títulos con logo en imagen. Subtítulos en una display **ancha y técnica** como la de "COSTUMBRE" (candidatas en Google Fonts: *Michroma*, *Orbitron*, *Audiowide*). Etiquetas chicas en mayúsculas con mucho tracking, como las esquinas del board (*Montserrat* o *Inter*). Cuerpo en *Inter*.
+- **Recursos gráficos**: destellos de 4 puntas (✦) como separadores e íconos, glow violeta suave, humo/textura de fondo, la elipse orbital del logo TTF como marco de botones o del QR.
+- **Tono**: corto, nocturno, con onda. Voseo argentino.
+- **Paneles internos** (owner, públicas, puerta, barra): misma paleta pero sobria, priorizando legibilidad y contraste por sobre el efecto.
+- **Pendiente**: logos *Mala Costumbre* y *TTF* por separado en **PNG transparente o SVG**, para el header, el favicon y la imagen de Open Graph.
 
 ---
 
@@ -338,3 +409,7 @@ PLAN.md
 - [Alternativas a DICE (Sway, fuente comercial)](https://www.sway.events/blog/best-dice-alternatives-promoters)
 - [Mercado Pago — Notificaciones Checkout Pro (AR)](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/payment-notifications)
 - [Mercado Pago — Validación de firma de webhooks](https://www.mercadopago.com.mx/developers/es/docs/checkout-pro/payment-notifications)
+- [Supabase Free: límites 2026 (Automation Atlas)](https://automationatlas.io/answers/supabase-free-tier-limits-2026/) · [JetAdmin](https://www.jetadmin.io/blog/supabase-pricing-2026-guide-to-plans-limits-and-real-world-costs/)
+- [Cloudflare Workers — límites](https://developers.cloudflare.com/workers/platform/limits) · [precios](https://developers.cloudflare.com/workers/platform/pricing/)
+- [Vercel Hobby — uso no comercial](https://vercel.com/docs/limits/fair-use-guidelines)
+- [Resend free tier 2026](https://automationatlas.io/answers/resend-free-tier-explained-2026/) · [Brevo free plan](https://www.sender.net/reviews/brevo/pricing/free-plan)
