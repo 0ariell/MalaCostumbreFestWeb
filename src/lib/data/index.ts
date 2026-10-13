@@ -1,6 +1,6 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Api } from './api';
-import { authStore } from './auth';
+import { auth, authStore } from './auth';
 import { store } from './mock/store';
 import { supabaseApi } from './supabase/commands';
 import type { DB, Profile, Role } from '@/lib/domain/types';
@@ -34,7 +34,7 @@ export interface Session {
 
 export function useSession(): Session {
   const user = useSyncExternalStore(authStore.subscribe, authStore.snapshot, () => null);
-  // Roles no se conceden en el navegador: únicamente desde la base con RLS.
-  const roles: Role[] = [];
-  return useMemo(() => ({ user, roles, can: (p: Permission) => can(roles, p) }), [user]);
+  const roles = useSyncExternalStore(authStore.subscribe, authStore.rolesSnapshot, () => [] as Role[]);
+  useEffect(() => { void auth.bootstrap(); }, []);
+  return useMemo(() => ({ user, roles, can: (p: Permission) => can(roles, p) }), [user, roles]);
 }
