@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /panel
+Disallow: /staff
+Disallow: /mi-cuenta
+Disallow: /checkout

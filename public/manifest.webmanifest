@@ -1,0 +1,9 @@
+{
+  "name": "Mala Costumbre",
+  "short_name": "Mala Costumbre",
+  "start_url": "/mi-cuenta",
+  "display": "standalone",
+  "background_color": "#07040d",
+  "theme_color": "#07040d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

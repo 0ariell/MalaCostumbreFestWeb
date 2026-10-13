@@ -32,7 +32,8 @@ export type Permission = keyof typeof PERMISSIONS;
 const ALL = Object.keys(PERMISSIONS) as Permission[];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ALL.filter((p) => p !== 'tickets.own'),
+  // El owner no vende ni tiene equipo propio: ve y controla todo lo demás.
+  owner: ALL.filter((p) => !['tickets.own', 'sales.cash', 'guests.manage_own', 'team.manage', 'sales.view_team'].includes(p)),
   organizador: ['panel.access', 'sales.view_team', 'sales.view_own', 'sales.cash', 'guests.manage_own', 'team.manage', 'cash.receive'],
   rrpp: ['panel.access', 'sales.view_own', 'sales.cash', 'guests.manage_own'],
   puerta: ['door.scan'],

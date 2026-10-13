@@ -33,8 +33,8 @@ function actor(db: DB) {
   return { id: id ?? 'anon', name: p?.name ?? 'Anónimo', roles: rolesOf(db, id) };
 }
 
-function audit(db: DB, action: string, entity: string, detail: string, entityId?: string) {
-  const a = actor(db);
+function audit(db: DB, action: string, entity: string, detail: string, entityId?: string, as?: { id: string; name: string }) {
+  const a = as ?? actor(db);
   db.audit.unshift({ id: uid('a'), at: now(), actorId: a.id, actorName: a.name, action, entity, entityId, detail });
 }
 
@@ -205,7 +205,7 @@ export const mockApi: Api = {
       if (order.couponCode) { const c = db.coupons.find((x) => x.code === order.couponCode); if (c) c.uses++; }
       issueTickets(db, order);
       const promoter = order.promoterId ? db.profiles.find((p) => p.id === order.promoterId)?.name : undefined;
-      audit(db, 'orden.pagada', 'order', `Pago aprobado (simulado) de ${order.buyerName}: ${money(order.total)}${promoter ? ` · pública ${promoter}` : ''}`, order.id);
+      audit(db, 'orden.pagada', 'order', `Pago aprobado (simulado) de ${order.buyerName}: ${money(order.total)}${promoter ? ` · pública ${promoter}` : ''}`, order.id, { id: 'mercadopago', name: 'Mercado Pago' });
       return ok(order);
     }, 900);
     if (res.ok && res.value.status === 'pagada') store.setSession(res.value.buyerId);

@@ -1,0 +1,7 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+import MyAccount from '@/components/web/MyAccount';
+---
+<WebLayout title="Mis entradas" noindex>
+  <div class="px-4 pt-10"><MyAccount client:only="react" /></div>
+</WebLayout>

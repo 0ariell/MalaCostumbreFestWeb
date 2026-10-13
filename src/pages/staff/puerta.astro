@@ -1,0 +1,7 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import DoorApp from '@/components/staff/DoorApp';
+---
+<BaseLayout title="Puerta" noindex>
+  <DoorApp client:only="react" />
+</BaseLayout>

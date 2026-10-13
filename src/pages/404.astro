@@ -1,0 +1,16 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+---
+<WebLayout title="No encontrado" noindex>
+  <div class="mx-auto max-w-md px-4 pt-20 text-center">
+    <div class="spark text-4xl" aria-hidden="true">✦</div>
+    <h1 class="display mt-3 text-2xl">Esta página no existe</h1>
+    <p class="mt-2 text-muted">Puede que el link esté mal escrito.</p>
+    <a href="/" class="mt-6 inline-block text-violet-hi underline">Volver al inicio</a>
+  </div>
+  <script is:inline>
+    // Links de públicas creadas después del build: /r/<slug>
+    var m = location.pathname.match(/^\/r\/([a-z0-9-]{2,30})\/?$/i);
+    if (m) { try { localStorage.setItem('mc-ref', JSON.stringify({ slug: m[1].toLowerCase(), at: Date.now() })); } catch (e) {} location.replace('/#entradas'); }
+  </script>
+</WebLayout>

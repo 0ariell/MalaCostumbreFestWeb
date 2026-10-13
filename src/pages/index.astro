@@ -1,0 +1,70 @@
+---
+import WebLayout from '@/layouts/WebLayout.astro';
+import Countdown from '@/components/web/Countdown';
+import TicketSelector from '@/components/web/TicketSelector';
+import { EVENT_CONTENT as E } from '@/config/event';
+---
+<WebLayout title="Mala Costumbre">
+  <!-- Hero: logo, fecha, cuenta regresiva y CTA -->
+  <section class="hero-glow relative overflow-hidden px-4 pt-10 pb-14 text-center">
+    <div class="eyebrow absolute top-5 left-5 text-left leading-relaxed">Mala Costumbre<br />by TTF</div>
+    <div class="eyebrow absolute top-5 right-5 text-right leading-relaxed">La fiesta<br />que no<br />se explica</div>
+    <h1 class="sr-only">Mala Costumbre by TTF · {E.dateLong} en {E.venue}</h1>
+    <img src="/brand/logo-mala-costumbre.jpg" alt="" width="840" height="455" class="logo-blend mx-auto mt-10 w-[min(560px,92%)]" fetchpriority="high" />
+    <p class="display mt-2 text-[clamp(15px,2.6vw,20px)] tracking-[.14em]">{E.dateLabel} · {E.venue.toUpperCase()}</p>
+    <ul class="mt-4 flex flex-wrap justify-center gap-2.5" aria-label="Géneros">
+      {E.genres.map((g) => <li class="rounded-full border border-line-strong px-3 py-1 text-xs font-semibold text-muted">{g}</li>)}
+    </ul>
+    <div class="mt-6"><Countdown client:only="react" to={E.startsAt} /></div>
+    <div class="mt-7 flex flex-wrap justify-center gap-2.5">
+      <a href="#entradas" class="inline-flex items-center rounded-full border border-[#b79cfb] bg-gradient-to-b from-[#9d74fa] to-[#7444e8] px-6 py-3 font-semibold text-white shadow-[var(--shadow-glow)] hover:brightness-110">Comprar entradas</a>
+      <a href="/mi-cuenta" class="inline-flex items-center rounded-full border border-line-strong px-6 py-3 font-semibold hover:bg-surface-2">Mis entradas</a>
+    </div>
+  </section>
+
+  <section id="entradas" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-14">
+    <div class="mb-5 flex flex-wrap items-baseline gap-3">
+      <span class="spark" aria-hidden="true">✦</span>
+      <h2 class="display text-[clamp(18px,3.2vw,24px)]">Entradas</h2>
+      <span class="text-muted">Precios por tanda: cuando se agota una, sube a la siguiente.</span>
+    </div>
+    <TicketSelector client:only="react" />
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pt-16">
+    <div class="mb-5 flex flex-wrap items-baseline gap-3">
+      <span class="spark" aria-hidden="true">✦</span>
+      <h2 class="display text-[clamp(18px,3.2vw,24px)]">Line-up</h2>
+      <span class="text-muted">Se anuncia pronto.</span>
+    </div>
+    <ul class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]">
+      {E.lineup.map((a) => (
+        <li class="flex aspect-[4/3] max-w-full flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line-strong bg-[radial-gradient(70%_70%_at_50%_40%,rgb(139_92_246/.12),transparent)]">
+          <b class="display text-lg tracking-[.1em]">{a.name}</b>
+          <span class="text-xs text-faint">{a.role}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="la-fiesta" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16">
+    <div class="mb-5 flex items-baseline gap-3"><span class="spark" aria-hidden="true">✦</span><h2 class="display text-[clamp(18px,3.2vw,24px)]">La fiesta</h2></div>
+    <div class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
+      <div class="card p-5"><div class="eyebrow">Cuándo</div><h3 class="mt-1.5 font-semibold">{E.dateLong}</h3><p class="mt-1 text-sm text-muted">{E.doors}</p></div>
+      <div class="card p-5"><div class="eyebrow">Dónde</div><h3 class="mt-1.5 font-semibold">{E.venue}</h3><p class="mt-1 text-sm text-muted">{E.address}</p></div>
+      <div class="card p-5"><div class="eyebrow">Ingreso</div><h3 class="mt-1.5 font-semibold">+18 con DNI</h3><p class="mt-1 text-sm text-muted">La entrada es nominal y se controla el DNI en la puerta.</p></div>
+    </div>
+  </section>
+
+  <section id="preguntas" class="mx-auto max-w-3xl scroll-mt-20 px-4 pt-16">
+    <div class="mb-3 flex items-baseline gap-3"><span class="spark" aria-hidden="true">✦</span><h2 class="display text-[clamp(18px,3.2vw,24px)]">Preguntas</h2></div>
+    {E.faq.map((f) => (
+      <details class="group border-b border-line py-4">
+        <summary class="flex cursor-pointer list-none justify-between gap-3 font-semibold">
+          {f.q}<span class="text-lilac transition group-open:rotate-45" aria-hidden="true">✦</span>
+        </summary>
+        <p class="mt-2.5 max-w-[65ch] text-muted">{f.a}</p>
+      </details>
+    ))}
+  </section>
+</WebLayout>

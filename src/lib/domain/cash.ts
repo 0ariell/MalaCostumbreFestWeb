@@ -16,7 +16,8 @@ export interface PromoterCash {
 
 export function promoterCash(db: DB, promoterId: string): PromoterCash {
   const mine = db.cash.filter((c) => c.promoterId === promoterId);
-  const sold = mine.filter((c) => c.kind === 'venta').reduce((a, c) => a + c.amount, 0);
+  // Los ajustes (anulaciones de ventas en efectivo) son negativos y restan de lo vendido.
+  const sold = mine.filter((c) => c.kind === 'venta' || c.kind === 'ajuste').reduce((a, c) => a + c.amount, 0);
   const rendered = mine.filter((c) => c.kind === 'rendicion').reduce((a, c) => a + c.amount, 0);
   return { sold, rendered, owed: sold - rendered };
 }
