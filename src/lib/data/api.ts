@@ -48,8 +48,18 @@ export interface Api {
 
   // Owner [rpc reconcile_cash, update_batch, ...]
   reconcileCash(cashEntryId: ID): Promise<Result>;
-  inviteUser(input: { name: string; email: string; role: Role; parentId?: ID }): Promise<Result>;
+  /** Deja anotado el acceso; `applied` = ya tenía cuenta y quedó activo al instante. */
+  inviteUser(input: { name: string; email: string; role: Role; parentId?: ID }): Promise<Result<{ applied: boolean }>>;
+  cancelInvitation(id: ID): Promise<Result>;
   setUserActive(userId: ID, active: boolean): Promise<Result>;
+  setRoleParent(userId: ID, parentId: ID | null): Promise<Result>;
+  updatePromoter(userId: ID, patch: { guestQuota?: number; cashLimit?: number }): Promise<Result>;
+  deleteTicketType(id: ID): Promise<Result>;
+  deleteBatch(id: ID): Promise<Result>;
+  deleteProduct(id: ID): Promise<Result>;
+  deleteRule(id: ID): Promise<Result>;
+  /** Copia completa del evento para guardar fuera de Supabase (solo owner). */
+  backupExport(): Promise<Result<unknown>>;
   updateEvent(patch: Partial<Pick<EventInfo, 'name' | 'venue' | 'address' | 'capacity' | 'doorsOpen' | 'status'>>): Promise<Result>;
   updateTicketType(id: ID, patch: Partial<Pick<TicketType, 'name' | 'description' | 'barCredit' | 'maxPerOrder'>>): Promise<Result>;
   /** Crea un tipo de entrada con su primera tanda (sin tanda no se puede vender). */

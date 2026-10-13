@@ -51,7 +51,7 @@ const VIEWS: Record<string, ComponentType> = {
 };
 
 /** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
-const READ_ONLY = new Set(['usuarios', 'vender', 'listas', 'caja', 'compradores']);
+const READ_ONLY = new Set(['vender', 'listas', 'caja', 'compradores']);
 
 function ReadOnlyNotice() {
   return (

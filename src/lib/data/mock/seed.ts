@@ -91,7 +91,7 @@ export function createSeed(): DB {
     version: DEMO_VERSION,
     event: { id: EVENT_ID, name: 'Mala Costumbre', date: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Dirección a confirmar', capacity: 400, doorsOpen: 'A confirmar', minAge: 18, status: 'en_venta' },
     profiles, roles, ticketTypes, batches, promoters,
-    orders: [], tickets: [], wallets: [], walletTxns: [], guests: [], checkins: [], cash: [], barSales: [], coupons: [], blacklist: [], audit: [],
+    orders: [], tickets: [], wallets: [], walletTxns: [], guests: [], checkins: [], cash: [], barSales: [], coupons: [], blacklist: [], audit: [], invitations: [],
     products: [
       ['p-fernet', 'Fernet con coca', 'tragos', 5000], ['p-gin', 'Gin tonic', 'tragos', 6500], ['p-vodka', 'Vodka + energizante', 'tragos', 6500],
       ['p-autor', 'Trago de autor', 'tragos', 7500], ['p-lata', 'Cerveza lata', 'cervezas', 4000], ['p-balde', 'Balde x6 latas', 'cervezas', 21000],

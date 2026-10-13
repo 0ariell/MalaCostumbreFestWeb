@@ -8,6 +8,7 @@ import { Badge, Card, CardTitle, Field, TableWrap, EmptyState } from '@/componen
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
+import { ConfirmButton } from '../ConfirmButton';
 
 const blank = (eventId: string): CommissionRule => ({
   id: `cr-${Date.now().toString(36)}`, eventId, name: 'Nueva regla', beneficiary: 'rrpp', calc: 'porcentaje',
@@ -115,6 +116,7 @@ function RuleEditor({ rule, onDone }: { rule: CommissionRule; onDone?: () => voi
       <label className="mt-3 flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="accent-violet" checked={r.requiresCheckIn} onChange={(e) => set({ requiresCheckIn: e.target.checked })} /> Solo comisionan las entradas que efectivamente ingresaron</label>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <div className="flex flex-wrap gap-1.5">{r.tiers.map((t) => <Badge key={t.from} tone="vio">{r.calc === 'porcentaje' ? `${t.value}%` : money(t.value)} desde {t.from}</Badge>)}</div>
+        {!dirty && !onDone && <ConfirmButton label="Borrar regla" confirm="¿Borrar la regla?" onConfirm={async () => report(await api.deleteRule(rule.id), 'Regla borrada')} />}
         {dirty && (
           <span className="flex gap-2">
             {onDone && <Button size="sm" variant="ghost" onClick={onDone}>Cancelar</Button>}

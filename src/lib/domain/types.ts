@@ -72,6 +72,20 @@ export interface Batch {
   closesAt?: ISODate;
 }
 
+/** "Este mail tiene este rol": se activa al registrarse (o al instante si ya tiene cuenta). */
+export interface EventInvitation {
+  id: ID;
+  eventId: ID;
+  email: string;
+  name: string;
+  role: Role;
+  parentId?: ID | null;
+  createdBy?: ID;
+  createdAt: ISODate;
+  acceptedAt?: ISODate | null;
+  acceptedUser?: ID | null;
+}
+
 export interface Promoter {
   userId: ID;
   eventId: ID;
@@ -301,6 +315,8 @@ export interface DB {
   coupons: Coupon[];
   blacklist: BlacklistEntry[];
   audit: AuditEntry[];
+  /** Invitaciones al equipo (solo las ve el owner). */
+  invitations: EventInvitation[];
   settings: Settings;
 }
 
