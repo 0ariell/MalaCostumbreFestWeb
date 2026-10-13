@@ -173,8 +173,8 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 | B.5 | **Anti-bots en registro e ingreso (Cloudflare Turnstile)**, integrado a Supabase Auth. | Evita que cuentas falsas acaparen entradas el día de apertura. | S–M |
 | B.6 | **Clave secreta del webhook** cargada (hoy opcional). | Evita que cualquiera gaste la cuota de funciones. | S |
 | B.7 | **Supabase Pro del 27/10 al 27/11** (~US$25/mes). | Saca la pausa automática, suma respaldos diarios, más tráfico y soporte. El seguro más barato. | S |
-| B.8 | **Datos personales mínimos**: el panel del dueño deja de bajar *todos* los perfiles registrados (hoy baja nombre, DNI, mail y teléfono de cualquier usuario y lo guarda en el celular). Solo el equipo; los compradores salen de sus órdenes. | Ley 25.326 y menos tráfico. | S |
-| B.9 | **Dos arreglos de base**: (a) un único chequeo de aforo en todos los caminos que emiten entradas (hoy el pago tardío y el efectivo no lo miran); (b) un contracargo de MP también anula el saldo de barra. | Nunca vender de más; no dejar saldo gastable en una entrada devuelta. | S |
+| ✅ B.8 | **Datos personales mínimos**: el panel del dueño deja de bajar *todos* los perfiles registrados (hoy baja nombre, DNI, mail y teléfono de cualquier usuario y lo guarda en el celular). Solo el equipo; los compradores salen de sus órdenes. | Ley 25.326 y menos tráfico. | S |
+| ✅ B.9 | **Dos arreglos de base**: (a) un único chequeo de aforo en todos los caminos que emiten entradas (hoy el pago tardío y el efectivo no lo miran); (b) un contracargo de MP también anula el saldo de barra. | Nunca vender de más; no dejar saldo gastable en una entrada devuelta. | S |
 | B.10 | **Pruebas de punta a punta (Playwright)** contra staging: comprar → MP prueba → entrada → QR; panel de cada rol; botón atrás en los flujos de §A.3. | Lo que hoy probamos a mano, que lo pruebe una máquina en cada PR. | M |
 | B.11 | **Registro de cambios de la base desde el repo**: nada más "aplicada con el conector" directo a producción. | Trazabilidad. | — |
 
@@ -184,7 +184,7 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 
 | # | Qué | Clave |
 |---|---|---|
-| C.1 | **Arreglar el diseño del QR antes de vender** | Hoy el modo sin señal recibe un *hash* de la clave pero el QR se firma con la clave: sin señal, la puerta solo podría mirar el número de entrada (que está impreso debajo del QR). Se corrige derivando la clave de verificación y firmando con ella. **Tiene que estar antes del 01/11** porque cambia el QR de las entradas vendidas. Además: el "QR del mail" (fijo) obliga a pedir DNI en puerta. |
+| ✅ C.1 | **Arreglar el diseño del QR antes de vender** (13/10: clave de verificación K = sha256(secreto) para el QR, la puerta sin señal y `check_in_token` en línea; probado contra el navegador) | Hoy el modo sin señal recibe un *hash* de la clave pero el QR se firma con la clave: sin señal, la puerta solo podría mirar el número de entrada (que está impreso debajo del QR). Se corrige derivando la clave de verificación y firmando con ella. **Tiene que estar antes del 01/11** porque cambia el QR de las entradas vendidas. Además: el "QR del mail" (fijo) obliga a pedir DNI en puerta. |
 | C.2 | **App de puerta real** | Escaneo con la cámara nativa del navegador (más rápido que la librería actual, que además no se usa), validación en el servidor, una entrada entra una sola vez aunque se escanee en dos puertas. |
 | C.3 | **Modo sin señal** | La app de staff se instala en el celular (solo `/staff`, nunca en la web pública), baja la lista antes de abrir, guarda los ingresos y sincroniza al volver la señal. Interruptor de apagado por si algo falla. |
 | C.4 | **Barra** | Cobro con saldo del QR + resto en efectivo o QR de MP. |
@@ -356,6 +356,7 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 
 ### 10.3 · Reglas de trabajo
 
+0. **Migraciones sin borrados** (`drop`, `delete`, `truncate`): el conector de Supabase pide confirmación a los socios para cada una. Se usan `create or replace`, `alter policy` y disparadores nuevos; si de verdad hace falta borrar algo, se avisa antes.
 1. **Ramas**: `claude/<tema>` y `codex/<tema>`. Una PR = un ítem de este plan (ej. "A.1.3 botones de ingreso"). Título con el número del ítem.
 2. **Antes de empezar** cada ítem: traer `main` actualizado. **Antes de pedir merge**: traer `main` de nuevo y correr todo (`npm run check`, `npm test`, `scripts/test-db.sh` si tocó base, Playwright cuando exista).
 3. **Nunca** mergear una PR propia con chequeos en rojo. Las PR las mergean los socios (o la IA, si los socios lo autorizan para ese ítem).
