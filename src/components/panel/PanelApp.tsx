@@ -54,7 +54,7 @@ function savedTheme(): 'light' | 'dark' {
 
 
 /** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
-const READ_ONLY = new Set(['vender', 'listas', 'caja']);
+const READ_ONLY = new Set<string>();
 
 function ReadOnlyNotice() {
   return (

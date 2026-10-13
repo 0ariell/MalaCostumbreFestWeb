@@ -44,10 +44,13 @@ export default function DoorApp() {
   }
   async function scan(raw: string) { if (busy) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
   async function admit(id: string) { setBusy(true); try { show(await door.admit(id)); setQ(''); } finally { setBusy(false); } }
+  async function admitGuest(id: string) { setBusy(true); try { show(await door.admitGuest(id)); setQ(''); } finally { setBusy(false); } }
 
   const total = state.entries.filter((e) => e.status !== 'anulada').length;
   const inside = state.entries.filter((e) => e.status === 'usada').length;
   const results = door.search(q);
+  const guestResults = door.searchGuests(q);
+  const guestsIn = state.guests.filter((g) => g.checkedInAt).length;
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
 
   return (
@@ -56,7 +59,7 @@ export default function DoorApp() {
       perm="door.scan"
       right={
         <span role="status" className={`rounded-[var(--radius-ctl)] border px-3 py-1.5 text-xs font-semibold ${online ? 'border-ok/40 text-ok-ink' : 'border-warn/50 text-warn-ink'}`}>
-          ● {online ? 'Con señal' : 'Sin señal'}{state.queue.length ? ` · ${state.queue.length} por subir` : ''}
+          ● {online ? 'Con señal' : 'Sin señal'}{state.queue.length + state.guestQueue.length ? ` · ${state.queue.length + state.guestQueue.length} por subir` : ''}
         </span>
       }
     >
@@ -92,7 +95,7 @@ export default function DoorApp() {
           </div>
           <Scanner onScan={scan} label="Escanear con la cámara" />
           <Card>
-            <CardTitle>Buscar por DNI o nombre</CardTitle>
+            <CardTitle>Buscar por DNI o nombre (entradas y listas)</CardTitle>
             <input id="door-q" className="input" inputMode="search" placeholder="Ej. 43218 o Martina" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="mt-2">
               {results.map((e) => (
@@ -103,7 +106,13 @@ export default function DoorApp() {
                     : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `Entró ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
                 </ListRow>
               ))}
-              {q.trim().length >= 2 && !results.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
+              {guestResults.map((g) => (
+                <ListRow key={g.guestId}>
+                  <span className="min-w-0 truncate">{g.name} <span className="text-xs text-faint">· {g.dni} · lista{g.promoterName ? ` de ${g.promoterName.split(' ')[0]}` : ''}{g.validUntil ? ` · hasta ${g.validUntil}` : ''}</span></span>
+                  {g.checkedInAt ? <Badge>Entró {time(g.checkedInAt)}</Badge> : <Button size="sm" loading={busy} onClick={() => admitGuest(g.guestId)}>Ingreso de lista</Button>}
+                </ListRow>
+              ))}
+              {q.trim().length >= 2 && !results.length && !guestResults.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
             </div>
           </Card>
         </div>
@@ -111,7 +120,8 @@ export default function DoorApp() {
         <div className="flex flex-col gap-4">
           <Card>
             <CardTitle>Esta puerta</CardTitle>
-            <p className="num text-3xl font-bold">{inside} <span className="text-base font-normal text-muted">de {total} ingresaron</span></p>
+            <p className="num text-3xl font-bold">{inside} <span className="text-base font-normal text-muted">de {total} entradas ingresaron</span></p>
+            {state.guests.length > 0 && <p className="num text-sm text-muted">Listas: {guestsIn} de {state.guests.length}</p>}
             <p className="mt-1 text-sm text-muted">
               {listAge === null ? 'Todavía no bajaste la lista.' : `Lista: ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
             </p>

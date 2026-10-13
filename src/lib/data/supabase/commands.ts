@@ -6,6 +6,7 @@ import { ageOn } from '@/lib/domain/validation';
 import { EVENT_CONTENT } from '@/config/event';
 import { catalog } from './catalog';
 import { payments } from './payments';
+import { operations } from './operations';
 
 /** Las funciones con dinero, accesos y entradas permanecen cerradas hasta implementar RPC segura. */
 const unavailable = (name: string) => async () => fail(`La función ${name} todavía no está habilitada para operaciones reales.`);
@@ -14,6 +15,8 @@ const implemented = {
   ...catalog,
   // Etapa 3: compra online con Mercado Pago.
   ...payments,
+  // Venta en efectivo, caja e invitados.
+  ...operations,
   async loginWithEmail(email: string, password: string, captchaToken?: string) {
     try {
       await auth.login(email, password, captchaToken);

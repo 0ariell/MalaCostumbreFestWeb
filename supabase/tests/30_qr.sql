@@ -44,7 +44,11 @@ select pg_temp.check((:'r2'::jsonb->>'ok')::boolean and (:'r2'::jsonb->>'fijo'):
 reset role;
 
 \echo '41. La persona recibe la clave de verificación, no el secreto'
-select t.owner_id as own from tickets t where t.event_id = :'ev' and t.status = 'valida' and t.owner_id is not null limit 1 \gset
+update events set capacity = 400 where id = :'ev';
+update batches set quota = quota + 5 where ticket_type_id = '70000000-0000-0000-0000-000000000002';
+select create_order_for('00000000-0000-0000-0000-0000000000b1', :'ev', '[{"ticket_type_id":"70000000-0000-0000-0000-000000000002","quantity":1}]', '{"name":"Clave Prueba","dni":"40333444","email":"clave@mail.com"}') as qo \gset
+select confirm_mp_payment(:'qo', 'MP-QR1', 'approved', (select total from orders where id = :'qo'), 'ARS');
+select owner_id as own from tickets where order_id = :'qo' limit 1 \gset
 set role authenticated;
 select pg_temp.as_user(:'own');
 select pg_temp.check((select bool_and(s.secret ~ '^[0-9a-f]{64}$') from my_ticket_secrets() s), 'recibe K (64 hex)');
