@@ -384,3 +384,23 @@ Cada IA usa su modelo más capaz **solo donde hace falta pensar**, y delega lo m
 - Las PR de UX incluyen capturas de celular (390 px) y compu (1440 px), modo claro y oscuro donde aplique.
 - El estado de cada ítem se marca acá (✅ / 🟡 / ❌) y en el [plan maestro](12-plan-maestro.md).
 - La evidencia de la auditoría (capturas y mediciones) está guardada para comparar al final de cada fase.
+
+## 12. Lo externo va al final (cuentas, claves, pagos)
+
+**Regla**: todo lo que necesite que un socio cree una cuenta, pague, configure un panel externo o pase una clave **no frena el plan**. Se programa igual, **apagado por defecto** (se activa solo cuando aparece la clave o la variable de entorno), y queda anotado en esta lista. Al terminar los dos carriles, se le entrega a los socios esta lista en orden, con pasos y links, y recién ahí se activa cada cosa.
+
+| # | Qué hace falta | Para qué ítem | Cómo queda mientras tanto |
+|---|---|---|---|
+| E.1 | Arreglar GitHub Actions (Settings → Actions / Billing) y proteger `main` | B.1 | El workflow queda escrito y listo; Cloudflare corre los tests antes de publicar si se cambia su comando de build (E.2). |
+| E.2 | Cambiar el comando de build en Cloudflare a `npm test && npm run build` | B.1 | Sin cambio. |
+| E.3 | Segundo proyecto de Supabase (staging) y variables de vista previa en Cloudflare | B.2 | El código ya lee la configuración por entorno; mientras tanto, producción. |
+| E.4 | Cuenta de Sentry (gratis) y su DSN | B.4 | Sentry se carga solo si existe `PUBLIC_SENTRY_DSN`. Los límites de error funcionan igual. |
+| E.5 | Cloudflare Turnstile (claves) y activar CAPTCHA en Supabase Auth | B.5 | El formulario lo muestra solo si existe la clave pública. |
+| E.6 | Clave secreta del webhook de Mercado Pago | B.6 | El webhook ya funciona sin ella (verifica cada pago contra MP). |
+| E.7 | Supabase Pro del 27/10 al 27/11 | B.7 | Plan gratis. |
+| E.8 | Mail de contacto del proyecto | A.1.7 | El formulario de arrepentimiento queda listo y se activa con el mail. |
+| E.9 | Dominio + Resend (mails) | Etapa 4 del plan maestro | Mails de Supabase. |
+| E.10 | Bucket de Cloudflare R2 + token para copias | C.6 | Copias internas diarias + descarga manual. |
+| E.11 | Clave de Mercado Pago "Public Key" en Cloudflare (`PUBLIC_MP_PUBLIC_KEY`) | Puesta en marcha | El cobro ya funciona; solo marca el paso en verde. |
+
+Cada carril agrega filas acá cuando se cruza con algo externo, en vez de frenar.
