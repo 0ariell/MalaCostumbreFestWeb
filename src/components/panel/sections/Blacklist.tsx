@@ -6,7 +6,7 @@ import { Card, CardTitle, Empty, Field, TableWrap } from '@/components/ui/primit
 import { report } from '@/components/ui/toast';
 import { PageHeader, nameOf } from './shared';
 
-export default function Personas bloqueadas() {
+export default function Blacklist() {
   const db = useDB();
   const [f, setF] = useState({ name: '', dni: '', reason: '' });
   const [busy, setBusy] = useState(false);
