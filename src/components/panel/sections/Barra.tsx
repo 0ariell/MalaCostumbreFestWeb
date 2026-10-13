@@ -3,7 +3,7 @@ import { api, useDB } from '@/lib/data';
 import { money } from '@/lib/domain/money';
 import type { BarProduct } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
+import { Card, CardTitle, Field, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 
@@ -17,6 +17,7 @@ export default function Barra() {
   return (
     <>
       <PageHeader title="Precios de la barra" />
+      <NewProduct />
       <StatGrid>
         <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${db.wallets.length} billeteras`} />
         <Stat label="Crédito consumido" value={money(used)} />
@@ -26,7 +27,7 @@ export default function Barra() {
       {db.products.length === 0 ? (
         <div className="mt-4">
           <EmptyState title="Todavía no hay carta">
-            Cargá los tragos, cervezas y botellas con su precio. La necesitás si venden entradas con saldo de barra o cobran la barra con el sistema.
+            Cargá los tragos, cervezas y botellas con su precio arriba. La necesitás si venden entradas con saldo de barra o cobran la barra con el sistema.
           </EmptyState>
         </div>
       ) : (
@@ -55,3 +56,36 @@ function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
     </tr>
   );
 }
+
+const CATEGORIES = [
+  { value: 'tragos', label: 'Tragos' }, { value: 'cervezas', label: 'Cervezas' }, { value: 'sin_alcohol', label: 'Sin alcohol' },
+  { value: 'botellas', label: 'Botellas' }, { value: 'shots', label: 'Shots' },
+];
+
+/** Alta rápida de producto: nombre, categoría y precio en una sola fila. */
+function NewProduct() {
+  const [f, setF] = useState({ name: '', category: 'tragos', price: 0 });
+  const [busy, setBusy] = useState(false);
+  async function add() {
+    setBusy(true);
+    const res = await api.createProduct(f);
+    setBusy(false);
+    if (report(res, `${f.name} agregado a la carta`)) setF({ ...f, name: '', price: 0 });
+  }
+  return (
+    <Card as="section" className="mb-4">
+      <CardTitle>Agregar a la carta</CardTitle>
+      <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <Field label="Producto"><input id="bp-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Fernet con coca" /></Field>
+        <Field label="Categoría">
+          <select id="bp-cat" className="input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Precio ($)"><input id="bp-price" className="input num" type="number" inputMode="numeric" min={0} step={500} value={f.price || ''} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} /></Field>
+        <Button type="submit" variant="primary" loading={busy} disabled={!f.name.trim()} className="h-12">Agregar</Button>
+      </form>
+    </Card>
+  );
+}
+

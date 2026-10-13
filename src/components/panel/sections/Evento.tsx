@@ -5,9 +5,19 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { useReadiness } from './Estado';
 
 export default function Evento() {
   const db = useDB();
+  // Se vuelve a montar cuando llegan los datos reales, para no editar un formulario vacío.
+  return <EventoForm key={`${db.event.id}:${db.event.status}`} />;
+}
+
+function EventoForm() {
+  const db = useDB();
+  const ready = useReadiness();
+  // No se puede salir de borrador hasta completar la puesta en marcha.
+  const locked = !ready.canPublish && db.event.status === 'borrador';
   const [e, setE] = useState(db.event);
   const [s, setS] = useState(db.settings);
   const set = (p: Partial<EventInfo>) => setE({ ...e, ...p });
@@ -26,7 +36,7 @@ export default function Evento() {
             <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" min={1} value={e.capacity} onChange={(x) => set({ capacity: Number(x.target.value) })} /></Field>
             <Field label="Estado">
               <select id="ev-status" className="input" value={e.status} onChange={(x) => set({ status: x.target.value as EventInfo['status'] })}>
-                <option value="borrador">Borrador (no se vende)</option><option value="en_venta">En venta</option><option value="agotado">Agotado</option><option value="finalizado">Finalizado</option>
+                <option value="borrador">Borrador (no se vende)</option><option value="en_venta" disabled={locked}>En venta{locked ? ' (falta completar la puesta en marcha)' : ''}</option><option value="agotado" disabled={locked}>Agotado</option><option value="finalizado" disabled={locked}>Finalizado</option>
               </select>
             </Field>
           </div>

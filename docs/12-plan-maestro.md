@@ -32,7 +32,7 @@ Probado por Claude sobre la web publicada, en celular (390 px) y compu (1280 px)
 | Cuentas (registro, ingreso, recuperar contraseña) | ✅ Conectadas a Supabase | Faltan los mails propios (hoy usa el envío de prueba de Supabase, muy limitado). |
 | Seguridad de la base | ✅ Sólida | Cada persona ve solo lo suyo. Nadie se puede dar permisos solo. Los pagos solo los confirma el servidor. |
 | **Dueño (owner)** | ❌ No existe | Nadie puede entrar al panel con permisos. → **Etapa 1**. |
-| **Configurar desde el panel** | ❌ Bloqueado | Una migración de limpieza borró sin querer los permisos de escritura del owner. Hoy ni el dueño puede cargar precios. → **Etapa 2** (la corrección ya está escrita y probada). |
+| **Configurar desde el panel** | ✅ Listo (13/10) | Corrección aplicada en Supabase y probada en la base real. El panel ya guarda evento, entradas, tandas, carta, comisiones y bloqueados. Precios ocultos al público hasta publicar. |
 | Evento | ⚠️ Borrador | Existe, pero está oculto al público y sin entradas ni precios cargados. |
 | Venta online | ❌ Cerrada a propósito | El checkout dice "todavía no está habilitada". → **Etapa 3**. |
 | Puerta y barra | ❌ Cerradas a propósito | Muestran "todavía no habilitado". → **Etapa 7**. |
@@ -82,7 +82,7 @@ La fecha de apertura de la venta la deciden ustedes. Lo que no se negocia es el 
 | # | Paso | Quién | Listo cuando… |
 |---|---|---|---|
 | 1.1 | Registrarse en la web con el mail del socio que va a ser dueño y confirmar el mail. | Socio | Puede entrar a `/mi-cuenta`. |
-| 1.2 | Hacerse owner: correr `supabase/manual/01-hacerme-owner.sql` en el SQL Editor de Supabase (las instrucciones están adentro del archivo). Repetirlo para el segundo socio. | Socio (o una IA con acceso a Supabase, con aprobación) | Al entrar a `/panel` ve **Puesta en marcha** y el menú completo. |
+| 1.2 | Hacerse owner: apenas el socio confirma su mail, Claude lo hace owner con el conector de Supabase (o el socio corre `supabase/manual/01-hacerme-owner.sql` en el SQL Editor). Repetirlo para el segundo socio. Al 13/10: **todavía no hay ninguna cuenta registrada**. | Socio se registra → Claude | Al entrar a `/panel` ve **Puesta en marcha** y el menú completo. |
 | 1.3 | Inventario de cuentas y llaves: planilla con servicio, mail dueño, quién tiene acceso, si tiene 2FA. Activar 2FA en las cinco cuentas. Sumar al segundo socio en cada una. | Socios | Cinco filas, todas con 2FA y dos personas. |
 | 1.4 | **Arreglar GitHub Actions**: en GitHub → Settings → Actions → General, permitir "All actions". Si sigue fallando, revisar Billing (límite de gasto en 0 con repo privado). | Socio con la cuenta de GitHub | Una PR muestra "CI: check ✓ / database ✓". |
 | 1.5 | Proteger `main`: Settings → Branches → regla para `main` que exija PR y chequeos en verde. | Socio | No se puede mergear una PR con chequeos en rojo. |
@@ -92,8 +92,8 @@ La fecha de apertura de la venta la deciden ustedes. Lo que no se negocia es el 
 
 | # | Paso | Quién | Listo cuando… |
 |---|---|---|---|
-| 2.1 | Aplicar `supabase/pendientes/20261014000000_owner_configura_desde_panel.sql`. Ya está probada en Postgres local: el owner configura, nadie más puede, y todo queda en el historial. Después se mueve a `supabase/migrations/`. | IA con acceso a Supabase, con OK del socio | Las pruebas `scripts/test-db.sh` pasan con el archivo ya en `migrations/`. |
-| 2.2 | Conectar los botones de guardar del panel a la base (evento, entradas, tandas, barra, comisiones, cupones, bloqueados). | IA (frontend) | Cambiar un precio en el panel y verlo en la web pública. |
+| 2.1 | ✅ **Hecho 13/10.** Migraciones `20261013135713_owner_configura_desde_panel` y `20261013140814_catalogo_oculto_en_borrador` aplicadas por Claude con el conector de Supabase. Verificado en producción: un usuario sin rol owner no puede crear entradas ni editar el evento. | Claude | ✓ |
+| 2.2 | ✅ **Hecho 13/10.** El panel crea y edita entradas y tandas, carta, comisiones, datos del evento y bloqueados. No deja publicar hasta completar la puesta en marcha. Falta probarlo con la cuenta real del owner (depende de 1.2). | Claude | Cargar una entrada desde el panel y verla en la web como vista previa. |
 | 2.3 | Invitar al equipo desde el panel (organizadores, públicas, puerta, barra) con una función segura que mande el mail de invitación. | IA | Una pública invitada entra y ve **solo** sus ventas. |
 | 2.4 | **Decisiones de ustedes** (ver §11): tipos de entrada, tandas, precios, cupos, cargo de servicio, saldo de barra, comisiones, cupo de invitados por pública, tope de efectivo por pública. | Socios | Todo cargado. La página Puesta en marcha lo marca en verde. |
 | 2.5 | Revisión de números: la suma de cupos de todas las tandas no supera el aforo. Hay al menos 5 % de aforo libre para invitados y listas. | Socios + panel | La página Puesta en marcha no muestra alertas. |
@@ -212,8 +212,8 @@ Ver el runbook de [06 · Organización](06-organizacion.md). Lo mínimo:
 
 ## 12. Cómo trabajar con dos IAs sin romper nada
 
-- **Claude** (este repo, sin acceso a Supabase ni a Cloudflare): código de la web y del panel, diseño, pruebas, migraciones **escritas y probadas en local** (carpeta `supabase/pendientes/`).
-- **ChatGPT** (con acceso a Supabase y a Resend): aplicar migraciones ya probadas, configurar Auth, secretos y funciones de servidor.
+- **Claude** (este repo + conector de Supabase desde el 13/10): código, diseño, pruebas y migraciones. Toda migración se prueba primero en Postgres local (`scripts/test-db.sh`) y recién después se aplica.
+- **ChatGPT** (con acceso a Resend): si sigue participando, que avise antes de tocar la base, para no aplicar dos cambios a la vez.
 - Toda migración nueva pasa primero por `supabase/pendientes/` con su prueba en `supabase/tests/`, y recién después se aplica.
 - Pedido tipo para cualquiera de las dos: *"Leé docs/12-plan-maestro.md, hacé el paso X.Y, actualizá la tabla de estado y abrí una PR sin mergear."*
 - **Las PRs las mergean ustedes**, después de leer la descripción y ver los chequeos en verde.

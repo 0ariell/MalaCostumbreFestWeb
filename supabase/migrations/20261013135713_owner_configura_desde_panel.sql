@@ -1,5 +1,5 @@
 -- =============================================================================
--- PENDIENTE DE APLICAR · Etapa 2 del plan maestro (docs/12-plan-maestro.md)
+-- APLICADA en Supabase el 13/10/2026 (versión 20261013135713) · Etapa 2.1 del plan maestro
 --
 -- Problema: hoy el owner NO puede guardar nada desde el panel.
 --   1. 0001 (init) revoca todo y solo da SELECT a "authenticated".
@@ -12,7 +12,8 @@
 -- que era lo que marcaba el advisor). Dinero, entradas emitidas, caja y accesos
 -- siguen cerrados: esos pasan solo por funciones RPC auditadas.
 --
--- Probada en Postgres local con scripts/test-db.sh (ver supabase/tests/20_owner_config.sql).
+-- Probada en Postgres local con scripts/test-db.sh (ver supabase/tests/20_owner_config.sql)
+-- y en producción: un usuario sin rol owner no puede crear entradas ni editar el evento.
 -- =============================================================================
 
 -- Evento: el owner edita datos y estado (borrador → en_venta). No puede cambiar id ni created_at.

@@ -125,7 +125,12 @@ do $$ begin
 exception when insufficient_privilege then null; end $$;
 -- Una pública no puede tocar precios
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');
-do $$ begin update batches set price = 1 where id = 'b0000000-0000-0000-0000-000000000002'; raise exception 'debió fallar'; exception when insufficient_privilege then null; end $$;
+-- (sin permiso de tabla da error; con permiso, RLS no deja tocar ninguna fila: las dos cosas valen)
+do $$ declare n int; begin
+  update batches set price = 1 where id = 'b0000000-0000-0000-0000-000000000002';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'debió fallar'; end if;
+exception when insufficient_privilege then null; end $$;
 reset role;
 do $$ begin assert (select price from batches where id = 'b0000000-0000-0000-0000-000000000002') = 10000, 'rrpp no cambia precios'; end $$;
 
