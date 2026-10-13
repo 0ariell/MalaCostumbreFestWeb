@@ -111,13 +111,13 @@ function OwnerOverview() {
         <section aria-label="Plata">
           <StatGrid>
             <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.online)} online`} href="/panel/ventas" />
-            <Stat label="Neto estimado" value={money(s.net)} sub="Después de MP y comisiones" />
-            <Stat label="Efectivo afuera" value={money(cash.inStreet)} tone={cash.inStreet > 0 ? 'warn' : undefined} sub="Sin rendir" href="/panel/caja" />
-            <Stat label="Saldo de barra" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} usado`} href="/panel/barra" />
+            <Stat label="Dinero que queda después de gastos" value={money(s.net)} sub="Después de MP y comisiones" />
+            <Stat label="Efectivo pendiente de entregar" value={money(cash.inStreet)} tone={cash.inStreet > 0 ? 'warn' : undefined} sub="Sin rendir" href="/panel/caja" />
+            <Stat label="Crédito disponible para consumos" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} usado`} href="/panel/barra" />
           </StatGrid>
           <details className="group mt-3">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
-              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Cómo se calcula el neto
+              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Ver cómo se calcula el dinero disponible
             </summary>
             <div className="card mt-2 px-5 py-2">
               <ListRow><span>Online</span><span className="num">{money(s.online)}</span></ListRow>
@@ -125,7 +125,7 @@ function OwnerOverview() {
               <ListRow><span className="text-muted">Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
               <ListRow><span className="text-muted">Comisiones de públicas</span><span className="num text-muted">−{money(s.rrppCommissions)}</span></ListRow>
               <ListRow><span className="text-muted">Comisiones de organizadores</span><span className="num text-muted">−{money(s.organizerCommissions)}</span></ListRow>
-              <ListRow><b>Neto estimado</b><b className="num">{money(s.net)}</b></ListRow>
+              <ListRow><b>Dinero que queda después de gastos</b><b className="num">{money(s.net)}</b></ListRow>
             </div>
           </details>
         </section>
