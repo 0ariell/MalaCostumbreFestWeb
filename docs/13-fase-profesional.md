@@ -1,0 +1,294 @@
+# 13 · Fase profesional: de prototipo a plataforma
+
+> Escrito el 13/10/2026 después de una auditoría completa en tres frentes: **UX** (86 capturas de la web real en celular y compu, todas las páginas, idas y vueltas con el botón atrás), **rendimiento** (tiempos medidos, peso de cada página, pedidos a Supabase) y **arquitectura** (código, base, seguridad, escala).
+> Complementa al [12 · Plan maestro](12-plan-maestro.md): el 12 dice **qué** falta para la fiesta; este dice **cómo** se pasa a una web profesional sin romper nada en el camino.
+
+---
+
+## 0. Diagnóstico en una página
+
+La web **no es lenta por pesada** (la página de inicio pesa ~180 KB, el panel ~33 KB). La lentitud y los "bugs" que vieron salen de **tres causas de fondo**, todas herencia del prototipo:
+
+| # | Causa | Qué ven ustedes | Por qué pasa |
+|---|---|---|---|
+| **1** | **Se muestra la pantalla antes de tener los datos** | "No elegiste entradas" cuando sí elegiste · "Todavía no tenés entradas" cuando sí tenés · el panel dice "la venta no abrió" y "$0" durante 2–4 s · el pie de página salta | Las pantallas no distinguen *"todavía no cargó"* de *"está vacío"*. Con datos de prueba (locales, instantáneos) nunca se notaba. |
+| **2** | **El panel recarga todo en cada toque** | Cada sección tarda 2–3 s, aparece "Verificando tu acceso…", flash blanco en modo oscuro, se pierde lo que estabas editando | Cada sección del panel es una página distinta: tocar el menú recarga la web entera, vuelve a verificar la sesión (2 veces) y vuelve a pedir datos en cadena. |
+| **3** | **El botón atrás no está pensado** | Volver después de ingresar te deja en "Ingresar" ya logueado · volver desde Mis entradas muestra "Confirmando tu pago… no vuelvas a pagar" · el "Más" del panel y los carteles no se cierran con atrás · el scroll vuelve a otro lugar | Se navega con `location.href` (suma pasos al historial) en vez de *reemplazar*, y los menús/modales no registran su estado en el historial. |
+
+Y por debajo, **lo que todavía no es profesional** (no se ve, pero es el riesgo real):
+
+- **Nada controla un cambio antes de llegar a producción**: GitHub Actions nunca corrió, no hay entorno de prueba (todo apunta a la base real), las migraciones se aplican primero y se guardan después.
+- **No hay forma de enterarse de un error**: ni registro de errores, ni alertas. Si a un comprador le falla algo, nadie se entera.
+- **Todo asume un solo evento**: el ID del evento está fijo en 24 lugares, el contenido de la fiesta está en el código.
+- **La puerta todavía no es real**, y el diseño actual del modo sin señal **no puede verificar la firma del QR** (hay que corregirlo *antes* de vender, ver C.3).
+
+Lo que **está bien y se conserva**: seguridad de la base (RLS, precios calculados en el servidor, bloqueo de cupos, webhook idempotente, claves de QR inaccesibles), formularios bien hechos, marca visual, ahorro de tráfico de Supabase, pruebas de base y unitarias.
+
+---
+
+## 1. Reglas de esta fase
+
+1. **El 20/11 manda.** Todo se ordena en tres tiempos: **antes de abrir la venta (01/11)**, **antes del congelamiento (17/11)** y **después de la fiesta (24/11 en adelante)**. Lo que pone en riesgo la noche, va después.
+2. **Primero UX, después arquitectura** — pero lo que hace falta para que la UX no se rompa de nuevo (entorno de prueba, chequeos automáticos) va en paralelo desde el día 1.
+3. **Mismas tecnologías de base**: Astro (web estática) + React + Tailwind + Supabase + Cloudflare + Mercado Pago. Sumamos librerías **solo donde se pagan solas** (tabla en §5). Nada de servidor propio.
+4. **Cada cambio con evidencia**: una PR = un problema, con captura o medición de antes y después. Nada se mergea con chequeos en rojo.
+5. **Presupuesto de calidad** (§6) como contrato: si una PR lo empeora, no entra.
+
+---
+
+## 2. Fase A · UX y diseño profesional (13/10 → 31/10, antes de abrir la venta)
+
+Ordenado por impacto en la compra. Cada ítem dice qué se ve hoy, qué se hace y cómo se verifica.
+
+### A.1 · Correcciones críticas del flujo de compra (semana del 13/10)
+
+| # | Hoy | Arreglo | Listo cuando |
+|---|---|---|---|
+| A.1.1 | Checkout muestra **"No elegiste entradas"** 1–2 s antes del formulario; si tocás el botón, te manda al inicio. | Esperar a que estén los datos (igual que la lista de entradas) y mostrar el **esqueleto del formulario** mientras tanto. | En 4G lento nunca aparece "No elegiste entradas" con el carrito lleno. |
+| A.1.2 | **Mi cuenta** dice "Todavía no tenés entradas" 2 s antes de mostrarlas. | Esqueleto de la entrada (misma forma y alto) hasta tener datos. El vacío solo se muestra con datos cargados. | Cero falsos vacíos. CLS < 0,1. |
+| A.1.3 | Botones **"Ingresar / Crear cuenta"** del checkout miden 26 px de alto en celular (casi no se pueden tocar). | Corregir el layout (`flex-1` solo en pantallas anchas). | ≥ 48 px de alto. |
+| A.1.4 | Al volver de Mercado Pago **sin sesión** (otro navegador, navegador interno de MP) queda 90 s "Confirmando tu pago" y nunca pide ingresar. | Si no hay sesión: "Ingresá para ver tu compra" con la cuenta precargada. Además, consulta pública del estado por un código corto de la orden (sin datos personales). | Volver de MP en incógnito muestra un camino claro en < 3 s. |
+| A.1.5 | Atrás desde "Mis entradas" vuelve a "Confirmando tu pago… no vuelvas a pagar"; otro atrás abre MP. | Al confirmar, **reemplazar** la URL (`history.replaceState`) por la del resultado. | Atrás nunca reabre MP ni muestra el aviso de pago. |
+| A.1.6 | Atrás desde MP puede dejar el botón "Pagar" trabado girando (caché atrás/adelante). | Reiniciar el estado al volver (`pageshow`). | Probado en Safari iOS y Chrome Android reales. |
+| A.1.7 | **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
+| A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
+
+### A.2 · Regla de los cuatro estados (toda la web y el panel)
+
+Toda pantalla que muestra datos tiene **exactamente cuatro estados**, y nunca se mezclan:
+
+| Estado | Qué se muestra | Regla |
+|---|---|---|
+| **Cargando** | Esqueleto con la **misma forma y alto** que el contenido final | Nunca "0", "$0", "vacío" ni "no abrió" mientras carga. Sin saltos de diseño. |
+| **Vacío** | Explicación + acción ("Todavía no hay ventas · Compartí tu link") | Solo con datos ya cargados. |
+| **Error** | Qué pasó + qué hacer + botón "Reintentar" | Nunca un toast que se va solo para un error que bloquea. |
+| **Con datos** | El contenido | Si hay datos guardados en el celular, se muestran **al instante** y se actualizan solos (con una marca discreta "actualizando…"). |
+
+Se implementa con **un solo componente** (`<DataState>`) que reciben todas las secciones, así no depende de que cada pantalla "se acuerde".
+
+### A.3 · Navegación y botón atrás
+
+| Regla | Dónde aplica |
+|---|---|
+| Redirecciones (después de ingresar, al confirmar pago, links de pública) **reemplazan** el paso del historial, no lo suman. | Ingresar → volver al checkout; pago confirmado; `/r/slug` (ya está bien). |
+| Si ya tenés sesión, `/login` te lleva directo a donde ibas. | Login, registro. |
+| Menús, hojas y carteles **se cierran con atrás** (registran su estado en el historial). | "Más" del panel, Reembolsar, Confirmaciones, Olvidé mi contraseña. |
+| **Filtros y pestañas en la URL** (`?q=juana&canal=online`): se pueden compartir, sobreviven a recargar y a volver. | Ventas, Compradores, Listas. |
+| **Cambios sin guardar avisan** antes de salir ("Tenés cambios sin guardar · Guardar / Descartar"). | Todos los formularios del panel. |
+| **Scroll restaurado** donde estabas: el contenido de arriba tiene alto fijo desde el primer pintado. | Inicio (entradas, FAQ), listados. |
+
+### A.4 · El panel como aplicación (no 16 páginas)
+
+Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), por eso entra antes de la venta:
+
+- **Una sola página** para todo el panel con navegación interna: tocar una sección es instantáneo (< 100 ms), sin "Verificando tu acceso…" ni recargas.
+- **Secciones cargadas a demanda** (la de puerta no se baja si sos de barra).
+- La sesión se verifica **una vez**, no en cada toque.
+- **Tema oscuro/claro aplicado antes de pintar** (se acaba el flash blanco).
+- En celular, las **tablas pasan a tarjetas** con las acciones visibles (hoy "Guardar" en Precios y "Reembolsar" quedan fuera de la pantalla a la derecha).
+- Montos en los campos con formato ($18.000) y teclado numérico.
+- El "Verificando…" de puerta/barra y la pantalla de "sin acceso" con el mismo diseño, encabezado y un camino de vuelta a la web.
+
+### A.5 · Sistema de diseño v5 (consolidar lo que hay)
+
+No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
+
+| Pieza | Hoy | v5 |
+|---|---|---|
+| Títulos de página | 5 estilos distintos | 3 niveles: `display` (web pública), `h1` panel 28 px, `h2` tarjeta 20 px. Un componente `<PageHeader>`. |
+| Botones | 36, 44, 48 y 52 px mezclados; links que imitan botones | 3 tamaños (52 principal, 44 normal, 36 solo en tablas de escritorio). Siempre el componente `<Button>`. |
+| Encabezados | 3 distintos + pantallas sin encabezado | Uno para la web, uno para el panel/staff; ambos con camino a "Mis entradas" y al inicio. |
+| Tema | Oscuro → claro → oscuro en un mismo recorrido | Web oscura; panel con preferencia guardada **y aplicada antes de pintar**; login del equipo con el tema del panel. |
+| Carga | Esqueleto, "Cargando…", "Verificando…" y nada | Solo esqueletos (§A.2). |
+| Errores | Arriba, abajo o en toast según la pantalla | Al lado del campo + resumen arriba con foco; errores que bloquean, en pantalla, no en toast. |
+| Íconos del menú | 8 de 16 con ícono | Todos con ícono. |
+| Espaciado de tarjetas | `p-5`, `p-6`, `p-8` sueltos | 2 variantes: `card` y `card-lg`. |
+| Montos | `18000` en campos, `$18.000` en el resto | Siempre con formato. |
+| Componentes complejos | Modal y hoja hechos a mano, sin menú ni pestañas accesibles | Primitivas accesibles probadas (**Radix**) con nuestros colores: Diálogo, Confirmación, Menú, Pestañas, Tooltip, Combobox. |
+
+Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarrollo) con cada pieza en sus estados: así ninguna IA ni persona inventa un botón nuevo.
+
+### A.6 · Accesibilidad (piso WCAG 2.2 AA)
+
+- Color "tenue" (`--faint`) a contraste ≥ 4,5:1 (hoy 3,2–3,6:1, falla en textos chicos).
+- Toda área tocable ≥ 44×44 px (hoy: logo 12 px de alto, links de pie 20 px, checkboxes de Usuarios 13 px, estrella del panel 16 px).
+- `<main>` y "saltar al contenido" en todas las páginas, también panel y staff.
+- Barras de progreso con nombre ("Vendidas 120 de 400").
+- Nada importante solo en tooltip (en celular no existen).
+- Encabezado respetando el notch del iPhone.
+- Verificado con axe automático en cada PR (ver §6).
+
+### A.7 · Detalles de la página pública
+
+- Barra de compra **siempre visible** en celular mientras haya entradas en el carrito (hoy desaparece al bajar).
+- Esqueleto de entradas con el alto real (hoy 2×214 px fijo: provoca el salto de scroll al volver).
+- Line-up: no mostrar "TBA" ×4; si no está, ocultar la sección o mostrar "Line-up muy pronto".
+- "Tus compras": nombres sin cortar.
+- Fuentes propias servidas desde la web (hoy bloquean desde Google Fonts).
+
+---
+
+## 3. Fase B · Base técnica para no romper nada (en paralelo, 13/10 → 31/10)
+
+Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura no haya sorpresas.
+
+| # | Qué | Por qué | Esfuerzo |
+|---|---|---|---|
+| B.1 | **Chequeos automáticos funcionando** (GitHub Actions) y `main` protegida. Mientras tanto, Cloudflare corre los tests antes de publicar (`npm test && npm run build`). | Hoy cualquier cambio llega a la web sin control. | S |
+| B.2 | **Entorno de prueba (staging)**: segundo proyecto de Supabase gratis + Mercado Pago de prueba. Cada PR publica una vista previa contra staging. La web **deja de tener la base real "por defecto"**: si falta configuración, no compila. | Probar sin tocar la base real ni plata real. | M |
+| B.3 | **`supabase/config.toml` y migraciones por CLI**: configuración de Auth, funciones y cron versionada. Las migraciones van primero a staging, después a producción, siempre desde el repo. | Hoy se aplican primero y se guardan después: no hay forma de saber si coinciden. | S |
+| B.4 | **Registro de errores (Sentry, plan gratis)** en la web y en las funciones de pago, sin DNI ni mails. Alertas por mail a los dos dueños si falla un pago. **Límites de error** con "Reintentar" en cada isla (hoy un error deja el panel en blanco). | Enterarse antes que el cliente. | S |
+| B.5 | **Anti-bots en registro e ingreso (Cloudflare Turnstile)**, integrado a Supabase Auth. | Evita que cuentas falsas acaparen entradas el día de apertura. | S–M |
+| B.6 | **Clave secreta del webhook** cargada (hoy opcional). | Evita que cualquiera gaste la cuota de funciones. | S |
+| B.7 | **Supabase Pro del 27/10 al 27/11** (~US$25/mes). | Saca la pausa automática, suma respaldos diarios, más tráfico y soporte. El seguro más barato. | S |
+| B.8 | **Datos personales mínimos**: el panel del dueño deja de bajar *todos* los perfiles registrados (hoy baja nombre, DNI, mail y teléfono de cualquier usuario y lo guarda en el celular). Solo el equipo; los compradores salen de sus órdenes. | Ley 25.326 y menos tráfico. | S |
+| B.9 | **Dos arreglos de base**: (a) un único chequeo de aforo en todos los caminos que emiten entradas (hoy el pago tardío y el efectivo no lo miran); (b) un contracargo de MP también anula el saldo de barra. | Nunca vender de más; no dejar saldo gastable en una entrada devuelta. | S |
+| B.10 | **Pruebas de punta a punta (Playwright)** contra staging: comprar → MP prueba → entrada → QR; panel de cada rol; botón atrás en los flujos de §A.3. | Lo que hoy probamos a mano, que lo pruebe una máquina en cada PR. | M |
+| B.11 | **Registro de cambios de la base desde el repo**: nada más "aplicada con el conector" directo a producción. | Trazabilidad. | — |
+
+---
+
+## 4. Fase C · Lo que la noche necesita (01/11 → 16/11)
+
+| # | Qué | Clave |
+|---|---|---|
+| C.1 | **Arreglar el diseño del QR antes de vender** | Hoy el modo sin señal recibe un *hash* de la clave pero el QR se firma con la clave: sin señal, la puerta solo podría mirar el número de entrada (que está impreso debajo del QR). Se corrige derivando la clave de verificación y firmando con ella. **Tiene que estar antes del 01/11** porque cambia el QR de las entradas vendidas. Además: el "QR del mail" (fijo) obliga a pedir DNI en puerta. |
+| C.2 | **App de puerta real** | Escaneo con la cámara nativa del navegador (más rápido que la librería actual, que además no se usa), validación en el servidor, una entrada entra una sola vez aunque se escanee en dos puertas. |
+| C.3 | **Modo sin señal** | La app de staff se instala en el celular (solo `/staff`, nunca en la web pública), baja la lista antes de abrir, guarda los ingresos y sincroniza al volver la señal. Interruptor de apagado por si algo falla. |
+| C.4 | **Barra** | Cobro con saldo del QR + resto en efectivo o QR de MP. |
+| C.5 | **Conciliación diaria con Mercado Pago** | Tarea programada que compara los pagos de MP con las órdenes y muestra diferencias en Puesta en marcha. |
+| C.6 | **Copias fuera de Supabase** | Descarga antes de abrir y el 21/11 + copia automática nocturna a Cloudflare R2 (10 GB gratis). |
+
+**Congelamiento 17/11 → 23/11**: solo arreglos de emergencia, por PR, probados en staging.
+
+---
+
+## 5. Fase D · Plataforma profesional (desde el 24/11)
+
+Acá se cambia la arquitectura de fondo. No antes, porque toca la sesión y los datos de todos.
+
+### D.1 · Arquitectura objetivo
+
+```
+Navegador
+ ├─ Web pública (Astro estático, rápida, buena para Google)
+ │    islas chicas: selector de entradas, checkout, mi cuenta
+ ├─ /panel/*  una app React con rutas internas (wouter), secciones a demanda
+ ├─ /staff/*  app instalable (puerta, barra) con modo sin señal
+ │
+ │  capa de datos única:
+ │    supabase-js (sesión, PKCE, 2FA, anti-bots) + tipos generados de la base
+ │    TanStack Query (caché, reintentos, actualización inteligente, persistencia en IndexedDB)
+ │    Zod (mismas reglas de validación en formularios y en el servidor)
+ ▼
+Supabase (único backend)
+ ├─ Postgres + RLS + RPC con códigos de error estables
+ ├─ Edge Functions: crear-pago, mp-webhook, devolver-pago, mails (código compartido _shared/)
+ ├─ tablas propias de pagos, devoluciones y avisos de MP (hoy se reconstruye desde el historial)
+ └─ versiones por tabla con disparadores (reemplaza los conteos cada 5 s)
+Cloudflare: web estática + R2 para copias · Sentry: errores · Resend: mails
+```
+
+### D.2 · Orden de migración
+
+| # | Qué | Esfuerzo | Por qué en este orden |
+|---|---|---|---|
+| D.1 | Limpieza del prototipo: sacar la capa de datos de demo del código de producción, métodos falsos de la interfaz (`loginAsDemo`, `simulatePayment`, el `Proxy` que finge funciones que no existen), librería de escaneo sin uso. Biome (formato + reglas) y chequeo antes de cada commit. | S | Base limpia antes de mover nada. |
+| D.2 | **supabase-js + tipos generados** reemplaza los ~400 líneas de sesión y REST hechas a mano. Activa 2FA para dueños. | M | Desbloquea todo lo demás. |
+| D.3 | **TanStack Query** sección por sección (primero envolviendo el store actual, después consultas por tabla). Se conserva la idea de "bajar solo lo que cambió". El dueño deja de bajar tablas enteras: consultas resumidas y paginadas. | L | Termina con "cualquier cambio re-dibuja todo el panel". |
+| D.4 | **Zod + React Hook Form** en los formularios del panel; mapa único de códigos de error → mensaje. | M | Hoy la validación está repetida en 3–4 lugares y no coincide. |
+| D.5 | **Radix** para diálogos, menús, pestañas, combobox (con nuestros tokens). | M | Accesibilidad y teclado resueltos. |
+| D.6 | Tablas de **pagos, devoluciones y avisos de MP**. | M | Antes de un segundo evento. |
+| D.7 | CI completo: pruebas de base con pgTAP, Playwright en cada vista previa, presupuesto de peso por página. | M | |
+| D.8 | Seguridad de cabeceras sin scripts en línea, fuentes propias. | S | |
+
+### D.3 · Escala: varios eventos y varias productoras
+
+| # | Qué | Esfuerzo |
+|---|---|---|
+| D.9 | **Varios eventos**: el evento sale de la URL (`/e/mala-costumbre-2026`), el contenido (nombre, fecha, line-up, FAQ) pasa a la base y se edita desde el panel; las páginas públicas se generan al publicar (siguen siendo estáticas y rápidas). Selector de evento en el panel. | L |
+| D.10 | **Varias productoras**: tabla de organizaciones y miembros, RLS por organización (y el arreglo de perfiles), respaldos y tareas por organización. | L |
+| D.11 | **Mercado Pago por productora** (credenciales guardadas en la bóveda de Supabase o Marketplace con comisión de plataforma), remitente de mail y textos legales propios. Necesita decisiones de producto, legales y de facturación. | L |
+| D.12 | Entradas con firma de clave pública (un celular de puerta robado no puede falsificar) y sincronización en vivo entre puertas. | M |
+
+**Hasta dónde llega sin cambiar de arquitectura**: con D.1–D.8, miles de compradores por evento y varios eventos a la vez. Los límites que aparecen antes son de *servicios*, no de código: mails (Resend gratis: 100/día) y tráfico de Supabase gratis (5 GB/mes) — ambos se resuelven con planes pagos chicos cuando haya ingresos.
+
+---
+
+## 6. Librerías: qué sumamos y qué no
+
+| Librería | Decisión | Cuándo | Costo | Motivo |
+|---|---|---|---|---|
+| **wouter** (rutas del panel) | ✅ | Fase A (A.4) | ~2 KB | Panel instantáneo. Más chico y simple que TanStack Router para ~16 rutas. |
+| **Sentry** | ✅ | Fase B | ~20 KB, carga diferida | Ver errores reales. Gratis. |
+| **Cloudflare Turnstile** | ✅ | Fase B | script externo | Anti-bots nativo de Supabase Auth. |
+| **Playwright** | ✅ | Fase B | solo desarrollo | Pruebas de punta a punta. |
+| **Service worker + idb-keyval** (solo `/staff`) | ✅ | Fase C | ~5 KB | Puerta sin señal. |
+| **supabase-js + tipos generados** | ✅ | Fase D | ~35 KB | Sesión robusta, 2FA, tipos reales. |
+| **TanStack Query** | ✅ | Fase D | ~13 KB | Caché y estados de carga profesionales. |
+| **Zod** | ✅ | Fase D (antes para variables de entorno) | ~3 KB (mini) | Una regla de validación para todo. |
+| **React Hook Form** | ✅ panel | Fase D | ~9 KB | Formularios con cambios sin guardar, Enter para guardar. |
+| **Radix** (estilo shadcn, copiado) | ✅ selectivo | Fase D | 3–8 KB c/u | Diálogos/menús accesibles. |
+| **Biome** | ✅ | Fase D | solo desarrollo | Formato y reglas en una herramienta rápida. |
+| **size-limit** | ✅ | Fase D | solo desarrollo | Presupuesto de peso por página en CI. |
+| Fuentes propias (`@fontsource`) | ✅ | Fase A/D | — | Sin bloqueo de Google Fonts. |
+| Astro con servidor (Actions, server islands) | ❌ | — | — | Pasaría cada visita a cuota de Workers y crearía un segundo backend. |
+| View Transitions de Astro en el panel | ❌ | — | — | Choca con la app del panel; wouter lo resuelve directo. |
+| TanStack Router | ❌ | — | — | Demasiado para 16 rutas. |
+| Storybook | ❌ | — | — | Alcanza con la página de muestra `/panel/_ui`. |
+| date-fns, i18n | ❌ | — | — | `Intl` alcanza; un solo idioma. |
+
+---
+
+## 7. Presupuesto de calidad (el contrato de cada PR)
+
+| Medida | Objetivo | Hoy (peor caso medido) |
+|---|---|---|
+| Saltos de diseño (CLS) | < 0,1 en todas las páginas | 0,72 Mi cuenta · 0,63 Registro · 0,47 Login |
+| Contenido visible (LCP), 4G | < 2,5 s | ~5 s inicio en primera visita |
+| Cambiar de sección en el panel | < 100 ms | 2,2–3,0 s |
+| Pedidos a Supabase por página pública sin sesión | ≤ 1 (y 0 en páginas legales) | 1 en todas, incluso legales |
+| Pedidos por página con sesión de comprador | ≤ 3 | 9 |
+| JS por página pública (comprimido) | ≤ 120 KB | ~100 KB ✔ |
+| Áreas tocables | ≥ 44 px | varias de 12–26 px |
+| Contraste de texto | ≥ 4,5:1 | 3,2:1 |
+| Falsos vacíos ("no tenés…", "$0") | 0 | 4 pantallas |
+| Errores de consola | 0 | — |
+| Pruebas | unitarias + base + punta a punta en verde | punta a punta: no existen |
+
+Se mide en cada PR (Playwright + axe + size-limit) y se publica el resultado en la PR.
+
+---
+
+## 8. Calendario
+
+| Semana | UX (Fase A) | Base técnica (Fase B/C) |
+|---|---|---|
+| 13–19/10 | A.1 flujo de compra · A.2 cuatro estados · A.3 botón atrás | B.1 chequeos · B.2 staging · B.3 config.toml · B.4 Sentry |
+| 20–26/10 | A.4 panel como app · A.6 accesibilidad | B.5 anti-bots · B.8 datos mínimos · B.9 aforo · B.10 Playwright · **C.1 QR** |
+| 27/10–31/10 | A.5 sistema v5 · A.7 detalles · **ensayo 1** | B.6 webhook · B.7 Pro · revisión final |
+| **01/11** | **Apertura de la venta** | |
+| 01–16/11 | Solo arreglos de lo que aparezca | C.2–C.6 puerta, sin señal, barra, conciliación, copias · **ensayo 2 (13/11)** |
+| 17–23/11 | **Congelado** | **Congelado** |
+| 24/11 → | Fase D | Fase D |
+
+---
+
+## 9. Lo que NO se hace antes del 20/11
+
+1. Cambiar la sesión o la capa de datos (supabase-js, TanStack Query) — toca a todos los usuarios.
+2. Cambiar el formato del QR **después** de abrir la venta (por eso C.1 va antes del 01/11).
+3. Varios eventos o productoras, renombrar tablas o columnas.
+4. Servidor propio, cambiar de hosting, actualizar versiones mayores de Astro/React/Tailwind.
+5. Service worker fuera de `/staff`.
+6. Cambiar mail de confirmación, contraseñas o direcciones de retorno sin probarlo en staging.
+7. Migraciones directo a producción.
+
+---
+
+## 10. Cómo se trabaja en esta fase
+
+- Cada ítem de este documento = una PR con: problema (con captura o número), arreglo, evidencia de antes/después, pruebas.
+- Las PR de UX incluyen capturas de celular (390 px) y compu (1440 px), modo claro y oscuro donde aplique.
+- El estado de cada ítem se marca acá (✅ / 🟡 / ❌) y en el [plan maestro](12-plan-maestro.md).
+- La evidencia de la auditoría (capturas y mediciones) está guardada para comparar al final de cada fase.
