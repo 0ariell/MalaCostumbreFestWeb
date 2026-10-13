@@ -12,6 +12,7 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
     document.documentElement.classList.add('has-bottom-nav');
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
+  if (!session.ready) return <div className="p-6 text-center" role="status">Verificando tu acceso…</div>;
   if (!session.user || !session.can(perm))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
