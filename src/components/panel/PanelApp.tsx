@@ -23,6 +23,24 @@ import Usuarios from './sections/Usuarios';
 import Blacklist from './sections/Blacklist';
 import Auditoria from './sections/Auditoria';
 
+const HELP: Record<string, string> = {
+  "": "Consultá los resultados de la fiesta y las tareas pendientes.",
+  "vender": "Registrá ventas en efectivo y creá entradas.",
+  "ventas": "Revisá entradas vendidas, vendedores y recaudación.",
+  "listas": "Agregá invitados y consultá las personas anotadas.",
+  "equipo": "Revisá las ventas y el efectivo de tu equipo.",
+  "publicas": "Consultá los resultados de cada vendedor.",
+  "compradores": "Buscá compradores y gestioná sus entradas.",
+  "caja": "Controlá quién tiene el efectivo y confirmá las entregas.",
+  "entradas": "Cambiá precios y cantidades disponibles.",
+  "comisiones": "Definí cuánto cobra cada persona por sus ventas.",
+  "barra": "Actualizá los productos y precios de la barra.",
+  "evento": "Actualizá los datos generales de la fiesta.",
+  "usuarios": "Invitá personas y elegí sus permisos.",
+  "blacklist": "Gestioná las personas que no pueden ingresar.",
+  "auditoria": "Revisá quién hizo cada cambio y cuándo."
+};
+
 const VIEWS: Record<string, ComponentType> = {
   '': Resumen, vender: Vender, ventas: Ventas, listas: Listas, equipo: Equipo, publicas: Publicas,
   compradores: Compradores, caja: Caja, comisiones: Comisiones, entradas: Entradas, barra: Barra,
@@ -123,6 +141,7 @@ export default function PanelApp({ section }: { section: string }) {
         </header>
 
         <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] sm:px-8 lg:pt-10 lg:pb-24">
+          {HELP[section] && <p className="mb-6 max-w-3xl text-sm leading-relaxed text-muted" role="note">{HELP[section]}</p>}
           {View ? <View /> : <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>}
         </main>
       </div>
