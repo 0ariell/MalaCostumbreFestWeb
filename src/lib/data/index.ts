@@ -22,9 +22,26 @@ export function useDB(): DB;
 export function useDB<T>(select: (db: DB) => T, deps?: unknown[]): T;
 export function useDB<T>(select?: (db: DB) => T, deps: unknown[] = []) {
   const db = useSyncExternalStore(store.subscribe, getDB, getDB);
-  useEffect(() => { void store.refresh(); }, []);
+  useEffect(() => { void store.ensure(); }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => (select ? select(db) : db), [db, ...deps]);
+}
+
+export interface LoadState {
+  /** Ya hay datos (de la base o de la caché del dispositivo). Antes de esto: esqueleto, nunca "vacío". */
+  ready: boolean;
+  /** Hay un pedido en curso (con `ready`, es una actualización en segundo plano). */
+  loading: boolean;
+  /** Mensaje para la persona si la última carga falló. */
+  error: string;
+  retry: () => void;
+}
+const getStatus = () => store.status();
+/** Estado de carga de los datos (plan 13 · A.2: cargando / vacío / error / con datos). */
+export function useLoadState(): LoadState {
+  const s = useSyncExternalStore(store.subscribe, getStatus, getStatus);
+  useEffect(() => { void store.ensure(); }, []);
+  return useMemo(() => ({ ready: s.ready, loading: s.loading, error: s.error, retry: () => { void store.refresh(true); } }), [s]);
 }
 
 export interface Session {

@@ -1,31 +1,57 @@
 import { afterEach,describe,expect,it,vi } from 'vitest';
-import { remoteStore, checkForChanges } from './store';
+import { remoteStore, checkForChanges, setScope, catalogUrl, scopeForPath } from './store';
 import { auth,authStore } from '../auth';
 import { activeEventId } from '@/config/supabase';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
 function mockResponse(data: unknown) { return {ok:true,status:200,json:async()=>data,text:async()=>JSON.stringify(data)}; }
 describe('role scoped data',()=>{
-  it('only requests customer data with ownership filters and related IDs',async()=>{
-    vi.spyOn(auth,'bootstrap').mockResolvedValue();
+  it('web pública con sesión: todo lo mío en un solo pedido (my_bootstrap)',async()=>{
+    setScope('public');
     vi.spyOn(auth,'accessToken').mockResolvedValue('customer-jwt');
     vi.spyOn(authStore,'snapshot').mockReturnValue({id:'buyer',name:'Buyer',email:'b@example.invalid',dni:''});
-    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
-    const calls: URL[]=[];
-    vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
-      const url=new URL(input);calls.push(url);
-      const table=url.pathname.split('/').pop();
-      const data: Record<string,unknown>={events:[{id:activeEventId,status:'en_venta',starts_at:'2026-11-21T02:00:00Z',settings:{}}],ticket_types:[{id:'type'}],orders:[{id:'order',buyer_id:'buyer'}],tickets:[{id:'ticket',wallet_id:'wallet'}],wallets:[{id:'wallet'}]};
-      return mockResponse(data[table!] || []);
+    const calls: {url:URL;init:any}[]=[];
+    vi.stubGlobal('fetch',vi.fn(async(input:string,init:any)=>{
+      calls.push({url:new URL(input),init});
+      return mockResponse({event:{id:activeEventId,status:'en_venta',starts_at:'2026-11-21T02:00:00Z',settings:{}},ticket_types:[{id:'type',event_id:activeEventId}],batches:[{id:'b',ticket_type_id:'type',service_fee:100}],
+        orders:[{id:'order',buyer_id:'buyer',items:[{order_id:'order',ticket_type_id:'type',quantity:2}]}],tickets:[{id:'ticket',owner_id:'buyer',wallet_id:'wallet'}],wallets:[{id:'wallet'}],secrets:{ticket:'s3cret'}});
     }));
     await remoteStore.refresh(true);
-    expect(remoteStore.status().ready).toBe(true);
-    expect(calls.some(u=>/audit_log|cash_ledger|blacklist|commission_rules|bar_sales/.test(u.pathname))).toBe(false);
-    expect(calls.find(u=>u.pathname.endsWith('/orders'))?.searchParams.get('buyer_id')).toBe('eq.buyer');
-    expect(calls.find(u=>u.pathname.endsWith('/tickets'))?.searchParams.get('owner_id')).toBe('eq.buyer');
-    expect(calls.find(u=>u.pathname.endsWith('/order_items'))?.searchParams.get('order_id')).toBe('in.(order)');
-    expect(calls.find(u=>u.pathname.endsWith('/events'))?.searchParams.get('id')).toBe(`eq.${activeEventId}`);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url.pathname).toBe('/rest/v1/rpc/my_bootstrap');
+    expect(JSON.parse(calls[0].init.body)).toEqual({p_event:activeEventId});
+    const db=remoteStore.get();
+    expect(db.batches[0].serviceFee).toBe(100);
+    expect(db.orders[0].items[0]).toMatchObject({ticketTypeId:'type',quantity:2});
+    expect(db.tickets[0]).toMatchObject({ownerId:'buyer',qrSecret:''});
+    expect(remoteStore.secrets()).toEqual({ticket:'s3cret'});
+  });
+  it('web pública sin sesión: catálogo en un GET simple (sin cabeceras, sin permiso previo)',async()=>{
+    setScope('public');
+    vi.spyOn(auth,'accessToken').mockResolvedValue(null);
+    const calls: {url:string;init:any}[]=[];
+    vi.stubGlobal('fetch',vi.fn(async(input:string,init:any)=>{
+      calls.push({url:input,init});
+      return mockResponse([{id:activeEventId,status:'en_venta',starts_at:'2026-11-21T02:00:00Z',settings:{},ticket_types:[{id:'type',name:'General',batches:[{id:'b1',ticket_type_id:'type'},{id:'b2',ticket_type_id:'type'}]}]}]);
+    }));
+    await remoteStore.refresh(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(catalogUrl());
+    expect(new URL(calls[0].url).searchParams.get('apikey')).toMatch(/^sb_publishable_/);
+    expect(calls[0].init?.headers).toBeUndefined();
+    expect(remoteStore.get().ticketTypes).toEqual([{id:'type',name:'General'}]);
+    expect(remoteStore.get().batches.map(b=>b.id)).toEqual(['b1','b2']);
+    expect(await checkForChanges()).toBe(false);
+  });
+  it('el alcance sale de la dirección',()=>{
+    expect(scopeForPath('/panel')).toBe('staff');
+    expect(scopeForPath('/panel/ventas/')).toBe('staff');
+    expect(scopeForPath('/staff/puerta')).toBe('staff');
+    expect(scopeForPath('/')).toBe('public');
+    expect(scopeForPath('/panelito')).toBe('public');
+    expect(scopeForPath('/mi-cuenta')).toBe('public');
   });
   it('loads more than 500 related batches with stable ordering',async()=>{
+    setScope('staff');
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue(null);
     vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
@@ -44,6 +70,7 @@ describe('role scoped data',()=>{
     expect(remoteStore.get().batches).toHaveLength(501);
   });
   it('treats a hidden draft event as presale, not as an error',async()=>{
+    setScope('public');
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue(null);
     vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
@@ -54,6 +81,7 @@ describe('role scoped data',()=>{
     expect(remoteStore.get().event.status).toBe('borrador');
   });
   it('sincroniza solo lo que cambió: baja las filas nuevas de la tabla que cambió y nada más',async()=>{
+    setScope('staff');
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue('owner-jwt');
     vi.spyOn(authStore,'snapshot').mockReturnValue({id:'owner',name:'Owner',email:'o@example.invalid',dni:''});

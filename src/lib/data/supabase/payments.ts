@@ -47,6 +47,9 @@ export const payments = {
 
   /** Claves de las entradas propias (para dibujar su QR). */
   async ticketSecrets(): Promise<Result<Record<string, string>>> {
+    // Con sesión, la web pública ya las trae en el mismo pedido que el resto (my_bootstrap).
+    const cached = remoteStore.secrets();
+    if (cached) return ok(cached);
     const token = await authed();
     if (!token) return fail('Sin sesión.');
     try {
