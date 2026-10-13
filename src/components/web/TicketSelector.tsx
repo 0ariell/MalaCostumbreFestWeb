@@ -18,7 +18,7 @@ export default function TicketSelector() {
   const [ref, setRefState] = useState<string | null>(null);
 
   useEffect(() => {
-    // La barra de compra ocupa el borde inferior: lo flotante (demo, avisos) se corre arriba.
+    // La barra de compra ocupa el borde inferior: los avisos flotantes se corre arriba.
     document.documentElement.classList.add('has-bottom-nav');
     captureRefFromUrl();
     setRefState(getRef());
