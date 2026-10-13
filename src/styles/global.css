@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de marca (docs/diseno.md §2). Un solo tema, oscuro, a propósito:
+ * la identidad de Mala Costumbre es noche + cromo violeta.
+ * Los colores semánticos (ok / bad / warn) se usan solo para estados.
+ */
+@theme {
+  --color-bg: #07040d;
+  --color-surface: #110a1d;
+  --color-surface-2: #1a1030;
+  --color-surface-3: #24173f;
+  --color-line: rgb(196 181 253 / 0.14);
+  --color-line-strong: rgb(196 181 253 / 0.28);
+  --color-violet: #8b5cf6;
+  --color-violet-deep: #6d3fe0;
+  --color-violet-hi: #c4b5fd;
+  --color-lilac: #a78bfa;
+  --color-ink: #ede9fe;
+  --color-muted: #a39bb8;
+  --color-faint: #6e6585;
+  --color-ok: #22c55e;
+  --color-ok-soft: #0b2a17;
+  --color-bad: #ef4444;
+  --color-bad-soft: #2e0b0f;
+  --color-warn: #f5b544;
+
+  --font-display: "Michroma", "Eurostile", "Arial Black", sans-serif;
+  --font-sans: "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --radius-card: 14px;
+  --shadow-glow: 0 10px 40px -16px rgb(139 92 246 / 0.75);
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  html, body { background: var(--color-bg); color: var(--color-ink); }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-violet-hi); outline-offset: 2px; }
+  ::selection { background: rgb(139 92 246 / 0.45); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@layer components {
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--color-lilac); }
+  .display { font-family: var(--font-display); letter-spacing: 0.05em; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .spark { color: var(--color-violet-hi); text-shadow: 0 0 12px var(--color-violet); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); min-width: 0; }
+  .input {
+    width: 100%; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-line-strong);
+    border-radius: 10px; padding: 0.6rem 0.75rem; color: var(--color-ink);
+  }
+  .input:focus { outline: none; border-color: var(--color-violet); }
+  .hero-glow {
+    background:
+      radial-gradient(60% 50% at 50% 35%, rgb(139 92 246 / 0.28), transparent 70%),
+      radial-gradient(40% 40% at 12% 90%, rgb(110 60 200 / 0.25), transparent 70%),
+      radial-gradient(40% 40% at 90% 80%, rgb(110 60 200 / 0.18), transparent 70%),
+      var(--color-bg);
+  }
+  .logo-blend {
+    mix-blend-mode: screen;
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
+    mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
+  }
+}
