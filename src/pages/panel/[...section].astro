@@ -9,6 +9,6 @@ export function getStaticPaths() {
 const section = Astro.params.section ?? '';
 const { label } = Astro.props;
 ---
-<BaseLayout title={`${label} · Panel`} noindex>
+<BaseLayout title={`${label} · Panel`} noindex bodyClass="panel-light">
   <PanelApp client:only="react" section={section} />
 </BaseLayout>
