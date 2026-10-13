@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB } from '@/lib/data';
 import { dateTime } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
@@ -10,7 +10,7 @@ export default function Blacklist() {
   const db = useDB();
   const [f, setF] = useState({ name: '', dni: '', reason: '' });
   const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.blockDni(f);

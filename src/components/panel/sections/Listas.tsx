@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import type { GuestKind } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +19,7 @@ export default function Listas() {
   const mine = db.guests.filter((g) => g.promoterId === user!.id);
   const list = db.guests.filter((g) => (viewAll ? !filter || g.promoterId === filter : g.promoterId === user!.id)).slice().reverse();
 
-  async function add(e: FormEvent) {
+  async function add(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = await api.addGuest(f);

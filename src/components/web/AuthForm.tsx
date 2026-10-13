@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { api, isDemo } from '@/lib/data';
 import { DEMO_USERS } from '@/lib/data/mock/seed';
 import { Button } from '@/components/ui/Button';
@@ -23,7 +23,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'registro' }) {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ name: '', dni: '', email: '', password: '', birthDate: '', phone: '' });
 
-  async function submit(e: FormEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault();
     setBusy(true);
     const res = mode === 'login' ? await api.loginWithEmail(f.email, f.password) : await api.register(f);
