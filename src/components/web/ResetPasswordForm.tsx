@@ -17,7 +17,7 @@ export default function ResetPasswordForm() {
     const params = new URLSearchParams(location.hash.slice(1));
     const token = params.get('access_token');
     const type = params.get('type');
-    if (!token || type !== 'recovery') return setError('El enlace es inválido o venció. Solicitá uno nuevo.');
+    if (!token || !['recovery','invite'].includes(type || '')) return setError('El enlace es inválido o venció. Solicitá uno nuevo.');
     setBusy(true);
     try {
       await auth.updatePassword(password, token);
