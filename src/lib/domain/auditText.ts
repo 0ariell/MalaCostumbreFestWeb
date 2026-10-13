@@ -45,10 +45,21 @@ function subject(entity: string, row: Record<string, any>, db: Pick<DB, 'ticketT
   }
 }
 
+/** Avisos de pagos (los escribe el servidor). */
+const PAYMENT: Record<string, (d: any) => string> = {
+  'pago.devuelto': (d) => `Devolvió ${money(Number(d.total) || 0)} por Mercado Pago${d.comprador ? ` a ${d.comprador}` : ''} (pago ${d.mp_payment_id})`,
+  'pago.refunded': (d) => `Mercado Pago informó una devolución de ${money(Number(d.total) || 0)}: entradas anuladas (pago ${d.mp_payment_id})`,
+  'pago.charged_back': (d) => `Contracargo: el comprador desconoció el pago de ${money(Number(d.total) || 0)} en su tarjeta. Entradas anuladas (pago ${d.mp_payment_id})`,
+  'pago.sin_cupo': (d) => `Pagó ${money(Number(d.total) || 0)} con la reserva vencida y no quedaba lugar: hay que devolverlo (pago ${d.mp_payment_id})`,
+  'pago.monto_distinto': (d) => `Llegó un pago de ${money(Number(d.monto) || 0)} para una compra de ${money(Number(d.total) || 0)}: no se emitió la entrada, hay que devolverlo (pago ${d.mp_payment_id})`,
+};
+
 export function describeAudit(a: { entity: string; action: string; detail: string; entityId?: string }, db: Pick<DB, 'ticketTypes' | 'batches' | 'products' | 'rules' | 'profiles'>): string {
   let d: any;
   try { d = JSON.parse(a.detail); } catch { return a.detail; }   // texto ya legible (datos viejos)
   if (!d || typeof d !== 'object') return a.detail;
+  const pay = PAYMENT[a.action];
+  if (pay) return pay(d);
   if (d.nuevo) return `Creó ${subject(a.entity, d.nuevo, db)}`;
   if (d.borrado) return `Borró ${subject(a.entity, d.borrado, db)}`;
   if (d.cambios) {

@@ -1,0 +1,82 @@
+/**
+ * devolver-pago: el dueño devuelve un pago desde el panel.
+ *  1. Verifica la sesión y que sea dueño del evento (refund_info en la base).
+ *  2. Pide la devolución total a Mercado Pago (idempotente: repetir no devuelve dos veces).
+ *  3. mark_order_refunded: anula las entradas, libera el cupo y anota quién lo hizo.
+ */
+import { UUID_RE } from '../_shared/mp.ts';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefestweb.arlmp135.workers.dev').replace(/\/$/, '');
+const ALLOWED = new Set([SITE_URL, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
+
+function cors(origin: string | null) {
+  return {
+    'Access-Control-Allow-Origin': origin && ALLOWED.has(origin) ? origin : SITE_URL,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Vary': 'Origin',
+  };
+}
+const json = (data: unknown, status: number, origin: string | null) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
+
+async function rpc(fn: string, body: unknown) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  return { ok: res.ok, data };
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
+  const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
+  if (!accessToken) return json({ error: 'Mercado Pago todavía no está conectado.' }, 503, origin);
+
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }) : null;
+  if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
+  const user = await who.json() as { id: string };
+
+  let input: { orderId?: string; paymentId?: string };
+  try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }
+  if (!input.orderId || !UUID_RE.test(input.orderId)) return json({ error: 'Pedido inválido.' }, 400, origin);
+
+  const info = await rpc('refund_info', { p_order: input.orderId, p_actor: user.id, p_payment_id: input.paymentId ?? null });
+  if (!info.ok) return json({ error: (info.data as { message?: string })?.message || 'No se puede devolver.' }, 400, origin);
+  const paymentId = String((info.data as { payment_id: string }).payment_id);
+  if (!/^\d+$/.test(paymentId)) return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin);
+
+  const mp = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': `devolucion-${paymentId}` },
+    body: '{}',
+    signal: AbortSignal.timeout(20000),
+  }).catch(() => null);
+  if (!mp?.ok) {
+    // ¿Ya estaba devuelto (por ejemplo, desde la app de Mercado Pago)? Entonces solo falta anotarlo.
+    const check = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, { headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
+    const payment = check?.ok ? await check.json() as { status?: string } : null;
+    if (payment?.status !== 'refunded') {
+      const detail = mp ? await mp.text().catch(() => '') : 'sin respuesta';
+      console.error('devolución rechazada', paymentId, mp?.status, detail);
+      const msg = /insufficient|balance|saldo/i.test(detail)
+        ? 'Mercado Pago no tiene saldo disponible para devolver. Esperá a que se acredite o cargá saldo.'
+        : 'Mercado Pago no aceptó la devolución. Probá de nuevo en unos minutos o hacela desde la app de Mercado Pago.';
+      return json({ error: msg }, 502, origin);
+    }
+  }
+
+  const done = await rpc('mark_order_refunded', { p_order: input.orderId, p_actor: user.id, p_payment_id: paymentId });
+  if (!done.ok) {
+    console.error('mark_order_refunded', done.data);
+    return json({ error: 'La plata se devolvió, pero no se pudo anotar. Avisanos: el aviso de Mercado Pago lo va a corregir solo.' }, 500, origin);
+  }
+  return json({ ok: true }, 200, origin);
+});

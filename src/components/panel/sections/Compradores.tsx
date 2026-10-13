@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
+import type { RefundPending } from '@/lib/data/api';
 import { isBlacklisted } from '@/lib/domain/access';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Order } from '@/lib/domain/types';
@@ -24,6 +25,7 @@ export default function Compradores() {
   return (
     <>
       <PageHeader title="Compradores" />
+      {can('buyers.manage') && <PendingRefunds />}
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length ? (
@@ -66,7 +68,7 @@ export default function Compradores() {
             </p>
             <p className="text-sm text-muted">
               {refund.channel === 'online'
-                ? 'Se devuelve el total por Mercado Pago, se anulan todas las entradas de la compra y se libera el cupo.'
+                ? 'Mercado Pago le devuelve el total al comprador por el mismo medio con el que pagó (en tarjeta puede tardar uno o dos resúmenes). Se anulan todas las entradas de la compra y se libera el cupo.'
                 : 'Se anulan las entradas, se libera el cupo y se descuenta el monto de la caja de la pública.'}{' '}
               Queda registrado en la auditoría.
             </p>
@@ -80,5 +82,36 @@ export default function Compradores() {
         )}
       </Modal>
     </>
+  );
+}
+
+/** Pagos que entraron sin entrada: pagó cuando la reserva ya había vencido y no quedaba cupo, o el monto no coincidía. */
+function PendingRefunds() {
+  const [items, setItems] = useState<RefundPending[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => { const r = await api.refundsPending(); if (r.ok) setItems(r.value); }, []);
+  useEffect(() => { void load(); }, [load]);
+  if (!items.length) return null;
+  return (
+    <div role="alert" className="mb-6 rounded-[var(--radius-box)] border border-bad/40 bg-bad/8 px-4 py-3">
+      <p className="font-semibold">{items.length === 1 ? 'Hay 1 pago para devolver' : `Hay ${items.length} pagos para devolver`}</p>
+      <p className="mt-1 text-sm text-muted">Entró la plata pero no se emitió la entrada. Devolvelo cuanto antes: el comprador ya pagó.</p>
+      <ul className="mt-3 divide-y divide-line border-y border-line">
+        {items.map((p) => (
+          <li key={p.paymentId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="min-w-0">
+              <b className="font-medium">{p.buyerName}</b> · <span className="num">{money(p.amount)}</span>
+              <span className="block text-xs text-muted">
+                {p.reason === 'sin_cupo' ? 'Pagó con la reserva vencida y ya no quedaba lugar' : 'Pagó un monto distinto al de la compra'} · {dateTime(p.at)} · pago {p.paymentId}
+              </span>
+            </span>
+            <Button size="sm" variant="danger" loading={busy === p.paymentId} disabled={!!busy}
+              onClick={async () => { setBusy(p.paymentId); const r = await api.refundOrder(p.orderId, p.paymentId); setBusy(null); if (report(r, `Listo. Se le devolvieron ${money(p.amount)} a ${p.buyerName}.`)) void load(); }}>
+              Devolver
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
