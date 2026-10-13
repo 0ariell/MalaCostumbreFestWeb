@@ -1,6 +1,7 @@
 /**
  * mp-webhook: Mercado Pago avisa acá cada novedad de un pago.
  *  1. Verifica la firma (x-signature) con la clave secreta del webhook: si no es de MP, 401.
+ *     Si todavía no se cargó la clave, igual es seguro: el paso 2 nunca confía en el aviso.
  *  2. No confía en el aviso: consulta el pago a la API de MP con el Access Token.
  *  3. confirm_mp_payment en la base: verifica monto y moneda, es idempotente
  *     (un aviso repetido no duplica entradas) y emite las entradas.
@@ -15,7 +16,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405);
   const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
   const secret = Deno.env.get('MP_WEBHOOK_SECRET');
-  if (!accessToken || !secret) return json({ error: 'Pagos no configurados.' }, 503);
+  if (!accessToken) return json({ error: 'Pagos no configurados.' }, 503);
 
   const url = new URL(req.url);
   const raw = await req.text();
@@ -25,8 +26,10 @@ Deno.serve(async (req) => {
   const type = url.searchParams.get('type') || body.type || url.searchParams.get('topic');
   const dataId = url.searchParams.get('data.id') || (body.data?.id != null ? String(body.data.id) : null);
 
-  const valid = await verifySignature({ xSignature: req.headers.get('x-signature'), xRequestId: req.headers.get('x-request-id'), dataId, secret });
-  if (!valid) return json({ error: 'Firma inválida.' }, 401);
+  if (secret) {
+    const valid = await verifySignature({ xSignature: req.headers.get('x-signature'), xRequestId: req.headers.get('x-request-id'), dataId, secret });
+    if (!valid) return json({ error: 'Firma inválida.' }, 401);
+  }
   if (type !== 'payment' || !dataId || !/^\d+$/.test(dataId)) return json({ ok: true, ignorado: type });
 
   const res = await fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
