@@ -2,9 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 
 /**
- * Lector de QR con la cámara del celular (@zxing/browser, se carga solo cuando se usa).
+ * Lector de QR con la cámara del celular.
+ *  - Android/Chrome: lector nativo del navegador (BarcodeDetector), más rápido y sin bajar nada.
+ *  - iPhone/Safari (no lo tiene): @zxing/browser, que se baja solo cuando se abre la cámara.
  * Ignora el mismo código durante 3 s para no escanear dos veces seguidas.
  */
+type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+async function nativeDetector(): Promise<Detector | null> {
+  const BD = (window as any).BarcodeDetector;
+  if (!BD) return null;
+  try { const formats: string[] = await BD.getSupportedFormats?.() ?? []; if (formats.length && !formats.includes('qr_code')) return null; } catch { return null; }
+  return new BD({ formats: ['qr_code'] });
+}
 export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: string) => void; label?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
@@ -17,17 +26,35 @@ export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: st
     if (!on || !video.current) return;
     let controls: { stop: () => void } | undefined;
     let cancelled = false;
+    const emit = (text: string) => {
+      const now = Date.now();
+      if (text === last.current.text && now - last.current.at < 3000) return;
+      last.current = { text, at: now };
+      handler.current(text);
+    };
     (async () => {
       try {
+        const native = await nativeDetector();
+        if (native) {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+          const el = video.current!;
+          el.srcObject = stream;
+          await el.play();
+          let raf = 0;
+          const loop = async () => {
+            if (cancelled) return;
+            try { const codes = await native.detect(el); if (codes[0]?.rawValue) emit(codes[0].rawValue); } catch { /* cuadro sin código */ }
+            raf = window.setTimeout(loop, 120);
+          };
+          void loop();
+          controls = { stop: () => { clearTimeout(raf); stream.getTracks().forEach((t) => t.stop()); } };
+          if (cancelled) controls.stop();
+          return;
+        }
         const { BrowserQRCodeReader } = await import('@zxing/browser');
         const reader = new BrowserQRCodeReader();
         controls = await reader.decodeFromVideoDevice(undefined, video.current!, (result) => {
-          if (!result) return;
-          const text = result.getText();
-          const now = Date.now();
-          if (text === last.current.text && now - last.current.at < 3000) return;
-          last.current = { text, at: now };
-          handler.current(text);
+          if (result) emit(result.getText());
         });
         if (cancelled) controls.stop();
       } catch {

@@ -9,6 +9,12 @@ import { ErrorBoundary } from '@/lib/monitoring';
 /** Marco de las apps de la noche (puerta, barra): pantalla completa, botones grandes. */
 export function StaffShell({ title, perm, right, children }: { title: string; perm: Permission; right?: ReactNode; children: ReactNode }) {
   const session = useSession();
+  // Modo sin señal: la pantalla de puerta/barra queda guardada en el celular (public/staff/sw.js).
+  useEffect(() => {
+    if ('serviceWorker' in navigator && location.pathname.startsWith('/staff/')) {
+      navigator.serviceWorker.register('/staff/sw.js', { scope: '/staff/' }).catch(() => undefined);
+    }
+  }, []);
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
     return () => document.documentElement.classList.remove('has-bottom-nav');
