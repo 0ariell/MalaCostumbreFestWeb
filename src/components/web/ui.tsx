@@ -1,5 +1,4 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
-import { Icon } from '@/components/ui/Icon';
 
 /**
  * Piezas de la web pública ("El board", DESIGN.md). Toda pantalla pública se arma con esto:
@@ -21,8 +20,8 @@ const pillTone: Record<PillTone, string> = {
   chrome: 'bg-chrome text-black hover:bg-white',
   dark: 'bg-black text-white hover:bg-[#1b1424]',
 };
-/** Tres tamaños y nada más: lg la acción principal de la pantalla, md las secundarias, sm dentro de una fila o en el encabezado. */
-const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-11 px-4 text-[15px]' };
+/** lg la acción principal de la pantalla, md las secundarias, sm dentro de una fila; head, el del encabezado (liviano, no compite con la página). */
+const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-11 px-4 text-[15px]', head: 'h-10 px-4 text-[14px]' };
 export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
 
 export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -44,36 +43,23 @@ export function Plate({ className = '', children, as: Tag = 'div' }: { className
 
 /**
  * Tira de capítulos: los nombres solo indican dónde estás (no se tocan) y una línea cromo avanza hasta el actual.
- * Con `onStep` aparecen dos flechitas que laten para pasar de capítulo (la portada); la compra la usa sin flechas.
+ * La usan la historia de la portada (que pasa de capítulo con flechas al costado) y la compra (Datos → Pago → Listo).
  */
-export function ChapterRail({ items, current, onStep, label }: { items: string[]; current: number; onStep?: (d: -1 | 1) => void; label: string }) {
+export function ChapterRail({ items, current, label }: { items: string[]; current: number; label: string }) {
   const pct = items.length > 1 ? (current / (items.length - 1)) * 100 : 100;
-  const arrow = (d: -1 | 1) => {
-    const off = d < 0 ? current === 0 : current === items.length - 1;
-    return (
-      <button type="button" onClick={() => onStep?.(d)} aria-label={d < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={off ? -1 : undefined} aria-hidden={off || undefined}
-        className={`grid size-11 shrink-0 cursor-pointer place-items-center text-white transition-opacity ${off ? 'pointer-events-none opacity-0' : ''}`}>
-        <span className={d < 0 ? 'rail-nudge-l rotate-180' : 'rail-nudge-r'}><Icon name="chevron" size={22} /></span>
-      </button>
-    );
-  };
   return (
-    <nav aria-label={label} className="flex w-full items-center gap-1">
-      {onStep && arrow(-1)}
-      <div className="min-w-0 flex-1">
-        <ol className="flex items-center justify-between gap-2">
-          {items.map((it, i) => (
-            <li key={it} aria-current={i === current ? 'step' : undefined}
-              className={`min-w-0 text-[13px] whitespace-nowrap transition-colors ${i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}`}>
-              {it}
-            </li>
-          ))}
-        </ol>
-        <div className="relative mt-2 h-[2px] rounded-full bg-white/15" aria-hidden>
-          <span className="absolute inset-y-0 left-0 rounded-full bg-chrome transition-[width] duration-300 ease-out" style={{ width: `${Math.max(pct, 4)}%` }} />
-        </div>
+    <nav aria-label={label} className="w-full">
+      <ol className="flex items-center justify-between gap-2">
+        {items.map((it, i) => (
+          <li key={it} aria-current={i === current ? 'step' : undefined}
+            className={`min-w-0 text-[14px] whitespace-nowrap transition-colors ${i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}`}>
+            {it}
+          </li>
+        ))}
+      </ol>
+      <div className="relative mt-2 h-[3px] rounded-full bg-white/15" aria-hidden>
+        <span className="absolute inset-y-0 left-0 rounded-full bg-chrome transition-[width] duration-300 ease-out" style={{ width: `${Math.max(pct, 4)}%` }} />
       </div>
-      {onStep && arrow(1)}
     </nav>
   );
 }
