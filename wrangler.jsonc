@@ -1,7 +1,9 @@
-// Publicación en Cloudflare Workers (sitio estático, gratis, sin dominio propio).
-// El link queda en https://malacostumbrefestweb.<tu-subdominio>.workers.dev
+// Publicación en Cloudflare Workers. Activar la zona en NIC.ar antes del despliegue.
+// Pasos y DNS de correo: docs/15-dominio.md.
 {
   "name": "malacostumbrefestweb",
+  "workers_dev": true,
+  "routes": [{ "pattern": "malacostumbrefest.com.ar", "custom_domain": true }],
   "compatibility_date": "2026-09-01",
   // Compila el sitio antes de publicar (así no hace falta configurar el comando en el panel)
   "build": { "command": "npm run build" },

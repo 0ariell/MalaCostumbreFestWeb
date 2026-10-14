@@ -1,7 +1,7 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
 import Countdown from '@/components/web/Countdown';
-import TicketSelector from '@/components/web/TicketSelector';
+import TicketSelector, { TicketSkeleton } from '@/components/web/TicketSelector';
 import Star from '@/components/ui/Star.astro';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
@@ -30,7 +30,7 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
       </p>
       <div class="flex flex-col items-center gap-3 sm:flex-row sm:gap-6">
         <a href="#entradas" class="inline-flex h-12 items-center rounded-[var(--radius-ctl)] bg-chrome px-7 text-base font-semibold text-on-chrome [font-stretch:110%] transition-colors hover:bg-chrome-hover">Ver entradas</a>
-        <span class="inline-block min-h-5 min-w-[11rem] text-sm text-muted"><Countdown client:only="react" to={E.startsAt} /></span>
+        <span class="inline-block min-h-5 min-w-[11rem] text-sm text-muted"><Countdown client:load to={E.startsAt} initialNow={Date.now()} /></span>
       </div>
     </div>
     <div class="pointer-events-none mt-10 hidden justify-between px-4 sm:flex">
@@ -57,7 +57,9 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
       <h2 class="display text-[clamp(32px,6vw,56px)]">Entradas</h2>
       <p class="max-w-md text-muted">Cada tipo tiene tres tandas. Cuando se agota una, el precio sube a la siguiente.</p>
     </div>
-    <TicketSelector client:only="react" />
+    <TicketSelector client:only="react">
+      <TicketSkeleton slot="fallback" />
+    </TicketSelector>
   </section>
 
   <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16 text-center sm:pt-24">

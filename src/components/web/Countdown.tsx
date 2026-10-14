@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
 /** "Faltan 38 días · 23 h": en una línea, como en un flyer, no en cajitas. */
-export default function Countdown({ to }: { to: string }) {
-  const [now, setNow] = useState(() => Date.now());
+export default function Countdown({ to, initialNow }: { to: string; initialNow: number }) {
+  const [now, setNow] = useState(initialNow);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
