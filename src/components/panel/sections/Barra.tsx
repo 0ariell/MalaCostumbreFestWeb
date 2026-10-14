@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { money } from '@/lib/domain/money';
-import type { BarProduct } from '@/lib/domain/types';
+import { BAR_CATEGORIES, barCategoryLabel, type BarProduct } from '@/lib/domain/types';
+import { BarSummary } from './BarSummary';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
@@ -19,7 +20,8 @@ export default function Barra() {
   db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
     <>
-      <PageHeader title="Precios de la barra" />
+      <PageHeader title="Barra" />
+      <BarSummary />
       <NewProduct />
       <StatGrid>
         <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${db.wallets.length} billeteras`} />
@@ -53,7 +55,7 @@ function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
   return (
     <tr className={p.active ? '' : 'opacity-50'}>
       <td>{p.name}</td>
-      <td className="text-muted">{p.category.replace('_', ' ')}</td>
+      <td className="text-muted">{barCategoryLabel(p.category)}</td>
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td className="num text-right">{sold}</td>
       <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
@@ -62,10 +64,7 @@ function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
   );
 }
 
-const CATEGORIES = [
-  { value: 'tragos', label: 'Tragos' }, { value: 'cervezas', label: 'Cervezas' }, { value: 'sin_alcohol', label: 'Sin alcohol' },
-  { value: 'botellas', label: 'Botellas' }, { value: 'shots', label: 'Shots' },
-];
+const CATEGORIES = BAR_CATEGORIES.map((c) => ({ value: c.id, label: c.label }));
 
 /** Alta rápida de producto: nombre, categoría y precio en una sola fila. */
 function NewProduct() {

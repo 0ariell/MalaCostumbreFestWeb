@@ -67,3 +67,13 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await expect.poll(() => calls.filter((c) => c === 'door_sync').length).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mc-door-v1') || '{}').queue.length)).toBe(0);
 });
+
+test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.route(/rpc\/(door_list_v2|door_guests)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await page.goto('/staff/escaner');
+  await expect(page.getByText(/Adentro:/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mantené para buscar por DNI/ })).toBeVisible();
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/staff/escaner.webmanifest');
+});

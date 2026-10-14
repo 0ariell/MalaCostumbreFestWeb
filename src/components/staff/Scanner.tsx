@@ -14,9 +14,15 @@ async function nativeDetector(): Promise<Detector | null> {
   try { const formats: string[] = await BD.getSupportedFormats?.() ?? []; if (formats.length && !formats.includes('qr_code')) return null; } catch { return null; }
   return new BD({ formats: ['qr_code'] });
 }
-export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: string) => void; label?: string }) {
+/**
+ * `fill`: la cámara ocupa todo el contenedor y arranca sola (pantalla de escáner).
+ * `paused`: no lee códigos (mientras se muestra un resultado o se elige cuántos entran).
+ */
+export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused = false }: { onScan: (text: string) => void; label?: string; fill?: boolean; paused?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(fill);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const [error, setError] = useState('');
   const last = useRef({ text: '', at: 0 });
   const handler = useRef(onScan);
@@ -28,6 +34,7 @@ export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: st
     let cancelled = false;
     const emit = (text: string) => {
       const now = Date.now();
+      if (pausedRef.current) return;
       if (text === last.current.text && now - last.current.at < 3000) return;
       last.current = { text, at: now };
       handler.current(text);
@@ -64,6 +71,19 @@ export function Scanner({ onScan, label = 'Abrir cámara' }: { onScan: (text: st
     })();
     return () => { cancelled = true; controls?.stop(); };
   }, [on]);
+
+  if (fill)
+    return (
+      <div className="absolute inset-0 bg-black">
+        <video ref={video} className="h-full w-full object-cover" muted playsInline />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-[24px] border-4 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,.45)]" />
+        {error && (
+          <div className="absolute inset-x-4 bottom-24 rounded-[var(--radius-box)] bg-bad px-4 py-3 text-white">
+            {error} <button type="button" className="ml-2 underline" onClick={() => { setError(''); setOn(true); }}>Reintentar</button>
+          </div>
+        )}
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-2">

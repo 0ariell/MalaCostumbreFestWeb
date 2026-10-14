@@ -8,8 +8,10 @@ interface Props {
   noindex?: boolean;
   demoBar?: boolean;
   bodyClass?: string;
+  /** Apps de la noche: su propio manifiesto (se instalan como app a pantalla completa). */
+  manifest?: string;
 }
-const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '' } = Astro.props;
+const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
 const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
 ---
@@ -23,7 +25,10 @@ const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toStr
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href={manifest} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

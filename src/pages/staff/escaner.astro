@@ -1,0 +1,7 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ScannerApp from '@/components/staff/ScannerApp';
+---
+<BaseLayout title="Escáner" noindex manifest="/staff/escaner.webmanifest">
+  <ScannerApp client:only="react" />
+</BaseLayout>

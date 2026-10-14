@@ -4,33 +4,40 @@ import { install, login } from './mock';
 const cors = { 'access-control-allow-origin': '*' };
 const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 
-test('la barra cobra, y si se corta la señal reintentar no cobra dos veces', async ({ page, context }) => {
+test('barra simple: efectivo o transferencia, sin señal queda en cola y se sube sin duplicar', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([
-    { id: 'p1', event_id: EVENT, name: 'Fernet', category: 'tragos', price: 6000, active: true, updated_at: new Date().toISOString() },
-    { id: 'p2', event_id: EVENT, name: 'Agua', category: 'sin_alcohol', price: 2000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p2', event_id: EVENT, name: 'Absolut + 4 Speed', category: 'botellas', price: 150000, active: true, updated_at: new Date().toISOString() },
   ]) }));
-  const refs: string[] = [];
-  await page.route(/rpc\/bar_charge/, (r) => {
-    const body = JSON.parse(r.request().postData() || '{}');
-    refs.push(body.p_ref);
-    if (refs.length === 1) return r.abort('internetdisconnected');
-    return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ sale_id: 's1', total: 14000, from_wallet: 0, extra: 14000, balance: null }) });
+  const calls: Record<string, any>[] = [];
+  await page.route(/rpc\/bar_charge_v2/, (r) => {
+    const b = JSON.parse(r.request().postData() || '{}');
+    calls.push(b);
+    const total = b.p_items.reduce((a: number, i: any) => a + (i.product_id === 'p1' ? 10000 : 150000) * i.quantity, 0);
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ sale_id: 's' + calls.length, total, discount: 0, from_wallet: 0, extra: total, balance: null }) });
   });
 
   await page.goto('/staff/barra');
-  await page.getByRole('button', { name: /^Fernet/ }).click();
-  await page.getByRole('button', { name: /^Fernet/ }).click();
-  await page.getByRole('button', { name: /^Agua/ }).click();
-  const cobrar = page.getByRole('button', { name: 'Cobrar $14.000' });
-  await expect(cobrar).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Botellas' })).toBeVisible();
+  await page.getByRole('button', { name: /^Fernet Branca/ }).click();
+  await page.getByRole('button', { name: /^Fernet Branca/ }).click();
+  await page.getByRole('button', { name: '📲 Transferencia' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '$20.000 en Transferencia' })).toBeVisible();
+  expect(calls[0].p_method).toBe('qr_mp');
 
-  await cobrar.click();
-  await expect(page.getByText(/Sin señal: no se cobró/)).toBeVisible();
-  await cobrar.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Cobrado $14.000' })).toBeVisible();
-  expect(refs).toHaveLength(2);
-  expect(refs[0]).toBe(refs[1]);
-  await expect(page.getByRole('button', { name: 'Elegí productos' })).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.getByRole('button', { name: /^Absolut/ }).click();
+  await page.getByRole('button', { name: '💵 Efectivo' }).click();
+  await expect(page.getByText(/Registrado sin señal/)).toBeVisible();
+  await expect(page.getByText(/1 por subir/)).toBeVisible();
+  expect(calls).toHaveLength(1);
+
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1].p_method).toBe('efectivo');
+  expect(calls[1].p_at).toBeTruthy();
 });
