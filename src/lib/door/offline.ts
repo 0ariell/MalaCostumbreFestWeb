@@ -23,12 +23,17 @@ export interface DoorEntry {
 /** Grupo a la espera de "¿cuántos entran?". */
 export interface GroupInfo { passId: string; size: number; used: number; remaining: number }
 
-export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'horario';
+export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario';
 export type DoorVerdict =
   | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean;
       /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
       group?: GroupInfo & { pending: boolean; admitted?: number } }
   | { ok: false; reason: DoorReason; ticketId?: string; name?: string; dni?: string; usedAt?: string | null; offline: boolean };
+
+/** Elegir cuántos entran en un grupo todavía no es un ingreso. */
+export function shouldRecordOffline(v: DoorVerdict): v is Extract<DoorVerdict, { ok: true }> {
+  return v.ok && !v.group?.pending;
+}
 
 /** Los del grupo (incluido el titular), en el mismo orden en que la base los hace entrar. */
 export function groupMembers(entries: Iterable<DoorEntry>, passId: string): DoorEntry[] {
@@ -87,5 +92,6 @@ export const REASON_TEXT: Record<DoorReason, string> = {
   blacklist: 'Persona bloqueada: no puede ingresar.',
   sin_permiso: 'Tu usuario no tiene permiso de puerta.',
   error: 'No se pudo verificar. Probá de nuevo.',
+  almacenamiento: 'El celular no pudo guardar este ingreso. Liberá espacio del navegador antes de continuar.',
   horario: 'Fuera de horario: esta entrada (QR gratis) ya no vale para entrar.',
 };

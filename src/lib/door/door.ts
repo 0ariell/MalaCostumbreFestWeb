@@ -9,14 +9,14 @@
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
-import { admitOffline, checkOffline, groupInfo, groupMembers, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
+import { admitOffline, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
 const ONLINE_TIMEOUT = 4000;
 
 interface Queued { ticket_id: string; at: string; gate: string }
 interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
-interface Saved { eventId: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string }
+interface Saved { eventId: string; userId?: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string }
 
 function load(): Saved {
   try {
@@ -28,13 +28,23 @@ function load(): Saved {
 let state = load();
 let index = new Map(state.entries.map((e) => [e.ticketId, e]));
 const listeners = new Set<() => void>();
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* lleno: sigue en memoria */ }
+function publish() {
   index = new Map(state.entries.map((e) => [e.ticketId, e]));
   snapshot = { ...state };
   listeners.forEach((fn) => fn());
 }
+function save(): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { publish(); return false; }
+  publish();
+  return true;
+}
+function cloneState(): Saved {
+  return { ...state, entries: [...state.entries], queue: [...state.queue], conflicts: [...state.conflicts] };
+}
+function restore(previous: Saved) { state = previous; publish(); }
 let snapshot: Saved = { ...state };
+let syncing = false;
 
 async function rpc<T>(fn: string, body: unknown, timeout = 15000): Promise<T> {
   const token = await auth.accessToken();
@@ -74,12 +84,24 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
 export const door = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   get: () => snapshot,
-  setGate(gate: string) { state.gate = gate.trim() || 'Puerta 1'; save(); },
+  bindUser(userId: string) {
+    if (state.userId && state.userId !== userId) {
+      state = { eventId: activeEventId, userId, savedAt: 0, entries: [], queue: [], conflicts: [], device: `cel-${Math.random().toString(36).slice(2, 8)}`, gate: 'Puerta 1' };
+      save();
+    } else if (!state.userId) { state.userId = userId; save(); }
+  },
+  setGate(gate: string) {
+    const previous = state.gate;
+    state.gate = gate.trim() || 'Puerta 1';
+    if (save()) return true;
+    state.gate = previous; publish(); return false;
+  },
 
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
     try {
       const rows = await rpc<any[]>('door_list_v2', { p_event: activeEventId }, 30000);
+      const previous = cloneState();
       // Lo que esta puerta marcó y todavía no subió sigue contando como usado.
       const pending = new Map(state.queue.map((q) => [q.ticket_id, q.at]));
       state.entries = rows.map((r) => ({
@@ -89,7 +111,10 @@ export const door = {
         passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null,
       }));
       state.savedAt = Date.now();
-      save();
+      if (!save()) {
+        restore(previous);
+        return { ok: false, error: 'El celular no tiene espacio para guardar la lista. Liberá espacio del navegador y probá de nuevo.' };
+      }
       return { ok: true, count: rows.length };
     } catch (e) {
       return { ok: false, error: (e as { kind?: string }).kind === 'auth' ? 'Tu usuario no tiene permiso de puerta.' : 'No se pudo bajar la lista. Revisá la señal y probá de nuevo.' };
@@ -139,8 +164,12 @@ export const door = {
     if (!first.ok) return first;
     const k = Math.min(Math.max(count, 1), free.length);
     const at = new Date().toISOString();
+    const previous = cloneState();
     for (const m of free.slice(0, k)) { state.queue.push({ ticket_id: m.ticketId, at, gate: state.gate }); markUsed(m.ticketId, at); }
-    save();
+    if (!save()) {
+      restore(previous);
+      return { ok: false, reason: 'almacenamiento', name: lead.holderName, dni: lead.holderDni, offline: true };
+    }
     void this.sync();
     const g = groupInfo(state.entries, passId);
     return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
@@ -165,11 +194,15 @@ export const door = {
   },
 
   recordOffline(v: DoorVerdict): DoorVerdict {
-    if (v.ok) {
+    if (shouldRecordOffline(v)) {
+      const previous = cloneState();
       const at = new Date().toISOString();
       state.queue.push({ ticket_id: v.ticketId, at, gate: state.gate });
       markUsed(v.ticketId, at);
-      save();
+      if (!save()) {
+        restore(previous);
+        return { ok: false, reason: 'almacenamiento', ticketId: v.ticketId, name: v.name, dni: v.dni, offline: true };
+      }
       void this.sync();
     }
     return v;
@@ -179,10 +212,17 @@ export const door = {
   async sync(): Promise<number> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     if (!state.queue.length) return 0;
-    const batch = state.queue.slice(0, 200);
+    if (syncing) return 0;
+    syncing = true;
+    try { return await this.syncNow(); } finally { syncing = false; }
+  },
+  async syncNow(): Promise<number> {
+    const gate = state.queue[0]?.gate;
+    if (!gate) return 0;
+    const batch = state.queue.filter((q) => q.gate === gate).slice(0, 200);
     try {
       const r = await rpc<{ ok: number; conflicts: { ticket_id: string; reason: string; name?: string; used_at?: string }[] }>(
-        'door_sync', { p_items: batch.map(({ ticket_id, at }) => ({ ticket_id, at })), p_gate: state.gate, p_device: state.device }, 20000);
+        'door_sync', { p_items: batch.map(({ ticket_id, at }) => ({ ticket_id, at })), p_gate: gate, p_device: state.device }, 20000);
       const sent = new Set(batch.map((q) => `${q.ticket_id}|${q.at}`));
       state.queue = state.queue.filter((q) => !sent.has(`${q.ticket_id}|${q.at}`));
       if (r.conflicts?.length) {

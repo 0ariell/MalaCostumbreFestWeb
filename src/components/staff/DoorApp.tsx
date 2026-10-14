@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/toast';
 import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
 import { MENU_ITEM, StaffShell } from './StaffShell';
+import { useSession } from '@/lib/data';
 
 /**
  * Control de ingreso (plan 13 · C.2 / C.3).
@@ -27,20 +28,23 @@ function useOnline() {
 }
 
 export default function DoorApp() {
+  const session = useSession();
   const state = useSyncExternalStore(door.subscribe, getDoor, getDoor);
   const online = useOnline();
   const [shown, setShown] = useState<DoorVerdict | null>(null);
   const [log, setLog] = useState<{ at: string; v: DoorVerdict }[]>([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [groupCount, setGroupCount] = useState(1);
 
+  useEffect(() => { if (session.user) door.bindUser(session.user.id); }, [session.user]);
   // Primera vez en este celular: baja la lista sola.
-  useEffect(() => { if (!state.savedAt && navigator.onLine) void door.download(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
 
   function show(v: DoorVerdict) {
     setShown(v);
     // Un grupo a la espera de "¿cuántos entran?" todavía no es un ingreso: no va al historial.
-    if (v.ok && v.group?.pending) { try { navigator.vibrate?.(40); } catch { /* */ } return; }
+    if (v.ok && v.group?.pending) { setGroupCount(v.group.remaining); try { navigator.vibrate?.(40); } catch { /* */ } return; }
     setLog((l) => [{ at: new Date().toISOString(), v }, ...l].slice(0, 15));
     try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* sin vibración */ }
   }
@@ -75,7 +79,7 @@ export default function DoorApp() {
       }
       menu={<>
         <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
-        <button type="button" className={MENU_ITEM} onClick={() => { const g = prompt('Nombre de esta puerta', state.gate)?.trim(); if (g) { door.setGate(g); toast('Guardado'); } }}>Cambiar nombre de la puerta</button>
+        <button type="button" className={MENU_ITEM} onClick={() => { const g = prompt('Nombre de esta puerta', state.gate)?.trim(); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
       </>}
     >
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
@@ -95,12 +99,14 @@ export default function DoorApp() {
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}{shown.vip ? ' · VIP' : ''}</div>
                 <p className="text-muted">{shown.group.used ? `Ya entraron ${shown.group.used}. ` : ''}Quedan {shown.group.remaining}. ¿Cuántos entran ahora?</p>
-                <div className="mt-2 flex flex-wrap justify-center gap-2">
-                  {Array.from({ length: Math.min(shown.group.remaining, 10) }, (_, i) => shown.group!.remaining - i).map((n) => (
-                    <Button key={n} variant={n === shown.group!.remaining ? 'primary' : 'secondary'} size="lg" loading={busy && n === shown.group!.remaining} disabled={busy} onClick={() => enter(shown.group!.passId, n)}>
-                      {n === shown.group!.remaining ? `Entran ${n}` : n}
-                    </Button>
-                  ))}
+                <div className="mx-auto mt-2 flex w-full max-w-sm items-center justify-center gap-2">
+                  <label className="sr-only" htmlFor="door-group-count">Cantidad que entra</label>
+                  <select id="door-group-count" className="input min-h-12 flex-1" value={Math.min(groupCount, shown.group.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
+                    {Array.from({ length: shown.group.remaining }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                  <Button variant="primary" size="lg" loading={busy} disabled={busy} onClick={() => enter(shown.group!.passId, Math.min(groupCount, shown.group!.remaining))}>
+                    Entran {Math.min(groupCount, shown.group.remaining)}
+                  </Button>
                 </div>
               </>
             ) : shown.ok ? (

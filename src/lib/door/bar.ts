@@ -15,7 +15,7 @@ export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title
 export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[] }
 interface BarResult { saleId: string; total: number; discount: number; fromWallet: number; extra: number; balance: number | null; repeated: boolean; queued?: boolean }
 export type BarMethod = 'efectivo' | 'qr_mp';
-interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string }
+interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string }
 
 const QUEUE_KEY = 'mc-bar-queue';
 const REASONS: Record<string, string> = {
@@ -39,8 +39,13 @@ async function rpc(fn: string, body: unknown, timeout = 10000) {
 }
 const isNetwork = (e: unknown) => e instanceof TypeError || (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
 
-function readQueue(): Queued[] { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } }
-function writeQueue(q: Queued[]) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* lleno */ } listeners.forEach((fn) => fn()); }
+function readQueue(): Queued[] { try { const value = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } }
+function writeQueue(q: Queued[]): boolean {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+  catch { listeners.forEach((fn) => fn()); return false; }
+  listeners.forEach((fn) => fn());
+  return true;
+}
 const listeners = new Set<() => void>();
 let syncing = false;
 
@@ -85,7 +90,9 @@ export const bar = {
   },
 
   enqueue(q: Queued): Result<BarResult> {
-    writeQueue([...readQueue().filter((x) => x.ref !== q.ref), q]);
+    const current = readQueue();
+    if (current.some((x) => x.ref === q.ref)) return ok({ saleId: q.ref, total: 0, discount: 0, fromWallet: 0, extra: 0, balance: null, repeated: true, queued: true });
+    if (!writeQueue([...current, q])) return fail('El celular no pudo guardar la venta. Liberá espacio del navegador y volvé a cobrarla.');
     return ok({ saleId: q.ref, total: 0, discount: 0, fromWallet: 0, extra: 0, balance: null, repeated: false, queued: true });
   },
 
@@ -99,13 +106,17 @@ export const bar = {
   async syncNow(): Promise<number> {
     let n = 0;
     for (const q of readQueue()) {
+      if ((q.nextTryAt ?? 0) > Date.now()) continue;
       try {
         await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at });
         writeQueue(readQueue().filter((x) => x.ref !== q.ref));
         n++;
       } catch (e) {
         if (isNetwork(e)) break;
-        writeQueue(readQueue().filter((x) => x.ref !== q.ref));   // rechazada por la base (producto borrado): se descarta
+        const attempts = (q.attempts ?? 0) + 1;
+        const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
+        writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x));
+        if ((e as { kind?: string }).kind === 'auth') break;
       }
     }
     if (n) void remoteStore.sync();
@@ -122,6 +133,7 @@ export const bar = {
 
   /** Cierre de caja: lo contado contra lo que registró el sistema en efectivo. */
   async close(station: string, counted: number): Promise<Result<{ systemCash: number; countedCash: number; difference: number }>> {
+    if (readQueue().some((q) => q.station === station)) return fail('Todavía hay ventas de esta barra por subir. Conectá el celular y subilas antes de cerrar caja.');
     try {
       const r = await rpc('bar_close', { p_event: activeEventId, p_station: station, p_counted: counted });
       return ok({ systemCash: r.system_cash, countedCash: r.counted_cash, difference: r.difference });

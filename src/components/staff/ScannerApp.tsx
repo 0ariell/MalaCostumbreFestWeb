@@ -22,6 +22,7 @@ function beep(ok: boolean) {
     o.frequency.value = ok ? 880 : 220; o.type = ok ? 'sine' : 'square';
     g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
     o.start(); o.stop(ctx.currentTime + (ok ? 0.15 : 0.4));
+    o.addEventListener('ended', () => { void ctx.close(); }, { once: true });
   } catch { /* sin audio */ }
 }
 
@@ -31,6 +32,7 @@ export default function ScannerApp() {
   const [shown, setShown] = useState<DoorVerdict | null>(null);
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(true);
+  const [groupCount, setGroupCount] = useState(1);
   const timer = useRef<number | null>(null);
   const fs = useFullscreen();
   useWakeLock(true);
@@ -41,12 +43,14 @@ export default function ScannerApp() {
     on(); window.addEventListener('online', on); window.addEventListener('offline', on);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
   }, []);
-  useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (session.user) door.bindUser(session.user.id); }, [session.user]);
+  useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
 
   function show(v: DoorVerdict) {
     if (timer.current) clearTimeout(timer.current);
     setShown(v);
     const pending = v.ok && v.group?.pending;
+    if (pending) setGroupCount(v.group!.remaining);
     if (!pending) { beep(v.ok); try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* */ } }
     if (!pending) timer.current = window.setTimeout(() => setShown(null), v.ok ? SHOW_MS : SHOW_MS + 1000);
   }
@@ -85,13 +89,15 @@ export default function ScannerApp() {
               <p className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</p>
               <p className="text-2xl font-bold">{shown.name}{shown.vip ? ' · VIP' : ''}</p>
               <p className="text-lg opacity-80">{g.used ? `Ya entraron ${g.used}. ` : ''}¿Cuántos entran ahora?</p>
-              <div className="mt-2 grid w-full max-w-sm grid-cols-3 gap-3">
-                {Array.from({ length: Math.min(g.remaining, 12) }, (_, i) => g.remaining - i).map((n) => (
-                  <button key={n} type="button" disabled={busy} onClick={() => enter(g.passId, n)}
-                    className={`min-h-20 cursor-pointer rounded-2xl text-3xl font-extrabold ${n === g.remaining ? 'col-span-3 bg-white text-black' : 'bg-white/15'}`}>
-                    {n === g.remaining ? `Entran los ${n}` : n}
-                  </button>
-                ))}
+              <div className="mt-2 flex w-full max-w-sm gap-3">
+                <label className="sr-only" htmlFor="scanner-group-count">Cantidad que entra</label>
+                <select id="scanner-group-count" className="min-h-20 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-center text-3xl font-extrabold" value={Math.min(groupCount, g.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
+                  {Array.from({ length: g.remaining }, (_, i) => i + 1).map((n) => <option className="text-black" key={n} value={n}>{n}</option>)}
+                </select>
+                <button type="button" disabled={busy} onClick={() => enter(g.passId, Math.min(groupCount, g.remaining))}
+                  className="min-h-20 flex-[2] cursor-pointer rounded-2xl bg-white px-4 text-xl font-extrabold text-black">
+                  Entran {Math.min(groupCount, g.remaining)}
+                </button>
               </div>
               <button type="button" className="mt-3 min-h-11 text-white/70 underline" onClick={() => setShown(null)}>Cancelar</button>
             </>
