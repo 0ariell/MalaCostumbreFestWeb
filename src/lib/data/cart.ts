@@ -1,10 +1,10 @@
 /**
  * Carrito y atribución de pública. Viven en el navegador del comprador.
- * La atribución dura 30 días y gana el último link usado (docs/sistema.md §3).
+ * La atribución dura 7 días y gana el último link usado (plan 14 · §4.1).
  */
 const CART_KEY = 'mc-cart';
 const REF_KEY = 'mc-ref';
-const REF_DAYS = 30;
+const REF_DAYS = 7;
 
 export type Cart = Record<string, number>;
 

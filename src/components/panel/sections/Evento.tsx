@@ -54,7 +54,7 @@ function EventoForm() {
             <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" inputMode="numeric" min={1} value={e.capacity} onChange={(x) => ev.set({ capacity: Number(x.target.value) })} /></Field>
             <Field label="Estado" hint={locked ? 'Para abrir la venta, completá la puesta en marcha.' : undefined}>
               <select id="ev-status" className="input" value={e.status} onChange={(x) => ev.set({ status: x.target.value as EventInfo['status'] })}>
-                <option value="borrador">Borrador (no se vende)</option><option value="en_venta" disabled={locked}>En venta{locked ? ' (falta completar la puesta en marcha)' : ''}</option><option value="agotado" disabled={locked}>Agotado</option><option value="finalizado" disabled={locked}>Finalizado</option>
+                <option value="borrador">Borrador (no se vende)</option><option value="pausada">Venta cerrada</option><option value="en_venta" disabled={locked}>En venta{locked ? ' (falta completar la puesta en marcha)' : ''}</option><option value="agotado" disabled={locked}>Agotado</option><option value="finalizado" disabled={locked}>Finalizado</option>
               </select>
             </Field>
           </div>
@@ -71,6 +71,16 @@ function EventoForm() {
             <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => st.set({ reservationMinutes: Number(x.target.value) })} /></Field>
             <Field label="Límite para transferir (horas antes)"><input id="st-tr" className="input num" type="number" min={0} value={s.transferDeadlineHours} onChange={(x) => st.set({ transferDeadlineHours: Number(x.target.value) })} /></Field>
             <Field label="Rotación del QR (segundos)" hint="Fijo en 30 s"><input className="input num" value={s.qrRotationSeconds} disabled /></Field>
+            <Field label="Lugares en la sala común" hint="Tope de personas del sector"><input id="st-cap-comun" className="input num" type="number" min={0} value={s.sectorCapacity?.comun ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, comun: Number(x.target.value) } })} /></Field>
+            <Field label="Lugares en el VIP" hint="Mesas + vouchers"><input id="st-cap-vip" className="input num" type="number" min={0} value={s.sectorCapacity?.vip ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, vip: Number(x.target.value) } })} /></Field>
+          </div>
+          <h3 className="mt-5 text-[15px] font-semibold">Pago por transferencia</h3>
+          <p className="text-[13px] text-muted">Sin alias, la web solo ofrece Mercado Pago. Con alias, el comprador elige y ustedes confirman en Ventas.</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <Field label="Alias"><input id="st-alias" className="input" value={s.transferAlias ?? ''} onChange={(x) => st.set({ transferAlias: x.target.value.trim() })} placeholder="mala.costumbre.mp" /></Field>
+            <Field label="Titular de la cuenta"><input id="st-holder" className="input" value={s.transferHolder ?? ''} onChange={(x) => st.set({ transferHolder: x.target.value })} /></Field>
+            <Field label="CBU / CVU (opcional)"><input id="st-cbu" className="input num" inputMode="numeric" value={s.transferCbu ?? ''} onChange={(x) => st.set({ transferCbu: x.target.value.replace(/\D/g, '') })} /></Field>
+            <Field label="Reserva mientras transfieren (min)" hint="Por defecto 120 (2 horas)"><input id="st-tres" className="input num" type="number" min={15} value={s.transferReservationMinutes ?? 120} onChange={(x) => st.set({ transferReservationMinutes: Number(x.target.value) })} /></Field>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="primary" disabled={!st.dirty} loading={busy === 'st'} onClick={saveSettings}>Guardar ajustes</Button>

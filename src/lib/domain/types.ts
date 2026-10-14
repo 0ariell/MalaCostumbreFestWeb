@@ -37,7 +37,8 @@ export interface EventInfo {
   capacity: number;
   doorsOpen: string;
   minAge: number;
-  status: 'borrador' | 'en_venta' | 'agotado' | 'finalizado';
+  /** pausada = venta cerrada por los dueños (plan 14). */
+  status: 'borrador' | 'en_venta' | 'agotado' | 'finalizado' | 'pausada';
 }
 
 export type TicketKind = 'general' | 'barra' | 'vip' | 'mesa';
@@ -54,6 +55,18 @@ export interface TicketType {
   barCredit: number;
   maxPerOrder: number;
   sortOrder: number;
+  /** Plan 14: sector con tope propio (sala común 300 / VIP 100). */
+  sector?: 'comun' | 'vip';
+  /** Da acceso al VIP (la puerta lo muestra). */
+  vip?: boolean;
+  /** false = oculto (no se vende ni se muestra). */
+  active?: boolean;
+  /** false = solo se regala desde Beneficios. */
+  sellable?: boolean;
+  /** true = un QR por compra que hace entrar a todo el grupo. */
+  groupPass?: boolean;
+  /** Detalle corto (mesas: "Sillón", "2 mesas y lugar privado"). */
+  detail?: string;
 }
 
 export interface Batch {
@@ -70,6 +83,14 @@ export interface Batch {
   reserved: number;
   opensAt?: ISODate;
   closesAt?: ISODate;
+  /** Plan 14: tanda gratis (no se cobra; requiere cuenta; tope por DNI). */
+  free?: boolean;
+  /** Consumición por unidad de esta tanda (si falta, vale la del tipo). */
+  barCredit?: number | null;
+  /** Hora límite de ingreso (HH:MM de la noche). */
+  entryUntil?: string | null;
+  /** Tope por persona (tandas gratis: 1). */
+  maxPerDni?: number | null;
 }
 
 /** "Este mail tiene este rol": se activa al registrarse (o al instante si ya tiene cuenta). */
@@ -117,6 +138,14 @@ export interface Order {
   paidAt?: ISODate;
   createdBy: ID;
   mpPaymentId?: string;
+  /** Plan 14: cómo se pagó. */
+  payMethod?: 'mp' | 'transferencia' | 'gratis' | 'beneficio' | 'efectivo';
+  /** Código corto para el concepto de la transferencia (MC-12345). */
+  shortCode?: string;
+  /** El comprador avisó que transfirió. */
+  transferReportedAt?: ISODate | null;
+  reservedUntil?: ISODate | null;
+  vibe?: 'cornudo' | 'infiel' | null;
 }
 
 export interface OrderItem {
@@ -148,6 +177,8 @@ export interface Ticket {
   promoterId?: ID;
   usedAt?: ISODate;
   transfers: number;
+  /** Grupo: id de la entrada del titular (su QR hace entrar a todo el grupo). */
+  passId?: ID;
 }
 
 export interface Wallet {
@@ -291,6 +322,16 @@ export interface Settings {
   reservationMinutes: number;
   transferDeadlineHours: number;
   qrRotationSeconds: number;
+  /** Plan 14: topes por sector. */
+  sectorCapacity?: { comun?: number; vip?: number };
+  /** Transferencia bancaria: sin alias, no se ofrece. */
+  transferAlias?: string;
+  transferHolder?: string;
+  transferBank?: string;
+  transferCbu?: string;
+  transferReservationMinutes?: number;
+  /** Apertura programada de la venta (ISO). */
+  saleOpensAt?: string;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

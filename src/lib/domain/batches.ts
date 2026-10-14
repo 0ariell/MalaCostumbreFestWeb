@@ -44,3 +44,14 @@ export function peopleCapacity(db: DB): number {
     0,
   );
 }
+
+/** Plan 14: lo que se vende en la web (ni oculto ni "solo para regalar"). */
+export const isSellable = (t: TicketType) => t.active !== false && t.sellable !== false;
+export function sellableTypes(db: DB): TicketType[] {
+  return typesSorted(db).filter(isSellable);
+}
+/** Precio que se cobra por unidad (las tandas gratis no se cobran). */
+export const unitPrice = (b: Batch) => (b.free ? 0 : b.price);
+export const unitFee = (b: Batch) => (b.free ? 0 : b.serviceFee);
+/** Consumición incluida por unidad (la de la tanda, o la del tipo de entrada). */
+export const unitCredit = (t: TicketType, b?: Batch) => (b?.barCredit ?? null) ?? t.barCredit;

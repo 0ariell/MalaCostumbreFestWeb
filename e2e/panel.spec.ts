@@ -25,8 +25,8 @@ test('el panel cambia de sección sin recargar ni pedir datos de nuevo, y Atrás
   await expect(page).toHaveURL(/\/panel\/ventas$/);
 
   await page.getByRole('button', { name: 'Más' }).click();
-  await page.locator('dialog').getByText('Precios y entradas').click();
-  await expect(page).toHaveURL(/\/panel\/entradas$/);
+  await page.locator('dialog').getByText('Datos del evento').click();
+  await expect(page).toHaveURL(/\/panel\/evento$/);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/panel\/ventas$/);

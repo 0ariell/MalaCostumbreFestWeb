@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
 import { PageHeader, useScope, nameOf } from './shared';
 import { ConciliacionCard } from './Conciliacion';
+import { PendingTransfers } from './Transferencias';
 
 const PAGE = 30;
 
@@ -52,11 +53,12 @@ export default function Ventas() {
       <PageHeader title={scope.all ? 'Ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
         <Button size="sm" onClick={exportCsv}>Exportar CSV</Button>
       </PageHeader>
+      <PendingTransfers />
       <StatGrid>
         <Stat label="Compras" value={paid.length} />
         <Stat label="Recaudación" value={money(paid.reduce((a, o) => a + o.total, 0))} />
-        <Stat label="Online" value={money(paid.filter((o) => o.channel === 'online').reduce((a, o) => a + o.total, 0))} />
-        <Stat label="Efectivo" value={money(paid.filter((o) => o.channel === 'efectivo').reduce((a, o) => a + o.total, 0))} />
+        <Stat label="Mercado Pago" value={money(paid.filter((o) => o.channel === 'online' && (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
+        <Stat label="Transferencia" value={money(paid.filter((o) => o.payMethod === 'transferencia').reduce((a, o) => a + o.total, 0))} />
       </StatGrid>
 
       <div className="mt-6 flex gap-2">
