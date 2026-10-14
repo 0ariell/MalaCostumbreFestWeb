@@ -34,7 +34,7 @@ export function scrub(text: string): string {
 
 let sent = 0;
 /** Reporta un error (máximo 20 por página para no gastar la cuota). */
-export function reportError(error: unknown, context: Record<string, string> = {}) {
+function reportError(error: unknown, context: Record<string, string> = {}) {
   if (typeof window !== 'undefined' && import.meta.env.DEV) console.error(error, context);
   if (!target || typeof window === 'undefined' || sent >= 20) return;
   sent++;

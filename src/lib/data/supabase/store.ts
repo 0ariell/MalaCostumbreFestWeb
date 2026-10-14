@@ -17,30 +17,30 @@ import { auth, authStore } from '../auth';
  *  4. Consulta seguido mientras hay actividad y espacia las consultas cuando no la hay.
  */
 
-export function camelRow(row: Record<string, any>): any {
+function camelRow(row: Record<string, any>): any {
   return Object.fromEntries(Object.entries(row).map(([k,v]) => [k.replace(/_([a-z])/g, (_,c) => c.toUpperCase()),v]));
 }
 const empty = (): DB => ({
   version:1,event:{id:'',name:EVENT_CONTENT.name,date:EVENT_CONTENT.startsAt,venue:EVENT_CONTENT.venue,address:EVENT_CONTENT.address,doorsOpen:EVENT_CONTENT.doors,minAge:18,capacity:0,status:'borrador'},
-  profiles:[],roles:[],ticketTypes:[],batches:[],promoters:[],orders:[],tickets:[],wallets:[],walletTxns:[],guests:[],checkins:[],cash:[],products:[],barSales:[],rules:[],coupons:[],blacklist:[],audit:[],invitations:[],
+  profiles:[],roles:[],ticketTypes:[],batches:[],promoters:[],orders:[],tickets:[],wallets:[],products:[],barSales:[],blacklist:[],audit:[],invitations:[],
   settings:{mpFeePct:0,reservationMinutes:15,transferDeadlineHours:24,qrRotationSeconds:30},
 });
-const tables = {profiles:'profiles',roles:'event_roles',ticketTypes:'ticket_types',batches:'batches',promoters:'promoters',orders:'orders',tickets:'tickets',wallets:'wallets',walletTxns:'wallet_txns',guests:'guest_list',checkins:'checkins',cash:'cash_ledger',products:'bar_products',barSales:'bar_sales',rules:'commission_rules',coupons:'coupons',blacklist:'blacklist',audit:'audit_log',invitations:'event_invitations'} as const;
+const tables = {profiles:'profiles',roles:'event_roles',ticketTypes:'ticket_types',batches:'batches',promoters:'promoters',orders:'orders',tickets:'tickets',wallets:'wallets',products:'bar_products',barSales:'bar_sales',blacklist:'blacklist',audit:'audit_log',invitations:'event_invitations'} as const;
 type TableKey = keyof typeof tables;
 /** Orden de carga: los padres antes que los hijos (tandas dependen de tipos, etc.). */
-const LOAD_ORDER: TableKey[] = ['profiles','roles','ticketTypes','batches','promoters','orders','tickets','wallets','walletTxns','guests','checkins','cash','products','barSales','rules','coupons','blacklist','invitations','audit'];
+const LOAD_ORDER: TableKey[] = ['profiles','roles','ticketTypes','batches','promoters','orders','tickets','wallets','products','barSales','blacklist','invitations','audit'];
 /** Clave primaria de cada tabla (para combinar filas nuevas con las que ya hay). */
 const PRIMARY: Partial<Record<TableKey, string[]>> = { roles: ['userId','eventId','role'], promoters: ['userId','eventId'], blacklist: ['eventId','dni'] };
 const rowKey = (key: TableKey, r: any) => (PRIMARY[key] ?? ['id']).map((f) => r[f]).join('|');
 /** El historial se usa para "último cambio": alcanza con lo más reciente. */
 export const AUDIT_LIMIT = 300;
 
-export function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
+function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
   if (!signedIn) return ['ticketTypes','batches'];
   if (roles.includes('owner')) return Object.keys(tables) as TableKey[];
   const selected = new Set<TableKey>(['profiles','ticketTypes','batches','orders','tickets','wallets']);
   if (roles.some(r => r === 'rrpp' || r === 'organizador')) {
-    for (const key of ['roles','promoters','guests','cash','rules','coupons'] as TableKey[]) selected.add(key);
+    for (const key of ['roles','promoters'] as TableKey[]) selected.add(key);
   }
   if (roles.includes('barra')) { selected.add('products'); selected.add('barSales'); }
   return [...selected];
@@ -55,7 +55,7 @@ let status = {loading:false,error:'',ready:false};
  *  - 'staff': panel, puerta y barra. Carga por rol, caché del dispositivo y sincronización incremental.
  * Se decide por la dirección (/panel y /staff → 'staff'), así no depende del orden en que cargan las islas.
  */
-export type Scope = 'public' | 'staff';
+type Scope = 'public' | 'staff';
 export const scopeForPath = (path: string): Scope => /^\/(panel|staff)(\/|$)/.test(path) ? 'staff' : 'public';
 let scope: Scope = typeof location !== 'undefined' ? scopeForPath(location.pathname) : 'public';
 /** Claves de QR de las entradas propias (vienen con my_bootstrap; nunca se guardan en la caché). */
@@ -110,7 +110,6 @@ async function loadTable(key: TableKey, ctx: Ctx, base: DB, since?: string): Pro
   switch (key) {
     case 'batches': return relatedRows('batches','ticket_type_id',base.ticketTypes.map(t => t.id),ctx.token,delta);
     case 'wallets': return ctx.owner ? rows('wallets',ctx.token,{event_id:`eq.${ctx.eventId}`,...delta}) : relatedRows('wallets','id',base.tickets.map(t => t.walletId || ''),ctx.token,delta);
-    case 'walletTxns': return ctx.owner ? relatedRows('wallet_txns','wallet_id',base.wallets.map(w => w.id),ctx.token,delta) : [];
     case 'audit': {
       // Sin "since": lo más reciente. Con "since": solo los registros nuevos (el historial no se edita).
       const lastId = base.audit.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0);
@@ -118,9 +117,6 @@ async function loadTable(key: TableKey, ctx: Ctx, base: DB, since?: string): Pro
     }
     default: {
       const filters: Record<string,string> = key === 'profiles' ? {} : {event_id:`eq.${ctx.eventId}`};
-      // Invitados sacados de la lista (baja lógica): la carga completa los omite; los cambios sí los traen
-      // (para poder quitarlos de lo que ya está en pantalla, ver mergeRows).
-      if (key === 'guests' && !since) filters.removed_at = 'is.null';
       if (ctx.customer && ctx.userId) {
         if (key === 'profiles') filters.id=`eq.${ctx.userId}`;
         if (key === 'orders') filters.buyer_id=`eq.${ctx.userId}`;
@@ -142,7 +138,7 @@ export function mergeRows(key: TableKey, current: any[], incoming: any[]): any[]
     // Las órdenes traen sus ítems aparte: si una orden cambió de estado, conserva sus ítems.
     map.set(k, key === 'orders' && prev && !r.items ? {...r,items:prev.items} : r);
   }
-  const merged = key === 'guests' ? [...map.values()].filter((r) => !r.removedAt) : [...map.values()];
+  const merged = [...map.values()];
   return key === 'audit' ? merged.sort((a,b) => Number(b.id) - Number(a.id)).slice(0,AUDIT_LIMIT) : merged;
 }
 
@@ -215,7 +211,7 @@ function readCache(forIdentity: string): Cached | null {
     return value;
   } catch { return null; }
 }
-export function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* sin almacenamiento */ } }
+function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* sin almacenamiento */ } }
 
 // ---------------------------------------------------------------------------
 // Web pública: un solo pedido
@@ -338,9 +334,9 @@ async function load(force: boolean, full = false): Promise<void> {
       ctx.eventId = event.id;
       const selected = new Set(tablesForRoles(ctx.roles,!!ctx.token));
       // Primero lo que no depende de otras tablas, en paralelo; después los dependientes.
-      const dependent: TableKey[] = ['batches','wallets','walletTxns'];
+      const dependent: TableKey[] = ['batches','wallets'];
       await Promise.all(LOAD_ORDER.filter(k => selected.has(k) && !dependent.includes(k)).map(async k => { (next as any)[k] = await loadTable(k,ctx,next); }));
-      for (const k of dependent) if (selected.has(k) || (k === 'walletTxns' && ctx.owner)) (next as any)[k] = await loadTable(k,ctx,next);
+      for (const k of dependent) if (selected.has(k)) (next as any)[k] = await loadTable(k,ctx,next);
       next = await finalize(next,ctx);
       if (current !== generation) return;
       db=next; status={loading:false,error:'',ready:true}; lastLoaded=lastFull=Date.now(); markers=markersAtLoad;
@@ -358,7 +354,7 @@ async function load(force: boolean, full = false): Promise<void> {
 // Sincronización incremental
 // ---------------------------------------------------------------------------
 const parse = (m?: string) => { const [max = '', count = '0'] = (m || '').split('|'); return { max, count: Number(count) }; };
-export const FULL_RELOAD_EVERY_MS = 15 * 60e3;
+const FULL_RELOAD_EVERY_MS = 15 * 60e3;
 
 /** Trae solo lo que cambió. Devuelve true si hubo cambios. */
 async function sync(): Promise<boolean> {
@@ -382,7 +378,7 @@ async function sync(): Promise<boolean> {
     const next: DB = {...db};
     for (const key of LOAD_ORDER) {
       const table = tables[key];
-      if (!changed.includes(table) || !(selected.has(key) || (key === 'walletTxns' && ctx.owner))) continue;
+      if (!changed.includes(table) || !selected.has(key)) continue;
       const before = parse(markers![table]), after = parse(now[table]);
       const canDelta = key === 'audit' || (before.max && after.count >= before.count);
       // 30 s de margen: una fila escrita en una transacción larga puede tener una hora un poco anterior.

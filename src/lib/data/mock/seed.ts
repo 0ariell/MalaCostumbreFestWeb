@@ -1,12 +1,12 @@
-import type { Batch, CommissionRule, DB, EventRole, Order, Profile, Promoter, Ticket, TicketType, Wallet } from '@/lib/domain/types';
+import type { Batch, DB, EventRole, Order, Profile, Promoter, Ticket, TicketType, Wallet } from '@/lib/domain/types';
 
 /**
  * Datos de ejemplo DETERMINÍSTICOS: el mismo seed genera los mismos IDs y secretos de QR
  * en cualquier navegador. Así, un QR de la cuenta demo abierto en un celular
  * se puede escanear con la app de puerta abierta en otro.
  */
-export const DEMO_VERSION = 4;
-export const EVENT_ID = 'ev-mala-2026-11';
+const DEMO_VERSION = 4;
+const EVENT_ID = 'ev-mala-2026-11';
 
 function rng(seed: number) {
   return () => {
@@ -17,17 +17,6 @@ function rng(seed: number) {
 
 const NOMBRES = ['Martina', 'Valentina', 'Sofía', 'Camila', 'Lucía', 'Julieta', 'Agustina', 'Delfina', 'Catalina', 'Milagros', 'Mateo', 'Santiago', 'Benjamín', 'Thiago', 'Joaquín', 'Lautaro', 'Facundo', 'Tomás', 'Bautista', 'Franco', 'Ignacio', 'Nicolás', 'Bianca', 'Abril', 'Zoe', 'Morena', 'Ramiro', 'Gonzalo', 'Lara', 'Pilar'];
 const APELLIDOS = ['González', 'Rodríguez', 'Gómez', 'Fernández', 'López', 'Díaz', 'Martínez', 'Pérez', 'Romero', 'Sosa', 'Álvarez', 'Torres', 'Ruiz', 'Ramírez', 'Flores', 'Acosta', 'Benítez', 'Medina', 'Herrera', 'Suárez', 'Aguirre', 'Giménez', 'Gutiérrez', 'Molina', 'Castro', 'Ortiz', 'Silva', 'Rojas', 'Navarro', 'Vega'];
-
-export const DEMO_USERS = {
-  owner: 'u-owner',
-  socio: 'u-socio',
-  tomi: 'u-tomi',
-  flor: 'u-flor',
-  juani: 'u-juani',
-  puerta: 'u-puerta',
-  barra: 'u-barra',
-  martina: 'u-martina',
-} as const;
 
 export function createSeed(): DB {
   const r = rng(20261120);
@@ -62,11 +51,11 @@ export function createSeed(): DB {
     role('u-puerta', 'puerta'), role('u-barra', 'barra'), role('u-martina', 'cliente'),
   ];
 
-  const promo = (userId: string, slug: string, guestQuota: number): Promoter => ({ userId, eventId: EVENT_ID, slug, code: slug.toUpperCase(), guestQuota, cashLimit: 150000 });
+  const promo = (userId: string, slug: string): Promoter => ({ userId, eventId: EVENT_ID, slug, code: slug.toUpperCase() });
   const promoters: Promoter[] = [
-    promo('u-tomi', 'tomi', 20), promo('u-flor', 'flor', 20),
-    promo('u-juani', 'juani', 15), promo('u-cami', 'cami', 12), promo('u-lauti', 'lauti', 10),
-    promo('u-sofi', 'sofi', 15), promo('u-nacho', 'nacho', 10), promo('u-meli', 'meli', 12),
+    promo('u-tomi', 'tomi'), promo('u-flor', 'flor'),
+    promo('u-juani', 'juani'), promo('u-cami', 'cami'), promo('u-lauti', 'lauti'),
+    promo('u-sofi', 'sofi'), promo('u-nacho', 'nacho'), promo('u-meli', 'meli'),
   ];
 
   const tt = (id: string, name: string, kind: TicketType['kind'], description: string, peoplePerUnit: number, barCredit: number, maxPerOrder: number, sortOrder: number): TicketType =>
@@ -91,18 +80,13 @@ export function createSeed(): DB {
     version: DEMO_VERSION,
     event: { id: EVENT_ID, name: 'Mala Costumbre', date: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Dirección a confirmar', capacity: 400, doorsOpen: 'A confirmar', minAge: 18, status: 'en_venta' },
     profiles, roles, ticketTypes, batches, promoters,
-    orders: [], tickets: [], wallets: [], walletTxns: [], guests: [], checkins: [], cash: [], barSales: [], coupons: [], blacklist: [], audit: [], invitations: [],
+    orders: [], tickets: [], wallets: [], barSales: [], blacklist: [], audit: [], invitations: [],
     products: [
       ['p-fernet', 'Fernet con coca', 'tragos', 5000], ['p-gin', 'Gin tonic', 'tragos', 6500], ['p-vodka', 'Vodka + energizante', 'tragos', 6500],
       ['p-autor', 'Trago de autor', 'tragos', 7500], ['p-lata', 'Cerveza lata', 'cervezas', 4000], ['p-balde', 'Balde x6 latas', 'cervezas', 21000],
       ['p-shot', 'Shot', 'shots', 2500], ['p-agua', 'Agua', 'sin_alcohol', 2000], ['p-speed', 'Energizante', 'sin_alcohol', 3000],
       ['p-champ', 'Champagne (botella)', 'botellas', 45000], ['p-vodka-bot', 'Vodka (botella)', 'botellas', 60000],
     ].map(([id, name, category, price]) => ({ id: id as string, eventId: EVENT_ID, name: name as string, category: category as never, price: price as number, active: true })),
-    rules: [
-      { id: 'cr-rrpp', eventId: EVENT_ID, name: 'Públicas · general', beneficiary: 'rrpp', calc: 'porcentaje', tiers: [{ from: 0, value: 8 }, { from: 30, value: 10 }, { from: 60, value: 12 }], appliesTo: 'ambas', requiresCheckIn: false, active: true },
-      { id: 'cr-mesa', eventId: EVENT_ID, name: 'Públicas · mesas', beneficiary: 'rrpp', ticketTypeId: 'tt-mesa', calc: 'fijo_por_entrada', tiers: [{ from: 0, value: 15000 }], appliesTo: 'ambas', requiresCheckIn: false, active: true },
-      { id: 'cr-org', eventId: EVENT_ID, name: 'Organizadores · override', beneficiary: 'organizador', calc: 'porcentaje', tiers: [{ from: 0, value: 3 }], appliesTo: 'ambas', requiresCheckIn: false, active: true },
-    ] satisfies CommissionRule[],
     settings: { mpFeePct: 6, reservationMinutes: 15, transferDeadlineHours: 24, qrRotationSeconds: 30 },
   };
 
@@ -112,17 +96,16 @@ export function createSeed(): DB {
   const wsum = weights.reduce((a, [, w]) => a + w, 0);
   const pickPromoter = () => { let x = r() * wsum; for (const [p, w] of weights) { x -= w; if (x <= 0) return p; } return null; };
 
-  function sell(batch: Batch, qty: number, opts: { promoterId: string | null; channel: Order['channel']; createdAt: string; buyer: { id: string; name: string; dni: string; email: string } }) {
+  function sell(batch: Batch, qty: number, opts: { promoterId: string | null; createdAt: string; buyer: { id: string; name: string; dni: string; email: string } }) {
     const type = ticketTypes.find((t) => t.id === batch.ticketTypeId)!;
     const id = `ord-${++orderSeq}`;
     const subtotal = batch.price * qty;
     const order: Order = {
       id, eventId: EVENT_ID, buyerId: opts.buyer.id, buyerName: opts.buyer.name, buyerDni: opts.buyer.dni, buyerEmail: opts.buyer.email,
-      promoterId: opts.promoterId ?? undefined, channel: opts.channel, status: 'pagada',
+      promoterId: opts.promoterId ?? undefined, channel: 'online', status: 'pagada', payMethod: 'mp',
       items: [{ batchId: batch.id, ticketTypeId: type.id, quantity: qty, unitPrice: batch.price, unitFee: 0 }],
       subtotal, fees: 0, total: subtotal, createdAt: opts.createdAt, paidAt: opts.createdAt,
-      createdBy: opts.channel === 'efectivo' ? opts.promoterId! : opts.buyer.id,
-      mpPaymentId: opts.channel === 'online' ? `MP-${hex(10)}` : undefined,
+      createdBy: opts.buyer.id, mpPaymentId: `MP-${hex(10)}`,
     };
     db.orders.push(order);
     batch.sold += qty;
@@ -149,10 +132,6 @@ export function createSeed(): DB {
       };
       db.tickets.push(t);
     }
-    if (opts.channel === 'efectivo' && opts.promoterId) {
-      const parent = roles.find((x) => x.userId === opts.promoterId && x.role === 'rrpp')?.parentId ?? opts.promoterId;
-      db.cash.push({ id: `c-${db.cash.length + 1}`, eventId: EVENT_ID, kind: 'venta', amount: subtotal, promoterId: opts.promoterId, organizerId: parent, orderId: id, reconciled: false, at: opts.createdAt, by: opts.promoterId });
-    }
     return order;
   }
 
@@ -165,42 +144,16 @@ export function createSeed(): DB {
       left -= q;
       const day = batch.sortOrder === 1 ? Math.floor(r() * 11) : 11 + Math.floor(r() * 11);
       const promoterId = pickPromoter();
-      const channel = promoterId && r() < 0.27 ? 'efectivo' : 'online';
       const name = fullName();
-      sell(batch, q, { promoterId, channel, createdAt: at(day, 10 + Math.floor(r() * 13), Math.floor(r() * 60)), buyer: { id: `u-b${orderSeq + 1}`, name, dni: dni(), email: `${name.split(' ')[0]!.toLowerCase()}${Math.floor(r() * 90 + 10)}@mail.com` } });
+      sell(batch, q, { promoterId, createdAt: at(day, 10 + Math.floor(r() * 13), Math.floor(r() * 60)), buyer: { id: `u-b${orderSeq + 1}`, name, dni: dni(), email: `${name.split(' ')[0]!.toLowerCase()}${Math.floor(r() * 90 + 10)}@mail.com` } });
     }
   }
   // La compra de la clienta demo (siempre la misma entrada, para poder escanearla desde otro dispositivo)
   const martina = profiles.find((p) => p.id === 'u-martina')!;
-  sell(batches.find((x) => x.id === 'b-gen-1')!, 1, { promoterId: 'u-juani', channel: 'online', createdAt: at(3, 19, 12), buyer: martina });
-  sell(batches.find((x) => x.id === 'b-bar-2')!, 1, { promoterId: 'u-juani', channel: 'online', createdAt: at(15, 21, 40), buyer: martina });
+  sell(batches.find((x) => x.id === 'b-gen-1')!, 1, { promoterId: 'u-juani', createdAt: at(3, 19, 12), buyer: martina });
+  sell(batches.find((x) => x.id === 'b-bar-2')!, 1, { promoterId: 'u-juani', createdAt: at(15, 21, 40), buyer: martina });
   db.tickets.filter((t) => t.ownerId === 'u-martina').forEach((t) => (t.qrSecret = `demo-martina-${t.batchId}`));
 
-  // ---------- rendiciones de efectivo ----------
-  for (const p of promoters) {
-    const sold = db.cash.filter((c) => c.promoterId === p.userId && c.kind === 'venta').reduce((a, c) => a + c.amount, 0);
-    if (!sold) continue;
-    const org = roles.find((x) => x.userId === p.userId && x.role === 'rrpp')?.parentId ?? p.userId;
-    const r1 = Math.round((sold * 0.45) / 1000) * 1000;
-    const r2 = Math.round((sold * (0.15 + r() * 0.2)) / 1000) * 1000;
-    if (r1) db.cash.push({ id: `c-${db.cash.length + 1}`, eventId: EVENT_ID, kind: 'rendicion', amount: r1, promoterId: p.userId, organizerId: org, reconciled: true, reconciledBy: 'u-owner', at: at(12, 22), by: org });
-    if (r2) db.cash.push({ id: `c-${db.cash.length + 1}`, eventId: EVENT_ID, kind: 'rendicion', amount: r2, promoterId: p.userId, organizerId: org, reconciled: false, at: at(19, 21), by: org });
-  }
-
-  // ---------- listas free ----------
-  const kinds = [
-    { kind: 'free', validUntil: '01:30' }, { kind: 'free', validUntil: '01:30' },
-    { kind: 'descuento', validUntil: '02:00', discountPct: 50 }, { kind: 'free_consumicion' },
-  ] as const;
-  for (const p of promoters) {
-    const n = 3 + Math.floor(r() * Math.min(8, p.guestQuota - 3));
-    for (let i = 0; i < n; i++) {
-      const k = pick([...kinds]);
-      db.guests.push({ id: `g-${db.guests.length + 1}`, eventId: EVENT_ID, promoterId: p.userId, name: fullName(), dni: dni(), kind: k.kind, validUntil: 'validUntil' in k ? k.validUntil : undefined, discountPct: 'discountPct' in k ? k.discountPct : undefined, createdAt: at(10 + Math.floor(r() * 11), 18) });
-    }
-  }
-
-  db.coupons.push({ id: 'cp-1', eventId: EVENT_ID, code: 'MALA10', kind: 'porcentaje', value: 10, maxUses: 50, uses: 7, active: true });
   const blocked = db.tickets[17]!;
   db.blacklist.push({ dni: blocked.holderDni, name: blocked.holderName, reason: 'Incidente en una edición anterior', at: at(17, 14, 30), by: 'u-owner' });
 
@@ -208,9 +161,7 @@ export function createSeed(): DB {
     { at: at(-2, 18, 2), actor: 'u-owner', action: 'evento.crear', entity: 'event', detail: 'Creó el evento “Mala Costumbre” (aforo 400)' },
     { at: at(-2, 18, 20), actor: 'u-owner', action: 'tandas.configurar', entity: 'batch', detail: 'Configuró 3 tandas para General, Entrada + Barra, VIP y Mesa VIP x6' },
     { at: at(-1, 12, 5), actor: 'u-owner', action: 'usuarios.invitar', entity: 'role', detail: 'Invitó a Tomás Rivero y Florencia Ibarra como organizadores' },
-    { at: at(-1, 12, 40), actor: 'u-owner', action: 'comisiones.definir', entity: 'commission_rule', detail: 'Definió comisiones: públicas 8/10/12% por escalones, mesas $15.000 fijo, organizadores 3%' },
     { at: at(11, 0, 0), actor: 'sistema', action: 'tanda.agotada', entity: 'batch', detail: 'Preventa 1 de General agotada: pasa a Preventa 2' },
-    { at: at(12, 22, 10), actor: 'u-owner', action: 'caja.conciliar', entity: 'cash', detail: 'Concilió las rendiciones de efectivo de ambos equipos' },
     { at: at(17, 14, 30), actor: 'u-owner', action: 'blacklist.agregar', entity: 'blacklist', detail: `Agregó el DNI ${blocked.holderDni} a la blacklist` },
   ].reverse().map((a, i) => ({ id: `a-${i + 1}`, at: a.at, actorId: a.actor, actorName: a.actor === 'sistema' ? 'Sistema' : 'Owner (vos)', action: a.action, entity: a.entity, detail: a.detail }));
 

@@ -25,7 +25,6 @@ export const NAV: NavItem[] = [
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
   { section: 'entradas', label: 'Precios y entradas', icon: 'ticket', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'comisiones', label: 'Comisiones', icon: 'percent', perms: ['config.edit'], group: 'Configuración' },
   { section: 'barra', label: 'Barra: carta y ventas', icon: 'glass', perms: ['config.edit'], group: 'Configuración' },
   { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'Configuración' },
   { section: 'usuarios', label: 'Accesos del equipo', icon: 'key', perms: ['users.manage'], group: 'Control' },

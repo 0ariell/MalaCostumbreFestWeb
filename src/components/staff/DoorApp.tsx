@@ -58,13 +58,10 @@ export default function DoorApp() {
     setBusy(true); try { show(await door.admit(id)); setQ(''); } finally { setBusy(false); }
   }
   async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
-  async function admitGuest(id: string) { setBusy(true); try { show(await door.admitGuest(id)); setQ(''); } finally { setBusy(false); } }
 
   const total = state.entries.filter((e) => e.status !== 'anulada').length;
   const inside = state.entries.filter((e) => e.status === 'usada').length;
   const results = door.search(q);
-  const guestResults = door.searchGuests(q);
-  const guestsIn = state.guests.filter((g) => g.checkedInAt).length;
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
 
   return (
@@ -73,7 +70,7 @@ export default function DoorApp() {
       perm="door.scan"
       status={
         <span role="status" className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>
-          {online ? 'Con señal' : 'Sin señal'}{state.queue.length + state.guestQueue.length ? ` · ${state.queue.length + state.guestQueue.length} por subir` : ''}
+          {online ? 'Con señal' : 'Sin señal'}{state.queue.length ? ` · ${state.queue.length} por subir` : ''}
         </span>
       }
       menu={<>
@@ -141,13 +138,7 @@ export default function DoorApp() {
                     : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `Entró ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
                 </ListRow>
               ))}
-              {guestResults.map((g) => (
-                <ListRow key={g.guestId}>
-                  <span className="min-w-0 truncate">{g.name} <span className="text-xs text-faint">· {g.dni} · lista{g.promoterName ? ` de ${g.promoterName.split(' ')[0]}` : ''}{g.validUntil ? ` · hasta ${g.validUntil}` : ''}</span></span>
-                  {g.checkedInAt ? <Badge>Entró {time(g.checkedInAt)}</Badge> : <Button size="sm" loading={busy} onClick={() => admitGuest(g.guestId)}>Ingreso de lista</Button>}
-                </ListRow>
-              ))}
-              {q.trim().length >= 2 && !results.length && !guestResults.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
+              {q.trim().length >= 2 && !results.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
             </div>
           </section>
         </div>
@@ -157,14 +148,13 @@ export default function DoorApp() {
             <SectionLabel id="door-stats">Esta puerta</SectionLabel>
             <StatGrid>
               <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
-              {state.guests.length > 0 && <Stat label="Listas" value={<>{guestsIn}<span className="text-base font-semibold text-muted"> / {state.guests.length}</span></>} />}
             </StatGrid>
             <p className={`mt-3 text-sm ${listAge === null ? 'text-warn-ink' : 'text-muted'}`}>
               {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
-              {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries, guests: state.guests }))}>Imprimir lista</Button>}
+              {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries }))}>Imprimir lista</Button>}
               {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : 'Sin señal todavía: se suben solos cuando vuelva', n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
             </div>
             <p className="mt-2 text-[13px] text-muted">Bajala antes de abrir y cada tanto. Plan B: imprimila por si fallan los celulares.</p>

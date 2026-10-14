@@ -22,7 +22,7 @@ const sizes: Record<Size, string> = {
   lg: 'text-base h-[52px] px-6 [font-stretch:110%]',
 };
 
-export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', extra = '') {
+function buttonClass(variant: Variant = 'secondary', size: Size = 'md', extra = '') {
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 

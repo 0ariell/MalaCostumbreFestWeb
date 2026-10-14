@@ -1,4 +1,3 @@
-import type { Api } from '@/lib/data/api';
 import { auth, authStore } from '@/lib/data/auth';
 import { homeFor } from '@/lib/domain/permissions';
 import { fail, ok } from '@/lib/domain/types';
@@ -8,14 +7,13 @@ import { catalog } from './catalog';
 import { payments } from './payments';
 import { operations } from './operations';
 
-/** Las funciones con dinero, accesos y entradas permanecen cerradas hasta implementar RPC segura. */
-const unavailable = (name: string) => async () => fail(`La función ${name} todavía no está habilitada para operaciones reales.`);
-const implemented = {
+/** Todo lo que la interfaz puede pedirle al sistema. Permisos y reglas los valida siempre la base. */
+export const supabaseApi = {
   // Etapa 2.2: el owner configura la fiesta (RLS decide; todo queda auditado).
   ...catalog,
   // Etapa 3: compra online con Mercado Pago.
   ...payments,
-  // Venta en efectivo, caja e invitados.
+  // Transferir entradas.
   ...operations,
   async loginWithEmail(email: string, password: string, captchaToken?: string) {
     try {
@@ -26,7 +24,7 @@ const implemented = {
     }
     catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo ingresar.'); }
   },
-  async register(input: Parameters<Api['register']>[0]) {
+  async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string; captchaToken?: string }) {
     try {
       if (input.password.length < 12) return fail('Usá una contraseña de al menos 12 caracteres.');
       // Mayor de 18 el día de la fiesta (misma regla que el formulario).
@@ -42,10 +40,3 @@ const implemented = {
     catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo enviar el correo.'); }
   },
 };
-/** No usar mock como fallback si la configuración externa está incompleta. */
-export const supabaseApi = new Proxy(implemented as unknown as Api, {
-  get(target, prop: string) {
-    if (prop in implemented) return (target as any)[prop];
-    return unavailable(prop);
-  },
-});

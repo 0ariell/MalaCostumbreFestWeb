@@ -26,17 +26,8 @@ const chip: Record<Tone, string> = {
 };
 
 /** Chip de estado: fondo suave + texto del color del estado. Se escanea de un vistazo. */
-export function Badge({ tone = 'neutral', children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
+export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${chip[tone]}`}>{children}</span>;
-}
-
-/** Etiqueta neutra (tipo de entrada, tanda). */
-export function Tag({ children, active }: { children: ReactNode; active?: boolean }) {
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${active ? 'bg-chrome font-semibold text-on-chrome' : 'bg-surface-3 text-muted'}`}>
-      {children}
-    </span>
-  );
 }
 
 /**
@@ -149,24 +140,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[var(--radius-ctl)] bg-surface-3 p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="min-h-9 cursor-pointer rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-on-chrome"
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Modal: en el celular sube desde abajo (hoja), en la compu queda centrado. */
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -200,7 +173,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
     <div className="-mx-1 overflow-x-auto">
-      <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
+      <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th:not(.text-right)]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
         {children}
       </table>
     </div>

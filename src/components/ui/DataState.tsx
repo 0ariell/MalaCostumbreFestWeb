@@ -1,23 +1,9 @@
 import type { ReactNode } from 'react';
 
 /**
- * Regla de los cuatro estados (plan 13 · A.2): cargando → esqueleto con la forma final,
- * error → qué pasó + Reintentar en pantalla, vacío → explicación + camino, con datos → contenido.
- * Nunca se mezclan: sin "0" ni "vacío" mientras carga, sin "la venta abre pronto" por un error.
+ * Piezas de la regla de los cuatro estados (plan 13 · A.2): cargando → esqueleto con la forma final,
+ * error → qué pasó + Reintentar en pantalla. Nunca se mezclan con "0" o "vacío" mientras carga.
  */
-export interface LoadLike { ready: boolean; error: string | null | undefined; retry: () => void }
-
-export function DataState({ load, skeleton, errorTitle = 'No pudimos cargar los datos.', empty, children }: {
-  load: LoadLike;
-  skeleton: ReactNode;
-  errorTitle?: string;
-  /** Lo que se muestra si ya cargó y no hay nada (null = no aplica). */
-  empty?: ReactNode;
-  children: ReactNode;
-}) {
-  if (!load.ready) return load.error ? <ErrorState title={errorTitle} message={load.error} retry={load.retry} /> : <>{skeleton}</>;
-  return <>{empty ?? children}</>;
-}
 
 /** Bloque gris con pulso. La forma la da `className` (alto, ancho, radio). */
 export function Skeleton({ className = '', strong = false }: { className?: string; strong?: boolean }) {

@@ -20,7 +20,7 @@ export interface ReadyItem {
   required: boolean;
 }
 
-export interface ReadyFlags { onlinePayments: boolean; ownEmail: boolean; legalReviewed: boolean; contactEmail: boolean }
+interface ReadyFlags { onlinePayments: boolean; ownEmail: boolean; legalReviewed: boolean; contactEmail: boolean }
 
 const pending = (s: string) => !s.trim() || /confirmar/i.test(s);
 
@@ -56,15 +56,11 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
       ...(sellers && door ? { state: 'ok' } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
     },
     {
-      id: 'comisiones', title: 'Comisiones', why: 'Deja claro de entrada cuánto cobra cada pública: evita discusiones al cierre.', href: '/panel/comisiones', required: sellers > 0,
-      ...(db.rules.length ? { state: 'ok' } : { state: sellers ? 'todo' : 'warn', detail: 'No hay reglas de comisión' }),
-    },
-    {
       id: 'barra', title: 'Carta de la barra', why: 'Necesaria si venden entradas con saldo de barra o cobran la barra con el sistema.', href: '/panel/barra',
       required: db.ticketTypes.some((t) => t.barCredit > 0),
       ...(db.products.some((p) => p.active) ? { state: 'ok' } : { state: 'warn', detail: 'Sin productos cargados' }),
     },
-    { id: 'pagos', title: 'Cobro online con Mercado Pago', why: 'Sin esto solo se puede vender en efectivo.', plan: 'Etapa 3', required: true, state: flags.onlinePayments ? 'ok' : 'external', detail: flags.onlinePayments ? undefined : 'Cuenta de MP del proyecto + credenciales + prueba completa' },
+    { id: 'pagos', title: 'Cobro online con Mercado Pago', why: 'Las entradas se pagan por Mercado Pago o transferencia: sin esto no hay cobro con tarjeta.', plan: 'Etapa 3', required: true, state: flags.onlinePayments ? 'ok' : 'external', detail: flags.onlinePayments ? undefined : 'Cuenta de MP del proyecto + credenciales + prueba completa' },
     { id: 'mails', title: 'Mails con dominio propio', why: 'Que el mail de la entrada llegue y no caiga en spam.', plan: 'Etapa 4', required: true, state: flags.ownEmail ? 'ok' : 'external', detail: flags.ownEmail ? undefined : 'Dominio verificado en Resend y envío activado' },
     { id: 'legal', title: 'Legal revisado', why: 'Términos, privacidad y botón de arrepentimiento son obligatorios para vender online.', plan: 'Etapa 5', required: true, state: flags.legalReviewed && flags.contactEmail ? 'ok' : 'external', detail: [!flags.legalReviewed && 'revisión de un abogado', !flags.contactEmail && 'mail de contacto del proyecto'].filter(Boolean).join(' · ') || undefined },
   ];

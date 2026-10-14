@@ -19,7 +19,7 @@ export function activeBatch(db: DB, typeId: string, now = new Date()): Batch | u
   });
 }
 
-export type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
+type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
 
 export function batchState(db: DB, b: Batch, now = new Date()): BatchState {
   const active = activeBatch(db, b.ticketTypeId, now);
@@ -36,13 +36,6 @@ export function typesSorted(db: DB): TicketType[] {
 /** Personas vendidas (no unidades): una mesa x6 cuenta 6. */
 export function peopleSold(db: DB): number {
   return db.tickets.filter((t) => t.status !== 'anulada').length;
-}
-
-export function peopleCapacity(db: DB): number {
-  return db.ticketTypes.reduce(
-    (acc, t) => acc + batchesOf(db, t.id).reduce((a, b) => a + b.quota, 0) * t.peoplePerUnit,
-    0,
-  );
 }
 
 /** Plan 14: lo que se vende en la web (ni oculto ni "solo para regalar"). */

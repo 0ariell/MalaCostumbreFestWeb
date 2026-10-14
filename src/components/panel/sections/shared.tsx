@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useDB, useSession } from '@/lib/data';
-import { teamOf } from '@/lib/domain/commissions';
+import { teamOf } from '@/lib/domain/reports';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 /** Explicación de una línea de cada sección (la define PanelApp). Se muestra una sola vez, bajo el título. */

@@ -1,8 +1,17 @@
 # Mala Costumbre · web, entradas y panel
 
-Sistema completo de la fiesta **Mala Costumbre by TTF** (20/11/2026, Sucht): web de promoción y venta, entradas con QR en la cuenta del comprador, panel para públicas, organizadores y owners, y apps de puerta y barra para la noche.
+Ticketera propia de **Mala Costumbre by TTF** (viernes 20/11/2026, Sucht Castelar): la web donde la gente compra, las entradas con QR en su cuenta, el panel para dueños, organizadores y públicas, y las apps de puerta, escáner y barra para la noche.
 
-Estado: **prototipo completo con datos de ejemplo**. Ver el plan en [`PLAN.md`](PLAN.md).
+Publicada en **https://malacostumbrefest.com.ar** (Cloudflare Workers). Cada cambio que entra a `main` se publica solo.
+
+## Cómo funciona el negocio (plan 14)
+
+- Las entradas se pagan por **Mercado Pago o transferencia**. El efectivo existe solo en la barra.
+- Cada pública vende con **su link** (`/r/su-codigo`) y gana por **objetivos** (cantidad vendida) más un **% de mesas y vouchers**. El ranking y lo que gana cada una lo calcula la base (`promoter_board`).
+- Los regalos (entradas, saldo, descuentos) salen por **Beneficios**: un link por persona.
+- Un grupo entra con **un solo QR**; la puerta funciona también sin señal.
+
+Detalle en [docs/14-plan-negocio.md](docs/14-plan-negocio.md).
 
 ## Correrlo
 
@@ -10,52 +19,33 @@ Requiere Node 20+.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321
+npm run dev        # http://localhost:4321 (usa la base real de Supabase)
 ```
-
-Abrí **`/demo`** para una guía paso a paso, o usá el botón **Demo** (abajo a la derecha) para cambiar de usuario. Los datos viven en tu navegador; "Reiniciar datos de ejemplo" los vuelve al inicio.
-
-| Cuenta de prueba | Qué ve |
-|---|---|
-| Owner | `/panel`: todo |
-| Organizador (Tomás Rivero) | `/panel`: su equipo, caja |
-| Pública (Juani Cabrera) | `/panel`: su link, ventas, efectivo, lista |
-| Puerta | `/staff/puerta` |
-| Barra | `/staff/barra` |
-| Cliente (Martina López) | `/mi-cuenta` |
-
-Para probar la puerta con la cámara: abrí `/mi-cuenta` como Martina en un celular y `/staff/puerta` en otro. Los datos de ejemplo son los mismos en cualquier navegador, así que el QR de Martina se valida.
-
-## Publicación
-
-Publicado en Cloudflare Workers (gratis): **https://malacostumbrefestweb.arlmp135.workers.dev**. Cada cambio en `main` se publica solo. La configuración está en `wrangler.jsonc` (compila con `npm run build` y sube `dist/`).
-
-## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Chequeo de tipos + build estático en `dist/` |
-| `npm test` | Pruebas de reglas de negocio (Vitest) |
-| `npm run test:db` | Aplica la migración en un Postgres local y prueba permisos (RLS) y funciones |
+| `npm test` | Pruebas de reglas (Vitest) |
+| `npm run e2e` | Pruebas de pantallas con Playwright contra una base simulada (`e2e/mock.ts`) |
+| `npm run test:db` | Prueba migraciones, permisos (RLS) y funciones en un Postgres local |
+
+Capturas de todas las pantallas: `TOUR=1 OUT=carpeta npx playwright test e2e/tour`.
 
 ## Estructura
 
 ```
-src/lib/domain/     reglas de negocio puras (tandas, comisiones, caja, QR, puerta, barra, permisos)
-src/lib/data/       contrato de datos (api.ts) + implementación mock + adaptador Supabase
-src/components/     ui/ (design system) · web/ · panel/ · staff/
-src/pages/          rutas: /, /checkout, /mi-cuenta, /panel/*, /staff/*, /r/:slug, /demo
-supabase/           migraciones (esquema + RLS + RPC) y sus pruebas
-docs/               planes: producto, diseño, arquitectura, sistema, seguridad, organización, roadmap
+src/pages/          rutas: /, /checkout, /mi-cuenta, /r/:codigo, /beneficio, /cornudos, /panel/*, /staff/*
+src/components/     web/ (lo que ve la gente) · panel/ · staff/ (puerta, escáner, barra) · ui/ (piezas comunes)
+src/lib/domain/     reglas puras: tandas, permisos, QR, reportes, puesta en marcha, historial
+src/lib/data/       conexión con Supabase: lecturas con caché (store.ts) y acciones (supabase/commands.ts)
+src/lib/door/       puerta y barra sin señal (lista bajada al celular y cola que se sube sola)
+supabase/           migraciones, pruebas de la base y funciones (Mercado Pago, correo)
+docs/               planes y decisiones (ver PLAN.md)
 ```
 
-Detalle en [docs/03-arquitectura.md](docs/03-arquitectura.md).
+Antes de tocar una pantalla: [PRODUCT.md](PRODUCT.md) (qué necesita el negocio) y [DESIGN.md](DESIGN.md) (cómo se ve). Reglas de trabajo en [CLAUDE.md](CLAUDE.md).
 
-## Qué está simulado en el prototipo
+## Correos
 
-Mercado Pago (pantalla de pago simulada), mails, login con Google y magic link. Todo lo demás (cupos, tandas, comisiones, caja, QR rotativo, transferencias, puerta, barra, permisos, auditoría) funciona con las mismas reglas que va a tener el sistema real.
-
-## Correos Auth
-
-Función Resend preparada y desplegada, inactiva por defecto. Ver [configuración y pendientes](docs/10-correo.md). No se enviaron mensajes ni se activó el hook.
+La función de Resend está desplegada e inactiva por defecto. Ver [docs/10-correo.md](docs/10-correo.md).

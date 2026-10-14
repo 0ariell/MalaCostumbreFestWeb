@@ -49,7 +49,7 @@ export default function Compradores() {
                   </p>
                   <div>{blocked ? <Badge tone="bad">Bloqueado</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</div>
                   <div className="flex flex-wrap justify-start gap-1 md:justify-end">
-                    {can('buyers.manage') && order?.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>{order.channel === 'online' ? 'Reembolsar' : 'Anular'}</Button>}
+                    {can('buyers.manage') && order?.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>Reembolsar</Button>}
                     {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
                   </div>
                 </li>
@@ -60,22 +60,20 @@ export default function Compradores() {
         <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {db.tickets.length} entradas emitidas.</p>
       </Card>
 
-      <Modal open={!!refund} onClose={() => setRefund(null)} title={refund?.channel === 'online' ? 'Reembolsar compra' : 'Anular venta en efectivo'}>
+      <Modal open={!!refund} onClose={() => setRefund(null)} title="Reembolsar compra">
         {refund && (
           <>
             <p className="text-sm text-muted">
               {refund.buyerName} · {refund.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')} · <b className="num text-ink">{money(refund.total)}</b>
             </p>
             <p className="text-sm text-muted">
-              {refund.channel === 'online'
-                ? 'Mercado Pago le devuelve el total al comprador por el mismo medio con el que pagó (en tarjeta puede tardar uno o dos resúmenes). Se anulan todas las entradas de la compra y se libera el cupo.'
-                : 'Se anulan las entradas, se libera el cupo y se descuenta el monto de la caja de la pública.'}{' '}
-              Queda registrado en la auditoría.
+              Mercado Pago le devuelve el total al comprador por el mismo medio con el que pagó (en tarjeta puede tardar uno o dos resúmenes).
+              Se anulan todas las entradas de la compra y se libera el cupo. Queda registrado en la auditoría.
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setRefund(null)}>Cancelar</Button>
               <Button variant="danger" loading={busy} onClick={async () => { setBusy(true); const r = await api.refundOrder(refund.id); setBusy(false); if (report(r, 'Listo. Las entradas quedaron anuladas.')) setRefund(null); }}>
-                Confirmar {refund.channel === 'online' ? 'reembolso' : 'anulación'}
+                Confirmar reembolso
               </Button>
             </div>
           </>

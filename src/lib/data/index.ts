@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import type { Api } from './api';
 import { auth, authStore } from './auth';
 import { remoteStore as store } from './supabase/store';
 import { supabaseApi } from './supabase/commands';
@@ -8,13 +7,10 @@ import { can, type Permission } from '@/lib/domain/permissions';
 
 /**
  * Punto único de acceso a datos para la interfaz.
- *   api      → comandos (escrituras), mismo contrato en mock y en producción.
- *   useDB    → lecturas reactivas. En producción se reemplaza por consultas a Supabase
- *              + Realtime con la misma firma, sin tocar los componentes.
+ *   api      → comandos (escrituras), contra Supabase.
+ *   useDB    → lecturas reactivas de lo que el panel bajó (con caché y sincronización).
  */
-export const DATA_SOURCE = 'supabase' as const;
-export const api: Api = supabaseApi;
-export const isDemo = false;
+export const api = supabaseApi;
 
 const getDB = () => store.get();
 
@@ -27,7 +23,7 @@ export function useDB<T>(select?: (db: DB) => T, deps: unknown[] = []) {
   return useMemo(() => (select ? select(db) : db), [db, ...deps]);
 }
 
-export interface LoadState {
+interface LoadState {
   /** Ya hay datos (de la base o de la caché del dispositivo). Antes de esto: esqueleto, nunca "vacío". */
   ready: boolean;
   /** Hay un pedido en curso (con `ready`, es una actualización en segundo plano). */
@@ -44,7 +40,7 @@ export function useLoadState(): LoadState {
   return useMemo(() => ({ ready: s.ready, loading: s.loading, error: s.error, retry: () => { void store.refresh(true); } }), [s]);
 }
 
-export interface Session {
+interface Session {
   user: Profile | null;
   roles: Role[];
   can: (p: Permission) => boolean;

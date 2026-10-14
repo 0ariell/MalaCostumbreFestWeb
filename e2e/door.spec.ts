@@ -12,7 +12,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await login(context, 'owner');
   const calls: string[] = [];
   await install(page, { persona: 'owner', latency: 50 });
-  await page.route(/rpc\/(door_list_v2|door_guests|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
+  await page.route(/rpc\/(door_list_v2|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     calls.push(fn);
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
@@ -23,7 +23,6 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
       { ticket_id: G2, pass_id: G1, holder_name: 'Acompañante 1 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true },
       { ticket_id: G3, pass_id: G1, holder_name: 'Acompañante 2 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true },
     ]);
-    if (fn === 'door_guests') return json([]);
     if (fn === 'door_sync') return json({ ok: JSON.parse(route.request().postData() || '{}').p_items.length, conflicts: [] });
     return json({ ok: true, name: 'Lucía Fernández', dni: '40123456', manual: true });
   });
@@ -71,7 +70,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
 test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
-  await page.route(/rpc\/(door_list_v2|door_guests)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await page.route(/rpc\/door_list_v2/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   await page.goto('/staff/escaner');
   await expect(page.getByText(/Adentro:/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Mantené para buscar por DNI/ })).toBeVisible();
