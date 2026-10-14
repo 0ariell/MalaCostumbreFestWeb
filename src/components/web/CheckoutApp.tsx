@@ -366,7 +366,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
         <p className="text-[17px] text-white/85">
           {info.transferReportedAt
             ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
-            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
+            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
         </p>
         <Plate>
           {row('Alias', s.transferAlias ?? '', s.transferAlias)}

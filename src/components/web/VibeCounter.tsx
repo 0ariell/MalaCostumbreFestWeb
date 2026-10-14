@@ -5,7 +5,7 @@ import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
  * Contador público "¿cornudos o infieles?" (plan 14 · §5): solo totales, nunca quién.
  * Un GET simple (sin cabeceras propias, sin preflight) y se actualiza cada minuto.
  */
-export async function fetchCounts(): Promise<{ cornudo: number; infiel: number } | null> {
+async function fetchCounts(): Promise<{ cornudo: number; infiel: number } | null> {
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/vibe_counts?p_event=${activeEventId}&apikey=${encodeURIComponent(supabaseKey)}`, { signal: AbortSignal.timeout(8000) });
     const d = await res.json();
@@ -25,8 +25,8 @@ export default function VibeCounter() {
   return <VibeBars v={v} />;
 }
 
-/** Barras del contador (también en /cornudos). */
-export function VibeBars({ v }: { v: { cornudo: number; infiel: number } | null }) {
+/** Barras del contador de /cornudos. */
+function VibeBars({ v }: { v: { cornudo: number; infiel: number } | null }) {
   const total = v ? v.cornudo + v.infiel : 0;
   const pc = total ? Math.round(((v?.cornudo ?? 0) * 100) / total) : 50;
   const bar = (label: string, n: number | undefined, p: number) => (

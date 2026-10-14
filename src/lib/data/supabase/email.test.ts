@@ -3,7 +3,7 @@ import { buildAuthEmail } from '../../../../supabase/functions/send-auth-email/e
 describe('Auth emails',()=>{
   it('keeps recovery redirects on the configured site and encodes the token',()=>{
     const message=buildAuthEmail('recovery','hash&redirect_to=evil','https://project.supabase.co','https://site.example.org/path');
-    const url=new URL(message.text.split('Crear nueva contraseña: ')[1].split('\n')[0]);
+    const url=new URL(message.text.split('Elegir contraseña nueva: ')[1].split('\n')[0]);
     expect(url.origin).toBe('https://project.supabase.co');
     expect(url.searchParams.get('redirect_to')).toBe('https://site.example.org/restablecer');
     expect(url.searchParams.get('token')).toBe('hash&redirect_to=evil');

@@ -10,7 +10,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity:
 
 export function printableHtml(opts: { title: string; savedAt: number; entries: DoorEntry[] }): string {
   const entries = opts.entries.filter((e) => e.status !== 'anulada' && !e.blocked).sort((a, b) => byName(a.holderName, b.holderName));
-  const when = new Date(opts.savedAt || Date.now()).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  const when = new Date(opts.savedAt || Date.now()).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
   const row = (cells: string[], done: boolean) => `<tr${done ? ' class="d"' : ''}><td class="c">${done ? '✓' : ''}</td>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(opts.title)}</title><style>
     body{font:11pt system-ui,sans-serif;margin:12mm;color:#000}

@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { withBoundary } from '@/lib/monitoring';
 import { useTickets, type Line } from './useTickets';
 import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
-import { CartBar } from './CartBar';
+import { CartBar, PanelPay } from './CartBar';
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -88,7 +88,7 @@ function StoryLanding() {
                 step(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
               }}
             >
-              <div className={`relative flex h-full cursor-pointer flex-col px-5 pt-16 ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
+              <div className={`relative flex h-full cursor-pointer flex-col px-5 pt-[84px] ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
             </article>
           ))}
         </div>
@@ -109,22 +109,23 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
   return (
     <section aria-label="Fecha y entradas de Mala Costumbre" className="relative hidden overflow-hidden lg:block">
       <div aria-hidden className="smoke pointer-events-none absolute inset-0 opacity-70" />
-      <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-14 xl:gap-20 xl:px-16">
+      <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-10 xl:gap-20 xl:px-16">
         <div className="flex min-w-0 flex-col pt-6">
           <picture>
             <source type="image/webp" srcSet="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width:1280px) 600px, 50vw" />
-            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[650px]" fetchPriority="high" />
+            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[540px]" fetchPriority="high" />
           </picture>
-          <h1 className="flyer mt-4 text-[clamp(76px,7.5vw,116px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
-          <p className="mt-6 max-w-[26ch] text-[24px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
-          <div className="mt-8 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
-          <PillLink href="#preguntas" size="sm" tone="outline" className="mt-8 min-h-11 self-start">Preguntas frecuentes</PillLink>
+          <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
+          <p className="mt-5 max-w-[26ch] text-[22px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
+          <div className="mt-6 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
+          <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
         <div className="flex min-h-[590px] max-h-[800px] flex-col rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
           {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
             {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : 'Mesas y VIP'}</button>)}
           </div>}
           {category === 'vip' && vip.length ? <Vip tk={tk} vip={vip} /> : <Batches tk={tk} common={common} presale={presale} />}
+          <PanelPay tk={tk} />
         </div>
       </div>
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
@@ -139,8 +140,8 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
 function GenreMarquee() {
   const [paused, setPaused] = useState(false);
   return <div className="flex items-center gap-4 overflow-hidden border-y border-line bg-chrome py-1 pl-4 text-black">
-    <p className="sr-only">Reggaeton Perreo Bellakeo</p>
-    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>Reggaeton · Perreo · Bellakeo <span className="ml-8">✦</span></span>)}</div></div>
+    <p className="sr-only">{E.genres.join(', ')}</p>
+    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{E.genres.join(' · ')} <span className="ml-8">✦</span></span>)}</div></div>
     <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)} className="mr-4 min-h-11 shrink-0 cursor-pointer rounded-full border border-black/35 px-4 text-xs font-semibold">{paused ? 'Reanudar' : 'Pausar'}</button>
   </div>;
 }
@@ -221,7 +222,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
     return (
       <>
         <Flyer as="h2" className="text-white">La venta<br />abre pronto</Flyer>
-        {tk.opensAt && <p className="flyer mt-4 text-[24px] text-chrome">Abre el {tk.opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
+        {tk.opensAt && <p className="flyer mt-4 text-[24px] text-chrome">Abre el {tk.opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs</p>}
         <p className="mt-4 max-w-[32ch] text-[17px] text-white/80">Creá tu cuenta para comprar cuando abra la venta.</p>
         <PillLink href="/registro?next=/%23entradas" className="mt-auto w-full">Crear mi cuenta</PillLink>
       </>
@@ -286,7 +287,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           const sold = !l.b;
           const chosen = l.q > 0;
           return (
-            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-3.5 ${chosen ? 'plate -mx-1 my-1 px-4' : 'border-b border-line last:border-0'}`}>
+            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-3.5 ${chosen ? 'plate my-1 px-4' : 'border-b border-line last:border-0'}`}>
               <span className="min-w-0">
                 <span className={`flyer block text-[24px] ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
                 <span className={`block text-[14px] ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
@@ -337,7 +338,7 @@ function Night() {
           </div>
         ))}
       </dl>
-      <div className="mt-auto flex flex-col gap-4 pt-4">
+      <div className="mt-10 flex flex-col gap-4">
         {lineupReady
           ? <ul>{E.lineup.map((a) => <li key={a.name} className="flyer text-[34px] text-white">{a.name}</li>)}</ul>
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}
