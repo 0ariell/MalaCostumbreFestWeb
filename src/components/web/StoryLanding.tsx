@@ -12,7 +12,7 @@ import { CartBar, PanelPay } from './CartBar';
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
  * deslizando, con el teclado o tocando el nombre del capítulo). Se compra adentro; el carrito es el de
- * toda la web. Lo que apura sale de datos reales: tandas agotadas, "quedan N" solo cuando quedan pocas.
+ * toda la web. Lo que apura sale de datos reales: tandas agotadas. Nunca se muestra cuántas entradas quedan.
  * El capítulo actual lo decide lo que se ve (IntersectionObserver), no una animación: la tira no se desfasa.
  */
 function StoryLanding() {
@@ -175,17 +175,11 @@ function SideArrow({ dir, hidden, onClick }: { dir: -1 | 1; hidden: boolean; onC
 }
 
 
-/** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
+/** Lo que apura, con datos reales: las tandas que ya se fueron. Nunca cuántas entradas quedan (decisión de los dueños). */
 function urgency(common: Line[]): string | null {
-  for (const l of common) {
-    if (!l.b) continue;
-    const left = available(l.b);
-    if (left <= Math.max(15, Math.round(l.b.quota * 0.2))) return `Quedan ${left} ${l.b.free ? 'QR gratis' : 'en esta tanda'}`;
-  }
   const gone = common.flatMap((l) => l.all).filter((b) => available(b) <= 0).length;
   return gone ? (gone === 1 ? 'Ya se fue la primera tanda' : `Ya se fueron ${gone} tandas`) : null;
 }
-const isLow = (b: Batch) => available(b) <= Math.max(15, Math.round(b.quota * 0.2));
 
 function Cover({ tk, common, next }: { tk: Tk; common: Line[]; next: () => void }) {
   const from = common.map((l) => l.b).filter((b): b is Batch => !!b && !b.free).map(unitPrice).sort((a, b) => a - b)[0];
@@ -272,7 +266,6 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
             {l.all.map((b) => {
               const st = batchState(b, l.b);
               const c = unitCredit(l.t, b);
-              const left = available(b);
               if (st === 'now') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
@@ -281,10 +274,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                   </div>
                   {/* Debajo del nombre: la descripción que escribieron en el panel; si no hay, las reglas de la tanda. */}
                   {(l.t.description || batchRules(l.t, b, money)) && <p className="muted mt-1.5 text-[15px]">{l.t.description || batchRules(l.t, b, money)}</p>}
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <span className={`text-[15px] font-semibold ${isLow(b) ? 'text-[#b4232f]' : 'muted'}`}>{isLow(b) ? `Quedan ${left}` : `${Math.round(((b.quota - left) * 100) / b.quota)}% vendido`}</span>
-                    {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
-                  </div>
+                  {!tk.closed && <div className="mt-4 flex justify-end"><Stepper l={l} max={tk.maxFor(l)} change={tk.change} /></div>}
                 </Plate>
               );
               return (
