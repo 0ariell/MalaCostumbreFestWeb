@@ -3,5 +3,6 @@ import WebLayout from '@/layouts/WebLayout.astro';
 import AuthForm from '@/components/web/AuthForm';
 ---
 <WebLayout title="Ingresar" noindex>
-  <div class="px-4 pt-10"><AuthForm client:only="react" mode="login" /></div>
+  <!-- Alto reservado: el pie no salta cuando aparece el formulario (plan 13 · A.8.8). -->
+  <div class="min-h-[600px] px-4 pt-10"><AuthForm client:only="react" mode="login" /></div>
 </WebLayout>

@@ -30,7 +30,7 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
       </p>
       <div class="flex flex-col items-center gap-3 sm:flex-row sm:gap-6">
         <a href="#entradas" class="inline-flex h-12 items-center rounded-[var(--radius-ctl)] bg-chrome px-7 text-base font-semibold text-on-chrome [font-stretch:110%] transition-colors hover:bg-chrome-hover">Ver entradas</a>
-        <span class="text-sm text-muted"><Countdown client:only="react" to={E.startsAt} /></span>
+        <span class="inline-block min-h-5 min-w-[11rem] text-sm text-muted"><Countdown client:only="react" to={E.startsAt} /></span>
       </div>
     </div>
     <div class="pointer-events-none mt-10 hidden justify-between px-4 sm:flex">
