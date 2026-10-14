@@ -14,6 +14,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { describeAudit } from '@/lib/domain/auditText';
 import { ReadinessSummary, useReadiness } from './Estado';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
@@ -134,7 +135,7 @@ function OwnerOverview() {
 
         <TodoList todos={ownerTodos(db)} />
 
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <section aria-labelledby="tandas">
             <SectionLabel id="tandas" right={<a href="/panel/entradas">Editar</a>}>Tandas</SectionLabel>
             <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
@@ -160,7 +161,7 @@ function OwnerOverview() {
           </section>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
           <section aria-labelledby="top">
             <SectionLabel id="top" right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</SectionLabel>
             <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
@@ -180,7 +181,7 @@ function OwnerOverview() {
             <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
               {db.audit.length ? db.audit.slice(0, 4).map((a) => (
                 <div key={a.id} className="border-b border-line py-3 last:border-b-0">
-                  <p className="text-[15px]">{a.detail}</p>
+                  <p className="text-[15px] [overflow-wrap:anywhere]">{describeAudit(a, db)}</p>
                   <p className="mt-0.5 text-[13px] text-muted">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
                 </div>
               )) : <p className="py-4 text-[15px] text-muted">Sin cambios todavía.</p>}

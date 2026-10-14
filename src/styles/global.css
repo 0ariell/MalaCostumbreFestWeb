@@ -62,6 +62,9 @@
   /* Toques rápidos en la noche: sin demora de doble toque ni destello gris (Vercel web interface guidelines) */
   html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   dialog, [role="dialog"] { overscroll-behavior: contain; }
+  /* Red de seguridad contra el desborde horizontal en el celular: un texto largo (un mail, un código, un
+     historial) nunca puede ensanchar una grilla más que la pantalla. Una clase min-w-* explícita la pisa. */
+  .grid > * { min-width: 0; }
   body {
     font-family: var(--font-sans);
     font-size: 16px;

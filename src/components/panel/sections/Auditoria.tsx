@@ -30,7 +30,7 @@ export default function Auditoria() {
         </div>
         {list.length ? list.slice(0, 200).map((a) => (
           <ListRow key={a.id}>
-            <span className="min-w-0"><span className="num text-xs text-faint">{dateTime(a.at)}</span>&nbsp; {a.text}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]"><span className="num text-xs text-faint">{dateTime(a.at)}</span>&nbsp; {a.text}</span>
             <span className="flex shrink-0 items-center gap-2"><span className="hidden text-[12px] text-faint sm:inline">{a.area}</span><Badge>{a.actorName}</Badge></span>
           </ListRow>
         )) : <Empty>Sin resultados.</Empty>}

@@ -159,7 +159,7 @@ async function finalize(next: DB, ctx: Ctx): Promise<DB> {
   } else next.orders = next.orders.map(o => o.items ? o : {...o,items:[]});
   next.tickets = next.tickets.map(t => ({...t,qrSecret:''}));
   const names = new Map(next.profiles.map(p => [p.id,p.name]));
-  next.audit = next.audit.map(a => ({...a,id:String(a.id),actorName:names.get(a.actorId) || 'Usuario',detail:typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail ?? {})}));
+  next.audit = next.audit.map(a => ({...a,id:String(a.id),actorName:names.get(a.actorId) || (a.actorId ? 'Usuario' : 'Sistema'),detail:typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail ?? {})}));
   return next;
 }
 
