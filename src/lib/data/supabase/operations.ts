@@ -44,6 +44,12 @@ export const operations = {
     const r = await rpc('add_guest', { p_event: activeEventId, p_name: input.name, p_dni: input.dni, p_kind: input.kind });
     return r.ok ? ok(undefined) : r;
   },
+  /** Pasa la entrada a otra persona; el QR anterior deja de valer. */
+  async transferTicket(ticketId: ID, to: { name: string; email: string; dni: string }): Promise<Result> {
+    const r = await rpc('transfer_ticket', { p_ticket: ticketId, p_to_email: to.email, p_to_name: to.name, p_to_dni: to.dni });
+    if (r.ok) void remoteStore.refresh(true);
+    return r.ok ? ok(undefined) : r;
+  },
   async removeGuest(guestId: ID): Promise<Result> {
     const r = await rpc('remove_guest', { p_guest: guestId });
     return r.ok ? ok(undefined) : r;

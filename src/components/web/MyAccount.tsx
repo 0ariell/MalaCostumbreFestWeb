@@ -1,5 +1,5 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
-import { api, useDB, useSession } from '@/lib/data';
+import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
 import { Button, LinkButton } from '@/components/ui/Button';
@@ -10,6 +10,7 @@ import { report, Toaster } from '@/components/ui/toast';
 export default function MyAccount() {
   const { user, ready } = useSession();
   const db = useDB();
+  const load = useLoadState();
   const [transfer, setTransfer] = useState<Ticket | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
@@ -20,7 +21,7 @@ export default function MyAccount() {
     void api.ticketSecrets().then((r) => { if (r.ok) setSecrets(r.value); });
   }, [user?.id, ticketCount]);
 
-  if (!ready) return <Card><p role="status">Verificando tu cuenta…</p></Card>;
+  if (!ready) return <AccountSkeleton />;
 
   if (!user)
     return (
@@ -30,6 +31,16 @@ export default function MyAccount() {
         <LinkButton href="/login?next=/mi-cuenta" variant="primary">Ingresar</LinkButton>
       </Card>
     );
+
+  // Regla de los cuatro estados (plan 13 · A.1.2): nunca "no tenés entradas" antes de tener los datos.
+  if (!load.ready)
+    return load.error ? (
+      <Card className="mx-auto max-w-md p-6 text-center">
+        <h1 className="display mb-2 text-2xl">Tus entradas</h1>
+        <p role="alert" className="mb-5 text-muted">{load.error}</p>
+        <Button variant="primary" onClick={load.retry}>Reintentar</Button>
+      </Card>
+    ) : <AccountSkeleton />;
 
   const mine = db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada');
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
@@ -97,7 +108,7 @@ export default function MyAccount() {
               )}
               {t.status === 'valida' && (
                 <div className="mt-auto grid grid-cols-2 gap-2">
-                  <Button disabled title="Se habilita en los próximos días">Transferir (pronto)</Button>
+                  <Button onClick={() => setTransfer(t)}>Transferir</Button>
                   <Button variant="ghost" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'QR dinámico' : 'QR del mail'}</Button>
                 </div>
               )}
@@ -112,7 +123,7 @@ export default function MyAccount() {
           <h2 className="mb-2 text-[15px] font-semibold">Tus compras</h2>
           {orders.map((o) => (
             <ListRow key={o.id}>
-              <span className="min-w-0 truncate">
+              <span className="min-w-0">
                 {dateTime(o.createdAt)} · {o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}
               </span>
               <span className="flex items-center gap-2">
@@ -143,15 +154,25 @@ function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: ()
   }
   return (
     <Modal open={!!ticket} onClose={onClose} title="Transferir entrada">
-      <p className="text-sm text-muted">La entrada pasa a la cuenta de la otra persona, a su nombre. Esto no se puede deshacer.</p>
+      <p className="text-sm text-muted">La entrada pasa a la cuenta de la otra persona, a su nombre, y tu QR deja de servir. Si no tiene cuenta, la ve apenas se registre con ese mail. Esto no se puede deshacer.</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="DNI"><input id="tr-dni" className="input" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
+          <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
           <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
         <Button type="submit" variant="primary" loading={busy}>Transferir</Button>
       </form>
     </Modal>
+  );
+}
+
+/** Esqueleto con la forma de la entrada (talón con QR + datos): sin saltos al cargar. */
+function AccountSkeleton() {
+  return (
+    <div className="mx-auto flex max-w-4xl animate-pulse flex-col gap-5" aria-busy="true" aria-label="Cargando tus entradas">
+      <div className="h-10 w-56 rounded-[var(--radius-ctl)] bg-surface-2" />
+      <div className="mx-auto h-[420px] w-full max-w-md rounded-[var(--radius-box)] bg-surface-2 md:h-[300px] md:max-w-none" />
+    </div>
   );
 }

@@ -49,6 +49,15 @@ export default function TicketSelector() {
 
   // Todavía cargando: un esqueleto con la forma final (evita el salto "vacío → tarjetas").
   if (!load.ready && !load.error) return <TicketSkeleton />;
+  // Error de carga: decirlo y ofrecer reintentar (nunca mostrar "la venta abre pronto" por un error).
+  if (!load.ready)
+    return (
+      <div role="alert" className="card p-6 text-center">
+        <p className="font-semibold">No pudimos cargar las entradas.</p>
+        <p className="mt-1 text-sm text-muted">{load.error}</p>
+        <button type="button" onClick={() => void remoteStore.refresh(true)} className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-ctl)] border border-line-strong px-5 font-semibold hover:bg-surface-2">Reintentar</button>
+      </div>
+    );
   // Venta sin abrir (evento en borrador o sin entradas cargadas): estado vacío que explica y da un camino.
   if (lines.length === 0) return <PreSale fromPromoter={!!ref} />;
 

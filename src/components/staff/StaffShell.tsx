@@ -34,7 +34,7 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
           <h1 className="mb-2 text-lg font-bold">{title}</h1>
           <p className="mb-5 text-sm text-muted">{session.user ? 'Tu usuario no tiene acceso a esta pantalla.' : 'Ingresá con el usuario del equipo.'}</p>
           <div className="flex flex-col gap-2">
-            <LinkButton href={`/login?next=${encodeURIComponent(location.pathname)}`} variant="primary">{session.user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
+            <LinkButton href={`/login?next=${encodeURIComponent(location.pathname)}${session.user ? '&cambiar=1' : ''}`} variant="primary">{session.user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
             <LinkButton href={session.user ? '/panel' : '/'} variant="ghost">{session.user ? 'Ir al panel' : 'Volver a la web'}</LinkButton>
           </div>
         </Card>

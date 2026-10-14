@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { api } from '@/lib/data';
-import { auth } from '@/lib/data/auth';
+import { auth, authStore } from '@/lib/data/auth';
+import { useBackToClose } from '@/lib/hooks/navigation';
 import { EVENT_CONTENT } from '@/config/event';
 import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
@@ -24,7 +25,8 @@ const EVENT_DATE = new Date(EVENT_CONTENT.startsAt);
 function goNext(home: string) {
   const n = new URLSearchParams(location.search).get('next');
   const target = new URL(n || home, location.origin);
-  location.href = target.origin === location.origin ? target.href : home;
+  // replace: después de ingresar, "atrás" no vuelve al formulario de ingreso (plan 13 · A.3).
+  location.replace(target.origin === location.origin ? target.href : home);
 }
 
 export default function AuthForm({ mode }: { mode: Mode }) {
@@ -37,7 +39,15 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   const [params, setParams] = useState<URLSearchParams | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setParams(new URLSearchParams(location.search)); }, []);
+  useEffect(() => {
+    setParams(new URLSearchParams(location.search));
+    // Si ya hay sesión, ir directo a donde iba (por ejemplo, al volver con "atrás").
+    // (?cambiar=1: el panel ofrece "Ingresar con otra cuenta" y ahí sí se muestra el formulario.)
+    const q = new URLSearchParams(location.search);
+    if (authStore.snapshot() && !q.has('cambiar') && !location.hash.includes('access_token')) goNext('/mi-cuenta');
+  }, []);
+  // "Olvidé mi contraseña" se cierra con el botón atrás (vuelve al ingreso, no sale de la página).
+  useBackToClose(view === 'recover', () => setView('form'));
   useEffect(() => { if (serverError) alertRef.current?.focus(); }, [serverError]);
 
   const registering = mode === 'registro' && view === 'form';
