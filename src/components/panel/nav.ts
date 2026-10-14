@@ -6,7 +6,7 @@ export interface NavItem {
   label: string;
   /** Nombre corto para la barra inferior del celular. */
   short?: string;
-  icon?: IconName;
+  icon: IconName;
   /** Alcanza con tener uno de estos permisos. */
   perms: Permission[];
   group: 'Día a día' | 'Configuración' | 'Control';
@@ -21,15 +21,15 @@ export const NAV: NavItem[] = [
   { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], group: 'Día a día' },
   { section: 'caja', label: 'Control de efectivo', short: 'Caja', icon: 'wallet', perms: ['sales.cash', 'cash.receive', 'cash.reconcile'], group: 'Día a día' },
   { section: 'publicas', label: 'Públicas', short: 'Equipo', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
-  { section: 'compradores', label: 'Compradores', perms: ['buyers.view'], group: 'Día a día' },
-  { section: 'estado', label: 'Puesta en marcha', icon: 'list', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'entradas', label: 'Precios y entradas', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'comisiones', label: 'Comisiones', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'barra', label: 'Precios de la barra', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'evento', label: 'Datos del evento', perms: ['config.edit'], group: 'Configuración' },
-  { section: 'usuarios', label: 'Accesos del equipo', perms: ['users.manage'], group: 'Control' },
-  { section: 'blacklist', label: 'Personas bloqueadas', perms: ['blacklist.manage'], group: 'Control' },
-  { section: 'auditoria', label: 'Historial de cambios', perms: ['audit.view'], group: 'Control' },
+  { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
+  { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'entradas', label: 'Precios y entradas', icon: 'ticket', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'comisiones', label: 'Comisiones', icon: 'percent', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'barra', label: 'Precios de la barra', icon: 'glass', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'usuarios', label: 'Accesos del equipo', icon: 'key', perms: ['users.manage'], group: 'Control' },
+  { section: 'blacklist', label: 'Personas bloqueadas', icon: 'ban', perms: ['blacklist.manage'], group: 'Control' },
+  { section: 'auditoria', label: 'Historial de cambios', icon: 'history', perms: ['audit.view'], group: 'Control' },
 ];
 
 /**

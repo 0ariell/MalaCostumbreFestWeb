@@ -46,11 +46,11 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
         <div>
           <h1 className="text-xl font-bold [font-stretch:112%]">{title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-1 text-sm">
           {right}
-          {session.can('panel.access') && <a href="/panel" className="text-muted hover:text-ink">Panel</a>}
-          <span className="text-muted">{session.user.name}</span>
-          <button className="cursor-pointer text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
+          {session.can('panel.access') && <a href="/panel" className="inline-flex min-h-11 items-center px-2 text-muted hover:text-ink">Panel</a>}
+          <span className="px-2 text-muted">{session.user.name.split(' ')[0]}</span>
+          <button className="inline-flex min-h-11 cursor-pointer items-center px-2 text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-24"><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>

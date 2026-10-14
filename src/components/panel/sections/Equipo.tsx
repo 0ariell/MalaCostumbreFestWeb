@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, Empty, Field, Modal, TableWrap } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 
 export default function Equipo() {
   const db = useDB();
@@ -74,8 +75,10 @@ function ReceiveModal({ row, onClose }: { row: PromoterRow | null; onClose: () =
   const [busy, setBusy] = useState(false);
   if (!row) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   const value = amount === '' ? row.owed : amount;
+  const issue = value < 1 ? 'Escribí cuánto recibiste.' : value > row.owed ? `No puede ser más de lo que debe (${money(row.owed)}).` : '';
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
+    if (issue) return document.getElementById('rc-amount')?.focus();
     setBusy(true);
     const res = await api.receiveCash(row!.userId, value);
     setBusy(false);
@@ -85,8 +88,8 @@ function ReceiveModal({ row, onClose }: { row: PromoterRow | null; onClose: () =
     <Modal open onClose={onClose} title={`Recibir efectivo de ${row.name.split(' ')[0]}`}>
       <p className="text-sm text-muted">{row.name} tiene {money(row.owed)} sin rendir. Contá la plata y registrá lo que recibiste.</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field label="Monto recibido"><input id="rc-amount" className="input num" type="number" min={1} max={row.owed} value={amount === '' ? row.owed : amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
-        <Button type="submit" variant="primary" loading={busy}>Registrar {money(value)}</Button>
+        <Field label="Monto recibido" error={issue} errorId="rc-amount-err"><MoneyInput id="rc-amount" aria-invalid={issue ? true : undefined} aria-describedby={issue ? 'rc-amount-err' : undefined} className="input num" value={amount === '' ? row.owed : amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
+        <Button type="submit" variant="primary" loading={busy} disabled={!!issue}>Registrar {money(value)}</Button>
       </form>
     </Modal>
   );

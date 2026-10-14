@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 
 const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra'];
 /** Qué hace cada rol, en una línea (para elegir sin dudar). */
@@ -197,7 +198,7 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
       {open && promoter && (
         <div className="mt-3 grid gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3 sm:grid-cols-2">
           <Field label="Cupo de invitados (lista free)"><input className="input num" type="number" inputMode="numeric" min={0} value={limits.guestQuota} onChange={(e) => setLimits({ ...limits, guestQuota: Number(e.target.value) })} /></Field>
-          <Field label="Tope de efectivo sin rendir ($)" hint={`Hoy: ${money(promoter.cashLimit)}`}><input className="input num" type="number" inputMode="numeric" min={0} step={10000} value={limits.cashLimit} onChange={(e) => setLimits({ ...limits, cashLimit: Number(e.target.value) })} /></Field>
+          <Field label="Tope de efectivo sin rendir ($)" hint={`Hoy: ${money(promoter.cashLimit)}`}><MoneyInput className="input num" value={limits.cashLimit} onChange={(e) => setLimits({ ...limits, cashLimit: Number(e.target.value) })} /></Field>
           {rrpp && organizers.length > 0 && (
             <Field label="Responde a">
               <select className="input" value={rrpp.parentId ?? ''} onChange={async (e) => report(await api.setRoleParent(p.id, e.target.value || null), 'Listo')}>

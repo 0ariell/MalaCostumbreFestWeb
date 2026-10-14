@@ -154,7 +154,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
                   aria-current={i.section === section ? 'page' : undefined}
                   className="flex min-h-10 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-2 text-[15px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-violet-deep aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
-                  {i.icon ? <Icon name={i.icon} size={17} /> : <span className="w-[17px]" />}
+                  <Icon name={i.icon} size={17} />
                   {i.label}
                 </a>
               ))}
@@ -248,13 +248,17 @@ function MoreSheet({ open, onClose, items, section, name, role, extra, onLogout 
         <nav aria-label="Más secciones" className="border-t border-line pt-2">
           {items.map((i) => (
             <a key={i.section} href={href(i.section)} aria-current={i.section === section ? 'page' : undefined} className={link}>
-              {i.label}<Icon name="chevron" size={16} className="text-faint" />
+              <span className="flex items-center gap-3"><Icon name={i.icon} size={18} className="text-muted" />{i.label}</span><Icon name="chevron" size={16} className="text-faint" />
             </a>
           ))}
           {(extra.puerta || extra.barra) && <div className="my-2 border-t border-line" />}
-          {extra.puerta && <a href="/staff/puerta" className={link}>App de puerta<Icon name="chevron" size={16} className="text-faint" /></a>}
-          {extra.barra && <a href="/staff/barra" className={link}>App de barra<Icon name="chevron" size={16} className="text-faint" /></a>}
+          {extra.puerta && <a href="/staff/puerta" className={link}>
+            <span className="flex items-center gap-3"><Icon name="scan" size={18} className="text-muted" />App de puerta</span><Icon name="chevron" size={16} className="text-faint" /></a>}
+          {extra.barra && <a href="/staff/barra" className={link}>
+            <span className="flex items-center gap-3"><Icon name="glass" size={18} className="text-muted" />App de barra</span><Icon name="chevron" size={16} className="text-faint" /></a>}
           <div className="my-2 border-t border-line" />
+          <a href="/mi-cuenta" className={link}><span className="flex items-center gap-3"><Icon name="ticket" size={18} className="text-muted" />Mis entradas</span><Icon name="chevron" size={16} className="text-faint" /></a>
+          <a href="/" className={link}><span className="flex items-center gap-3"><Icon name="home" size={18} className="text-muted" />Ver la web</span><Icon name="chevron" size={16} className="text-faint" /></a>
           <button onClick={onLogout} className={`${link} w-full cursor-pointer text-muted`}>Salir</button>
         </nav>
       </div>

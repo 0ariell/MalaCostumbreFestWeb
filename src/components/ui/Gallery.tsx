@@ -9,7 +9,7 @@ import { Toaster, toast } from './toast';
  * Muestra del sistema de diseño (plan 13 · A.5). Solo existe en desarrollo (`/muestra`).
  * Regla: si una pantalla necesita algo que no está acá, se agrega acá primero. No se inventan botones sueltos.
  */
-const ICONS: IconName[] = ['home', 'receipt', 'wallet', 'users', 'plus', 'list', 'more', 'share', 'copy', 'close', 'scan', 'search', 'chevron', 'filter', 'sun', 'moon'];
+const ICONS: IconName[] = ['home', 'receipt', 'wallet', 'users', 'plus', 'list', 'more', 'share', 'copy', 'close', 'scan', 'search', 'chevron', 'filter', 'sun', 'moon', 'ticket', 'percent', 'glass', 'calendar', 'key', 'ban', 'history', 'check'];
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
