@@ -7,7 +7,8 @@ import { Card, CardTitle, Progress } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/data';
 import { report } from '@/components/ui/toast';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { MailStatus } from '@/lib/data/supabase/mail';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
 
@@ -35,6 +36,7 @@ export default function Estado() {
           {r.items.map((item, i) => <Step key={item.id} item={item} n={i + 1} />)}
         </ol>
         <BackupCard />
+        <MailCard />
         <p className="text-[15px] text-muted">
           El paso a paso completo, con quién hace cada cosa, está en el{' '}
           <a className="font-medium text-ink underline" href={PLAN_URL} target="_blank" rel="noopener">plan maestro</a>.
@@ -42,6 +44,36 @@ export default function Estado() {
       </div>
     </>
   );
+}
+
+function MailCard() {
+  const [state, setState] = useState<MailStatus | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    setLoading(true); const r = await api.mailStatus(); setLoading(false);
+    if (r.ok) { setState(r.value); setError(''); } else setError(r.error);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <Card as="section">
+    <CardTitle>Mails de entradas</CardTitle>
+    {loading && <p role="status" className="text-sm text-muted">Consultando envíos…</p>}
+    {error ? <p role="alert" className="text-sm text-bad">{error}</p> : state && <div aria-live="polite" className="flex flex-col gap-2 text-sm">
+      <p>{state.configured ? 'Envío conectado.' : 'Envío pendiente de configurar. Las entradas quedan guardadas para mandarlas cuando se conecte.'}</p>
+      <p className="num">{state.sent} aceptados por el proveedor · {state.pending} pendientes · {state.failed} con error</p>
+      {state.last_error && <p className="text-warn-ink">{state.last_error}</p>}
+      {state.last_failure && <p className="break-words text-bad">Último error: {state.last_failure.to} · {state.last_failure.error}</p>}
+      {state.checked_at && <p className="text-muted">Última revisión: {dateTime(state.checked_at)}.</p>}
+    </div>}
+    <div className="mt-4 flex flex-wrap gap-2">
+      <Button disabled={!state?.configured || busy} loading={busy} onClick={async () => {
+        setBusy(true); const r = await api.mailTest(); setBusy(false);
+        if (report(r, 'Prueba solicitada al mail de tu cuenta. Revisá también Spam.')) void load();
+      }}>Mandarme un mail de prueba</Button>
+      <Button variant="ghost" loading={loading} onClick={load}>Actualizar estado</Button>
+    </div>
+  </Card>;
 }
 
 export function ReadinessSummary({ r, link }: { r: ReturnType<typeof readiness>; link?: boolean }) {

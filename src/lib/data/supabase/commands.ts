@@ -6,6 +6,7 @@ import { EVENT_CONTENT } from '@/config/event';
 import { catalog } from './catalog';
 import { payments } from './payments';
 import { operations } from './operations';
+import { mail } from './mail';
 
 /** Todo lo que la interfaz puede pedirle al sistema. Permisos y reglas los valida siempre la base. */
 export const supabaseApi = {
@@ -15,6 +16,7 @@ export const supabaseApi = {
   ...payments,
   // Transferir entradas.
   ...operations,
+  ...mail,
   async loginWithEmail(email: string, password: string, captchaToken?: string) {
     try {
       await auth.login(email, password, captchaToken);
