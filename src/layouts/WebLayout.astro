@@ -35,7 +35,7 @@ const props = Astro.props;
         </nav>
         <a href="/arrepentimiento" class="mt-1 inline-flex min-h-11 items-center self-start rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:border-chrome/60">Botón de arrepentimiento</a>
       </div>
-      <img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24 self-end" loading="lazy" />
+      <picture class="self-end"><source type="image/webp" srcset="/brand/logo-ttf-240.webp" /><img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24" loading="lazy" decoding="async" /></picture>
     </div>
   </footer>
 </BaseLayout>

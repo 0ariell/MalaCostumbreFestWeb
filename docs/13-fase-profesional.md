@@ -112,7 +112,7 @@ No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 
 Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarrollo) con cada pieza en sus estados: así ninguna IA ni persona inventa un botón nuevo.
 
-### A.6 · Accesibilidad (piso WCAG 2.2 AA)
+### A.6 · Accesibilidad (piso WCAG 2.2 AA) — 🟡 contraste ✅ 14/10
 
 - Color "tenue" (`--faint`) a contraste ≥ 4,5:1 (hoy 3,2–3,6:1, falla en textos chicos).
 - Toda área tocable ≥ 44×44 px (hoy: logo 12 px de alto, links de pie 20 px, checkboxes de Usuarios 13 px, estrella del panel 16 px).
@@ -150,8 +150,8 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 | ✅ A.8.3 | Un componente global (`DataStatus`) arranca **toda la capa de datos en todas las páginas**, incluso Términos; con sesión de dueño, consulta cada 5 s desde la portada. | Sacarlo del layout; el aviso de error va dentro de cada pantalla con datos. Consultas periódicas solo en panel y staff. | Páginas legales sin pedidos; menos tráfico. | Codex (layout) + Claude (store) |
 | ✅ A.8.4 | El catálogo se pide **en cadena** (evento → tipos → tandas), y cada pedido paga un "permiso previo" del navegador (CORS) por usar una cabecera propia. | **Un solo pedido** con todo anidado, sin cabecera propia (sin permiso previo), y que arranque desde el HTML sin esperar al código de la página. | Entradas visibles a ~1,5–2 s en vez de 5,5+ s. | Claude |
 | ✅ A.8.5 | Con sesión, cadena **sesión → roles → datos → claves del QR**: ~8–12 s en 4G hasta ver el QR. | Mostrar con la sesión guardada y verificar en paralelo; un pedido único "todo lo mío" (`my_bootstrap`). | QR visible en < 3 s. | Claude |
-| A.8.6 | Fuentes de Google **bloquean el primer pintado**; la tipografía pesa 89 KB (el archivo más grande de la web). | Fuente propia recortada a castellano, precargada, con fuente de respaldo de medidas iguales; sacar la monoespaciada. | −0,7 s en primer pintado; sin salto del título. | Codex |
-| A.8.7 | Imagen principal (humo) en JPEG y descubierta tarde; logos de 48 KB mostrados a 96 px. | AVIF/WebP al tamaño real, precargada. | −0,5 a −1 s en contenido principal. | Codex |
+| ✅ A.8.6 | Fuentes de Google **bloquean el primer pintado**; la tipografía pesa 89 KB (el archivo más grande de la web). | Fuente propia recortada a castellano, precargada, con fuente de respaldo de medidas iguales; sacar la monoespaciada. | −0,7 s en primer pintado; sin salto del título. | Codex |
+| ✅ A.8.7 | Imagen principal (humo) en JPEG y descubierta tarde; logos de 48 KB mostrados a 96 px. | AVIF/WebP al tamaño real, precargada. | −0,5 a −1 s en contenido principal. | Codex |
 | A.8.8 | Formularios (ingresar, checkout, mi cuenta) se dibujan solo en el navegador: el pie salta. | Dibujarlos desde el servidor o reservar su alto. Cuenta regresiva estática. | CLS < 0,1. | Codex |
 | A.8.9 | Panel en blanco 4,3 s, con las 16 secciones y la librería de QR en un solo paquete. | Ver A.4 + carga diferida de secciones y de `qrcode`. | Panel visible < 1,5 s; cambios de sección instantáneos. | Claude |
 | 🟡 A.8.10 | Re-verificación de sesión cada 60 s y en cada foco (2 pedidos) y re-dibujo de todo por minuto; `sync_markers` hace ~20 conteos cada 5 s. | Verificar solo cerca del vencimiento; tabla de versiones mantenida por la base; consultas cada ≥ 15 s. | Menos tráfico y batería. | Claude |
