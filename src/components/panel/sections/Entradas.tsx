@@ -65,7 +65,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const d = useDraft({
     name: type.name, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
     sector: type.sector ?? 'comun', vip: !!type.vip, active: type.active !== false, sellable: type.sellable !== false,
-    groupPass: type.groupPass !== false, detail: type.detail ?? '', peoplePerUnit: type.peoplePerUnit,
+    groupPass: type.groupPass !== false, detail: type.detail ?? '', peoplePerUnit: type.peoplePerUnit, commissionPct: type.commissionPct ?? null as number | null,
   });
   const nothingSold = batches.every((b) => b.sold + b.reserved === 0);
   const last = useLastChange(type.id);
@@ -94,6 +94,9 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
         </Field>
       </div>
       <Field label="Descripción en la web"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+      <Field label="Comisión del pública (%)" hint="Mesas y vouchers: 10. Vacío = cuenta para los objetivos por cantidad." className="mt-3">
+        <input id={`tt-pct-${type.id}`} className="input num" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => setF({ ...f, commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
+      </Field>
       <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" className="mt-3"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
         {([['active', 'Visible en la web'], ['sellable', 'Se vende (si no, solo se regala)'], ['vip', 'Acceso VIP'], ['groupPass', 'Un QR para todo el grupo']] as const).map(([k, label]) => (

@@ -7,7 +7,7 @@ import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
-async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts: { anon?: boolean } = {}): Promise<Result<T>> {
+async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts: { anon?: boolean; sync?: boolean } = { sync: true }): Promise<Result<T>> {
   const token = opts.anon ? null : await auth.accessToken();
   if (!opts.anon && !token) return fail('Tu sesión venció. Volvé a ingresar.');
   try {
@@ -18,14 +18,66 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts:
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    if (!opts.anon) void remoteStore.sync();
+    if (!opts.anon && opts.sync !== false) void remoteStore.sync();
     return ok(data as T);
   } catch {
     return fail('No hay conexión. Probá de nuevo.');
   }
 }
 
+export interface BoardRow {
+  promoterId: string; name: string; entries: number; checkedIn: number; vipUnits: number; me: boolean;
+  nextGoal: number | null; nextReward: number | null;
+  /** Solo la propia (o todas, para los dueños). */
+  vipAmount?: number; vipCommission?: number; goalReward?: number; earned?: number; paid?: number; owed?: number;
+}
+export interface Board { mode: 'mayor' | 'acumulado'; basis: 'pagadas' | 'ingresadas'; rows: BoardRow[] }
+export interface Goal { id: string; minCount: number; reward: number; promoterId: string | null; active: boolean }
+
+async function rest<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
+  const token = await auth.accessToken();
+  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      method, headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) return fail(/row-level/i.test(String(data?.message)) ? 'Solo un dueño puede hacer esto.' : String(data?.message || 'No se pudo guardar.'));
+    return ok(data as T);
+  } catch { return fail('No hay conexión. Probá de nuevo.'); }
+}
+
 export const sales = {
+  /** Ranking de públicas (todos ven cantidades; la plata, cada uno la suya y los dueños todo). */
+  async promoterBoard(): Promise<Result<Board>> {
+    const r = await rpc<{ mode: Board['mode']; basis: Board['basis']; rows: Record<string, any>[] }>('promoter_board', { p_event: activeEventId }, { sync: false });
+    if (!r.ok) return r;
+    return ok({ mode: r.value.mode, basis: r.value.basis, rows: r.value.rows.map((x) => ({
+      promoterId: x.promoter_id, name: x.name, entries: x.entries, checkedIn: x.checked_in, vipUnits: x.vip_units, me: !!x.me,
+      nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null,
+      vipAmount: x.vip_amount, vipCommission: x.vip_commission, goalReward: x.goal_reward, earned: x.earned, paid: x.paid, owed: x.owed,
+    })) });
+  },
+  async goals(): Promise<Result<Goal[]>> {
+    const r = await rest<Record<string, any>[]>('GET', `promoter_goals?event_id=eq.${activeEventId}&order=min_count`);
+    return r.ok ? ok(r.value.map((g) => ({ id: g.id, minCount: g.min_count, reward: g.reward, promoterId: g.promoter_id, active: g.active }))) : r;
+  },
+  async addGoal(minCount: number, reward: number, promoterId: string | null): Promise<Result> {
+    if (!(minCount > 0) || !(reward >= 0)) return fail('Poné una cantidad mayor a 0 y un premio.');
+    const r = await rest('POST', 'promoter_goals', { event_id: activeEventId, min_count: minCount, reward, promoter_id: promoterId });
+    return r.ok ? ok(undefined) : r;
+  },
+  async setGoalActive(id: string, active: boolean): Promise<Result> {
+    const r = await rest('PATCH', `promoter_goals?id=eq.${id}`, { active, updated_at: new Date().toISOString() });
+    return r.ok ? ok(undefined) : r;
+  },
+  /** Registrar un pago hecho a una pública (liquidación). */
+  async payPromoter(promoterId: string, amount: number, note?: string): Promise<Result> {
+    if (!(amount > 0)) return fail('El monto tiene que ser mayor a 0.');
+    const r = await rest('POST', 'promoter_payouts', { event_id: activeEventId, promoter_id: promoterId, amount, note: note || null });
+    return r.ok ? ok(undefined) : r;
+  },
   /** Abrir, cerrar o programar la apertura de la venta (solo dueños). */
   setSaleStatus(status: 'en_venta' | 'pausada' | 'programada', opensAt?: string) {
     return rpc('set_sale_status', { p_event: activeEventId, p_status: status, p_opens_at: opensAt ?? null });

@@ -17,6 +17,7 @@ import { PageHeader } from './shared';
 import { ReadinessSummary, useReadiness } from './Estado';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
+import { RankingCard, useBoard } from './Ranking';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -228,24 +229,30 @@ function OrganizerOverview() {
 }
 
 function PromoterOverview() {
-  const db = useDB();
   const { user } = useSession();
-  const rows = promoterRows(db);
-  const me = rows.find((r) => r.userId === user!.id);
-  const pos = rows.findIndex((r) => r.userId === user!.id) + 1;
-  if (!me) return <Card><p className="text-muted">Tu usuario no tiene un código de pública asignado.</p></Card>;
-  const ahead = rows[pos - 2];
+  const { board, error, reload } = useBoard();
+  const rows = board?.rows ?? [];
+  const pos = rows.findIndex((r) => r.me);
+  const me = rows[pos];
+  const ahead = pos > 0 ? rows[pos - 1] : undefined;
+  const desc = !me ? 'Compartí tu link: cada venta queda a tu nombre.'
+    : pos === 0 ? 'Vas primero en el ranking.'
+    : `Vas ${pos + 1}º: te faltan ${ahead!.entries - me.entries + 1} para pasar a ${ahead!.name.split(' ')[0]}.`;
   return (
     <>
-      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={pos === 1 ? 'Vas primera en el ranking.' : `Vas ${pos}ª: te faltan ${ahead!.people - me.people + 1} para pasar a ${ahead!.name.split(' ')[0]}.`} />
+      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={desc} />
       <ShareCard />
-      <div className="mt-6">
-        <StatGrid>
-          <Stat label="Vendidas" value={me.people} sub={`${me.checkedIn} ya entraron`} href="/panel/ventas" />
-          <Stat label="Tu comisión" value={money(me.commission)} sub="Estimada" />
-        </StatGrid>
-      </div>
-      <div className="mt-8"><PromoterBlocks share={false} /></div>
+      {me && (
+        <div className="mt-6">
+          <StatGrid>
+            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - me.entries} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/ventas" />
+            <Stat label="Mesas y vouchers" value={me.vipUnits} sub={me.vipCommission ? `${money(me.vipCommission)} de comisión` : 'Ganás un % de cada uno'} />
+            <Stat label="Llevás ganado" value={money(me.earned ?? 0)} sub={`Objetivos ${money(me.goalReward ?? 0)} + mesas/vouchers ${money(me.vipCommission ?? 0)}`} tone="ok" />
+            <Stat label="Te deben" value={money(me.owed ?? 0)} sub={me.paid ? `Ya te pagaron ${money(me.paid)}` : 'Se liquida con los dueños'} />
+          </StatGrid>
+        </div>
+      )}
+      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney /></div>
     </>
   );
 }
