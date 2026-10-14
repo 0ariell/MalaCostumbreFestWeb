@@ -79,7 +79,7 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis'] as const;
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes'] as const;
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.

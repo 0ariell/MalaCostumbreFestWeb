@@ -35,6 +35,7 @@ function ownerTodos(db: DB): Todo[] {
   const transfers = db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia');
   if (transfers.length) todos.push({ icon: 'wallet', tone: 'warn', title: `${transfers.length} ${transfers.length === 1 ? 'transferencia' : 'transferencias'} por confirmar`, detail: 'Revisá el banco y confirmá en Ventas', href: '/panel/ventas' });
   for (const t of db.ticketTypes) {
+    if (t.active === false) continue; // apagadas o eliminadas: no se venden, no hay nada que avisar
     const b = activeBatch(db, t.id);
     if (b && available(b) <= 10) todos.push({ icon: 'receipt', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
   }

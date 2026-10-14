@@ -57,3 +57,20 @@ test('todas las secciones del menú tienen ícono', async ({ page, context }) =>
   expect(sinIcono).toEqual([]);
   await page.screenshot({ path: 'test-results/menu-mas.png' });
 });
+
+test('eliminar un ítem con ventas: se apaga, pasa a Eliminadas y se puede recuperar', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  const writes: { url: string; body: Record<string, any> }[] = [];
+  await page.route(/rest\/v1\/(ticket_types|events)\?/, async (r) => {
+    if (r.request().method() !== 'PATCH') return r.fallback();
+    writes.push({ url: r.request().url(), body: JSON.parse(r.request().postData() || '{}') });
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[{"id":"x"}]' });
+  });
+  await page.goto('/panel/entradas');
+  await page.locator('button[aria-controls^="tt-body-"]').first().click();
+  await page.getByRole('button', { name: 'Eliminar ítem' }).click();
+  await page.getByRole('button', { name: /vendidas: ¿sacarla igual\?/ }).click();
+  await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body).toMatchObject({ active: false, sellable: false });
+  await expect.poll(() => writes.find((w) => w.url.includes('events'))?.body?.settings?.archived_types?.length).toBe(1);
+});
