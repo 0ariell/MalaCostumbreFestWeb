@@ -113,7 +113,7 @@ Cada producto lleva la marca **VIP sí/no**. Al escanear, la puerta muestra un s
 - Cada compra genera un **pase** por producto, con un QR y N ingresos. Las mesas y los vouchers son siempre un pase grupal.
 - Por dentro se siguen guardando N entradas, así los reportes, el aforo y las comisiones siguen contando personas.
 - **En la puerta:** al escanear el pase aparece **"Pase de Lucía · 5 ingresos · ya entraron 2"** y botones grandes **"Entra 1 / 2 / 3"**, con la cantidad restante marcada por defecto. Si llegan de a uno, se escanea de nuevo y se descuenta.
-- **El grupo llega separado:** desde "Mis entradas", Lucía puede **repartir** su pase en QR individuales. Por ejemplo, separar 2 para que entren solos. Nadie compra de nuevo y no hace falta transferir.
+- **El grupo llega separado:** desde "Mis entradas", Lucía puede **repartir** su pase en QR individuales. Por ejemplo, separar 2 para que entren solos. Nadie compra de nuevo y no hace falta transferir. Repartir y transferir cierran juntos, **24 horas antes de la fiesta** (el mismo ajuste del panel): después la puerta trabaja con la lista ya bajada, y un QR nuevo no estaría en ella. Pasado el límite, el grupo entra con el QR del titular (o el fijo del mail) y en la puerta dicen cuántos son.
 - **Saldo de consumición:** si el producto incluye consumo (entrada + consumición, mesa o voucher), el saldo es **del pase entero** (5 × $10.000 = $50.000 compartidos). Así funcionan hoy las mesas.
 
 ### 3.2 Seguridad (cosas a tener presentes)
