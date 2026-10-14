@@ -7,15 +7,15 @@ interface Props { title: string; description?: string; noindex?: boolean }
 const props = Astro.props;
 ---
 <BaseLayout {...props}>
-  <header class="sticky top-[env(safe-area-inset-top,0px)] z-30 border-b border-line bg-bg/90 backdrop-blur-sm">
+  <header class="sticky top-0 z-30 border-b border-line bg-bg/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-sm">
     <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-      <a href="/" class="display flex items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
+      <a href="/" class="display flex min-h-11 items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
         <Star size={12} class="text-chrome" /> Mala Costumbre
       </a>
       <nav class="flex items-center gap-5 text-sm" aria-label="Principal">
-        <a href="/#entradas" class="hidden text-muted hover:text-ink sm:inline">Entradas</a>
-        <a href="/#line-up" class="hidden text-muted hover:text-ink sm:inline">Line-up</a>
-        <a href="/#info" class="hidden text-muted hover:text-ink md:inline">Info</a>
+        <a href="/#entradas" class="hidden min-h-11 items-center text-muted hover:text-ink sm:inline-flex">Entradas</a>
+        <a href="/#line-up" class="hidden min-h-11 items-center text-muted hover:text-ink sm:inline-flex">Line-up</a>
+        <a href="/#info" class="hidden min-h-11 items-center text-muted hover:text-ink md:inline-flex">Info</a>
         <AccountLink client:only="react" />
       </nav>
     </div>
@@ -28,10 +28,10 @@ const props = Astro.props;
       <div class="flex flex-col gap-3">
         <p class="display text-xl">Buenas vibras.<br />Buena gente.<br />Mala costumbre.</p>
         <p class="text-sm text-muted">Evento para mayores de 18. Se controla DNI en el ingreso.</p>
-        <nav class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" aria-label="Legales">
-          <a href="/terminos" class="hover:text-ink">Términos y condiciones</a>
-          <a href="/privacidad" class="hover:text-ink">Privacidad</a>
-          <a href="/login?next=/panel" class="hover:text-ink">Acceso del equipo</a>
+        <nav class="flex flex-wrap gap-x-5 text-sm text-muted" aria-label="Legales">
+          <a href="/terminos" class="inline-flex min-h-11 items-center hover:text-ink">Términos y condiciones</a>
+          <a href="/privacidad" class="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
+          <a href="/login?next=/panel" class="inline-flex min-h-11 items-center hover:text-ink">Acceso del equipo</a>
         </nav>
         <a href="/arrepentimiento" class="mt-1 inline-flex min-h-11 items-center self-start rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:border-chrome/60">Botón de arrepentimiento</a>
       </div>

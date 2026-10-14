@@ -112,8 +112,10 @@ export default function TicketSelector() {
         })}
       </ul>
 
-      {/* Barra de compra: fija abajo mientras se eligen entradas */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line-strong bg-bg/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:mx-0 sm:rounded-[var(--radius-box)] sm:border sm:bg-surface-2/95 sm:px-5">
+      {/* Barra de compra: en el celular, con entradas elegidas queda fija abajo en toda la página
+          (aunque bajes al line-up o al FAQ); sin entradas, acompaña a la sección. */}
+      {count > 0 && <div className="h-24 sm:hidden" aria-hidden />}
+      <div className={`${count > 0 ? 'fixed inset-x-0 bottom-0 sm:sticky sm:inset-x-auto' : 'sticky bottom-0 -mx-4'} z-20 mt-6 border-t border-line-strong bg-bg/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:mx-0 sm:rounded-[var(--radius-box)] sm:border sm:bg-surface-2/95 sm:px-5`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="min-w-0">
             {count ? (

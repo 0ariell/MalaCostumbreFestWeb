@@ -112,7 +112,7 @@ No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 
 Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarrollo) con cada pieza en sus estados: así ninguna IA ni persona inventa un botón nuevo.
 
-### A.6 · Accesibilidad (piso WCAG 2.2 AA) — 🟡 contraste ✅ 14/10
+### A.6 · Accesibilidad (piso WCAG 2.2 AA) — ✅ 14/10 (contraste, áreas tocables, saltar al contenido, notch, barras con nombre; falta axe automático en CI → B.10)
 
 - Color "tenue" (`--faint`) a contraste ≥ 4,5:1 (hoy 3,2–3,6:1, falla en textos chicos).
 - Toda área tocable ≥ 44×44 px (hoy: logo 12 px de alto, links de pie 20 px, checkboxes de Usuarios 13 px, estrella del panel 16 px).
@@ -122,7 +122,7 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 - Encabezado respetando el notch del iPhone.
 - Verificado con axe automático en cada PR (ver §6).
 
-### A.7 · Detalles de la página pública
+### A.7 · Detalles de la página pública — ✅ 14/10 (barra de compra fija, line-up sin TBA, nombres sin cortar, fuentes propias)
 
 - Barra de compra **siempre visible** en celular mientras haya entradas en el carrito (hoy desaparece al bajar).
 - Esqueleto de entradas con el alto real (hoy 2×214 px fijo: provoca el salto de scroll al volver).
