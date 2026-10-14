@@ -4,7 +4,7 @@ Comprobado el 14/10/2026: `malacostumbrefest.com.ar` está verificado en Resend,
 
 ## Entradas: implementado y desplegado en Supabase
 
-Migraciones `20261014174504_mails_entradas.sql`, `20261014175312_proteger_aviso_mails.sql` y `20261014175518_firmar_aviso_mails.sql` aplicadas y Edge Function `enviar-mails` desplegada. La base tiene configurado el remitente, URL del sitio y destino de la función. El cron `enviar-mails` está activo cada minuto. La comprobación real de la función informa: **falta `RESEND_API_KEY`**. No se mandó correo real durante las pruebas. Los botones y `/qr` están implementados en el repositorio y se publican automáticamente en Cloudflare al incorporar los cambios a `main`.
+Migraciones `20261014174504_mails_entradas.sql`, `20261014175312_proteger_aviso_mails.sql` y `20261014175518_firmar_aviso_mails.sql` aplicadas y Edge Function `enviar-mails` desplegada. La base tiene configurado el remitente, URL del sitio y destino de la función. El cron `enviar-mails` está activo cada minuto. La clave `RESEND_API_KEY` ya está cargada y la función informa **configured=true**, sin último error. El dueño pidió la prueba desde el panel y confirmó que llegó. Los botones y `/qr` están implementados en el repositorio y se publican automáticamente en Cloudflare al incorporar los cambios a `main`.
 
 1. Compra pagada, QR gratis y beneficio de entrada: un registro transaccional en `mail_outbox`. También cubre pagos por transferencia confirmados y ventas en efectivo con mail válido.
 2. Transferir y repartir: un correo al nuevo titular, sin requerir cuenta. El disparador diferido consulta el estado final de la transacción, incluida la firma nueva, y evita duplicados por los distintos UPDATE de una transferencia.
@@ -15,7 +15,9 @@ Migraciones `20261014174504_mails_entradas.sql`, `20261014175312_proteger_aviso_
 7. Máximo 24 intentos o 23 horas desde el primer intento, para no superar la ventana de idempotencia del proveedor ([Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)). Al agotarse, queda en error y se puede solicitar un nuevo envío desde el panel. Sin clave/configuración, la cola no se reserva ni consume intentos.
 8. “Enviado” significa aceptado por el proveedor, no entrega comprobada en la bandeja del destinatario. No se implementó webhook de rebotes/entrega. Si una transferencia ocurre después de preparar el mail o después de entregarlo al proveedor, el QR viejo deja de valer en puerta; un mail ya aceptado no se puede retirar. Un cambio de contenido genera una nueva versión y puede producir otro mail al mismo destinatario.
 
-## Activar los envíos de entradas
+## Configuración y prueba de los envíos de entradas
+
+Los pasos de clave y remitente ya están completados. Esta guía sirve para reconfigurar o comprobar el envío.
 
 1. Entrar a [Resend API Keys](https://resend.com/api-keys), Create API Key. Nombre sugerido: `Mala Costumbre entradas`. Permiso **Sending access** y dominio **malacostumbrefest.com.ar**.
 2. Copiar la clave directamente a [Supabase Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets), con nombre exacto **RESEND_API_KEY**, y guardar. No pasarla por chat, Git ni variables `PUBLIC_`.
@@ -58,3 +60,11 @@ La integración actual no expone escritura de secretos ni ajustes Auth. Esos pas
 - Revisar el límite contratado en Resend antes de abrir la venta: entradas y autenticación comparten cuota del proveedor.
 - No se generó cuenta owner ni se implementó asignación automática de rol.
 - La función está desplegada; el flujo de Auth NO está conectado a ella hasta que se active el hook.
+
+## Diseño de los correos
+
+Compra, entrada recibida, reenvío y prueba usan negro, cromo lila, Archivo con tipografías de respaldo y el logo real. Cada pase tiene una placa blanca con titular, tipo, lugares, QR PNG inline, consumo y horario cuando corresponde. El botón abre el QR sin cuenta y el PNG queda adjunto. Los datos se preparan al enviar, nunca desde una copia vieja de la compra.
+
+Confirmación, recuperación e invitación comparten esa identidad mediante `_shared/mail-design.ts`. Sus plantillas están preparadas y desplegadas; la activación del hook Auth sigue siendo independiente. `MAIL_REPLY_TO`, si está configurado, se conserva. Los correos incluyen texto plano, HTML escapado y tablas con estilos inline para clientes de correo sin fuentes web.
+
+Al 14/10/2026 el envío de entradas está activo con la clave cargada; el usuario confirmó la recepción de la prueba. No hace falta crear una casilla de entrada para usar el dominio verificado como remitente.

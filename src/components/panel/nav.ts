@@ -19,6 +19,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access'], group: 'Día a día' },
   { section: 'ventas', label: 'Ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
+  { section: 'links', label: 'Links de venta', short: 'Links', icon: 'share', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
   { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], group: 'Día a día' },
   { section: 'publicas', label: 'Públicas', short: 'Equipo', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'beneficios', label: 'Beneficios y premios', icon: 'star', perms: ['config.edit'], group: 'Día a día' },
@@ -39,7 +40,7 @@ export const NAV: NavItem[] = [
 export function tabsFor(can: (p: Permission) => boolean): string[] {
   if (can('sales.view_all')) return ['', 'ventas', 'entradas'];
   if (can('team.manage')) return ['', 'equipo', 'ventas'];
-  return ['', 'ventas'];
+  return ['', 'links', 'ventas'];
 }
 
 export const SECTIONS = NAV.map((n) => n.section);

@@ -15,6 +15,7 @@ import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 const HELP: Record<string, string> = {
   estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
   ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
+  links: 'Prepará una compra con entradas, mesas o VIP y tu código ya aplicado.',
   equipo: 'Cuánto vendió cada pública de tu equipo y cuántas personas ya entraron.',
   publicas: 'Cuánto vendió cada pública, los objetivos y cuánto cobra.',
   beneficios: 'Regalá por link entradas (también VIP), saldo, productos o descuentos para la barra. Cada link sirve para una sola persona.',
@@ -33,7 +34,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   publicas: () => import('./sections/Publicas'), beneficios: () => import('./sections/Beneficios'), compradores: () => import('./sections/Compradores'),
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
-  estado: () => import('./sections/Estado'),
+  estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 function prefetch(sections: string[]) {
@@ -150,10 +151,10 @@ export default function PanelApp({ section: initialSection }: { section: string 
           </button>
           <p className="truncate font-medium">{user.name}</p>
           <p className="truncate text-xs text-muted">{roleLabel}</p>
-          <div className="mt-3 flex gap-4 text-muted">
-            {session.can('door.scan') && <a className="hover:text-ink" href="/staff/puerta">Puerta</a>}
-            {session.can('bar.charge') && <a className="hover:text-ink" href="/staff/barra">Barra</a>}
-            <button className="cursor-pointer hover:text-ink" onClick={logout}>Salir</button>
+          <div className="mt-3 flex flex-wrap gap-2 text-muted">
+            {session.can('door.scan') && <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/staff/puerta">Puerta</a>}
+            {session.can('bar.charge') && <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/staff/barra">Barra</a>}
+            <button className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" onClick={logout}>Salir</button>
           </div>
         </div>
       </aside>

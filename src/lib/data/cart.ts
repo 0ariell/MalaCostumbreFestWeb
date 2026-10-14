@@ -36,17 +36,69 @@ function setRef(slug: string) {
 }
 export function getRef(): string | null {
   const r = read<{ slug: string; at: number }>('local', REF_KEY);
-  if (!r) return null;
+  if (!r || !validRef(r.slug) || !Number.isFinite(r.at)) return null;
   if (Date.now() - r.at > REF_DAYS * 864e5) return null;
   return r.slug;
 }
 /** Lee ?r=slug de la URL (los links /r/slug redirigen acá). */
 export function captureRefFromUrl() {
-  const p = new URLSearchParams(location.search).get('r');
-  if (p && /^[a-z0-9-]{2,30}$/i.test(p)) {
+  const url = new URL(location.href);
+  const p = url.searchParams.get('r');
+  if (p && validRef(p)) {
     setRef(p);
-    // Link de pública: el cliente llega directo a las entradas (plan 14 · §4.1).
-    history.replaceState(null, '', location.pathname + '#entradas');
-    requestAnimationFrame(() => document.getElementById('entradas')?.scrollIntoView());
+    url.searchParams.delete('r');
+    if (url.pathname === '/') url.hash = 'entradas';
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    if (url.pathname === '/') requestAnimationFrame(() => document.getElementById('entradas')?.scrollIntoView());
   }
+}
+
+const validRef = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9-]{2,30}$/i.test(s);
+const validId = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9_-]{1,80}$/i.test(s) && !['__proto__', 'constructor', 'prototype'].includes(s);
+
+/** Compartimos selección, nunca precios, reservas ni datos del comprador. */
+export function encodeSharedCart(cart: Cart): string {
+  const entries = Object.entries(cart).filter(([, q]) => q !== 0);
+  const value = JSON.stringify(entries);
+  decodeSharedCart(value);
+  return value;
+}
+
+export function decodeSharedCart(value: string): Cart {
+  if (value.length > 2400) throw new Error('El link de compra es inválido.');
+  const entries: unknown = JSON.parse(value);
+  if (!Array.isArray(entries) || !entries.length || entries.length > 20) throw new Error('El link de compra es inválido.');
+  const cart: Cart = {};
+  for (const entry of entries) {
+    if (!Array.isArray(entry) || entry.length !== 2 || !validId(entry[0]) || !Number.isInteger(entry[1]) || entry[1] < 1 || entry[1] > 100 || Object.hasOwn(cart, entry[0])) throw new Error('El link de compra es inválido.');
+    cart[entry[0]] = entry[1];
+  }
+  return cart;
+}
+
+export function buildCheckoutLink(origin: string, ref: string, cart: Cart): string {
+  if (!validRef(ref)) throw new Error('Falta el código de la pública.');
+  const url = new URL('/checkout', origin);
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('El sitio es inválido.');
+  url.searchParams.set('r', ref.toLowerCase());
+  url.searchParams.set('carrito', encodeSharedCart(cart));
+  return url.toString();
+}
+
+/** Antes de pedir login: reemplaza el carrito y conserva la atribución al volver. */
+export function importCheckoutLink(): { shared: boolean; error?: string } {
+  const url = new URL(location.href);
+  const encoded = url.searchParams.get('carrito');
+  if (encoded === null) { captureRefFromUrl(); return { shared: false }; }
+  try {
+    const cart = decodeSharedCart(encoded);
+    const ref = url.searchParams.get('r');
+    if (ref !== null && !validRef(ref)) throw new Error('Código inválido.');
+    setCart(cart);
+    if (ref) setRef(ref);
+    url.searchParams.delete('carrito');
+    url.searchParams.delete('r');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return { shared: true };
+  } catch { return { shared: true, error: 'Este link de compra no es válido. Pedile a tu pública uno nuevo o elegí tus entradas.' }; }
 }

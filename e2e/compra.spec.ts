@@ -98,7 +98,7 @@ test('transferencia: alias, monto y código; el comprador avisa y queda en revis
   });
   await page.route(/rpc\/report_transfer/, (r) => { reported = new Date().toISOString(); return r.fulfill({ status: 204, headers: cors, body: '' }); });
   await page.goto('/checkout');
-  await page.getByRole('radio', { name: /Cornudo/ }).click();
+  await page.getByRole('button', { name: 'Cornudo', exact: true }).click();
   await page.screenshot({ path: 'test-results/checkout.png', fullPage: true });
   await page.getByRole('radio', { name: /Transferencia/ }).click();
   await page.check('#co-terms');

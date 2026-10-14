@@ -1,14 +1,15 @@
 import { useSession } from '@/lib/data';
 import { homeFor } from '@/lib/domain/permissions';
+import { PillLink } from './ui';
 
 export default function AccountLink() {
   const { user, roles } = useSession();
-  if (!user) return <a href="/login" className="inline-flex min-h-11 items-center font-medium text-ink hover:text-chrome">Ingresar</a>;
+  if (!user) return <span className="flex items-center gap-2"><PillLink href="/login" size="sm" tone="outline" className="min-h-11 !px-3 !text-[13px]">Iniciar sesión</PillLink><PillLink href="/registro" size="sm" className="min-h-11 !px-3 !text-[13px]">Registrarme</PillLink></span>;
   const home = homeFor(roles);
   return (
-    <span className="flex items-center gap-5">
-      {home !== '/mi-cuenta' && <a href={home} className="hidden min-h-11 items-center text-muted hover:text-ink sm:inline-flex">Panel</a>}
-      <a href="/mi-cuenta" className="inline-flex min-h-11 items-center font-medium text-ink hover:text-chrome">Mis entradas</a>
+    <span className="flex items-center gap-2">
+      {home !== '/mi-cuenta' && <PillLink href={home} size="sm" tone="outline" className="min-h-11 !px-3 !text-[13px]">Panel</PillLink>}
+      <PillLink href="/mi-cuenta" size="sm" className="min-h-11 !px-3 !text-[13px]">Mis entradas</PillLink>
     </span>
   );
 }

@@ -50,11 +50,11 @@ export function ChapterRail({ items, current, onPick, label }: { items: string[]
     <nav aria-label={label} className="w-full">
       <ol className="flex items-center justify-between gap-2">
         {items.map((it, i) => {
-          const cls = `text-[13px] font-semibold whitespace-nowrap transition-colors ${i === current ? 'text-white' : i < current ? 'text-white/80' : 'text-white/60'}`;
+          const cls = `text-[13px] font-semibold whitespace-nowrap transition-colors ${i === current ? (onPick ? 'text-black' : 'text-white') : i < current ? 'text-white/80' : 'text-white/60'}`;
           return (
             <li key={it} className="min-w-0">
               {onPick
-                ? <button type="button" onClick={() => onPick(i)} aria-current={i === current ? 'step' : undefined} className={`${cls} min-h-9 cursor-pointer hover:text-white`}>{it}</button>
+                ? <button type="button" onClick={() => onPick(i)} aria-current={i === current ? 'step' : undefined} className={`${cls} min-h-11 cursor-pointer rounded-full border px-3 ${i === current ? 'border-chrome bg-chrome text-black hover:text-black' : 'border-white/25 hover:border-white'}`}>{it}</button>
                 : <span aria-current={i === current ? 'step' : undefined} className={cls}>{it}</span>}
             </li>
           );
