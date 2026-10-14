@@ -12,8 +12,10 @@ import { buildPreference, UUID_RE } from '../_shared/mp.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefestweb.arlmp135.workers.dev').replace(/\/$/, '');
-const ALLOWED = new Set([SITE_URL, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
+// Dominio propio (con y sin www) y la dirección anterior de Cloudflare: todos válidos.
+const KNOWN = ['https://malacostumbrefest.com.ar', 'https://www.malacostumbrefest.com.ar', 'https://malacostumbrefestweb.arlmp135.workers.dev'];
+const ALLOWED = new Set([SITE_URL, ...KNOWN, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
 
 function cors(origin: string | null) {
   return {
@@ -89,7 +91,7 @@ Deno.serve(async (req) => {
   const preference = buildPreference({
     id: o.id, total: o.total, reservedUntil: new Date(o.reserved_until).toISOString(), buyerEmail: o.buyer_email, buyerName: o.buyer_name,
     lines: (o.order_items || []).map((i: any) => ({ title: i.ticket_types?.name ?? 'Entrada', quantity: i.quantity })),
-  }, SITE_URL, `${SUPABASE_URL}/functions/v1/mp-webhook`);
+  }, origin && ALLOWED.has(origin) && !origin.startsWith("http://") ? origin : SITE_URL, `${SUPABASE_URL}/functions/v1/mp-webhook`);
   const mp = await fetch('https://api.mercadopago.com/checkout/preferences', {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': orderId },

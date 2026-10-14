@@ -9,8 +9,10 @@
  */
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefestweb.arlmp135.workers.dev').replace(/\/$/, '');
-const ALLOWED = new Set([SITE_URL, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
+// Dominio propio (con y sin www) y la dirección anterior de Cloudflare: todos válidos.
+const KNOWN = ['https://malacostumbrefest.com.ar', 'https://www.malacostumbrefest.com.ar', 'https://malacostumbrefestweb.arlmp135.workers.dev'];
+const ALLOWED = new Set([SITE_URL, ...KNOWN, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = (origin: string | null) => ({
@@ -74,7 +76,7 @@ Deno.serve(async (req) => {
     }
   }
   for (const o of orders) {
-    if (o.status === 'pagada' && !approvedByOrder.has(o.id) && !ours.some((p) => p.external_reference === o.id && ['refunded', 'charged_back'].includes(p.status))) {
+    if (o.status === 'pagada' && !(o.mp_payment_id ?? '').startsWith('TR-') && !(o.mp_payment_id ?? '').startsWith('GRATIS-') && !approvedByOrder.has(o.id) && !ours.some((p) => p.external_reference === o.id && ['refunded', 'charged_back'].includes(p.status))) {
       issues.push({ kind: 'entrada_sin_pago', orderId: o.id, paymentId: o.mp_payment_id ?? undefined, buyer: o.buyer_name, total: o.total, detail: 'Figura pagada pero MP no tiene ese pago aprobado en el período.' });
     }
   }
