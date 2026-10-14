@@ -299,8 +299,8 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     return frame(2, <>
       <Flyer size="xl">Estás<br />adentro</Flyer>
       <p className="text-[17px] text-white/85">
-        {free ? 'Tu QR gratis ya está en tu cuenta. Vale para entrar hasta la hora que dice la entrada.'
-          : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email && info?.payMethod !== 'transferencia' ? <> El comprobante te llega a <b className="text-white">{email}</b>.</> : ''}</>}
+        {free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
+          : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email ? <> También se envían con su QR a <b className="text-white">{email}</b>. Podés entrar con el QR del mail y tu DNI.</> : ''}</>}
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
     </>);

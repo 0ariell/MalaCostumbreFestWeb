@@ -18,6 +18,7 @@ function MyAccount() {
   const [transfer, setTransfer] = useState<{ ticket: Ticket; size: number } | null>(null);
   const [split, setSplit] = useState<{ lead: Ticket; left: number } | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
+  const [mailBusy, setMailBusy] = useState<string | null>(null);
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const ticketCount = db.tickets.filter((t) => t.ownerId === user?.id && t.status === 'valida').length;
@@ -134,6 +135,10 @@ function MyAccount() {
                     {canMove && splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
                     {canMove && <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}
                     <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
+                    <Pill size="md" tone="outline" loading={mailBusy === t.id} disabled={!!mailBusy} onClick={async () => {
+                      setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
+                      report(r, r.ok ? `Pedimos el envío a ${r.value}. Revisá también Spam o Promociones.` : '');
+                    }}>Reenviar QR por mail</Pill>
                   </div>
                   <p className="text-[14px] text-muted">
                     {canMove
@@ -202,7 +207,7 @@ function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size
         {group
           ? `Pasan los ${transfer!.size} lugares que quedan, con el saldo de consumición si tiene, a la cuenta de la otra persona y a su nombre. Tu QR deja de servir. Para pasar solo algunos lugares, usá “Repartir lugares”.`
           : 'La entrada pasa a la cuenta de la otra persona, a su nombre, y tu QR deja de servir.'}
-        {' '}Si no tiene cuenta, la ve apenas se registre con ese mail. Esto no se puede deshacer.
+        {' '}Le llega su QR por mail y puede entrar con DNI, sin registrarse. Revisá bien el mail antes de confirmar. Esto no se puede deshacer.
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
@@ -230,7 +235,7 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
   }
   return (
     <Modal open={!!split} onClose={onClose} title="Repartir lugares">
-      <p className="text-sm text-muted">Si alguien del grupo llega por su cuenta, pasale sus lugares: le aparecen en su cuenta con su propio QR (si no tiene cuenta, apenas se registre con ese mail). El saldo de consumición queda en tu QR.</p>
+      <p className="text-sm text-muted">Si alguien del grupo llega por su cuenta, pasale sus lugares: recibe su propio QR por mail y puede entrar con DNI, sin registrarse. Si tiene cuenta, también lo ve en Mis entradas. Revisá bien el mail antes de confirmar. El saldo de consumición queda en tu QR.</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="¿Cuántos lugares?" hint={`Podés repartir hasta ${split?.left ?? 0}.`}>
           <input id="sp-count" className="input num" type="number" inputMode="numeric" min={1} max={split?.left ?? 1} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(split?.left ?? 1, Number(e.target.value) || 1)) })} />

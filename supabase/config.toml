@@ -61,3 +61,7 @@ verify_jwt = false
 
 [functions.conciliar-mp]
 verify_jwt = false
+
+# Solo acepta firmas temporales de la base, verificadas por RPC de service_role.
+[functions.enviar-mails]
+verify_jwt = false

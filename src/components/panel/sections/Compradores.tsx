@@ -17,6 +17,7 @@ export default function Compradores() {
   const [q, setQ] = useUrlParam('q');
   const [refund, setRefund] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mailBusy, setMailBusy] = useState<string | null>(null);
   // La búsqueda no traba el teclado: filtra con el valor diferido.
   const term = useDeferredValue(q).trim().toLowerCase();
   const tickets = db.tickets
@@ -49,6 +50,10 @@ export default function Compradores() {
                   </p>
                   <div>{blocked ? <Badge tone="bad">Bloqueado</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</div>
                   <div className="flex flex-wrap justify-start gap-1 md:justify-end">
+                    {can('buyers.manage') && t.status === 'valida' && (t.passId ?? t.id) === t.id && <Button size="sm" variant="ghost" loading={mailBusy === t.id} disabled={!!mailBusy} onClick={async () => {
+                      setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
+                      report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
+                    }}>Reenviar QR</Button>}
                     {can('buyers.manage') && order?.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>Reembolsar</Button>}
                     {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
                   </div>

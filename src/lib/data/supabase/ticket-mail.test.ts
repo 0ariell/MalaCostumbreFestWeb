@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from 'vitest';
+import { buildTicketEmail, ticketLink, retryMinutes, type TicketMail } from '../../../../supabase/functions/enviar-mails/email';
+import { deliverMails, type Rpc } from '../../../../supabase/functions/enviar-mails/worker';
+
+const token = 'MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc';
+const message: TicketMail = { id: 'mail-1', kind: 'recibida', to: 'juan@example.org', name: 'Juan', passes: [{ holder: 'Juan <script>', type: 'Grupo', vip: true, people: 2, until: '02:30', credit: 0, token }], event: { name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', address: 'Castelar', doors_open: '23:00' } };
+const config = { enabled: true, apiKey: 'test', sender: 'Mala Costumbre <entradas@verified.org>', siteUrl: 'https://festival.org' };
+function database(mail: TicketMail | null = message) {
+  let claimed = false;
+  return vi.fn(async (name: string) => {
+    if (name === 'mail_claim') { if (claimed) return []; claimed = true; return [{ id: 'mail-1', lease: 'lease-1', attempts: 1 }]; }
+    if (name === 'mail_prepare') return mail;
+    return null;
+  });
+}
+describe('correo de entradas', () => {
+  it('manda instrucciones sin cuenta, grupos, horario argentino y HTML escapado', () => {
+    const email = buildTicketEmail(message, config.siteUrl);
+    expect(email.text).toContain('No necesitás registrarte');
+    expect(email.text).toContain('viernes, 20 de noviembre');
+    expect(email.text).toContain('2 lugares');
+    expect(email.html).toContain('Juan &lt;script&gt;');
+    expect(email.html).not.toContain('Juan <script>');
+    expect(email.html).toContain('cid:qr-0');
+    expect(email.html).toContain('lang="es-AR" dir="ltr"');
+    expect(email.text).toContain('/qr#MC1.');
+  });
+  it('la prueba no inventa un QR', () => {
+    const email = buildTicketEmail({ ...message, kind: 'prueba', passes: [] }, config.siteUrl);
+    expect(email.text).toContain('no es una entrada');
+    expect(email.html).not.toContain('cid:');
+  });
+  it('no pone el QR en querystring y rechaza URL insegura o token inválido', () => {
+    const link = new URL(ticketLink(config.siteUrl, token));
+    expect(link.search).toBe('');
+    expect(link.hash).toBe('#' + token);
+    expect(() => ticketLink('http://festival.org', token)).toThrow();
+    expect(() => ticketLink(config.siteUrl, 'javascript:alert(1)')).toThrow();
+  });
+  it('aplica espera creciente y Retry-After, sin reintentar destinatario inválido', () => {
+    expect([1, 2, 3, 8].map(a => retryMinutes(a, 503))).toEqual([1, 2, 4, 60]);
+    expect(retryMinutes(1, 429, '600')).toBe(10);
+    expect(retryMinutes(1, 422)).toBeNull();
+    expect(retryMinutes(1, 401)).toBe(1);
+  });
+  it('sin configuración deja los pendientes sin reservar ni consumir intentos', async () => {
+    const rpc = database(); const send = vi.fn();
+    expect(await deliverMails(rpc as Rpc, { enabled: false }, vi.fn(), send)).toEqual({ configured: false, sent: 0 });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('omite un QR que cambió de titular después del claim', async () => {
+    const send = vi.fn();
+    await deliverMails(database(null) as Rpc, config, vi.fn(), send);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('un timeout deja reintento y conserva lease en el ACK', async () => {
+    const rpc = database();
+    await deliverMails(rpc as Rpc, config, async () => 'png', vi.fn().mockRejectedValue(new Error('timeout')));
+    expect(rpc).toHaveBeenCalledWith('mail_done', expect.objectContaining({ p_lease: 'lease-1', p_ok: false, p_retry_minutes: 1 }));
+  });
+  it('la misma versión usa la misma clave y lleva QR PNG inline', async () => {
+    const send = vi.fn().mockImplementation(async () => new Response('{"id":"provider-1"}', { status: 200 }));
+    const rpc = database();
+    await deliverMails(rpc as Rpc, config, async () => 'png-base64', send);
+    await deliverMails(database() as Rpc, config, async () => 'png-base64', send);
+    const first = send.mock.calls[0][1]; const second = send.mock.calls[1][1];
+    expect(first.headers['Idempotency-Key']).toEqual(second.headers['Idempotency-Key']);
+    expect(JSON.parse(first.body).attachments[0]).toMatchObject({ content: 'png-base64', content_id: 'qr-0' });
+    expect(rpc).toHaveBeenCalledWith('mail_done', expect.objectContaining({ p_ok: true, p_provider_id: 'provider-1' }));
+  });
+  it('si falla guardar el ACK no pisa éxito con un error de proveedor', async () => {
+    const rpc = database();
+    const failing: Rpc = async (name) => { if (name === 'mail_done') throw new Error('db down'); return rpc(name) as never; };
+    await expect(deliverMails(failing, config, async () => 'png', vi.fn().mockResolvedValue(new Response('{"id":"provider-1"}')))).rejects.toThrow('db down');
+    expect(rpc.mock.calls.filter(c => c[0] === 'mail_done')).toHaveLength(0);
+  });
+});
