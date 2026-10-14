@@ -146,7 +146,7 @@ function CheckoutForm() {
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
         <details className="card group p-0 lg:hidden">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5">
-            <span className="text-[15px] font-medium">Tu compra · {count} {count === 1 ? 'entrada' : 'entradas'}</span>
+            <span className="text-[15px] font-medium">Tu compra · {count} {count === 1 ? 'producto' : 'productos'}</span>
             <span className="flex items-center gap-2"><b className="num">{money(total)}</b><Icon name="chevron" size={18} className="text-muted transition-transform group-open:rotate-90" /></span>
           </summary>
           <div className="px-5 pb-4">{summary}</div>

@@ -14,12 +14,34 @@ export interface DoorEntry {
   blocked: boolean;
   verifyKey: string;
   usedAt: string | null;
+  /** Plan 14: grupo (id del titular), acceso VIP y hora límite de ingreso (ISO). */
+  passId?: string;
+  vip?: boolean;
+  deadline?: string | null;
 }
 
-export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error';
+/** Grupo a la espera de "¿cuántos entran?". */
+export interface GroupInfo { passId: string; size: number; used: number; remaining: number }
+
+export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'horario';
 export type DoorVerdict =
-  | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean }
+  | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean;
+      /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
+      group?: GroupInfo & { pending: boolean; admitted?: number } }
   | { ok: false; reason: DoorReason; ticketId?: string; name?: string; dni?: string; usedAt?: string | null; offline: boolean };
+
+/** Los del grupo (incluido el titular), en el mismo orden en que la base los hace entrar. */
+export function groupMembers(entries: Iterable<DoorEntry>, passId: string): DoorEntry[] {
+  const out: DoorEntry[] = [];
+  for (const e of entries) if ((e.passId ?? e.ticketId) === passId && e.status !== 'anulada') out.push(e);
+  return out.sort((a, b) => Number(b.ticketId === passId) - Number(a.ticketId === passId) || a.ticketId.localeCompare(b.ticketId));
+}
+export function groupInfo(entries: Iterable<DoorEntry>, passId: string): GroupInfo {
+  const m = groupMembers(entries, passId);
+  const used = m.filter((e) => e.status === 'usada').length;
+  return { passId, size: m.length, used, remaining: m.length - used };
+}
+const pastDeadline = (e: DoorEntry, now: number) => !!e.deadline && now > new Date(e.deadline).getTime();
 
 export async function checkOffline(raw: string, entries: Map<string, DoorEntry>, now = Date.now()): Promise<DoorVerdict> {
   const token = parseToken(raw);
@@ -32,16 +54,27 @@ export async function checkOffline(raw: string, entries: Map<string, DoorEntry>,
   const who = { ticketId: e.ticketId, name: e.holderName, dni: e.holderDni };
   if (check === 'firma_invalida') return { ok: false, reason: 'firma_invalida', offline: true };
   if (check === 'vencido') return { ok: false, reason: 'vencido', ...who, offline: true };
-  return admitOffline(e, check === 'valido_fijo');
+  // Titular de un grupo: se muestra cuántos quedan y se elige cuántos entran.
+  if ((e.passId ?? e.ticketId) === e.ticketId) {
+    const g = groupInfo(entries.values(), e.ticketId);
+    if (g.size > 1) {
+      if (e.blocked) return { ok: false, reason: 'blacklist', ...who, offline: true };
+      if (pastDeadline(e, now)) return { ok: false, reason: 'horario', ...who, offline: true };
+      if (g.remaining === 0) return { ok: false, reason: 'usada', usedAt: e.usedAt, ...who, offline: true };
+      return { ok: true, ...who, typeName: e.typeName, vip: e.vip, fijo: check === 'valido_fijo', offline: true, group: { ...g, pending: true } };
+    }
+  }
+  return admitOffline(e, check === 'valido_fijo', now);
 }
 
 /** Ingreso con la entrada ya identificada (QR verificado o búsqueda por DNI). */
-export function admitOffline(e: DoorEntry, fijo = false): DoorVerdict {
+export function admitOffline(e: DoorEntry, fijo = false, now = Date.now()): DoorVerdict {
   const who = { ticketId: e.ticketId, name: e.holderName, dni: e.holderDni };
   if (e.status === 'anulada') return { ok: false, reason: 'anulada', ...who, offline: true };
   if (e.status === 'usada') return { ok: false, reason: 'usada', usedAt: e.usedAt, ...who, offline: true };
   if (e.blocked) return { ok: false, reason: 'blacklist', ...who, offline: true };
-  return { ok: true, ...who, typeName: e.typeName, fijo, offline: true };
+  if (pastDeadline(e, now)) return { ok: false, reason: 'horario', ...who, offline: true };
+  return { ok: true, ...who, typeName: e.typeName, vip: e.vip, fijo, offline: true };
 }
 
 export const REASON_TEXT: Record<DoorReason, string> = {
@@ -54,4 +87,5 @@ export const REASON_TEXT: Record<DoorReason, string> = {
   blacklist: 'Persona bloqueada: no puede ingresar.',
   sin_permiso: 'Tu usuario no tiene permiso de puerta.',
   error: 'No se pudo verificar. Probá de nuevo.',
+  horario: 'Fuera de horario: esta entrada (QR gratis) ya no vale para entrar.',
 };

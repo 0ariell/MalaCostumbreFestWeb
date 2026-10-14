@@ -9,7 +9,7 @@
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
-import { admitOffline, checkOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
+import { admitOffline, checkOffline, groupInfo, groupMembers, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
 const KIND: Record<DoorGuest['kind'], string> = { free: 'Lista free', descuento: 'Lista con descuento', free_consumicion: 'Free + consumición' };
@@ -66,7 +66,11 @@ function markUsed(ticketId: string, at: string) {
 
 function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
   const e = ticketId ? index.get(ticketId) : undefined;
-  if (r.ok) return { ok: true, ticketId: ticketId ?? '', name: r.name, dni: r.dni, typeName: e?.typeName, fijo: !!r.fijo, offline: false, manual: !!r.manual };
+  if (r.ok && r.group) {
+    return { ok: true, ticketId: r.pass_id ?? ticketId ?? '', name: r.name, dni: r.dni, typeName: r.type ?? e?.typeName, vip: !!r.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual,
+      group: { passId: r.pass_id, size: r.size, used: r.used, remaining: r.remaining, pending: !!r.pending, admitted: r.admitted } };
+  }
+  if (r.ok) return { ok: true, ticketId: ticketId ?? '', name: r.name, dni: r.dni, typeName: e?.typeName, vip: !!r.vip || !!e?.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual };
   return { ok: false, reason: (r.reason as DoorReason) || 'error', ticketId, name: r.name ?? e?.holderName, dni: e?.holderDni, usedAt: r.used_at, offline: false };
 }
 
@@ -79,7 +83,7 @@ export const door = {
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
     try {
       const [rows, guests] = await Promise.all([
-        rpc<any[]>('door_list', { p_event: activeEventId }, 30000),
+        rpc<any[]>('door_list_v2', { p_event: activeEventId }, 30000),
         rpc<any[]>('door_guests', { p_event: activeEventId }, 30000),
       ]);
       const pendingGuests = new Map(state.guestQueue.map((q) => [q.guest_id, q.at]));
@@ -90,6 +94,7 @@ export const door = {
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
         status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key,
         usedAt: pending.get(r.ticket_id) ?? r.used_at,
+        passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null,
       }));
       state.savedAt = Date.now();
       save();
@@ -104,15 +109,49 @@ export const door = {
     const ticketId = raw.split('.')[1];
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       try {
-        const r = await rpc<Record<string, any>>('check_in_token', { p_token: raw, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
+        const r = await rpc<Record<string, any>>('pass_check', { p_token: raw, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
         const v = fromServer(r, ticketId);
-        if (v.ok) { markUsed(ticketId!, new Date().toISOString()); save(); }
+        if (v.ok && !v.group) { markUsed(ticketId!, new Date().toISOString()); save(); }
         return v;
       } catch (e) {
         if (!isNetwork(e)) return { ok: false, reason: (e as { kind?: string }).kind === 'auth' ? 'sin_permiso' : 'error', offline: false };
       }
     }
     return this.recordOffline(await checkOffline(raw, index));
+  },
+
+  /** Grupo de la lista del celular (para la búsqueda por DNI del titular). */
+  groupOf(passId: string) { return groupInfo(state.entries, passId); },
+
+  /** Grupo: hacer entrar a `count` personas (después de escanear el QR del titular o buscarlo). */
+  async enterGroup(passId: string, count: number): Promise<DoorVerdict> {
+    const lead = index.get(passId);
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      try {
+        const r = await rpc<Record<string, any>>('pass_admit', { p_pass: passId, p_count: count, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
+        const v = fromServer(r, passId);
+        if (v.ok && v.group?.admitted) {
+          const at = new Date().toISOString();
+          for (const m of groupMembers(state.entries, passId).filter((e) => e.status === 'valida').slice(0, v.group.admitted)) markUsed(m.ticketId, at);
+          save();
+        }
+        return v;
+      } catch (e) {
+        if (!isNetwork(e)) return { ok: false, reason: 'error', offline: false };
+      }
+    }
+    // Sin señal: se marcan en el celular y se suben después (uno por persona).
+    if (!lead) return { ok: false, reason: 'no_existe', offline: true };
+    const free = groupMembers(state.entries, passId).filter((e) => e.status === 'valida');
+    const first = admitOffline(free[0] ?? lead);
+    if (!first.ok) return first;
+    const k = Math.min(Math.max(count, 1), free.length);
+    const at = new Date().toISOString();
+    for (const m of free.slice(0, k)) { state.queue.push({ ticket_id: m.ticketId, at, gate: state.gate }); markUsed(m.ticketId, at); }
+    save();
+    void this.sync();
+    const g = groupInfo(state.entries, passId);
+    return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
   },
 
   /** Ingreso manual desde la búsqueda (QR ilegible o celular sin batería): controlar el DNI físico. */
@@ -202,6 +241,7 @@ export const door = {
     if (t.length < 2) return [];
     const out: DoorEntry[] = [];
     for (const e of state.entries) {
+      if ((e.passId ?? e.ticketId) !== e.ticketId) continue;   // acompañantes: se entra por el titular
       if (e.holderDni.replace(/\./g, '').includes(t) || e.holderName.toLowerCase().includes(t)) out.push(e);
       if (out.length >= 8) break;
     }
