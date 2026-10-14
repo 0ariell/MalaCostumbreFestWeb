@@ -1,0 +1,41 @@
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useDB } from '@/lib/data';
+import { activeBatch, available, batchesOf, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
+import type { Batch, TicketType } from '@/lib/domain/types';
+import { captureRefFromUrl, emptyCart, getCart, getRef, setCart, subscribeCart } from '@/lib/data/cart';
+import { remoteStore } from '@/lib/data/supabase/store';
+
+export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
+
+/**
+ * Lo que necesita cualquier vidriera de entradas (la historia de la portada y la lista completa):
+ * qué se vende, qué tanda está activa, el carrito compartido y cómo cambiarlo.
+ */
+export function useTickets() {
+  const db = useDB();
+  const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
+  const cart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
+  const [ref, setRefState] = useState<string | null>(null);
+  useEffect(() => { captureRefFromUrl(); setRefState(getRef()); }, []);
+
+  const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
+  const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
+  const lines = useMemo<Line[]>(
+    () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
+    [db, cart],
+  );
+  const count = lines.reduce((a, l) => a + l.q, 0);
+  const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
+  // Venta cerrada (pausada) o terminada: se ve todo, pero no se puede agregar.
+  const closed = db.event.status === 'pausada' || db.event.status === 'finalizado';
+  const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
+
+  const maxFor = (l: Line) => (l.b ? Math.min(l.b.free ? l.b.maxPerDni ?? 1 : l.t.maxPerOrder, available(l.b)) : 0);
+  function change(typeId: string, delta: number) {
+    const l = lines.find((x) => x.t.id === typeId);
+    if (!l?.b || closed) return;
+    setCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
+  }
+
+  return { db, load, lines, count, total, closed, opensAt, ref, promoterName, change, maxFor };
+}

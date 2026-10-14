@@ -21,6 +21,19 @@ Estado de la implementación:
 - [x] Puesta en marcha: una lista, no una tarjeta por paso
 - [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
 
+## Web pública: "Historia" (portada en formato historia de Instagram)
+La web vende, y el público llega desde Instagram: la portada se usa como una historia (barritas, tocar a la derecha avanza y a la izquierda vuelve, deslizar, flechas del teclado). Componente: `src/components/web/StoryLanding.tsx`. El contrato de dirección está en `.impeccable/surfaces/`.
+- **Voz:** `.story-strong` (Archivo 62 %, 800, mayúsculas) como el texto "Strong" de IG. `.story-hl-*` para el texto con fondo (blanco, cromo o negro).
+- **Stickers:** cuenta regresiva (blanco, levemente girado), "quedan N" en cromo y encuesta de cornudo o infiel. Una sola rotación por sticker, nunca en el texto que hay que leer seguido.
+- **Que se agota, siempre con datos reales:**
+  - tandas agotadas tachadas;
+  - "quedan N" solo cuando queda el 20 % o menos (mínimo 15);
+  - mesas "Vendida".
+  - Nada inventado.
+- **Se compra adentro de la historia:** el carrito es uno solo (`useTickets` + `subscribeCart`) y la barra de pago fija es la misma de la lista completa.
+- **Avance automático:** solo la portada avanza sola, una vez (6 s; se pausa al mantener apretado). Con "reducir movimiento" no avanza nunca.
+- **Debajo de la historia sigue la página completa** (todas las entradas, line-up, la noche y preguntas), para quien quiere leer todo y para los buscadores.
+
 ## Primitivas Backstage (`src/components/ui/primitives.tsx`)
 - `StatGrid` + `Stat`: una franja dividida por líneas. Nunca tarjetas sueltas de cifras.
 - `ActionList` + `ActionCard`: filas tocables dentro de un bloque. Lo urgente lleva un punto `warn`, no un ícono en un círculo.

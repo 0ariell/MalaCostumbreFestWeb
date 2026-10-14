@@ -62,7 +62,7 @@ test.describe('web pública', () => {
     await expect(page.getByRole('button', { name: /Agregar/ }).first()).toBeVisible();
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('button, a[href]')]
-        .filter((el) => el.offsetParent && !el.closest('p, li, footer') && el.getAttribute('href') !== '#contenido')
+        .filter((el) => el.offsetParent && !el.closest('p, li, footer') && !el.matches('.sr-only') && el.getAttribute('href') !== '#contenido')
         .map((el) => ({ t: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: el.getBoundingClientRect().height }))
         .filter((x) => x.h > 0 && x.h < 40));
     expect(small).toEqual([]);
