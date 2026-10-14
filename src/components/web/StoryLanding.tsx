@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { available, unitCredit, unitPrice } from '@/lib/domain/batches';
+import { available, unitCredit, unitPrice, batchRules } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { EVENT_CONTENT as E } from '@/config/event';
@@ -244,14 +244,6 @@ function batchTitle(b: Batch, l: Line) {
   return l.all.length > 1 ? b.name : l.t.name;
 }
 
-/** Lo que se lee debajo del título: la descripción del panel y, aparte, lo que la tanda incluye o exige. */
-function batchFacts(b: Batch, l: Line, credit: number) {
-  return [
-    credit > 0 ? `Incluye ${money(credit)} para la barra` : '',
-    b.entryUntil ? `Entrás hasta las ${b.entryUntil}` : '',
-    b.maxPerDni === 1 ? 'Una por persona' : b.maxPerDni ? `Hasta ${b.maxPerDni} por persona` : '',
-  ].filter(Boolean).join(' · ');
-}
 
 /** Lugar del evento como está en Datos del evento (sin la dirección mientras diga "a confirmar"). */
 const placeOf = (ev: { venue: string; address: string }) => [ev.venue, ev.address && !/confirmar/i.test(ev.address) ? ev.address : ''].filter(Boolean).join(', ');
@@ -287,8 +279,8 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                     <p className="flyer text-[28px]">{batchTitle(b, l)}</p>
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
                   </div>
-                  {l.t.description && <p className="muted mt-1.5 text-[15px]">{l.t.description}</p>}
-                  {batchFacts(b, l, c) && <p className={`mt-1 text-[14px] font-semibold ${l.t.description ? 'text-black/70' : 'muted mt-1.5'}`}>{batchFacts(b, l, c)}</p>}
+                  {/* Debajo del nombre: la descripción que escribieron en el panel; si no hay, las reglas de la tanda. */}
+                  {(l.t.description || batchRules(l.t, b, money)) && <p className="muted mt-1.5 text-[15px]">{l.t.description || batchRules(l.t, b, money)}</p>}
                   <div className="mt-4 flex items-center justify-between gap-3">
                     <span className={`text-[15px] font-semibold ${isLow(b) ? 'text-[#b4232f]' : 'muted'}`}>{isLow(b) ? `Quedan ${left}` : `${Math.round(((b.quota - left) * 100) / b.quota)}% vendido`}</span>
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
