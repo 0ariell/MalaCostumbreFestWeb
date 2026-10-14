@@ -67,7 +67,7 @@ function SectorSummary() {
 function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const db = useDB();
   const d = useDraft({
-    name: type.name, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
+    name: type.name, kind: type.kind, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
     sector: type.sector ?? 'comun', vip: !!type.vip, sellable: type.sellable !== false,
     groupPass: type.groupPass !== false, detail: type.detail ?? '', peoplePerUnit: type.peoplePerUnit, commissionPct: type.commissionPct ?? null as number | null,
   });
@@ -125,17 +125,25 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
       {open && (
         <div id={bodyId} className="border-t border-line px-4 pb-4 sm:px-5">
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
-          <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de {type.name}</h3>
-          <p className="mt-0.5 text-[13px] text-muted">Se venden en orden: cuando una se agota, pasa sola a la siguiente.</p>
-          <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
-            <span>Tanda</span><span>Estado</span><span>Precio</span><span>Disponibles</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
-          </div>
-          <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} />)}</ul>
-          <NewBatch type={type} count={batches.length} lastPrice={batches.at(-1)?.price ?? 0} />
+          {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
+          <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">{batches.length > 1 ? `Tandas de ${type.name}` : 'Precio y cupo'}</h3>
+          <p className="mt-0.5 text-[13px] text-muted">{batches.length > 1 ? 'Se venden en orden: cuando una se agota, pasa sola a la siguiente.' : batches.length ? 'Sin tandas: se vende a este precio hasta que se termine el cupo.' : 'Todavía no tiene precio: no se vende.'}</p>
+          {batches.length > 0 && (
+            <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
+              <span>{batches.length > 1 ? 'Tanda' : ''}</span><span>Estado</span><span>Precio</span><span>Disponibles</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
+            </div>
+          )}
+          <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} solo={batches.length === 1} />)}</ul>
+          <NewBatch type={type} batches={batches} />
 
           <h3 className="mt-6 text-[13px] font-semibold tracking-wide text-muted uppercase">Datos del ítem</h3>
           <div className="mt-3 grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field label="Tipo" hint="Mesa: se reserva entera; las demás se eligen por cantidad.">
+              <select id={`tt-kind-${type.id}`} className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as TicketKind })}>
+                {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </select>
+            </Field>
             <Field label="Sector">
               <select id={`tt-sector-${type.id}`} className="input" value={f.sector} onChange={(e) => setF({ ...f, sector: e.target.value as 'comun' | 'vip' })}>
                 <option value="comun">Sala común</option><option value="vip">VIP</option>
@@ -216,11 +224,11 @@ function Archived({ ids }: { ids: string[] }) {
   );
 }
 
-const BATCH_GRID = 'md:grid-cols-[minmax(0,1.1fr)_6.5rem_12rem_6.5rem_6rem_7rem_7rem] md:gap-x-3';
+const BATCH_GRID = 'md:grid-cols-[minmax(10rem,1.6fr)_6.5rem_12rem_6.5rem_5.5rem_7rem_6.5rem] md:gap-x-3';
 
-function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof batchState> }) {
+function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
   const d = useDraft({
-    price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
+    name: batch.name, price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
   });
   const last = useLastChange(batch.id);
@@ -232,8 +240,9 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
     setBusy(true);
     const ch = d.changes() as Record<string, unknown>;
     if ('entryUntil' in ch) ch.entryUntil = ch.entryUntil || null;
+    if ('name' in ch) ch.name = String(ch.name).trim();
     if (ch.entryUntil && !/^[0-2]\d:[0-5]\d$/.test(String(ch.entryUntil))) { setBusy(false); report({ ok: false, error: 'La hora límite va como 02:30.' }, ''); return; }
-    const ok = report(await api.updateBatch(batch.id, ch as Partial<Batch>), `${batch.name} actualizada`);
+    const ok = report(await api.updateBatch(batch.id, ch as Partial<Batch>), solo ? 'Precio y cupo guardados' : `${x.name.trim() || batch.name} guardada`);
     setBusy(false);
     if (ok) d.saved();
   }
@@ -242,7 +251,10 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
   return (
     <li className={`${BATCH_GRID} grid grid-cols-2 items-end gap-x-3 gap-y-2 border-b border-line py-3 md:items-center`}>
       <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 md:col-span-1">
-        <span className="min-w-0 font-medium">{batch.name}{d.remote && <span className="block text-[12px] font-normal text-warn-ink">{last?.who && last.who !== 'Vos' ? `${last.who.split(' ')[0]} la cambió` : 'Cambió en otro dispositivo'} · <button type="button" className="cursor-pointer underline" onClick={d.discard}>ver</button></span>}</span>
+        <span className="min-w-0 flex-1">
+          {!solo && <input aria-label="Nombre de la tanda" id={`bn-${batch.id}`} className="input w-full py-1.5 font-medium" value={x.name} onChange={(e) => d.set({ name: e.target.value })} />}
+          {d.remote && <span className="block text-[12px] font-normal text-warn-ink">{last?.who && last.who !== 'Vos' ? `${last.who.split(' ')[0]} la cambió` : 'Cambió en otro dispositivo'} · <button type="button" className="cursor-pointer underline" onClick={d.discard}>ver</button></span>}
+        </span>
         <span className="md:hidden">{badge}</span>
       </div>
       <span className="hidden md:block">{badge}</span>
@@ -262,11 +274,11 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
       <p className="num text-right text-sm text-muted"><span className="md:hidden">Recaudado </span>{batch.free ? '—' : money(batch.sold * batch.price)}</p>
       <div className="col-span-2 flex justify-end gap-2 md:col-span-1">
         {dirty ? <><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button></>
-          : batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}
+          : !solo && batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar la tanda?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}
       </div>
       <details className="col-span-2 md:col-span-7">
         <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">
-          Reglas de la tanda{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
+          {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
           <Field label="Consumición por unidad" hint="Vacío = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
@@ -292,7 +304,7 @@ const DEFAULT_NAMES = KINDS.map((k) => defaultName(k.value));
 /** Alta de un tipo de entrada con su primera tanda: sin tanda no se puede vender. */
 function NewTypeForm({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<TicketKind>('general');
-  const [f, setF] = useState({ name: 'General', description: '', peoplePerUnit: 1, barCredit: 0, maxPerOrder: 10, batchName: 'Preventa 1', price: 0, quota: 100, serviceFee: 0 });
+  const [f, setF] = useState({ name: 'General', description: '', peoplePerUnit: 1, barCredit: 0, maxPerOrder: 10, price: 0, quota: 100, serviceFee: 0, free: false });
   const [busy, setBusy] = useState(false);
   const num = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: Number(e.target.value) });
   function pick(k: TicketKind) {
@@ -310,7 +322,8 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     const res = await api.createTicketType(
       { name: f.name.trim(), kind, description: f.description.trim(), peoplePerUnit: f.peoplePerUnit, barCredit: kind === 'barra' || kind === 'mesa' ? f.barCredit : 0, maxPerOrder: f.maxPerOrder },
-      { name: f.batchName.trim() || 'Preventa 1', price: f.price, quota: f.quota, serviceFee: f.serviceFee },
+      // Sin tandas: la única lleva el nombre del ítem. Si después dividen en tandas, la nombran ahí.
+      { name: f.name.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined },
     );
     setBusy(false);
     if (report(res, `${f.name} creada con su primera tanda`)) onDone();
@@ -338,16 +351,22 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
       </div>
       <Field label="Descripción (opcional)" hint="Una línea que se ve en la web, por ejemplo qué incluye." className="mt-3"><input id="nt-desc" className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
 
-      <h3 className="mt-6 text-[15px] font-semibold">Primera tanda</h3>
-      <p className="text-[13px] text-muted">Cuando se agota, la venta pasa sola a la tanda siguiente. Las demás las agregás después.</p>
+      <h3 className="mt-6 text-[15px] font-semibold">Precio y cupo</h3>
+      <p className="text-[13px] text-muted">Sin tandas. Si después querés que el precio suba por tandas, lo dividís desde la tarjeta.</p>
       <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]">
-        <Field label="Nombre"><input id="nt-bname" className="input" value={f.batchName} onChange={(e) => setF({ ...f, batchName: e.target.value })} /></Field>
-        <Field label="Precio ($)"><MoneyInput id="nt-price" className="input num" value={f.price || ''} onChange={num('price')} placeholder="15.000" /></Field>
+        <Field label="Precio ($)">
+          <div className="flex gap-1.5">
+            {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>
+              : <MoneyInput id="nt-price" className="input num min-w-0 flex-1" value={f.price || ''} onChange={num('price')} placeholder="15.000" />}
+            <button type="button" aria-pressed={f.free} onClick={() => setF({ ...f, free: !f.free })}
+              className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${f.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
+          </div>
+        </Field>
         <Field label={kind === 'mesa' ? 'Mesas disponibles' : 'Cupo'}><input id="nt-quota" className="input num" type="number" inputMode="numeric" min={1} value={f.quota} onChange={num('quota')} /></Field>
-        <Field label="Cargo de servicio ($)" hint="0 = lo absorben ustedes"><MoneyInput id="nt-fee" className="input num" value={f.serviceFee} onChange={num('serviceFee')} /></Field>
+        {!f.free && <Field label="Cargo de servicio ($)" hint="0 = lo absorben ustedes"><MoneyInput id="nt-fee" className="input num" value={f.serviceFee} onChange={num('serviceFee')} /></Field>}
       </div>
       <p className="mt-4 rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[15px]">
-        En la web: <b>{f.name || 'Sin nombre'}</b> · {f.price > 0 ? <b className="num">{money(f.price + f.serviceFee)}</b> : 'sin precio'}{f.serviceFee > 0 && <span className="text-muted"> (incluye {money(f.serviceFee)} de servicio)</span>} · {people} {people === 1 ? 'persona' : 'personas'} en {f.batchName || 'la tanda'}
+        En la web: <b>{f.name || 'Sin nombre'}</b> · {f.free ? <b>Gratis</b> : f.price > 0 ? <b className="num">{money(f.price + f.serviceFee)}</b> : 'sin precio'}{!f.free && f.serviceFee > 0 && <span className="text-muted"> (incluye {money(f.serviceFee)} de servicio)</span>} · {people} {people === 1 ? 'lugar' : 'lugares'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="primary" loading={busy} onClick={create}>Crear entrada</Button>
@@ -357,34 +376,56 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Agregar la siguiente tanda; sugiere un precio un poco más alto que la anterior. */
-function NewBatch({ type, count, lastPrice }: { type: TicketType; count: number; lastPrice: number }) {
+/**
+ * Agregar tandas. Con una sola ("sin tandas"), es "Dividir en tandas" y se nombran las dos: la actual y la nueva.
+ * Sin ninguna, es ponerle precio al ítem para que se pueda vender.
+ */
+function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
+  const count = batches.length;
+  const last = batches.at(-1);
+  const lastPrice = last && !last.free ? last.price : 0;
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: '', price: 0, quota: 100, serviceFee: 0 });
+  const [f, setF] = useState({ name: '', current: '', price: 0, quota: 100, serviceFee: 0, free: false });
   const [busy, setBusy] = useState(false);
+  const label = count === 0 ? 'Ponerle precio' : count === 1 ? 'Dividir en tandas' : 'Agregar tanda';
   if (!open)
     return (
-      <Button size="sm" className="mt-3" onClick={() => { setF({ name: count ? `Tanda ${count + 1}` : 'Preventa 1', price: lastPrice ? Math.round((lastPrice * 1.2) / 500) * 500 : 0, quota: 100, serviceFee: 0 }); setOpen(true); }}>
-        Agregar tanda
-      </Button>
+      <Button size="sm" className="mt-3" onClick={() => {
+        setF({ name: count === 0 ? type.name : `Tanda ${count + 1}`, current: count === 1 && batches[0]!.name !== type.name ? batches[0]!.name : 'Tanda 1',
+          price: lastPrice ? Math.round((lastPrice * 1.2) / 500) * 500 : 0, quota: 100, serviceFee: 0, free: false });
+        setOpen(true);
+      }}>{label}</Button>
     );
   async function save() {
     setBusy(true);
-    const res = await api.createBatch(type.id, { name: f.name.trim() || `Tanda ${count + 1}`, price: f.price, quota: f.quota, serviceFee: f.serviceFee });
+    // Al dividir, la tanda que ya existía toma su propio nombre (antes llevaba el del ítem).
+    if (count === 1 && f.current.trim() && f.current.trim() !== batches[0]!.name) {
+      const r = await api.updateBatch(batches[0]!.id, { name: f.current.trim() });
+      if (!report(r, '')) { setBusy(false); return; }
+    }
+    const res = await api.createBatch(type.id, { name: f.name.trim() || (count ? `Tanda ${count + 1}` : type.name), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
     setBusy(false);
-    if (report(res, `${f.name} agregada a ${type.name}`)) setOpen(false);
+    if (report(res, count ? `${f.name} agregada a ${type.name}` : `${type.name} ya tiene precio`)) setOpen(false);
   }
   return (
     <div className="mt-3 rounded-[var(--radius-ctl)] border border-line-strong p-4">
-      <p className="mb-3 text-[15px] font-semibold">Nueva tanda de {type.name}</p>
+      <p className="mb-3 text-[15px] font-semibold">{count === 0 ? `Precio de ${type.name}` : count === 1 ? `Dividir ${type.name} en tandas` : `Nueva tanda de ${type.name}`}</p>
+      {count === 1 && <Field label="Nombre de la tanda actual" hint={`Se vende primero. Hoy en la web dice “${type.name}”.`} className="mb-3 max-w-xs"><input className="input" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></Field>}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]">
-        <Field label="Nombre"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Precio ($)" hint={lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}><input className="input num" type="number" inputMode="numeric" min={1} step={500} value={f.price || ''} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} /></Field>
+        {count > 0 && <Field label={count === 1 ? 'Nombre de la nueva' : 'Nombre'}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
+        <Field label="Precio ($)" hint={lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
+          <div className="flex gap-1.5">
+            {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>
+              : <MoneyInput className="input num min-w-0 flex-1" value={f.price || ''} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} />}
+            <button type="button" aria-pressed={f.free} onClick={() => setF({ ...f, free: !f.free })}
+              className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${f.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
+          </div>
+        </Field>
         <Field label="Cupo"><input className="input num" type="number" inputMode="numeric" min={1} value={f.quota} onChange={(e) => setF({ ...f, quota: Number(e.target.value) })} /></Field>
-        <Field label="Cargo de servicio ($)"><input className="input num" type="number" inputMode="numeric" min={0} step={100} value={f.serviceFee} onChange={(e) => setF({ ...f, serviceFee: Number(e.target.value) })} /></Field>
+        {!f.free && <Field label="Cargo de servicio ($)"><MoneyInput className="input num" value={f.serviceFee} onChange={(e) => setF({ ...f, serviceFee: Number(e.target.value) })} /></Field>}
       </div>
       <div className="mt-3 flex gap-2">
-        <Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar tanda</Button>
+        <Button size="sm" variant="primary" loading={busy} onClick={save}>{count === 0 ? 'Guardar precio' : 'Guardar tanda'}</Button>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
       </div>
     </div>
