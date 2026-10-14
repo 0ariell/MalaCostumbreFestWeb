@@ -8,7 +8,7 @@ import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/vali
 import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
-import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
+import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
@@ -207,7 +207,7 @@ function CheckoutForm() {
                   <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
+                    <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés cupón o link de una pública?</summary>
                     <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
                       <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
@@ -355,7 +355,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
   const row = (label: string, value: string, copyable?: string) => (
     <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
       <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
-      {copyable && <button type="button" onClick={() => copy(copyable, label)} className="h-10 shrink-0 cursor-pointer rounded-full bg-black px-4 text-[14px] font-bold text-white">Copiar</button>}
+      {copyable && <button type="button" onClick={() => copy(copyable, label)} className={pillClass('dark', 'sm', 'shrink-0')}>Copiar</button>}
     </div>
   );
   return (

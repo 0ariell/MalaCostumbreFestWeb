@@ -6,7 +6,9 @@ for (const persona of ['owner', 'cliente'] as const) {
   test(`${persona}: límite de Voucher VIP en portada y checkout`, async ({ page, context }) => {
     await login(context, persona); await install(page, { persona, latency: 0 }); await realCatalog(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'VIP', exact: true }).click();
+    // De Fecha a VIP con la flechita (los nombres de los capítulos no se tocan).
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Capítulo siguiente' }).click();
+    await expect(page.getByRole('navigation', { name: 'Capítulos' }).locator('[aria-current="step"]')).toHaveText('VIP');
     await page.getByRole('button', { name: 'Agregar Voucher VIP', exact: true }).click();
     await page.getByRole('button', { name: 'Agregar otra Voucher VIP', exact: true }).click();
     if (persona === 'owner') {

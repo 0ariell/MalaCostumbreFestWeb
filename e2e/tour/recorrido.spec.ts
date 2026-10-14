@@ -15,14 +15,14 @@ for (const vp of VP) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
     await page.goto('/'); await page.waitForTimeout(1500);
-    const n = await page.locator('.story-track > *').count();
+    // En la compu la historia no se muestra (va la portada de dos columnas): una captura alcanza.
+    const n = vp.n === 'd' ? 1 : await page.locator('.story-track > *').count();
     for (let i = 0; i < n; i++) {
       if (i === 1) await page.getByRole('button', { name: /^Agregar/ }).first().click().catch(() => {});
       if (i === 2) await page.getByRole('button', { name: 'Reservar Corral' }).click().catch(() => {});
       await page.waitForTimeout(300);
       await shot(page, `${vp.n}-home-${i}`, false);
-      if (vp.n === 'd') await page.getByRole('button', { name: 'Capítulo siguiente' }).click().catch(() => {});
-      else await page.mouse.click(vp.w * 0.85, vp.h * 0.2);
+      if (vp.n === 'm') await page.mouse.click(vp.w * 0.85, vp.h * 0.2);
       await page.waitForTimeout(800);
     }
     await shot(page, `${vp.n}-home-full`);

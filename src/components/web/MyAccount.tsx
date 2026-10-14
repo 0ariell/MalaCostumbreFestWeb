@@ -133,7 +133,7 @@ function MyAccount() {
                 <div className="flex flex-col gap-4">
                   {/* Lo que cambia quién entra: arriba y grande. Lo del QR en sí: links chicos debajo. */}
                   {canMove && (
-                    <div className="grid gap-2 sm:flex sm:flex-wrap">
+                    <div className="flex flex-wrap gap-2">
                       {splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
                       <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>
                     </div>

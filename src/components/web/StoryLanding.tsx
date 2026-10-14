@@ -24,10 +24,14 @@ function StoryLanding() {
 
   const track = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
+  // Mientras la tira se desliza sola hacia un capítulo, los que pasan por el medio no cuentan
+  // (si no, de La noche a Fecha la línea retrocedía a saltos).
+  const target = useRef<number | null>(null);
   const go = useCallback((i: number, smooth = true) => {
     const el = track.current;
     if (!el) return;
     const to = Math.max(0, Math.min(el.children.length - 1, i));
+    target.current = to;
     el.scrollTo({ left: to * el.clientWidth, behavior: smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
     setCur(to);
   }, []);
@@ -44,10 +48,21 @@ function StoryLanding() {
     const el = track.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) setCur(Number((e.target as HTMLElement).dataset.i));
+      for (const e of entries) {
+        // Ojo: al salir un capítulo también avisa (con isIntersecting todavía en true); solo cuenta el que entra.
+        if (e.intersectionRatio < 0.6) continue;
+        const i = Number((e.target as HTMLElement).dataset.i);
+        if (target.current !== null && i !== target.current) continue;
+        target.current = null;
+        setCur(i);
+      }
     }, { root: el, threshold: 0.6 });
     [...el.children].forEach((c) => io.observe(c));
-    return () => io.disconnect();
+    // Si la persona agarra la tira con el dedo, manda ella; y al terminar de deslizar, se suelta el destino.
+    const free = () => { target.current = null; };
+    el.addEventListener('pointerdown', free);
+    el.addEventListener('scrollend', free);
+    return () => { io.disconnect(); el.removeEventListener('pointerdown', free); el.removeEventListener('scrollend', free); };
   }, [chapters.length]);
 
   // Link de una pública o "ver entradas": se abre directo el capítulo de entradas.
@@ -68,7 +83,7 @@ function StoryLanding() {
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
-          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onPick={(i) => go(i)} label="Capítulos" />
+          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onStep={step} label="Capítulos" />
         </div>
 
         <div ref={track} className="story-track flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain">
@@ -118,7 +133,7 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
           <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
           <p className="mt-5 max-w-[26ch] text-[22px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
           <div className="mt-6 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
-          <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
+          <PillLink href="#preguntas" size="sm" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
         <div className="flex min-h-[590px] max-h-[800px] flex-col rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
           {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">

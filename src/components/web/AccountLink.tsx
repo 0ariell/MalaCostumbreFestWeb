@@ -15,7 +15,7 @@ export default function AccountLink() {
     return (
       <span className="flex items-center gap-1">
         {here !== '/login' && <a href="/login" className={textLink}>Iniciar sesión</a>}
-        {here !== '/registro' && <PillLink href="/registro" size="head" tone="outline">Registrarme</PillLink>}
+        {here !== '/registro' && <PillLink href="/registro" size="sm" tone="outline">Registrarme</PillLink>}
       </span>
     );
   }
@@ -23,7 +23,7 @@ export default function AccountLink() {
   return (
     <span className="flex items-center gap-1">
       {home !== '/mi-cuenta' && <a href={home} className={textLink}>Panel</a>}
-      <PillLink href="/mi-cuenta" size="head" tone="outline">Mis entradas</PillLink>
+      <PillLink href="/mi-cuenta" size="sm" tone="outline">Mis entradas</PillLink>
     </span>
   );
 }
