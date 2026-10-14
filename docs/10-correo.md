@@ -1,6 +1,6 @@
 # Correo de autenticación — preparado, pendiente de activar
 
-Resend conectado. El dominio stcenere.com.ar está verificado, pero no se eligió para Mala Costumbre. No se creó una clave API ni se envió ningún correo.
+Resend conectado. Se creó `malacostumbrefest.com.ar` para Mala Costumbre; está pendiente de verificar los DNS y activar el envío. Los registros reales y el procedimiento están en [15-dominio.md](15-dominio.md). El dominio `stcenere.com.ar` pertenece a otra configuración y no se usa para este proyecto. No se creó una clave API ni se envió ningún correo.
 
 ## Ya preparado
 
@@ -13,8 +13,8 @@ Está inactiva por defecto y responde HTTP 503 mientras falte configuración. **
 1. En [Resend Domains](https://resend.com/domains), verificar un dominio propio que se quiera usar para Mala Costumbre. El dominio de prueba resend.dev no habilita correo real a todos los clientes.
 2. Crear una [clave Resend](https://resend.com/api-keys) de sending_access limitada a ese dominio.
 3. En [Supabase Auth Hooks](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/hooks), preparar un Send Email Hook HTTPS con URL `https://tdjcdjnonufvieicazxz.supabase.co/functions/v1/send-auth-email` y generar su secreto.
-4. Cargar en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets): `RESEND_API_KEY`, `SEND_EMAIL_HOOK_SECRET`, `MAIL_FROM`, `AUTH_SITE_URL` y `AUTH_EMAIL_ENABLED=true`. Ningún secreto va en Git ni en variables PUBLIC_.
-5. Remitente: `Mala Costumbre <cuentas@TU_DOMINIO_VERIFICADO>`; URL del sitio: `https://malacostumbrefestweb.arlmp135.workers.dev`.
+4. Cargar en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets): `RESEND_API_KEY`, `SEND_EMAIL_HOOK_SECRET`, `MAIL_FROM`, `MAIL_REPLY_TO`, `AUTH_SITE_URL` y `AUTH_EMAIL_ENABLED=true`. Ningún secreto va en Git ni en variables PUBLIC_.
+5. Remitente Auth: `Mala Costumbre <cuentas@malacostumbrefest.com.ar>`; respuestas: `malacostumbrefest@gmail.com`; URL del sitio: `https://malacostumbrefest.com.ar`. El remitente de entradas es `Mala Costumbre <entradas@malacostumbrefest.com.ar>` y requiere su integración transaccional de compras.
 6. Configurar [Auth URLs](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/url-configuration): Site URL real y redirecciones exactas `/login` y `/restablecer`.
 7. Activar el hook solo después de completar los pasos previos. Probar confirmación, recuperación y enlace vencido con una cuenta propia autorizada.
 

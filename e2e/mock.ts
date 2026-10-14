@@ -38,6 +38,12 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
+    if (p === '/rest/v1/rpc/my_bootstrap') return json({
+      event: EVENT_ROW, ticket_types: TT, batches: BATCHES,
+      profile: { id: user.id, name: user.user_metadata.name, email: user.email, dni: user.user_metadata.dni },
+      orders: [ORDER], tickets: TICKETS, wallets: [],
+      secrets: Object.fromEntries(TICKETS.map((t) => [t.id, 'secret-' + t.id])),
+    });
     if (p === '/rest/v1/rpc/refunds_pending') return json([]);
     if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
     const table = p.replace('/rest/v1/', '');

@@ -131,7 +131,7 @@ async function loadRoles(expectedEpoch: number) {
  */
 export const TURNSTILE_SITE_KEY = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined) || '';
 const captcha = (token?: string) => (token ? { gotrue_meta_security: { captcha_token: token } } : {});
-const redirectOrigin = () => typeof location !== 'undefined' ? location.origin : 'https://malacostumbrefestweb.arlmp135.workers.dev';
+const redirectOrigin = () => typeof location !== 'undefined' ? location.origin : 'https://malacostumbrefest.com.ar';
 async function consumeConfirmation() {
   if (typeof location === 'undefined') return;
   const params = new URLSearchParams(location.hash.slice(1));

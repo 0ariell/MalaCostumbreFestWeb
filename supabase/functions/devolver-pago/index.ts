@@ -8,7 +8,7 @@ import { UUID_RE } from '../_shared/mp.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefestweb.arlmp135.workers.dev').replace(/\/$/, '');
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
 const ALLOWED = new Set([SITE_URL, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
 
 function cors(origin: string | null) {

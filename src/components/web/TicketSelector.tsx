@@ -132,7 +132,7 @@ function TicketSelector() {
   );
 }
 
-function TicketSkeleton() {
+export function TicketSkeleton() {
   return (
     <SkeletonGroup label="Cargando entradas" className="grid gap-4 md:grid-cols-2">
       {[0, 1].map((i) => (

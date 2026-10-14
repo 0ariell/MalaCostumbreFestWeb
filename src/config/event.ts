@@ -23,7 +23,7 @@ export const EVENT_CONTENT = {
   ],
   instagram: 'malacostumbre.ttf',
   /** Mail de contacto del proyecto (ayuda y botón de arrepentimiento). Vacío = a definir (plan maestro §11). */
-  contactEmail: '',
+  contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL as string | undefined) || '',
   faq: [
     { q: '¿Cómo recibo mi entrada?', a: 'Queda en tu cuenta, en “Mis entradas”, y te llega por mail. El día de la fiesta el QR cambia cada 30 segundos, así que una captura de pantalla no sirve para entrar: abrí la entrada desde la web.' },
     { q: '¿Puedo pasarle mi entrada a otra persona?', a: 'Sí, desde “Mis entradas”, con el nombre, DNI y mail de la otra persona, hasta 24 horas antes. La entrada pasa a su cuenta y tu QR deja de valer.' },
