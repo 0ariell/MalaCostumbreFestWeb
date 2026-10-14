@@ -7,6 +7,9 @@
 --   equipo                   te sumaron al equipo: qué rol y cómo entrar.
 -- Y la casilla para respuestas (reply_to): el dueño la configura desde el panel.
 
+-- Si otra tarea tiene tomada una tabla, mejor fallar rápido y reintentar que quedar esperando.
+set local lock_timeout = '15s';
+
 alter table public.mail_outbox drop constraint if exists mail_outbox_kind_check;
 alter table public.mail_outbox add constraint mail_outbox_kind_check check (kind in (
   'compra', 'recibida', 'reenvio', 'prueba',
