@@ -110,4 +110,3 @@ begin
 end $$;
 revoke execute on function public.create_order_for(uuid, uuid, jsonb, jsonb, text, text) from public, anon, authenticated;
 grant execute on function public.create_order_for(uuid, uuid, jsonb, jsonb, text, text) to service_role;
-
