@@ -93,7 +93,7 @@ Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), p
 - Montos en los campos con formato ($18.000) y teclado numérico.
 - El "Verificando…" de puerta/barra y la pantalla de "sin acceso" con el mismo diseño, encabezado y un camino de vuelta a la web.
 
-### A.5 · Sistema de diseño v5 (consolidar lo que hay) — ✅ 14/10 (títulos `.title-page`/`.title-block`, `Card size="lg"`, muestra en `/muestra` solo en desarrollo. Radix no hizo falta: el modal usa `<dialog>` nativo, accesible y con Atrás; se suma si aparece un menú o combobox complejo)
+### A.5 · Sistema de diseño v5 (consolidar lo que hay) — ✅ 14/10 (títulos `.title-page`/`.title-block`, `Card size="lg"`, muestra en `/muestra` solo en desarrollo. Radix no hizo falta: el modal usa `<dialog>` nativo, accesible y con Atrás; se suma si aparece un menú o combobox complejo. 14/10 bis: íconos en las 17 secciones, `MoneyInput` con formato $ en todos los campos de plata, "Mis entradas" y "Ver la web" en el menú Más, enlaces del encabezado de staff de 44 px)
 
 No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 
@@ -338,7 +338,7 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 |---|---|---|
 | **Fase A (UX)** | A.4 panel como app (rutas internas, sesión una vez, tema sin flash, tablas → tarjetas en celular) · A.2 en el panel (adoptar `<DataState>` en todas las secciones) · A.3 en el panel (menú "Más", modales y cambios sin guardar con el botón atrás; filtros en la URL) · **A.8 velocidad**: A.8.3 (store), A.8.4 catálogo en un pedido, A.8.5 `my_bootstrap`, A.8.9, A.8.10, A.8.11, A.8.12 | A.1 completo (checkout, Mi cuenta, volver de MP, botones de ingreso, arrepentimiento, promesa de transferir) · A.2 crea `<DataState>` y esqueletos · A.3 en la web pública (login, recuperar contraseña, scroll al volver) · A.5 sistema de diseño v5 + página de muestra `/panel/_ui` · A.6 accesibilidad · A.7 detalles de la página pública · **A.8 velocidad**: A.8.1 caché (primero de todo: 1 línea), A.8.2 redirecciones, A.8.3 (layout), A.8.6 fuentes, A.8.7 imágenes, A.8.8 formularios sin salto |
 | **Fase B (base técnica)** | B.2 staging · B.3 `config.toml` y migraciones por CLI · B.4 Sentry en funciones de pago + límites de error del panel · B.5 anti-bots (toca la sesión) · B.6 webhook · B.8 datos personales mínimos · B.9 aforo y contracargos · B.11 | B.1 chequeos automáticos (GitHub Actions) · B.4 Sentry en la web pública + límites de error de las islas públicas · B.10 Playwright (punta a punta) + axe + medición de §7 en cada PR |
-| **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | Pruebas de punta a punta de puerta y barra (sobre lo que entrega Claude) · ✅ PDF del plan B (14/10: "Imprimir lista" en la puerta) (lista impresa) |
+| **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | ✅ Pruebas de punta a punta de puerta y barra (`e2e/door.spec.ts`, `e2e/bar.spec.ts`) · ✅ PDF del plan B (14/10: "Imprimir lista" en la puerta) (lista impresa) |
 | **Fase D (después)** | D.2 supabase-js · D.3 TanStack Query · D.6 tablas de pagos · D.9–D.12 escala | D.1 limpieza + Biome · D.4 Zod + React Hook Form en formularios públicos · D.5 Radix · D.7 CI completo · D.8 cabeceras y fuentes |
 
 ### 10.2 · Archivos de cada uno
@@ -371,6 +371,8 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 ### 10.3 bis · Avance del carril Codex (14/10)
 
 Codex todavía no había empezado, así que Claude hizo los ítems de su carril que más rendían: **A.8.1** (caché), **A.8.2** (sin redirecciones: páginas como archivo), **A.8.3** (sin carga global de datos; páginas legales con 0 pedidos; catálogo pedido desde el HTML), **A.1.1–A.1.6 y A.1.8** (checkout y Mi cuenta sin falsos vacíos, botones de ingreso, vuelta de Mercado Pago sin sesión, atrás después de pagar, botón trabado, transferencias habilitadas) y **A.3 web** (ingresar no deja el formulario en el historial; con sesión, /login lleva directo; "olvidé mi contraseña" se cierra con atrás). **Codex: saltear los ítems con ✅ y seguir con los demás de tu carril** (A.1.7 cuando haya mail, A.2 componentes, A.5, A.6, A.7, A.8.6–A.8.8, B.1, B.10).
+
+**Cierre del carril Codex (14/10)**: Codex no llegó a subir trabajo (no hay ramas ni PRs suyas). Claude completó todo su carril de las fases A, B y C: A.1.7 arrepentimiento sin depender del mail, A.2, A.5, A.6, A.7, A.8.6–A.8.8, B.1, B.4 web, B.5, B.10 y las pruebas de puerta y barra. Lo único que queda del carril es la **fase D** (Biome, Zod + React Hook Form, Radix, CI completo), que por plan va después del evento.
 
 **Incidente 14/10 (resuelto)**: el cambio A.8.12 dejó a los visitantes sin sesión sin permiso para una función usada por las políticas: el catálogo público respondía 401 (no se notó porque el evento está en borrador). Se corrigió en minutos y se sumó la prueba `37_visitante.sql`. Aprendizaje: toda migración de políticas se prueba también como visitante.
 

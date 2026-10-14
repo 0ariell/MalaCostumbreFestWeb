@@ -32,3 +32,26 @@ test('el panel cambia de sección sin recargar ni pedir datos de nuevo, y Atrás
   await expect(page).toHaveURL(/\/panel\/ventas$/);
   expect(documents).toBe(1);
 });
+
+test('los campos de plata se ven con formato y guardan el número limpio', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.goto('/panel/entradas');
+  const price = page.locator('input[id^="bp-"]').first();
+  await expect(price).toHaveValue('18.000');
+  await price.fill('');
+  await price.pressSequentially('25500');
+  await expect(price).toHaveValue('25.500');
+});
+
+test('todas las secciones del menú tienen ícono', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.goto('/panel');
+  await page.getByRole('button', { name: 'Más' }).click();
+  const links = page.locator('dialog[open] a');
+  await expect(links.first()).toBeVisible();
+  const sinIcono = await links.evaluateAll((as) => as.filter((a) => a.querySelectorAll('svg').length < 2).map((a) => a.textContent?.trim()));
+  expect(sinIcono).toEqual([]);
+  await page.screenshot({ path: 'test-results/menu-mas.png' });
+});

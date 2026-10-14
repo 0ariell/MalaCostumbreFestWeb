@@ -9,6 +9,7 @@ import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { ConfirmButton } from '../ConfirmButton';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 
 export default function Entradas() {
   const db = useDB();
@@ -53,7 +54,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
       {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
       <div className="mb-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
         <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Dinero incluido para consumir en la barra"><input id={`tt-credit-${type.id}`} className="input num" type="number" min={0} step={1000} value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
+        <Field label="Dinero incluido para consumir en la barra"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
         <Field label="Máximo de entradas por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
         <Field label="Personas por unidad" hint={type.peoplePerUnit > 1 ? 'Mesa: cada invitado recibe su QR' : undefined}><input className="input num" value={type.peoplePerUnit} disabled /></Field>
       </div>
@@ -101,7 +102,7 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
       </div>
       <span className="hidden md:block">{badge}</span>
       <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Precio ($)</span>
-        <input aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={1} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} />
+        <MoneyInput aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-full py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} />
       </label>
       <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Disponibles</span>
         <input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} />
@@ -171,7 +172,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
         <Field label="Nombre en la web"><input id="nt-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="General" /></Field>
         <Field label="Máximo por compra" hint={kind === 'mesa' ? 'Mesas por compra' : 'Entradas por compra'}><input id="nt-max" className="input num" type="number" inputMode="numeric" min={1} value={f.maxPerOrder} onChange={num('maxPerOrder')} /></Field>
         {kind === 'mesa' && <Field label="Personas por mesa"><input id="nt-people" className="input num" type="number" inputMode="numeric" min={2} value={f.peoplePerUnit} onChange={num('peoplePerUnit')} /></Field>}
-        {(kind === 'barra' || kind === 'mesa') && <Field label={kind === 'mesa' ? 'Saldo de barra de la mesa ($)' : 'Saldo de barra incluido ($)'}><input id="nt-credit" className="input num" type="number" inputMode="numeric" min={0} step={1000} value={f.barCredit} onChange={num('barCredit')} /></Field>}
+        {(kind === 'barra' || kind === 'mesa') && <Field label={kind === 'mesa' ? 'Saldo de barra de la mesa ($)' : 'Saldo de barra incluido ($)'}><MoneyInput id="nt-credit" className="input num" value={f.barCredit} onChange={num('barCredit')} /></Field>}
       </div>
       <Field label="Descripción (opcional)" hint="Una línea que se ve en la web, por ejemplo qué incluye." className="mt-3"><input id="nt-desc" className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
 
@@ -179,9 +180,9 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
       <p className="text-[13px] text-muted">Cuando se agota, la venta pasa sola a la tanda siguiente. Las demás las agregás después.</p>
       <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]">
         <Field label="Nombre"><input id="nt-bname" className="input" value={f.batchName} onChange={(e) => setF({ ...f, batchName: e.target.value })} /></Field>
-        <Field label="Precio ($)"><input id="nt-price" className="input num" type="number" inputMode="numeric" min={1} step={500} value={f.price || ''} onChange={num('price')} placeholder="15000" /></Field>
+        <Field label="Precio ($)"><MoneyInput id="nt-price" className="input num" value={f.price || ''} onChange={num('price')} placeholder="15.000" /></Field>
         <Field label={kind === 'mesa' ? 'Mesas disponibles' : 'Cupo'}><input id="nt-quota" className="input num" type="number" inputMode="numeric" min={1} value={f.quota} onChange={num('quota')} /></Field>
-        <Field label="Cargo de servicio ($)" hint="0 = lo absorben ustedes"><input id="nt-fee" className="input num" type="number" inputMode="numeric" min={0} step={100} value={f.serviceFee} onChange={num('serviceFee')} /></Field>
+        <Field label="Cargo de servicio ($)" hint="0 = lo absorben ustedes"><MoneyInput id="nt-fee" className="input num" value={f.serviceFee} onChange={num('serviceFee')} /></Field>
       </div>
       <p className="mt-4 rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[15px]">
         En la web: <b>{f.name || 'Sin nombre'}</b> · {f.price > 0 ? <b className="num">{money(f.price + f.serviceFee)}</b> : 'sin precio'}{f.serviceFee > 0 && <span className="text-muted"> (incluye {money(f.serviceFee)} de servicio)</span>} · {people} {people === 1 ? 'persona' : 'personas'} en {f.batchName || 'la tanda'}

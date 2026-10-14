@@ -8,6 +8,7 @@ import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { useDraft } from '../useDraft';
 import { ConfirmButton } from '../ConfirmButton';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 
 export default function Barra() {
   const db = useDB();
@@ -53,7 +54,7 @@ function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
     <tr className={p.active ? '' : 'opacity-50'}>
       <td>{p.name}</td>
       <td className="text-muted">{p.category.replace('_', ' ')}</td>
-      <td><input aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" type="number" min={0} step={500} value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
+      <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td className="num text-right">{sold}</td>
       <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
       <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
@@ -86,7 +87,7 @@ function NewProduct() {
             {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </Field>
-        <Field label="Precio ($)"><input id="bp-price" className="input num" type="number" inputMode="numeric" min={0} step={500} value={f.price || ''} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} /></Field>
+        <Field label="Precio ($)"><MoneyInput id="bp-price" className="input num" value={f.price || ''} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} /></Field>
         <Button type="submit" variant="primary" loading={busy} disabled={!f.name.trim()} className="h-12">Agregar</Button>
       </form>
     </Card>
