@@ -7,9 +7,8 @@ import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
 import { clearCart, getCart, getRef, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
-import { Button, LinkButton } from '@/components/ui/Button';
-import { Card, Field, ListRow } from '@/components/ui/primitives';
-import { Star } from '@/components/ui/Star';
+import { Field } from '@/components/ui/primitives';
+import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { Icon } from '@/components/ui/Icon';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
@@ -32,13 +31,15 @@ function CheckoutApp() {
 /** Esqueleto con la forma final (sin saltos ni "No elegiste entradas" mientras carga: plan 13 · A.1.1). */
 function CheckoutSkeleton() {
   return (
-    <SkeletonGroup className="mx-auto max-w-5xl">
-      <Skeleton className="h-7 rounded-full" />
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Skeleton className="h-[520px] rounded-[var(--radius-box)]" />
-        <Skeleton className="hidden h-56 rounded-[var(--radius-box)] lg:block" />
-      </div>
-    </SkeletonGroup>
+    <WebPage wide>
+      <SkeletonGroup>
+        <Skeleton className="h-6 max-w-md rounded-full" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <Skeleton className="h-[560px] rounded-[18px]" />
+          <Skeleton className="hidden h-72 rounded-[18px] lg:block" />
+        </div>
+      </SkeletonGroup>
+    </WebPage>
   );
 }
 
@@ -110,125 +111,131 @@ function CheckoutForm() {
   if (!ready || (!load.ready && !load.error)) return <CheckoutSkeleton />;
   if (!load.ready)
     return (
-      <Card size="lg" className="mx-auto max-w-lg text-center">
-        <h1 className="title-block">No pudimos cargar las entradas</h1>
-        <p role="alert" className="mt-2 mb-5 text-muted">{load.error} Tu elección sigue guardada.</p>
-        <Button variant="primary" onClick={load.retry}>Reintentar</Button>
-      </Card>
+      <WebPage><Moment>
+        <Flyer size="md">No pudimos cargar las entradas</Flyer>
+        <p role="alert" className="text-muted">{load.error} Tu elección sigue guardada.</p>
+        <Pill onClick={load.retry} className="w-full">Reintentar</Pill>
+      </Moment></WebPage>
     );
 
   if (!count)
     return (
-      <div className="mx-auto flex min-h-[55dvh] max-w-lg flex-col items-center justify-center text-center">
-        <h1 className="display text-[clamp(30px,8vw,44px)]">Tu carrito está vacío</h1>
-        <p className="mt-3 mb-6 text-muted">Elegí tus entradas y volvé acá para pagar.</p>
-        <LinkButton href="/#entradas" variant="primary" size="lg">Elegir entradas</LinkButton>
-      </div>
+      <WebPage><Moment className="min-h-[55dvh] justify-center">
+        <Flyer size="lg">Todavía no elegiste nada</Flyer>
+        <p className="text-muted">Elegí tus entradas en la portada y volvé acá para pagar.</p>
+        <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
+      </Moment></WebPage>
     );
 
-  const summary = (
-    <>
-      {items.map((i) => (
-        <ListRow key={i.t.id}>
-          <span className="min-w-0 truncate">{i.q} × {i.t.name} <span className="text-muted">· {i.b.name}</span></span>
-          <span className="num">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
-        </ListRow>
-      ))}
-      {fees > 0 && <ListRow><span className="text-muted">Cargo de servicio</span><span className="num text-muted">{money(fees)}</span></ListRow>}
-      <ListRow><b>Total</b><b className="num text-lg">{money(total)}</b></ListRow>
-      {f.coupon.trim() && <p className="mt-1 text-[13px] text-muted">El descuento del cupón se aplica en el paso siguiente.</p>}
-    </>
+  // La compra como talón: lo que llevás y el total, en la placa blanca (a la derecha en la compu, arriba en el celular).
+  const stub = (
+    <Plate className="overflow-hidden">
+      <div className="px-5 pt-5 pb-4">
+        <p className="display text-[12px]">Mala Costumbre</p>
+        <p className="flyer mt-1 text-[30px]">Vie 20.11 Sucht</p>
+      </div>
+      <Perforation />
+      <ul className="px-5 pt-3">
+        {items.map((i) => (
+          <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
+            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}</span>
+            <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
+          </li>
+        ))}
+        {fees > 0 && <li className="muted flex justify-between py-1.5 text-[15px]"><span>Cargo de servicio</span><span className="num">{money(fees)}</span></li>}
+      </ul>
+      <div className="mx-5 mt-2 flex items-baseline justify-between border-t border-black/10 pt-3 pb-5">
+        <span className="text-[15px] font-semibold">Total</span>
+        <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
+      </div>
+      {f.coupon.trim() && <p className="muted px-5 pb-4 text-[13px]">El descuento del cupón se aplica en el paso siguiente.</p>}
+    </Plate>
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Steps current={0} />
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
-        <details className="card group p-0 lg:hidden">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5">
-            <span className="text-[15px] font-medium">Tu compra · {count} {count === 1 ? 'producto' : 'productos'}</span>
-            <span className="flex items-center gap-2"><b className="num">{money(total)}</b><Icon name="chevron" size={18} className="text-muted transition-transform group-open:rotate-90" /></span>
-          </summary>
-          <div className="px-5 pb-4">{summary}</div>
-        </details>
+    <WebPage wide>
+      <div className="max-w-md"><ChapterRail items={['Tus datos', 'Pago', 'Listo']} current={0} label="Pasos de la compra" /></div>
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="min-w-0">
+          <Flyer size="lg">{allFree ? 'Tu QR gratis' : 'Tu compra'}</Flyer>
+          <div className="mt-6 lg:hidden">{stub}</div>
 
-        {!user ? (
-          <Card as="section" size="lg">
-            <h1 className="title-block">{allFree ? 'Ingresá para sacar tu QR gratis' : 'Ingresá para comprar'}</h1>
-            <p className="mt-2 text-[15px] text-muted">Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <LinkButton href="/login?next=/checkout" variant="primary" size="lg" className="sm:flex-1">Ingresar</LinkButton>
-              <LinkButton href="/registro?next=/checkout" size="lg" className="sm:flex-1">Crear cuenta</LinkButton>
-            </div>
-          </Card>
-        ) : (
-          <Card as="section" size="lg">
-            <h1 className="title-block">Tus datos</h1>
-            <p className="mt-1 mb-5 text-[15px] text-muted">La entrada sale a tu nombre y en la puerta se controla con tu DNI.</p>
-            {error && <p role="alert" className="mb-4 rounded-[var(--radius-ctl)] border border-bad/40 bg-bad-soft px-4 py-3 text-[15px]">{error}</p>}
-            <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-              <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={err('name')} errorId="co-name-err">
-                <input id="co-name" className="input" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onBlur={() => setTouched({ ...touched, name: true })} aria-invalid={err('name') ? true : undefined} aria-describedby={err('name') ? 'co-name-err' : undefined} />
-              </Field>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="DNI" error={err('dni')} errorId="co-dni-err">
-                  <input id="co-dni" className="input" inputMode="numeric" autoComplete="off" placeholder="40123456" value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} onBlur={() => setTouched({ ...touched, dni: true })} aria-invalid={err('dni') ? true : undefined} aria-describedby={err('dni') ? 'co-dni-err' : undefined} />
-                </Field>
-                <Field label="Mail" hint="Para el comprobante." error={err('email')} errorId="co-email-err">
-                  <input id="co-email" className="input" type="email" inputMode="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} onBlur={() => setTouched({ ...touched, email: true })} aria-invalid={err('email') ? true : undefined} aria-describedby={err('email') ? 'co-email-err' : undefined} />
-                </Field>
+          {!user ? (
+            <section className="mt-8">
+              <p className="text-[17px] text-white/85">{allFree ? 'Ingresá para sacar tu QR gratis.' : 'Ingresá para comprar.'} Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                <PillLink href="/login?next=/checkout" className="sm:flex-1">Ingresar</PillLink>
+                <PillLink href="/registro?next=/checkout" tone="outline" className="sm:flex-1">Crear cuenta</PillLink>
               </div>
-              {lockedRef ? (
-                <p className="flex min-h-11 items-center gap-2 rounded-[var(--radius-ctl)] bg-violet/12 px-3 text-[15px]">
-                  <Icon name="users" size={18} className="text-violet-hi" />Te atiende <b>{promoterName ?? f.code}</b>
-                </p>
-              ) : (
-                <details className="group" open={!!f.code || !!f.coupon}>
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-chrome">
-                    <Icon name="plus" size={18} className="transition-transform group-open:rotate-45" />¿Te pasó el link un pública? ¿Tenés cupón?
-                  </summary>
-                  <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Código de pública"><input id="co-code" className="input uppercase" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
-                    <Field label="Cupón"><input id="co-coupon" className="input uppercase" value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
-                  </div>
-                </details>
-              )}
+            </section>
+          ) : (
+            <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-10">
+              {error && <p role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
+              <section className="flex flex-col gap-5" aria-labelledby="co-datos">
+                <div>
+                  <h2 id="co-datos" className="flyer text-[26px]">Tus datos</h2>
+                  <p className="mt-1 text-[15px] text-muted">La entrada sale a tu nombre y en la puerta se controla con tu DNI.</p>
+                </div>
+                <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={err('name')} errorId="co-name-err">
+                  <input id="co-name" className="input" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onBlur={() => setTouched({ ...touched, name: true })} aria-invalid={err('name') ? true : undefined} aria-describedby={err('name') ? 'co-name-err' : undefined} />
+                </Field>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <Field label="DNI" error={err('dni')} errorId="co-dni-err">
+                    <input id="co-dni" className="input num" inputMode="numeric" autoComplete="off" placeholder="40123456" value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} onBlur={() => setTouched({ ...touched, dni: true })} aria-invalid={err('dni') ? true : undefined} aria-describedby={err('dni') ? 'co-dni-err' : undefined} />
+                  </Field>
+                  <Field label="Mail" hint="Para el comprobante." error={err('email')} errorId="co-email-err">
+                    <input id="co-email" className="input" type="email" inputMode="email" autoComplete="email" spellCheck={false} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} onBlur={() => setTouched({ ...touched, email: true })} aria-invalid={err('email') ? true : undefined} aria-describedby={err('email') ? 'co-email-err' : undefined} />
+                  </Field>
+                </div>
+                {lockedRef ? (
+                  <p className="text-[15px] text-muted">Te atiende <b className="text-white">{promoterName ?? f.code}</b>.</p>
+                ) : (
+                  <details className="group" open={!!f.code || !!f.coupon}>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-white underline underline-offset-4">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
+                    <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
+                      <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
+                    </div>
+                  </details>
+                )}
+              </section>
+
               <VibePicker value={vibe} onChange={setVibe} />
+
               {!allFree && transferOn && (
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1.5 text-sm font-medium text-ink/90">¿Cómo pagás?</legend>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup">
-                    {([['mp', 'Mercado Pago', 'Tarjeta, débito o dinero en cuenta'], ['transferencia', 'Transferencia', 'Al alias, con confirmación']] as const).map(([v, label, hint]) => (
-                      <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)}
-                        className={`flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-[var(--radius-ctl)] border px-4 py-2 text-left ${method === v ? 'border-chrome bg-chrome/10' : 'border-line-strong hover:bg-surface-2'}`}>
-                        <span className="font-semibold">{label}</span><span className="text-[13px] text-muted">{hint}</span>
-                      </button>
-                    ))}
+                <fieldset>
+                  <legend className="flyer text-[26px]">Cómo pagás</legend>
+                  <div className="mt-2 divide-y divide-line border-y border-line" role="radiogroup">
+                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint="Tarjeta, débito o dinero en cuenta. Tu lugar queda reservado 15 minutos." />
+                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" hint={`Al alias, mismo precio. Tu lugar queda reservado ${Math.round((db.settings.transferReservationMinutes ?? 120) / 60)} horas.`} />
                   </div>
                 </fieldset>
               )}
-              <label className="flex min-h-11 items-start gap-3 text-[15px] text-muted">
-                <input id="co-terms" type="checkbox" className="mt-1 size-5 shrink-0" checked={f.terms} onChange={(e) => setF({ ...f, terms: e.target.checked })} />
-                <span>Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-ink underline">términos</a> y la <a href="/privacidad" target="_blank" className="text-ink underline">privacidad</a>.</span>
-              </label>
-              <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
-                {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir · ${money(total)}` : `Pagar con Mercado Pago · ${money(total)}`}
-              </Button>
-              <p className="flex items-center justify-center gap-2 text-center text-[13px] text-muted">
-                <Icon name="wallet" size={16} />
-                {allFree ? 'Uno por persona. Va a tu cuenta con su QR.'
-                  : method === 'transferencia' ? `Te mostramos el alias y el monto. Tu lugar queda reservado ${Math.round((db.settings.transferReservationMinutes ?? 120) / 60)} horas.`
-                  : 'Pagás en Mercado Pago. Tu lugar queda reservado 15 minutos.'}
-              </p>
-            </form>
-          </Card>
-        )}
 
-        <Card as="section" className="hidden lg:block">
-          <h2 className="mb-1 text-base font-semibold">Tu compra</h2>
-          {summary}
-        </Card>
+              <div className="flex flex-col gap-4">
+                <Check id="co-terms" checked={f.terms} onChange={(v) => setF({ ...f, terms: v })}>
+                  Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">privacidad</a>.
+                </Check>
+                <Pill type="submit" loading={busy} className="w-full">
+                  {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con Mercado Pago`}
+                </Pill>
+                {allFree && <p className="text-center text-[14px] text-muted">Uno por persona. Va a tu cuenta con su QR.</p>}
+              </div>
+            </form>
+          )}
+        </div>
+        <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label="Tu compra">{stub}</aside>
       </div>
+    </WebPage>
+  );
+}
+
+/** Troquel del talón: línea punteada con dos medias lunas. */
+function Perforation() {
+  return (
+    <div className="relative h-0 border-t-2 border-dashed border-black/15" aria-hidden>
+      <span className="absolute -top-3 -left-3 size-6 rounded-full bg-black" />
+      <span className="absolute -top-3 -right-3 size-6 rounded-full bg-black" />
     </div>
   );
 }
@@ -270,57 +277,49 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
 
   if (state === 'transferencia' && info) return <TransferPending orderId={orderId} info={info} onReported={(at) => setInfo({ ...info, transferReportedAt: at })} />;
 
+  const frame = (step: number, body: React.ReactNode) => (
+    <WebPage>
+      <ChapterRail items={['Tus datos', 'Pago', 'Listo']} current={step} label="Pasos de la compra" />
+      <Moment className="mt-10">{body}</Moment>
+    </WebPage>
+  );
+
   // Volvió de Mercado Pago sin sesión (otro navegador o el navegador interno de MP): pedir ingresar.
   if (state === 'esperando' && ready && !user)
-    return (
-      <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
-        <Steps current={1} />
-        <h1 className="mt-2 title-block">Ingresá para ver tu compra</h1>
-        <p className="text-muted">{reported === 'aprobado' ? 'Mercado Pago aprobó tu pago. ' : ''}Ingresá con la cuenta con la que compraste y vas a ver tus entradas. No vuelvas a pagar.</p>
-        <LinkButton href={`/login?next=${encodeURIComponent(`/checkout?orden=${orderId}`)}`} variant="primary" size="lg" className="w-full">Ingresar</LinkButton>
-      </Card>
-    );
+    return frame(1, <>
+      <Flyer size="md">Ingresá para ver tu compra</Flyer>
+      <p className="text-muted">{reported === 'aprobado' ? 'Mercado Pago aprobó tu pago. ' : ''}Ingresá con la cuenta con la que compraste y vas a ver tus entradas. No vuelvas a pagar.</p>
+      <PillLink href={`/login?next=${encodeURIComponent(`/checkout?orden=${orderId}`)}`} className="w-full">Ingresar</PillLink>
+    </>);
 
   if (state === 'pagada')
-    return (
-      <Card className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center">
-        <Steps current={2} />
-        <Star size={34} className="text-chrome" />
-        <h1 className="display text-[30px]">¡Listo, estás adentro!</h1>
-        <p className="text-muted">
-          {free ? 'Tu QR gratis ya está en tu cuenta. Acordate: vale para entrar hasta la hora que dice la entrada.'
-            : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email && info?.payMethod !== 'transferencia' ? <> Mercado Pago te manda el comprobante a <b className="text-ink">{email}</b>.</> : ''}</>}
-        </p>
-        <LinkButton href="/mi-cuenta" variant="primary" size="lg" className="w-full">Ver mis entradas</LinkButton>
-      </Card>
-    );
+    return frame(2, <>
+      <Flyer size="xl">Estás<br />adentro</Flyer>
+      <p className="text-[17px] text-white/85">
+        {free ? 'Tu QR gratis ya está en tu cuenta. Vale para entrar hasta la hora que dice la entrada.'
+          : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email && info?.payMethod !== 'transferencia' ? <> El comprobante te llega a <b className="text-white">{email}</b>.</> : ''}</>}
+      </p>
+      <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
+    </>);
   if (state === 'fallo')
-    return (
-      <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
-        <Steps current={1} />
-        <h1 className="mt-2 title-block">El pago no se completó</h1>
-        <p className="text-muted">{info?.payMethod === 'transferencia'
-          ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
-          : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
-        <LinkButton href="/checkout" variant="primary" size="lg" className="w-full">Intentar de nuevo</LinkButton>
-      </Card>
-    );
+    return frame(1, <>
+      <Flyer size="md">El pago no se completó</Flyer>
+      <p className="text-muted">{info?.payMethod === 'transferencia'
+        ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
+        : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
+      <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
+    </>);
   if (state === 'demora')
-    return (
-      <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
-        <h1 className="title-block">Esperando a Mercado Pago</h1>
-        <p className="text-muted">Mercado Pago todavía no nos confirmó el pago. Apenas lo haga, tus entradas aparecen en tu cuenta. No vuelvas a pagar.</p>
-        <LinkButton href="/mi-cuenta" variant="primary" size="lg" className="w-full">Ir a mis entradas</LinkButton>
-      </Card>
-    );
-  return (
-    <Card className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center" aria-busy="true">
-      <Steps current={1} />
-      <span className="mt-2 size-8 animate-spin rounded-full border-[3px] border-chrome border-t-transparent" aria-hidden />
-      <h1 className="title-block">Confirmando tu pago…</h1>
-      <p role="status" className="text-muted">Estamos esperando la confirmación de Mercado Pago. No cierres esta pantalla ni vuelvas a pagar.</p>
-    </Card>
-  );
+    return frame(1, <>
+      <Flyer size="md">Esperando a Mercado Pago</Flyer>
+      <p className="text-muted">Mercado Pago todavía no nos confirmó el pago. Apenas lo haga, tus entradas aparecen en tu cuenta. No vuelvas a pagar.</p>
+      <PillLink href="/mi-cuenta" className="w-full">Ir a mis entradas</PillLink>
+    </>);
+  return frame(1, <div className="flex flex-col items-center gap-4" aria-busy="true">
+    <span className="size-9 animate-spin rounded-full border-[3px] border-chrome border-t-transparent" aria-hidden />
+    <Flyer size="md">Confirmando tu pago</Flyer>
+    <p role="status" className="text-muted">Estamos esperando la confirmación de Mercado Pago. No cierres esta pantalla ni vuelvas a pagar.</p>
+  </div>);
 }
 
 /** Transferencia: alias, monto exacto y código para el concepto; el comprador avisa cuando transfirió. */
@@ -338,46 +337,33 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
     if (r.ok) onReported(new Date().toISOString()); else setMsg(r.error);
   }
   const row = (label: string, value: string, copyable?: string) => (
-    <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0">
-      <span className="min-w-0"><span className="block text-[13px] text-muted">{label}</span><b className="num block truncate text-lg">{value}</b></span>
-      {copyable && <Button size="sm" onClick={() => copy(copyable, label)}>Copiar</Button>}
+    <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
+      <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
+      {copyable && <button type="button" onClick={() => copy(copyable, label)} className="h-10 shrink-0 cursor-pointer rounded-full bg-black px-4 text-[14px] font-bold text-white">Copiar</button>}
     </div>
   );
   return (
-    <Card size="lg" className="mx-auto flex max-w-lg flex-col gap-3">
-      <Steps current={1} />
-      <h1 className="mt-2 title-block">{info.transferReportedAt ? 'Estamos revisando tu transferencia' : 'Transferí para confirmar'}</h1>
-      <p className="text-muted">
-        {info.transferReportedAt
-          ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
-          : <>Tu lugar está reservado{until ? <> hasta las <b className="text-ink">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
-      </p>
-      <div className="rounded-[var(--radius-box)] border border-line-strong px-4">
-        {row('Alias', s.transferAlias ?? '', s.transferAlias)}
-        {s.transferHolder && row('Titular', s.transferHolder)}
-        {s.transferCbu && row('CBU / CVU', s.transferCbu, s.transferCbu)}
-        {row('Monto exacto', money(info.total), String(info.total))}
-        {info.shortCode && row('Código (en el concepto)', info.shortCode, info.shortCode)}
+    <WebPage>
+      <ChapterRail items={['Tus datos', 'Pago', 'Listo']} current={1} label="Pasos de la compra" />
+      <div className="mt-8 flex flex-col gap-5">
+        <Flyer size="lg">{info.transferReportedAt ? 'Estamos revisando tu transferencia' : 'Transferí para confirmar'}</Flyer>
+        <p className="text-[17px] text-white/85">
+          {info.transferReportedAt
+            ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
+            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
+        </p>
+        <Plate>
+          {row('Alias', s.transferAlias ?? '', s.transferAlias)}
+          {s.transferHolder && row('Titular', s.transferHolder)}
+          {s.transferCbu && row('CBU / CVU', s.transferCbu, s.transferCbu)}
+          {row('Monto exacto', money(info.total), String(info.total))}
+          {info.shortCode && row('Código para el concepto', info.shortCode, info.shortCode)}
+        </Plate>
+        {msg && <p role="status" className="text-center text-[14px] text-muted">{msg}</p>}
+        {!info.transferReportedAt && <Pill loading={busy} onClick={report} className="w-full">Ya transferí</Pill>}
+        <PillLink href="/mi-cuenta" tone="outline" className="w-full">Ir a mis entradas</PillLink>
       </div>
-      {msg && <p role="status" className="text-center text-[13px] text-muted">{msg}</p>}
-      {!info.transferReportedAt && <Button variant="primary" size="lg" loading={busy} onClick={report} className="w-full">Ya transferí</Button>}
-      <LinkButton href="/mi-cuenta" size="lg" className="w-full">Ir a mis entradas</LinkButton>
-    </Card>
-  );
-}
-
-function Steps({ current }: { current: number }) {
-  const steps = ['Tus datos', 'Pago', 'Listo'];
-  return (
-    <ol className="flex w-full items-center gap-2 text-sm" aria-label="Pasos de la compra">
-      {steps.map((s, i) => (
-        <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === current ? 'step' : undefined}>
-          <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${i < current ? 'bg-violet text-white' : i === current ? 'bg-chrome text-on-chrome' : 'bg-surface-3 text-muted'}`}>{i + 1}</span>
-          <span className={`whitespace-nowrap ${i === current ? 'font-semibold text-ink' : 'text-muted'}`}>{s}</span>
-          {i < steps.length - 1 && <span className="h-px flex-1 bg-line-strong" aria-hidden />}
-        </li>
-      ))}
-    </ol>
+    </WebPage>
   );
 }
 

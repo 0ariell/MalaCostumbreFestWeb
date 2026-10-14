@@ -11,7 +11,7 @@ test.describe('web pública', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await install(page, { persona: 'cliente', latency: 50, log });
     await page.goto('/');
-    await expect(page.getByRole('button', { name: /Agregar/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Entradas desde|Sacar mi QR/ })).toBeVisible();
     expect(log.filter((l) => l.startsWith('OPTIONS'))).toHaveLength(0);
     expect(log.filter((l) => l.includes('/rest/v1/events'))).toHaveLength(1);
     expect(errors).toEqual([]);
@@ -36,9 +36,10 @@ test.describe('web pública', () => {
   test('la barra de compra queda a mano en el celular', async ({ page }) => {
     await install(page, { persona: 'cliente', latency: 20 });
     await page.goto('/');
-    await page.getByRole('button', { name: /Agregar/ }).first().click();
+    await page.getByRole('button', { name: /Entradas desde|Sacar mi QR/ }).click();
+    await page.getByRole('button', { name: /^Agregar/ }).first().click();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.getByRole('button', { name: /Continuar/ })).toBeInViewport();
+    await expect(page.getByRole('link', { name: /Pagar/ })).toBeInViewport();
   });
 
   test('sin saltos de diseño en login, registro y checkout', async ({ page }) => {
@@ -59,7 +60,7 @@ test.describe('web pública', () => {
   test('botones y links con tamaño cómodo para el dedo', async ({ page }) => {
     await install(page, { persona: 'cliente', latency: 20 });
     await page.goto('/');
-    await expect(page.getByRole('button', { name: /Agregar/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Entradas desde|Sacar mi QR/ })).toBeVisible();
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('button, a[href]')]
         .filter((el) => el.offsetParent && !el.closest('p, li, footer') && !el.matches('.sr-only') && el.getAttribute('href') !== '#contenido')

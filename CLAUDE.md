@@ -16,7 +16,7 @@ Antes de tocar una pantalla, leé `PRODUCT.md` (qué necesita el negocio) y `DES
 2. **Diseñar**: skills `impeccable` (shape/critique) y `frontend-design`. Consultá `ui-ux-pro-max` para patrones puntuales. Justificá jerarquía y composición en 3–5 líneas.
 3. **Implementar** con los tokens y primitivas de `src/styles/global.css` y `src/components/ui/`. No inventes colores ni tamaños sueltos.
 4. **Verificar visualmente**:
-   - `npm run build` y capturas con Playwright usando `e2e/mock.ts` (como en las e2e) en 412×915 y 1440×900, y mirarlas.
+   - `npm run build` y el recorrido de capturas: `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` (todas las pantallas públicas en 390×844 y 1440×900, con el catálogo de `e2e/fixtures/catalog.ts`). Mirarlas todas.
    - También probar teclado, el tema claro/oscuro del panel y los estados: vacío, cargando, error y sin señal.
 5. **Criticar y corregir**:
    - `impeccable` (audit, polish) y `web-design-guidelines` (las reglas están en su `guidelines.md`).

@@ -3,16 +3,16 @@ import WebLayout from '@/layouts/WebLayout.astro';
 import RegretForm from '@/components/web/RegretForm';
 ---
 <WebLayout title="Botón de arrepentimiento">
-  <div class="mx-auto grid max-w-5xl gap-8 px-4 pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-    <article class="text-muted">
-      <h1 class="display text-[clamp(28px,5vw,40px)] text-ink">Botón de arrepentimiento</h1>
+  <div class="mx-auto grid max-w-5xl gap-12 px-5 pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+    <article class="text-[17px] text-muted">
+      <h1 class="flyer text-[clamp(48px,12vw,80px)] text-white">Botón de arrepentimiento</h1>
       <p class="mt-4 text-[16px]">Si compraste una entrada online podés arrepentirte de la compra, sin dar explicaciones y sin necesidad de tener cuenta.</p>
-      <dl class="mt-6 flex flex-col gap-4 border-t border-line pt-6">
-        <div><dt class="font-semibold text-ink">Plazo</dt><dd class="mt-1">Hasta 10 días corridos desde que recibiste la entrada o el comprobante de pago, siempre que avises al menos 24 horas antes de la fiesta.</dd></div>
-        <div><dt class="font-semibold text-ink">Qué pasa después</dt><dd class="mt-1">Al enviar el pedido te mostramos al instante un código de trámite con fecha y hora. La entrada se anula y te devolvemos el dinero por el mismo medio de pago.</dd></div>
-        <div><dt class="font-semibold text-ink">Qué necesitamos</dt><dd class="mt-1">Tu nombre, DNI y el mail con el que compraste. El número de compra ayuda pero no es obligatorio.</dd></div>
+      <dl class="mt-8 flex flex-col divide-y divide-line border-y border-line">
+        <div class="py-4"><dt class="font-semibold text-white">Plazo</dt><dd class="mt-1">Hasta 10 días corridos desde que recibiste la entrada o el comprobante de pago, siempre que avises al menos 24 horas antes de la fiesta.</dd></div>
+        <div class="py-4"><dt class="font-semibold text-white">Qué pasa después</dt><dd class="mt-1">Al enviar el pedido te mostramos al instante un código de trámite con fecha y hora. La entrada se anula y te devolvemos el dinero por el mismo medio de pago.</dd></div>
+        <div class="py-4"><dt class="font-semibold text-white">Qué necesitamos</dt><dd class="mt-1">Tu nombre, DNI y el mail con el que compraste. El número de compra ayuda pero no es obligatorio.</dd></div>
       </dl>
-      <p class="mt-6 text-sm">Disposición 954/2025 de la Secretaría de Industria y Comercio y art. 34 de la Ley 24.240 de Defensa del Consumidor. Texto en revisión legal.</p>
+      <p class="mt-6 text-[14px]">Disposición 954/2025 de la Secretaría de Industria y Comercio y art. 34 de la Ley 24.240 de Defensa del Consumidor. Texto en revisión legal.</p>
     </article>
     <div class="min-h-[420px]"><RegretForm client:only="react" /></div>
   </div>

@@ -3,8 +3,8 @@ import { EVENT_CONTENT } from '@/config/event';
 import { regret } from '@/lib/data/supabase/regret';
 import { dateTime } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue } from '@/lib/domain/validation';
-import { Button } from '@/components/ui/Button';
-import { Card, Field } from '@/components/ui/primitives';
+import { Field } from '@/components/ui/primitives';
+import { Pill, Plate } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 
 type Key = 'name' | 'dni' | 'email' | 'order';
@@ -42,31 +42,31 @@ function RegretForm() {
 
   if (done)
     return (
-      <Card as="section" size="lg">
-        <h2 className="title-block">Recibimos tu pedido</h2>
-        <p className="mt-3 text-[15px] text-muted">Tu código de trámite es:</p>
-        <p className="code mt-1 text-3xl font-bold tracking-wider text-ink" aria-live="polite">{done.code}</p>
-        <p className="mt-1 text-sm text-muted">Recibido el {dateTime(done.at)}. Sacale una captura: es tu constancia.</p>
-        <p className="mt-4 text-[15px] text-muted">
+      <Plate as="section" className="p-6">
+        <h2 className="flyer text-[34px]">Recibimos tu pedido</h2>
+        <p className="muted mt-3 text-[15px]">Tu código de trámite:</p>
+        <p className="code mt-1 text-3xl font-bold tracking-wider" aria-live="polite">{done.code}</p>
+        <p className="muted mt-1 text-sm">Recibido el {dateTime(done.at)}. Sacale una captura: es tu constancia.</p>
+        <p className="muted mt-4 text-[15px]">
           Si el pedido corresponde, anulamos la entrada y te devolvemos el dinero por el mismo medio de pago. Te escribimos al mail que pusiste
-          {contact ? <> (y podés consultar a <b className="text-ink">{contact}</b> con el código)</> : null}.
+          {contact ? <> (y podés consultar a <b>{contact}</b> con el código)</> : null}.
         </p>
-        <Button className="mt-5" onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</Button>
-      </Card>
+        <button type="button" className="mt-5 h-11 cursor-pointer rounded-full bg-black px-5 text-[15px] font-bold text-white" onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</button>
+      </Plate>
     );
 
   return (
-    <Card as="section" size="lg">
-      <h2 className="title-block">Pedir la cancelación</h2>
-      <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-4">
+    <section>
+      <h2 className="flyer text-[34px]">Pedir la cancelación</h2>
+      <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-5">
         <Field label="Nombre y apellido" error={err('name')} errorId="rg-name-err">{input('name', { autoComplete: 'name' })}</Field>
         <Field label="DNI" error={err('dni')} errorId="rg-dni-err">{input('dni', { inputMode: 'numeric' })}</Field>
         <Field label="Mail con el que compraste" error={err('email')} errorId="rg-email-err">{input('email', { type: 'email', autoComplete: 'email' })}</Field>
         <Field label="Número de compra (opcional)" hint="Está en el mail de la compra.">{input('order')}</Field>
         {error && <p role="alert" className="text-sm text-bad-ink">{error}</p>}
-        <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">Quiero arrepentirme</Button>
+        <Pill type="submit" loading={busy} className="mt-2 w-full">Quiero arrepentirme</Pill>
       </form>
-    </Card>
+    </section>
   );
 }
 

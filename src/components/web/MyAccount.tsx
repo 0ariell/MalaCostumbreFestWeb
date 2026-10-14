@@ -2,8 +2,8 @@ import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
-import { Button, LinkButton } from '@/components/ui/Button';
-import { Badge, Card, Field, ListRow, Modal, Tag } from '@/components/ui/primitives';
+import { Field, Modal } from '@/components/ui/primitives';
+import { Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
@@ -30,21 +30,21 @@ function MyAccount() {
 
   if (!user)
     return (
-      <Card className="mx-auto max-w-md p-6 text-center">
-        <h1 className="display mb-2 text-2xl">Tus entradas</h1>
-        <p className="mb-5 text-muted">Ingresá con el mail con el que compraste.</p>
-        <LinkButton href="/login?next=/mi-cuenta" variant="primary">Ingresar</LinkButton>
-      </Card>
+      <WebPage><Moment>
+        <Flyer size="lg">Tus entradas</Flyer>
+        <p className="text-muted">Ingresá con el mail con el que compraste.</p>
+        <PillLink href="/login?next=/mi-cuenta" className="w-full">Ingresar</PillLink>
+      </Moment></WebPage>
     );
 
   // Regla de los cuatro estados (plan 13 · A.1.2): nunca "no tenés entradas" antes de tener los datos.
   if (!load.ready)
     return load.error ? (
-      <Card className="mx-auto max-w-md p-6 text-center">
-        <h1 className="display mb-2 text-2xl">Tus entradas</h1>
-        <p role="alert" className="mb-5 text-muted">{load.error}</p>
-        <Button variant="primary" onClick={load.retry}>Reintentar</Button>
-      </Card>
+      <WebPage><Moment>
+        <Flyer size="md">No pudimos cargar tus entradas</Flyer>
+        <p role="alert" className="text-muted">{load.error}</p>
+        <Pill onClick={load.retry} className="w-full">Reintentar</Pill>
+      </Moment></WebPage>
     ) : <AccountSkeleton />;
 
   // Plan 14: un QR por grupo. Se muestra la entrada del titular; las demás del grupo se cuentan.
@@ -52,26 +52,23 @@ function MyAccount() {
   const groupOf = (lead: Ticket) => owned.filter((x) => (x.passId ?? x.id) === lead.id);
   const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
+  const STATUS: Record<string, string> = { pagada: 'Pagada', pendiente: 'Pendiente', expirada: 'Vencida', anulada: 'Anulada', reembolsada: 'Devuelta' };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="display text-[clamp(26px,4vw,36px)]">Tus entradas</h1>
-        </div>
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <span>{user.email}{user.dni && ` · DNI ${user.dni}`}</span>
-          <Button size="sm" variant="ghost" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</Button>
-        </div>
-      </div>
+    <WebPage wide className="flex flex-col gap-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <Flyer size="lg">Tus entradas</Flyer>
+        <p className="text-[15px] text-muted">{user.email}{user.dni && `, DNI ${user.dni}`} <button type="button" className="ml-3 inline-flex min-h-11 cursor-pointer items-center font-semibold text-white underline underline-offset-4" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</button></p>
+      </header>
 
       <MyBenefits />
 
       {mine.length === 0 && (
-        <Card className="text-center">
-          <p className="mb-4 text-muted">Todavía no tenés entradas.</p>
-          <LinkButton href="/#entradas" variant="primary">Comprar entradas</LinkButton>
-        </Card>
+        <Moment>
+          <Flyer size="md">Todavía no tenés entradas</Flyer>
+          <p className="text-muted">Cuando compres, aparecen acá con su QR para entrar.</p>
+          <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
+        </Moment>
       )}
 
       {mine.map((lead) => {
@@ -86,53 +83,52 @@ function MyAccount() {
         const batch = db.batches.find((x) => x.id === t.batchId)!;
         const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
         const consumos = wallet ? db.barSales.filter((s) => s.walletId === wallet.id) : [];
+        const secret = secrets[t.id] || t.qrSecret;
         return (
-          <article key={t.id} className="card mx-auto w-full max-w-md overflow-hidden p-0 md:max-w-none md:grid md:grid-cols-[300px_minmax(0,1fr)]">
-            {/* Talón con el QR: lo que se muestra en la puerta */}
-            <div className="flex flex-col items-center gap-3 bg-surface-2 px-5 pt-6 pb-5">
-              <div className="flex w-full items-center justify-between">
-                <span className="display text-[15px]">Mala Costumbre</span>
-                <Badge tone={t.status === 'valida' ? 'ok' : 'neutral'}>{t.status === 'valida' ? (size > 1 ? `Para ${size}` : 'Válida') : 'Usada'}</Badge>
+          <article key={t.id} className="grid items-start gap-6 md:grid-cols-[360px_minmax(0,1fr)] md:gap-10">
+            {/* El pase: lo que se muestra en la puerta. Blanco, porque el QR se lee mejor sobre blanco. */}
+            <Plate className="mx-auto w-full max-w-[380px] overflow-hidden">
+              <div className="flex items-center justify-between px-5 pt-4">
+                <span className="display text-[12px]">Mala Costumbre</span>
+                <span className={`text-[13px] font-bold ${t.status === 'valida' ? 'text-[#14703f]' : 'muted'}`}>{t.status === 'valida' ? (size > 1 ? `Para ${remaining} de ${size}` : 'Válida') : 'Usada'}</span>
               </div>
-              {t.status === 'usada' ? (
-                <div className="flex size-[220px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-[15px] text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
-              ) : (
-                secrets[t.id] || t.qrSecret ? <TicketQR ticketId={t.id} secret={secrets[t.id] || t.qrSecret} size={220} mode={staticQr[t.id] ? 'static' : 'dynamic'} /> : <div className="grid size-[220px] place-items-center rounded-[var(--radius-box)] bg-white/5 text-sm text-muted" role="status">Cargando QR…</div>
-              )}
-              {t.status === 'valida' && (secrets[t.id] || t.qrSecret) && <p className="text-center text-[13px] text-muted">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
-            </div>
-            {/* Perforación */}
-            <div className="relative h-0 border-t border-dashed border-line-strong md:hidden" aria-hidden>
-              <span className="absolute -top-3 -left-3 size-6 rounded-full bg-bg" />
-              <span className="absolute -top-3 -right-3 size-6 rounded-full bg-bg" />
-            </div>
-            <div className="flex min-w-0 flex-col gap-4 p-5">
-              <div>
-                <p className="text-xl font-bold">{t.holderName}</p>
-                <p className="text-[15px] text-muted">{t.holderDni !== '—' ? `DNI ${t.holderDni} · ` : ''}Vie 20/11 · Sucht</p>
+              <div className="flex justify-center px-5 pt-4 pb-3">
+                {t.status === 'usada'
+                  ? <div className="grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-center text-[15px]"><span><b className="flyer block text-[30px]">Ya entraste</b><span className="muted">{t.usedAt && dateTime(t.usedAt)}</span></span></div>
+                  : secret ? <TicketQR ticketId={t.id} secret={secret} size={240} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
+                  : <div className="muted grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-sm" role="status">Cargando QR…</div>}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Tag>{type.name}</Tag>
-                <Tag>{batch.name}</Tag>
-                {type.vip && <Tag active>VIP</Tag>}
+              {t.status === 'valida' && secret && <p className="muted px-5 pb-4 text-center text-[13px]">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
+              <div className="relative h-0 border-t-2 border-dashed border-black/15" aria-hidden>
+                <span className="absolute -top-3 -left-3 size-6 rounded-full bg-black" />
+                <span className="absolute -top-3 -right-3 size-6 rounded-full bg-black" />
               </div>
+              <div className="px-5 pt-4 pb-5">
+                <p className="flyer text-[30px]">{t.holderName}</p>
+                <p className="muted mt-1 text-[14px]">{[type.name, batch?.name !== type.name ? batch?.name : '', type.vip ? 'VIP' : ''].filter(Boolean).join(', ')}{t.holderDni !== '—' ? `. DNI ${t.holderDni}` : ''}</p>
+                <p className="mt-3 flex items-baseline justify-between text-[15px] font-semibold"><span>Viernes 20.11</span><span>Sucht</span></p>
+              </div>
+            </Plate>
+
+            <div className="flex min-w-0 flex-col gap-6">
               {size > 1 && (
-                <p className="rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">
-                  <b>Este QR hace entrar a {size} personas.</b> {used > 0 ? `Ya entraron ${used}, quedan ${remaining}.` : 'Pueden llegar juntos o de a partes: en la puerta se escanea cada vez.'}
-                </p>
+                <div>
+                  <p className="flyer text-[26px]">Este QR hace entrar a {size}</p>
+                  <p className="mt-1 text-[16px] text-muted">{used > 0 ? `Ya entraron ${used}, quedan ${remaining}.` : 'Pueden llegar juntos o de a partes: en la puerta se escanea cada vez.'}</p>
+                </div>
               )}
               {wallet && (
-                <div className="rounded-[var(--radius-ctl)] bg-chrome/8 px-4 py-3">
-                  <p className="text-sm text-muted">{type.kind === 'mesa' ? 'Saldo compartido de la mesa' : 'Saldo para la barra'}</p>
-                  <p className="num text-2xl font-bold">{money(wallet.balance)} <span className="text-sm font-normal text-muted">de {money(wallet.initial)}</span></p>
-                  {consumos.length > 0 && <p className="mt-1 text-[13px] text-muted">{consumos.length} consumo(s) · último {dateTime(consumos[consumos.length - 1]!.at)}</p>}
+                <div className="border-y border-line py-4">
+                  <p className="text-[14px] text-muted">{type.kind === 'mesa' ? 'Saldo de la mesa para la barra' : 'Saldo para la barra'}</p>
+                  <p className="num mt-1 text-[32px] leading-none font-extrabold [font-stretch:108%]">{money(wallet.balance)} <span className="text-[15px] font-medium text-muted">de {money(wallet.initial)}</span></p>
+                  {consumos.length > 0 && <p className="mt-2 text-[14px] text-muted">{consumos.length === 1 ? '1 consumo' : `${consumos.length} consumos`}, el último {dateTime(consumos[consumos.length - 1]!.at)}</p>}
                 </div>
               )}
               {t.status === 'valida' && (
-                <div className="mt-auto grid grid-cols-2 gap-2">
-                  {splittable > 0 && <Button className="col-span-2" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Button>}
-                  <Button onClick={() => setTransfer(lead)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Button>
-                  <Button variant="ghost" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'QR dinámico' : 'QR del mail'}</Button>
+                <div className="flex flex-wrap gap-2">
+                  {splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
+                  <Pill size="md" tone="outline" onClick={() => setTransfer(lead)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>
+                  <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
                 </div>
               )}
               <p className="code text-[11px] text-faint">{t.id}</p>
@@ -142,28 +138,31 @@ function MyAccount() {
       })}
 
       {orders.length > 0 && (
-        <Card as="section">
-          <h2 className="mb-2 text-[15px] font-semibold">Tus compras</h2>
-          {orders.map((o) => (
-            <ListRow key={o.id}>
-              <span className="min-w-0">
-                {dateTime(o.createdAt)} · {o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}
-              </span>
-              <span className="flex items-center gap-2">
-                {o.status === 'pendiente' && o.payMethod === 'transferencia'
-                  ? <LinkButton size="sm" href={`/checkout?orden=${o.id}&estado=transferencia`}>{o.transferReportedAt ? 'En revisión' : 'Ver cómo transferir'}</LinkButton>
-                  : <Badge tone={o.status === 'pagada' ? 'ok' : o.status === 'pendiente' ? 'warn' : 'neutral'}>{o.status}</Badge>}
-                <span className="num">{money(o.total)}</span>
-              </span>
-            </ListRow>
-          ))}
-        </Card>
+        <section aria-labelledby="compras">
+          <h2 id="compras" className="flyer text-[30px]">Tus compras</h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {orders.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold">{o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}</span>
+                  <span className="block text-[14px] text-muted">{dateTime(o.createdAt)}</span>
+                </span>
+                <span className="flex items-center gap-4">
+                  {o.status === 'pendiente' && o.payMethod === 'transferencia'
+                    ? <PillLink size="sm" tone="outline" href={`/checkout?orden=${o.id}&estado=transferencia`}>{o.transferReportedAt ? 'En revisión' : 'Ver cómo transferir'}</PillLink>
+                    : <span className={`text-[14px] font-semibold ${o.status === 'pagada' ? 'text-ok-ink' : 'text-muted'}`}>{STATUS[o.status] ?? o.status}</span>}
+                  <span className="num text-[17px] font-bold">{money(o.total)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <TransferModal ticket={transfer} onClose={() => setTransfer(null)} />
       <SplitModal split={split} onClose={() => setSplit(null)} />
       <Toaster />
-    </div>
+    </WebPage>
   );
 }
 
@@ -187,7 +186,7 @@ function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: ()
           <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
           <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
-        <Button type="submit" variant="primary" loading={busy}>Transferir</Button>
+        <Pill type="submit" loading={busy} className="mt-2 w-full">Transferir</Pill>
       </form>
     </Modal>
   );
@@ -217,7 +216,7 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
           <Field label="DNI"><input id="sp-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
           <Field label="Mail"><input id="sp-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
-        <Button type="submit" variant="primary" loading={busy}>Repartir</Button>
+        <Pill type="submit" loading={busy} className="mt-2 w-full">Repartir</Pill>
       </form>
     </Modal>
   );
@@ -226,10 +225,12 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
 /** Esqueleto con la forma de la entrada (talón con QR + datos): sin saltos al cargar. */
 function AccountSkeleton() {
   return (
-    <SkeletonGroup label="Cargando tus entradas" className="mx-auto flex max-w-4xl flex-col gap-5">
-      <Skeleton className="h-10 w-56" />
-      <Skeleton className="mx-auto h-[420px] w-full max-w-md rounded-[var(--radius-box)] md:h-[300px] md:max-w-none" />
-    </SkeletonGroup>
+    <WebPage wide>
+      <SkeletonGroup label="Cargando tus entradas" className="flex flex-col gap-10">
+        <Skeleton className="h-14 w-72" />
+        <Skeleton className="h-[520px] w-full max-w-[380px] rounded-[18px]" />
+      </SkeletonGroup>
+    </WebPage>
   );
 }
 

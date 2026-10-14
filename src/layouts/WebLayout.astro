@@ -6,36 +6,27 @@ import Star from '@/components/ui/Star.astro';
 interface Props { title: string; description?: string; noindex?: boolean }
 const props = Astro.props;
 ---
-<BaseLayout {...props}>
-  <header class="sticky top-0 z-30 border-b border-line bg-bg/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-sm">
+<BaseLayout {...props} bodyClass="web">
+  <header class="sticky top-0 z-30 border-b border-line bg-black/85 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md">
     <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
       <a href="/" class="display flex min-h-11 items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
         <Star size={12} class="text-chrome" /> Mala Costumbre
       </a>
-      <nav class="flex items-center gap-5 text-sm" aria-label="Principal">
-        <a href="/#entradas" class="hidden min-h-11 items-center text-muted hover:text-ink sm:inline-flex">Entradas</a>
-        <a href="/#line-up" class="hidden min-h-11 items-center text-muted hover:text-ink sm:inline-flex">Line-up</a>
-        <a href="/#info" class="hidden min-h-11 items-center text-muted hover:text-ink md:inline-flex">Info</a>
-        <AccountLink client:only="react" />
-      </nav>
+      <nav class="flex items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react" /></nav>
     </div>
   </header>
   <main id="contenido">
     <slot />
   </main>
-  <footer class="mt-24 border-t border-line">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-28 sm:grid-cols-[1fr_auto]">
-      <div class="flex flex-col gap-3">
-        <p class="display text-xl">Buenas vibras.<br />Buena gente.<br />Mala costumbre.</p>
-        <p class="text-sm text-muted">Evento para mayores de 18. Se controla DNI en el ingreso.</p>
-        <nav class="flex flex-wrap gap-x-5 text-sm text-muted" aria-label="Legales">
-          <a href="/terminos" class="inline-flex min-h-11 items-center hover:text-ink">Términos y condiciones</a>
-          <a href="/privacidad" class="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
-          <a href="/login?next=/panel" class="inline-flex min-h-11 items-center hover:text-ink">Acceso del equipo</a>
-        </nav>
-        <a href="/arrepentimiento" class="mt-1 inline-flex min-h-11 items-center self-start rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:border-chrome/60">Botón de arrepentimiento</a>
-      </div>
-      <picture class="self-end"><source type="image/webp" srcset="/brand/logo-ttf-240.webp" /><img src="/brand/logo-ttf.jpg" alt="TTF" width="120" height="116" class="logo-blend w-24" loading="lazy" decoding="async" /></picture>
+  <!-- Solo lo que tiene que estar: edad, legales y el botón de arrepentimiento (obligatorio por ley, visible). -->
+  <footer class="mt-20 border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-6 pb-28 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-8">
+      <p>Mayores de 18, con DNI físico.</p>
+      <nav class="flex flex-wrap gap-x-5" aria-label="Legales">
+        <a href="/terminos" class="inline-flex min-h-11 items-center hover:text-ink">Términos</a>
+        <a href="/privacidad" class="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
+        <a href="/arrepentimiento" class="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 hover:text-chrome">Botón de arrepentimiento</a>
+      </nav>
     </div>
   </footer>
 </BaseLayout>

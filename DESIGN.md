@@ -21,18 +21,52 @@ Estado de la implementación:
 - [x] Puesta en marcha: una lista, no una tarjeta por paso
 - [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
 
-## Web pública: "Historia" (portada en formato historia de Instagram)
-La web vende, y el público llega desde Instagram: la portada se usa como una historia (barritas, tocar a la derecha avanza y a la izquierda vuelve, deslizar, flechas del teclado). Componente: `src/components/web/StoryLanding.tsx`. El contrato de dirección está en `.impeccable/surfaces/`.
-- **Voz:** `.story-strong` (Archivo 62 %, 800, mayúsculas) como el texto "Strong" de IG. `.story-hl-*` para el texto con fondo (blanco, cromo o negro).
-- **Stickers:** cuenta regresiva (blanco, levemente girado), "quedan N" en cromo y encuesta de cornudo o infiel. Una sola rotación por sticker, nunca en el texto que hay que leer seguido.
-- **Que se agota, siempre con datos reales:**
-  - tandas agotadas tachadas;
-  - "quedan N" solo cuando queda el 20 % o menos (mínimo 15);
-  - mesas "Vendida".
-  - Nada inventado.
-- **Se compra adentro de la historia:** el carrito es uno solo (`useTickets` + `subscribeCart`) y la barra de pago fija es la misma de la lista completa.
-- **Avance automático:** solo la portada avanza sola, una vez (6 s; se pausa al mantener apretado). Con "reducir movimiento" no avanza nunca.
-- **Debajo de la historia sigue la página completa** (todas las entradas, line-up, la noche y preguntas), para quien quiere leer todo y para los buscadores.
+## Web pública: "El board"
+La web vende; el panel y el staff operan (Backstage). La web es el arte de la marca hecho sistema (`public/brand/mala-costumbre-ttf-board.jpg`). Piezas en `src/components/web/ui.tsx` y clases en `global.css` (`body.web`).
+
+**Base**
+- **Fondo y color:** negro de verdad (#000), humo de fondo y el cromo del logo. El lila solo marca "elegido" o lo que apura.
+- **Voz:** `.flyer` (Archivo al 62 %, 800, mayúsculas) para todos los títulos (`Flyer`) y Archivo normal para leer. La letra ancha (`.display`) queda solo para la palabra "Mala Costumbre" de la marca.
+
+**Superficies**
+- **Placa** (`Plate`, `.plate`): blanca con texto negro, para lo importante de cada pantalla y nada más:
+  - la tanda que se vende;
+  - el pase con QR (el QR se lee mejor sobre blanco);
+  - el talón de la compra;
+  - los datos para transferir;
+  - la cuenta regresiva.
+- **Lo demás:** filas sobre negro con líneas finas (`Rows`/`Row`). No hay tarjetas con borde violeta.
+
+**Marcas del board**
+- `.board-frame`: cuatro esquinas finas, solo para momentos clave (portada, compra lista, beneficio, 404, estados vacíos).
+- `.board-mark`: rótulos de esquina, solo en el marco de la portada en compu. Nunca como etiqueta arriba de un título.
+
+**Componentes**
+- **Botones** (`Pill`/`PillLink`):
+  - blanca = la acción principal; contorno = secundaria; cromo = poco y a propósito;
+  - deshabilitada = solo contorno.
+- **Campos:** una sola línea abajo y texto de 18 px; con el foco, la línea se pone cromo y gruesa. Casilla propia (`Check`) y opciones en fila con punto (`ChoiceRow`).
+- **Capítulos** (`ChapterRail`): nombres que se tocan y una sola línea cromo que avanza. La comparten la portada (Fecha, Entradas, VIP, Encuesta, La noche) y la compra (Tus datos, Pago, Listo). El capítulo actual sale de lo que se ve (IntersectionObserver), no de una animación.
+
+**Pantallas**
+- **Portada** (`StoryLanding`):
+  - el flyer en capítulos: se toca a la derecha o a la izquierda, se desliza, o se usan el teclado y los nombres;
+  - se compra adentro, con la barra de pago fija (`CartBar`);
+  - no avanza sola;
+  - "que se agota" solo con datos reales.
+- **Debajo de la portada:** solo las preguntas.
+- **Pie:** +18, términos, privacidad y botón de arrepentimiento (obligatorio). Nada más.
+
+**Prohibido en la web**
+- Tarjetas de plantilla.
+- Emojis como íconos.
+- Etiquetas en mayúsculas espaciadas arriba de los títulos.
+- Texto con fondo al estilo IG.
+- Stickers girados.
+- Avance automático.
+- Repetir la marca o el eslogan para llenar.
+
+**Verificación:** el recorrido `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` saca todas las pantallas públicas en celular y compu.
 
 ## Primitivas Backstage (`src/components/ui/primitives.tsx`)
 - `StatGrid` + `Stat`: una franja dividida por líneas. Nunca tarjetas sueltas de cifras.
