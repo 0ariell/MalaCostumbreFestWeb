@@ -262,6 +262,7 @@ function ShareCard() {
         <p className="mt-1 text-sm text-muted">Código para el checkout: <b className="code text-ink">{promoter.code}</b></p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
+        <LinkButton href="/panel/links" variant="primary">Armar compra por link</LinkButton>
         <Button variant="primary" onClick={share}><Icon name="share" size={18} />{canShare ? 'Compartir' : 'Copiar link'}</Button>
         {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/r/${promoter.slug}`} target="_blank">Ver como cliente</LinkButton>}
       </div>

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-14T19:35:14Z",
+  "title": "Diseño · Mala Costumbre",
+  "extensions": {
+    "typographyMeta": {
+      "body": { "displayName": "Archivo de lectura", "purpose": "Texto de lectura; los overrides de cada superficie siguen en global.css." },
+      "flyer": { "displayName": "Archivo flyer", "purpose": "Títulos públicos: ancho 62 %, peso 800, mayúsculas. Los correos tienen fallback Helvetica / Arial." }
+    },
+    "breakpoints": [
+      { "name": "public-desktop", "value": "1024px" },
+      { "name": "links-two-columns", "value": "1280px" }
+    ],
+    "motion": [
+      { "name": "control-transition", "value": "150ms", "purpose": "Estados de botones y campos." },
+      { "name": "chapter-progress", "value": "300ms ease-out", "purpose": "La línea cromo sigue el capítulo visible; nunca avanza la portada sola." },
+      { "name": "genre-marquee", "value": "32s linear infinite", "purpose": "Reggaeton · Perreo · Bellakeo; Pausar / Reanudar visible. Sin animación con prefers-reduced-motion." },
+      { "name": "reduced-motion", "value": "animation: none; transition: none; scroll-behavior: auto", "purpose": "Preferencia del usuario aplicada a la web y al carrusel." }
+    ],
+    "shadows": [
+      { "name": "float", "value": "var(--shadow-float)", "purpose": "Token existente para superficies flotantes; cada tema mantiene su valor en global.css. Las placas y el inventario público no usan sombras decorativas." }
+    ],
+    "review": {
+      "scope": "Rediseño responsive aprobado, links de venta, checkout preparado y correos. No es una auditoría completa del sitio.",
+      "evidence": [
+        ".impeccable/review/home-mobile.png", ".impeccable/review/home-desktop.png",
+        ".impeccable/review/catalog-mobile.png", ".impeccable/review/catalog-desktop.png",
+        ".impeccable/review/links-mobile.png", ".impeccable/review/links-desktop.png",
+        ".impeccable/review/links-stale-mobile.png", ".impeccable/review/links-stale-desktop.png",
+        ".impeccable/review/checkout-mobile.png", ".impeccable/review/checkout-desktop.png",
+        ".impeccable/review/ticket-email-mobile.png", ".impeccable/review/ticket-email-desktop.png",
+        ".impeccable/review/auth-email-mobile.png", ".impeccable/review/auth-email-desktop.png"
+      ],
+      "limitations": "Correos revisados como previews de navegador. Hook de Auth no configurado. Los dos arreglos materiales tienen su propio veredicto de review."
+    }
+  },
+  "components": [
+    {
+      "name": "Píldora pública principal", "kind": "button", "refersTo": "button-public",
+      "description": "Blanca para la acción principal; deshabilitada solo con contorno.",
+      "html": "<button class=\"ds-pill\">Elegir entradas</button>",
+      "css": ".ds-pill{height:56px;padding:0 28px;border:0;border-radius:9999px;background:#fff;color:#000;font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:17px;font-weight:700;cursor:pointer;transition:background-color .15s,transform .15s}.ds-pill:hover{background:var(--color-chrome,#d6ccff)}.ds-pill:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:3px}.ds-pill:active{transform:scale(.98)}.ds-pill:disabled{background:transparent;color:var(--color-muted,#a79fba);box-shadow:0 0 0 1px var(--color-line-strong,rgb(214 204 255 / .2));cursor:not-allowed;transform:none}@media(prefers-reduced-motion:reduce){.ds-pill{transition:none}}"
+    },
+    {
+      "name": "Píldora pública secundaria", "kind": "button", "refersTo": "button-public-outline",
+      "description": "Contorno visible en reposo; la cuenta usa una variante compacta de 44 px.",
+      "html": "<button class=\"ds-pill-outline\">Iniciar sesión</button>",
+      "css": ".ds-pill-outline{min-height:44px;padding:0 12px;border:1px solid rgb(255 255 255 / .4);border-radius:9999px;background:transparent;color:var(--color-ink,#f1edfa);font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:13px;font-weight:700;cursor:pointer;transition:background-color .15s,border-color .15s,transform .15s}.ds-pill-outline:hover{border-color:#fff;background:rgb(255 255 255 / .05)}.ds-pill-outline:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:3px}.ds-pill-outline:active{transform:scale(.98)}.ds-pill-outline:disabled{color:var(--color-muted,#a79fba);border-color:var(--color-line,rgb(214 204 255 / .13));cursor:not-allowed;transform:none}@media(prefers-reduced-motion:reduce){.ds-pill-outline{transition:none}}"
+    },
+    {
+      "name": "Primario Backstage", "kind": "button", "refersTo": "button-panel",
+      "description": "Cromo del tema; Copiar link es la acción principal del resumen de venta.",
+      "html": "<button class=\"ds-panel-primary\">Copiar link</button>",
+      "css": ".ds-panel-primary{height:44px;padding:0 20px;border:1px solid var(--color-chrome,#d6ccff);border-radius:var(--radius-ctl,10px);background:var(--color-chrome,#d6ccff);color:var(--color-on-chrome,#120a1f);font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:15px;font-weight:600;cursor:pointer;transition:background-color .15s,transform .15s}.ds-panel-primary:hover{background:var(--color-chrome-hover,#fff)}.ds-panel-primary:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:2px}.ds-panel-primary:active{background:var(--color-chrome-press,#bfb0f7);transform:translateY(1px)}.ds-panel-primary:disabled{background:transparent;border-color:var(--color-line-strong,rgb(214 204 255 / .2));color:var(--color-muted,#a79fba);opacity:.6;cursor:not-allowed;transform:none}@media(prefers-reduced-motion:reduce){.ds-panel-primary{transition:none}}"
+    },
+    {
+      "name": "Ghost Backstage", "kind": "button",
+      "description": "Texto apagado y borde visible en reposo; conserva la forma del control del panel.",
+      "html": "<button class=\"ds-ghost\">Salir</button>",
+      "css": ".ds-ghost{height:44px;padding:0 20px;border:1px solid var(--color-line-strong,rgb(214 204 255 / .2));border-radius:var(--radius-ctl,10px);background:transparent;color:var(--color-muted,#a79fba);font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:15px;font-weight:600;cursor:pointer;transition:background-color .15s,color .15s,transform .15s}.ds-ghost:hover{background:var(--color-surface-2,#1a1228);color:var(--color-ink,#f1edfa)}.ds-ghost:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:2px}.ds-ghost:active{transform:translateY(1px)}.ds-ghost:disabled{opacity:.6;cursor:not-allowed;transform:none}@media(prefers-reduced-motion:reduce){.ds-ghost{transition:none}}"
+    },
+    {
+      "name": "Campo público", "kind": "input",
+      "description": "Una línea inferior; el foco aumenta el trazo y usa cromo.",
+      "html": "<label class=\"ds-field\">Nombre y apellido<input class=\"ds-input\" placeholder=\"Como figura en tu DNI\"></label>",
+      "css": ".ds-field{display:grid;gap:12px;color:var(--color-ink,#f1edfa);font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:15px}.ds-input{width:100%;min-width:0;min-height:52px;padding:9.6px 0;border:0;border-bottom:1px solid var(--color-line-strong,rgb(214 204 255 / .28));border-radius:0;background:transparent;color:var(--color-ink,#f1edfa);font-family:inherit;font-size:18px;transition:border-color .15s}.ds-input:hover{border-bottom-color:var(--color-chrome,#d6ccff)}.ds-input:focus{outline:none;border-bottom:2px solid var(--color-chrome,#d6ccff);padding-bottom:8.6px}.ds-input::placeholder{color:var(--color-faint,#8a829f)}.ds-input[aria-invalid=true]{border-bottom-color:var(--color-bad,#ef4444)}.ds-input:disabled{opacity:.6;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-input{transition:none}}"
+    },
+    {
+      "name": "Capítulos móviles", "kind": "nav",
+      "description": "Fecha, Entradas, VIP opcional y La noche; el capítulo actual tiene fondo cromo.",
+      "html": "<nav class=\"ds-chapters\" aria-label=\"Capítulos\"><div class=\"ds-chapter-list\"><button aria-current=\"step\">Fecha</button><button>Entradas</button><button>VIP</button><button>La noche</button></div><div class=\"ds-progress\"><span></span></div></nav>",
+      "css": ".ds-chapters{width:100%;font-family:var(--font-sans,Archivo,Arial,sans-serif)}.ds-chapter-list{display:flex;justify-content:space-between;gap:8px}.ds-chapter-list button{min-height:44px;padding:0 12px;border:1px solid rgb(255 255 255 / .25);border-radius:9999px;background:transparent;color:rgb(255 255 255 / .6);font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s}.ds-chapter-list button[aria-current=step]{border-color:var(--color-chrome,#d6ccff);background:var(--color-chrome,#d6ccff);color:#000}.ds-chapter-list button:hover{border-color:#fff}.ds-chapter-list button:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:2px}.ds-chapter-list button:active{transform:scale(.98)}.ds-progress{margin-top:4px;height:2px;background:rgb(255 255 255 / .15);border-radius:9999px}.ds-progress span{display:block;width:4%;height:100%;border-radius:9999px;background:var(--color-chrome,#d6ccff);transition:width .3s ease-out}@media(prefers-reduced-motion:reduce){.ds-chapter-list button,.ds-progress span{transition:none}}"
+    },
+    {
+      "name": "Vibe opcional", "kind": "chip",
+      "description": "Dos píldoras compactas en checkout; seleccionar de nuevo permite quitar la elección.",
+      "html": "<fieldset class=\"ds-vibe\"><legend>¿Cornudo o infiel? <span>Opcional</span></legend><div role=\"group\" aria-label=\"¿Cornudo o infiel?\"><button aria-pressed=\"true\"><i aria-hidden=\"true\"></i>Cornudo</button><button aria-pressed=\"false\"><i aria-hidden=\"true\"></i>Infiel</button></div></fieldset>",
+      "css": ".ds-vibe{padding:0;border:0;color:var(--color-ink,#f1edfa);font-family:var(--font-sans,Archivo,Arial,sans-serif);font-size:14px}.ds-vibe legend{font-weight:600}.ds-vibe legend span{font-weight:400;color:var(--color-muted,#a79fba)}.ds-vibe div{display:flex;gap:8px;margin-top:8px}.ds-vibe button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid rgb(255 255 255 / .3);border-radius:9999px;background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s}.ds-vibe button[aria-pressed=true]{background:var(--color-chrome,#d6ccff);color:#000;border-color:var(--color-chrome,#d6ccff)}.ds-vibe i{width:8px;height:8px;border-radius:50%;background:rgb(255 255 255 / .3)}.ds-vibe button[aria-pressed=true] i{background:#000}.ds-vibe button:hover{border-color:rgb(255 255 255 / .7)}.ds-vibe button:focus-visible{outline:2px solid var(--color-chrome,#d6ccff);outline-offset:2px}.ds-vibe button:active{transform:scale(.98)}@media(prefers-reduced-motion:reduce){.ds-vibe button{transition:none}}"
+    },
+    {
+      "name": "Placa pública", "kind": "card", "refersTo": "plate",
+      "description": "El objeto importante sobre blanco: tanda, QR o total de compra.",
+      "html": "<section class=\"ds-plate\"><h2>Con consumición</h2><strong>$10.000</strong><p>Incluye $10.000 para gastar en la barra.</p></section>",
+      "css": ".ds-plate{padding:20px;border-radius:18px;background:#fff;color:#0b0812;font-family:var(--font-sans,Archivo,Arial,sans-serif);box-shadow:none}.ds-plate h2{margin:0;font-stretch:62%;font-weight:800;font-size:24px;text-transform:uppercase;line-height:.9}.ds-plate strong{display:block;margin-top:12px;font-size:24px;font-variant-numeric:tabular-nums}.ds-plate p{margin:8px 0 0;color:rgb(11 8 18 / .62);font-size:14px}"
+    },
+    {
+      "name": "Contenedor Backstage", "kind": "card",
+      "description": "Agrupación existente del panel: una lista de productos o el resumen del link, con profundidad tonal.",
+      "html": "<section class=\"ds-panel-box\"><h2>El cliente recibe esto</h2><p>Código aplicado: <b>JUANA</b></p><div class=\"ds-panel-row\"><span>1× Mesa 5<br><small>10 personas</small></span><strong>$200.000</strong></div></section>",
+      "css": ".ds-panel-box{padding:20px;border:1px solid var(--color-line,rgb(214 204 255 / .09));border-radius:var(--radius-box,16px);background:var(--color-surface,#120c1c);color:var(--color-ink,#f1edfa);font-family:var(--font-sans,Archivo,Arial,sans-serif)}.ds-panel-box h2{margin:0;font-size:18px;font-weight:600}.ds-panel-box p{color:var(--color-muted,#a79fba);font-size:14px}.ds-panel-box b{color:var(--color-ink,#f1edfa);font-family:var(--font-mono,monospace)}.ds-panel-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--color-line,rgb(214 204 255 / .09));font-size:14px}.ds-panel-row small{color:var(--color-muted,#a79fba)}.ds-panel-row strong{font-variant-numeric:tabular-nums}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A · Backstage",
+    "overview": "La web es la fiesta; el panel y el staff son herramientas de producción.\n\nLa web vende; el panel y el staff operan (Backstage). La web es el arte de la marca hecho sistema (`public/brand/mala-costumbre-ttf-board.jpg`).",
+    "keyCharacteristics": [],
+    "rules": [],
+    "dos": [],
+    "donts": [
+      "Tarjetas de plantilla.",
+      "Emojis como íconos.",
+      "Etiquetas en mayúsculas espaciadas arriba de los títulos.",
+      "Texto con fondo al estilo IG.",
+      "Stickers girados.",
+      "Avance automático.",
+      "Repetir la marca o el eslogan para llenar."
+    ]
+  }
+}

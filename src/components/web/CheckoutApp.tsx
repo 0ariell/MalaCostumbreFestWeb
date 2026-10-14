@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, available, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
-import { clearCart, getCart, getRef, type Cart } from '@/lib/data/cart';
+import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
 import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
@@ -54,9 +54,10 @@ function CheckoutForm() {
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [linkError, setLinkError] = useState('');
 
   // Si vino por el link de una pública, su código queda puesto y no se cambia (plan 14 · §4.1).
-  useEffect(() => { const ref = getRef(); setCartState(getCart()); setLockedRef(!!ref); setF((x) => ({ ...x, code: (ref ?? '').toUpperCase() })); }, []);
+  useEffect(() => { const shared = importCheckoutLink(); setLinkError(shared.error ?? ''); const ref = getRef(); setCartState(getCart()); setLockedRef(!!ref); setF((x) => ({ ...x, code: (ref ?? '').toUpperCase() })); }, []);
   useEffect(() => {
     if (user) setF((x) => ({ ...x, name: x.name || user.name, dni: x.dni || user.dni, email: x.email || user.email }));
   }, [user]);
@@ -73,6 +74,8 @@ function CheckoutForm() {
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
+  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(i.b.free ? i.b.maxPerDni ?? 1 : i.t.maxPerOrder, available(i.b))));
+  const saleClosed = ['pausada', 'finalizado'].includes(db.event.status);
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
   const anyGroup = items.some((i) => groupOf(i) > 1);
@@ -82,6 +85,7 @@ function CheckoutForm() {
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
+    if (linkError || unavailable || saleClosed) return;
     setError('');
     setTouched({ name: true, dni: true, email: true });
     const bad = (Object.keys(issues) as Key[]).find((k) => issues[k]);
@@ -119,6 +123,14 @@ function CheckoutForm() {
         <Pill onClick={load.retry} className="w-full">Reintentar</Pill>
       </Moment></WebPage>
     );
+
+  if (linkError || unavailable || saleClosed)
+    return <WebPage><Moment className="min-h-[55dvh] justify-center">
+      <Flyer size="md">Revisá tu selección</Flyer>
+      <p role="alert" className="text-muted">{linkError || (saleClosed ? 'La venta está cerrada por ahora.' : 'Alguna entrada del carrito ya no está disponible en esa cantidad. Elegí nuevamente antes de pagar.')}</p>
+      <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
+      <Pill tone="outline" className="w-full" onClick={() => { clearCart(); location.href = '/#entradas'; }}>Vaciar carrito</Pill>
+    </Moment></WebPage>;
 
   if (!count)
     return (
@@ -191,10 +203,10 @@ function CheckoutForm() {
                   </Field>
                 </div>
                 {lockedRef ? (
-                  <p className="text-[15px] text-muted">Te atiende <b className="text-white">{promoterName ?? f.code}</b>.</p>
+                  <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-white underline underline-offset-4">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
                     <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
                       <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>

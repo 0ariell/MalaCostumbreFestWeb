@@ -5,7 +5,6 @@ import { money } from '@/lib/domain/money';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { Icon } from '@/components/ui/Icon';
 import { withBoundary } from '@/lib/monitoring';
-import { fetchCounts, VibeBars } from './VibeCounter';
 import { useTickets, type Line } from './useTickets';
 import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
 import { CartBar } from './CartBar';
@@ -29,7 +28,7 @@ function StoryLanding() {
     const el = track.current;
     if (!el) return;
     const to = Math.max(0, Math.min(el.children.length - 1, i));
-    el.scrollTo({ left: to * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    el.scrollTo({ left: to * el.clientWidth, behavior: smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
     setCur(to);
   }, []);
 
@@ -37,7 +36,6 @@ function StoryLanding() {
     { name: 'Fecha', node: <Cover tk={tk} common={common} next={() => go(1)} /> },
     { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
-    { name: 'Encuesta', node: <Poll /> },
     { name: 'La noche', node: <Night /> },
   ];
 
@@ -60,23 +58,15 @@ function StoryLanding() {
   const step = (d: number) => go(cur + d);
 
   return (
+    <div id="entradas" className="scroll-mt-14">
+    <DesktopLanding tk={tk} common={common} vip={vip} presale={presale} />
     <section
-      id="entradas"
       aria-roledescription="carrusel"
       aria-label="Mala Costumbre, la fiesta en capítulos"
-      className="relative h-[calc(100svh-56px)] min-h-[620px] scroll-mt-14 bg-black lg:h-[min(calc(100svh-56px),960px)] lg:py-6"
+      className="relative h-[calc(100svh-56px)] min-h-[620px] bg-black lg:hidden"
       onKeyDown={(e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }}
     >
-      {/* Compu: el board de la marca alrededor del flyer (las cuatro esquinas del arte original) */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
-        <div className="smoke absolute inset-0 opacity-70" />
-        <p className="board-mark absolute top-8 left-10">Mala Costumbre<br />by TTF<span className="mt-2 block h-px w-10 bg-lilac/60" /></p>
-        <p className="board-mark absolute top-8 right-10 text-right">La fiesta<br />que no<br />se explica<span className="mt-2 ml-auto block h-px w-10 bg-lilac/60" /></p>
-        <p className="board-mark absolute bottom-8 left-10"><span className="mb-2 block h-px w-10 bg-lilac/60" />{E.genres.map((g) => <span key={g} className="block">{g}</span>)}</p>
-        <p className="board-mark absolute right-10 bottom-8 text-right"><span className="mb-2 ml-auto block h-px w-10 bg-lilac/60" />{E.vibes.map((v) => <span key={v} className="block">{v}</span>)}</p>
-      </div>
-
-      <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black lg:aspect-[9/16] lg:w-auto lg:rounded-[22px] lg:ring-1 lg:ring-line-strong">
+      <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
           <ChapterRail items={chapters.map((c) => c.name)} current={cur} onPick={(i) => go(i)} label="Capítulos" />
         </div>
@@ -102,22 +92,59 @@ function StoryLanding() {
             </article>
           ))}
         </div>
-        <CartBar tk={tk} />
       </div>
 
-      {/* Compu: flechas a los costados del flyer */}
-      <div className="pointer-events-none absolute inset-0 hidden items-center justify-center lg:flex">
-        <div className="flex w-[calc(min(100svh-104px,912px)*9/16+176px)] justify-between">
-          <button type="button" onClick={() => step(-1)} disabled={cur === 0} aria-label="Capítulo anterior" className="pointer-events-auto grid size-12 cursor-pointer place-items-center rounded-full bg-white text-black transition-transform hover:scale-105 disabled:invisible"><Icon name="chevron" className="rotate-180" /></button>
-          <button type="button" onClick={() => step(1)} disabled={cur === chapters.length - 1} aria-label="Capítulo siguiente" className="pointer-events-auto grid size-12 cursor-pointer place-items-center rounded-full bg-white text-black transition-transform hover:scale-105 disabled:invisible"><Icon name="chevron" /></button>
-        </div>
-      </div>
       <p className="sr-only" aria-live="polite">{chapters[cur]?.name}, capítulo {cur + 1} de {chapters.length}</p>
     </section>
+    <GenreMarquee />
+    <CartBar tk={tk} />
+    </div>
   );
 }
 
 type Tk = ReturnType<typeof useTickets>;
+
+function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; vip: Line[]; presale: boolean }) {
+  const [category, setCategory] = useState<'general' | 'vip'>('general');
+  return (
+    <section aria-label="Fecha y entradas de Mala Costumbre" className="relative hidden overflow-hidden lg:block">
+      <div aria-hidden className="smoke pointer-events-none absolute inset-0 opacity-70" />
+      <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-14 xl:gap-20 xl:px-16">
+        <div className="flex min-w-0 flex-col pt-6">
+          <picture>
+            <source type="image/webp" srcSet="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width:1280px) 600px, 50vw" />
+            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[650px]" fetchPriority="high" />
+          </picture>
+          <h1 className="flyer mt-4 text-[clamp(76px,7.5vw,116px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
+          <p className="mt-6 max-w-[26ch] text-[24px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
+          <div className="mt-8 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
+          <PillLink href="#preguntas" size="sm" tone="outline" className="mt-8 min-h-11 self-start">Preguntas frecuentes</PillLink>
+        </div>
+        <div className="flex min-h-[590px] max-h-[800px] flex-col rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
+          {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
+            {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : 'Mesas y VIP'}</button>)}
+          </div>}
+          {category === 'vip' && vip.length ? <Vip tk={tk} vip={vip} /> : <Batches tk={tk} common={common} presale={presale} />}
+        </div>
+      </div>
+      <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
+        <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{E.dateLong}</span></p>
+        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{E.venue}{E.address.includes('confirmar') ? '' : ` · ${E.address}`}</span></p>
+        <p className="text-muted">Ingreso<span className="mt-1 block font-semibold text-white">Mayores de 18, con DNI físico</span></p>
+      </div>
+    </section>
+  );
+}
+
+function GenreMarquee() {
+  const [paused, setPaused] = useState(false);
+  return <div className="flex items-center gap-4 overflow-hidden border-y border-line bg-chrome py-1 pl-4 text-black">
+    <p className="sr-only">Reggaeton Perreo Bellakeo</p>
+    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>Reggaeton · Perreo · Bellakeo <span className="ml-8">✦</span></span>)}</div></div>
+    <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)} className="mr-4 min-h-11 shrink-0 cursor-pointer rounded-full border border-black/35 px-4 text-xs font-semibold">{paused ? 'Reanudar' : 'Pausar'}</button>
+  </div>;
+}
+
 
 /** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
 function urgency(common: Line[]): string | null {
@@ -145,6 +172,7 @@ function Cover({ tk, common, next }: { tk: Tk; common: Line[]; next: () => void 
         </picture>
         <h1 className="flyer mt-1 text-center text-[clamp(46px,13vw,66px)] text-white">Vie 20.11<br />Sucht</h1>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4">
+          <p className="text-center text-[15px] text-chrome">La noche se nos hizo mala costumbre…</p>
           <Countdown to={E.startsAt} />
           {alert && <p className="flyer rounded-[10px] bg-chrome px-3 pt-1.5 pb-1 text-[22px] text-black">{alert}</p>}
         </div>
@@ -194,7 +222,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
       <>
         <Flyer as="h2" className="text-white">La venta<br />abre pronto</Flyer>
         {tk.opensAt && <p className="flyer mt-4 text-[24px] text-chrome">Abre el {tk.opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
-        <p className="mt-4 max-w-[32ch] text-[17px] text-white/80">La primera tanda es la más barata y vuela. Dejá tu cuenta lista y el día que abra comprás en segundos.</p>
+        <p className="mt-4 max-w-[32ch] text-[17px] text-white/80">Creá tu cuenta para comprar cuando abra la venta.</p>
         <PillLink href="/registro?next=/%23entradas" className="mt-auto w-full">Crear mi cuenta</PillLink>
       </>
     );
@@ -238,7 +266,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
         ))}
       </div>
       {toVip && (
-        <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 border-t border-line pt-3 text-left text-white">
+        <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
           <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">Mesas y vouchers VIP, con consumo incluido</span></span>
           <span className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40"><Icon name="chevron" size={18} /></span>
         </button>
@@ -287,19 +315,6 @@ function Stepper({ l, max, change, light = false }: { l: Line; max: number; chan
       <span className="num w-6 text-center text-[18px] font-bold" aria-live="polite">{l.q}</span>
       <button type="button" className="grid size-11 cursor-pointer place-items-center text-xl font-bold disabled:opacity-30" disabled={l.q >= max} onClick={() => change(l.t.id, 1)} aria-label={`Agregar otra ${l.t.name}`}>+</button>
     </span>
-  );
-}
-
-/** La encuesta de la fiesta: cuántos cornudos y cuántos infieles van (se elige al comprar). */
-function Poll() {
-  const [v, setV] = useState<{ cornudo: number; infiel: number } | null>(null);
-  useEffect(() => { void fetchCounts().then((r) => r && setV(r)); }, []);
-  return (
-    <>
-      <Flyer as="h2" className="text-white">¿Cornudo<br />o infiel?</Flyer>
-      <div className="my-auto"><VibeBars v={v} /></div>
-      <p className="text-[15px] text-white/75">Lo elegís cuando sacás tu entrada. <a href="/cornudos" className="font-semibold text-white underline underline-offset-4">Ver el contador</a></p>
-    </>
   );
 }
 

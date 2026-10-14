@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
   // Deshabilitado = solo contorno: nunca se confunde con un primario activo.
   primary: 'bg-chrome text-on-chrome border border-chrome hover:bg-chrome-hover active:bg-chrome-press disabled:bg-transparent disabled:border-line-strong disabled:text-muted',
   secondary: 'text-ink border border-line-strong bg-transparent hover:border-chrome/60 hover:bg-surface-2',
-  ghost: 'text-muted border border-transparent hover:text-ink hover:bg-surface-2',
+  ghost: 'text-muted border border-line-strong hover:text-ink hover:bg-surface-2',
   danger: 'text-bad-ink border border-bad/50 bg-bad/10 hover:bg-bad/20',
 };
 const sizes: Record<Size, string> = {

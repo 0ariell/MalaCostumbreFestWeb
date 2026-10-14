@@ -25,6 +25,8 @@ export const EVENT_ROW = { id: EVENT_ID, name: 'Mala Costumbre', starts_at: '202
   settings: { sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
 
 export async function realCatalog(page: Page) {
+  await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(TYPES.map(({ batches, ...t }) => t)) }));
+  await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(TYPES.flatMap((t) => t.batches)) }));
   await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
     body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: TYPES }] : [EVENT_ROW]) }));
   // Con sesión, los datos llegan juntos por my_bootstrap

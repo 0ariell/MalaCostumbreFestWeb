@@ -5,7 +5,7 @@
 export const EVENT_CONTENT = {
   name: 'Mala Costumbre',
   by: 'by TTF',
-  tagline: 'La fiesta que no se explica',
+  tagline: 'La noche se nos hizo mala costumbre…',
   dateLabel: 'VIE 20 · NOV',
   dateLong: 'Viernes 20 de noviembre',
   /** Para la cuenta regresiva. Ajustar cuando se confirme el horario. */
@@ -14,7 +14,6 @@ export const EVENT_CONTENT = {
   address: 'Dirección a confirmar',
   doors: 'Horario a confirmar',
   genres: ['Reggaetón', 'Trap', 'Perreo'],
-  vibes: ['Buenas vibras', 'Buena gente', 'Mala costumbre'],
   lineup: [
     { name: 'TBA', role: 'Headliner' },
     { name: 'TBA', role: 'Invitado especial' },

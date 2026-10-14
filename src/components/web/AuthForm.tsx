@@ -191,7 +191,7 @@ function AuthForm({ mode }: { mode: Mode }) {
           </Field>
         )}
         {mode === 'login' && view === 'form' && (
-          <button type="button" className="-mt-1 min-h-11 cursor-pointer self-start text-[15px] font-semibold text-white underline underline-offset-4" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
+          <button type="button" className="-mt-1 min-h-11 cursor-pointer self-start rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
             Olvidé mi contraseña
           </button>
         )}
@@ -209,11 +209,11 @@ function AuthForm({ mode }: { mode: Mode }) {
 
       <div className="mt-8 border-t border-line pt-6 text-[16px] text-muted">
         {view === 'recover' ? (
-          <button type="button" className="min-h-11 cursor-pointer font-semibold text-white underline underline-offset-4" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
+          <button type="button" className="min-h-11 cursor-pointer rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
         ) : mode === 'login' ? (
-          <>¿Primera vez? <a className="font-semibold text-white underline underline-offset-4" href={`/registro${location.search}`}>Creá tu cuenta</a></>
+          <>¿Primera vez? <a className="ml-2 inline-flex min-h-11 items-center rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" href={`/registro${location.search}`}>Creá tu cuenta</a></>
         ) : (
-          <>¿Ya tenés cuenta? <a className="font-semibold text-white underline underline-offset-4" href={`/login${location.search}`}>Ingresá</a></>
+          <>¿Ya tenés cuenta? <a className="ml-2 inline-flex min-h-11 items-center rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" href={`/login${location.search}`}>Ingresá</a></>
         )}
       </div>
     </Shell>
@@ -297,7 +297,7 @@ function ResendInline({ email }: { email: string }) {
   if (!email) return null;
   return (
     <span className="mt-2 block">
-      <button type="button" className="cursor-pointer font-medium underline disabled:no-underline disabled:opacity-60" disabled={wait > 0} onClick={send}>
+      <button type="button" className="min-h-11 cursor-pointer rounded-full border border-current/35 px-4 font-medium disabled:opacity-60" disabled={wait > 0} onClick={send}>
         {wait ? `Reenviar en ${wait} s` : 'Reenviar el mail de confirmación'}
       </button>
       {msg && <span role="status" className="mt-1 block text-[13px] text-muted">{msg}</span>}

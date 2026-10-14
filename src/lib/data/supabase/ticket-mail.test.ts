@@ -30,6 +30,18 @@ describe('correo de entradas', () => {
     expect(email.text).toContain('no es una entrada');
     expect(email.html).not.toContain('cid:');
   });
+  it('cada pase tiene su propio QR, link y datos del grupo, con el logo real', () => {
+    const email = buildTicketEmail({ ...message, kind: 'compra', passes: [message.passes[0], { ...message.passes[0], people: 10, type: 'Mesa 5', credit: 180000, token: token.replace('123456789abc', 'abcdef123456') }] }, config.siteUrl);
+    expect(email.html).toContain('https://festival.org/brand/logo-mala-costumbre.jpg');
+    expect(email.html).toContain('cid:qr-0');
+    expect(email.html).toContain('cid:qr-1');
+    expect(email.html).toContain('/qr#' + token.replace('123456789abc', 'abcdef123456'));
+    expect(email.text).toContain('180.000');
+    expect(email.text).toContain('10 lugares');
+    expect(email.text).toContain('repartí los lugares');
+    expect(buildTicketEmail({ ...message, kind: 'reenvio' }, config.siteUrl).subject).toContain('de nuevo');
+    expect(buildTicketEmail({ ...message, kind: 'prueba' }, config.siteUrl).html).not.toContain('cid:');
+  });
   it('no pone el QR en querystring y rechaza URL insegura o token inválido', () => {
     const link = new URL(ticketLink(config.siteUrl, token));
     expect(link.search).toBe('');
