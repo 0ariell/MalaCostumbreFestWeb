@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Tipografía propia (plan 13 · A.8.6): Archivo variable (peso 400–900, ancho 62–125 %),
+   recortada a los caracteres del castellano. Se sirve desde la web y se precarga: no bloquea el primer pintado. */
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('/fonts/archivo-es.woff2') format('woff2');
+}
+
 /*
  * Sistema visual · docs/02-diseno.md
  * Negro con humo violeta, cromo lila en la acción, Archivo variable (el ancho es la firma).
@@ -20,7 +31,7 @@
   --color-lilac: #a78bfa;
   --color-ink: #f1edfa;
   --color-muted: #a79fba;
-  --color-faint: #6b6380;
+  --color-faint: #8a829f;   /* ≥ 4,6:1 sobre todos los fondos oscuros (WCAG AA, plan 13 · A.6) */
   --color-ok: #22c55e;
   --color-ok-soft: #08250f;
   --color-bad: #ef4444;
@@ -34,7 +45,7 @@
   --color-warn-ink: #fcd38a;
 
   --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   --radius-ctl: 10px;
   --radius-box: 16px;
@@ -88,9 +99,14 @@
   .input::placeholder { color: var(--color-faint); }
   .input[aria-invalid="true"] { border-color: var(--color-bad); }
   .smoke {
+    /* Primero la versión JPEG (navegadores viejos ignoran la segunda si no entienden image-set). */
     background:
       linear-gradient(to bottom, var(--color-bg) 0%, transparent 18%, transparent 70%, var(--color-bg) 100%),
       url('/brand/humo.jpg') center 65% / cover no-repeat,
+      var(--color-bg);
+    background:
+      linear-gradient(to bottom, var(--color-bg) 0%, transparent 18%, transparent 70%, var(--color-bg) 100%),
+      image-set(url('/brand/humo-1200.webp') type('image/webp'), url('/brand/humo.jpg') type('image/jpeg')) center 65% / cover no-repeat,
       var(--color-bg);
   }
   .logo-blend {
@@ -123,7 +139,7 @@
     --color-lilac: #7646cc;
     --color-ink: #211b2f;
     --color-muted: #625b71;
-    --color-faint: #777084;
+    --color-faint: #6e6779;   /* ≥ 4,8:1 sobre los fondos claros */
     --color-ok: #167d45;
     --color-ok-soft: #e8f7ee;
     --color-bad: #c43743;

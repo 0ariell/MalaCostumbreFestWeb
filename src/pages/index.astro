@@ -20,7 +20,10 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
       <p class="corner-mark text-right">La fiesta<br />que no<br />se explica<span class="mt-2 ml-auto block h-px w-10 bg-lilac/60"></span></p>
     </div>
     <h1 class="sr-only">Mala Costumbre by TTF · {E.dateLong} en {E.venue}</h1>
-    <img src="/brand/logo-mala-costumbre.jpg" alt="" width="840" height="455" class="logo-blend mx-auto mt-8 w-[min(620px,96%)]" fetchpriority="high" />
+    <picture>
+      <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 646px) 620px, 96vw" />
+      <img src="/brand/logo-mala-costumbre.jpg" alt="" width="840" height="455" class="logo-blend mx-auto mt-8 w-[min(620px,96%)]" fetchpriority="high" />
+    </picture>
     <div class="mx-auto mt-2 flex max-w-4xl flex-col items-center gap-6 text-center">
       <p class="display text-[clamp(30px,8vw,76px)]">
         Vie 20.11 <span class="text-lilac">/</span> Sucht
