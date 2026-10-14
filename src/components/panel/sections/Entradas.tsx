@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
-import { available, batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
+import { available, batchesOf, batchRules, batchState, typesSorted } from '@/lib/domain/batches';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
@@ -92,6 +92,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
     setToggling(false);
   }
   const live = batches.find((b) => batchState(db, b) === 'activa');
+  const rules = live ? batchRules(type, live, money) : '';
   const sold = batches.reduce((a, b) => a + b.sold, 0);
   const quota = batches.reduce((a, b) => a + b.quota, 0);
   const status = !batches.length ? 'Sin tandas: no se puede vender'
@@ -140,7 +141,10 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
                 <option value="comun">Sala común</option><option value="vip">VIP</option>
               </select>
             </Field>
-            <Field label="Descripción en la web" className="sm:col-span-2"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+            <Field label="Descripción en la web" className="sm:col-span-2"
+              hint={f.description.trim() ? 'En la web se lee solo este texto debajo del nombre.' : rules ? `Vacía: la web muestra las reglas de la tanda: “${rules}”. Se cambian en Reglas de cada tanda.` : 'Vacía: no se muestra nada debajo del nombre.'}>
+              <input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            </Field>
             <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
             <Field label="Saldo de barra incluido" hint="Cada tanda puede tener el suyo"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
             <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
@@ -262,7 +266,7 @@ function BatchRow({ batch, state }: { batch: Batch; state: ReturnType<typeof bat
       </div>
       <details className="col-span-2 md:col-span-7">
         <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">
-          Más opciones{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('')}
+          Reglas de la tanda{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
           <Field label="Consumición por unidad" hint="Vacío = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
