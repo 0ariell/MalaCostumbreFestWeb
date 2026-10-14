@@ -8,6 +8,7 @@ import type { Order } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, Empty, Modal } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
+import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
 import { PageHeader, nameOf } from './shared';
 
 export default function Compradores() {
@@ -28,6 +29,7 @@ export default function Compradores() {
     <>
       <PageHeader title="Compradores" />
       {can('buyers.manage') && <PendingRefunds />}
+      {can('buyers.manage') && <RegretRequests />}
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length ? (
@@ -109,6 +111,65 @@ function PendingRefunds() {
             </Button>
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Pedidos del botón de arrepentimiento (plan 13 · A.1.7). Llegan sin cuenta desde /arrepentimiento.
+ * Si la base encontró la compra (mismo mail y DNI) se puede devolver desde acá; si no, revisar a mano.
+ */
+function RegretRequests() {
+  const [items, setItems] = useState<RegretRequest[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const db = useDB();
+  const load = useCallback(async () => { const r = await regret.list(); if (r.ok) setItems(r.value); }, []);
+  useEffect(() => { void load(); }, [load]);
+  const pending = items.filter((x) => x.status === 'pendiente');
+  if (!items.length) return null;
+  const shown = showDone ? items : pending;
+  async function act(x: RegretRequest, status: RegretRequest['status'], refund: boolean) {
+    setBusy(x.id);
+    if (refund && x.orderId) {
+      const r = await api.refundOrder(x.orderId);
+      if (!report(r, 'Devuelto. La entrada quedó anulada.')) { setBusy(null); return; }
+    }
+    const r = await regret.resolve(x.id, status, refund ? 'Devuelto desde el panel' : status === 'rechazado' ? 'Fuera de plazo o sin compra' : undefined);
+    setBusy(null);
+    if (report(r, status === 'rechazado' ? 'Marcado como rechazado.' : 'Marcado como resuelto.')) void load();
+  }
+  return (
+    <div className={`mb-6 rounded-[var(--radius-box)] border px-4 py-3 ${pending.length ? 'border-warn/50 bg-warn/8' : 'border-line'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">{pending.length ? `${pending.length === 1 ? 'Hay 1 pedido' : `Hay ${pending.length} pedidos`} de arrepentimiento` : 'Arrepentimientos: nada pendiente'}</p>
+        <Button size="sm" variant="ghost" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Ver solo pendientes' : `Ver todos (${items.length})`}</Button>
+      </div>
+      {pending.length > 0 && <p className="mt-1 text-sm text-muted">La ley pide responder rápido. Si está en plazo y encontramos la compra, devolvé desde acá.</p>}
+      <ul className="mt-3 divide-y divide-line border-y border-line">
+        {shown.map((x) => {
+          const order = x.orderId ? db.orders.find((o) => o.id === x.orderId) : undefined;
+          return (
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0">
+                <b className="font-medium">{x.name}</b> · <span className="code">{x.code}</span>{' '}
+                <Badge tone={x.status === 'pendiente' ? 'warn' : x.status === 'resuelto' ? 'ok' : 'neutral'}>{x.status}</Badge>{' '}
+                {!x.inTerm && <Badge tone="bad">fuera de plazo</Badge>}
+                <span className="block text-xs text-muted">
+                  DNI {x.dni} · {x.email} · {dateTime(x.createdAt)} · {x.orderId ? `compra encontrada${order ? ` (${money(order.total)}, ${order.status})` : ''}` : `sin compra con ese mail y DNI${x.orderRef ? ` · dijo: ${x.orderRef}` : ''}`}
+                </span>
+              </span>
+              {x.status === 'pendiente' && (
+                <span className="flex flex-wrap gap-2">
+                  {x.orderId && order?.status === 'pagada' && <Button size="sm" variant="danger" loading={busy === x.id} disabled={!!busy} onClick={() => act(x, 'resuelto', true)}>Devolver</Button>}
+                  <Button size="sm" disabled={!!busy} onClick={() => act(x, 'resuelto', false)}>Resuelto</Button>
+                  <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act(x, 'rechazado', false)}>Rechazar</Button>
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

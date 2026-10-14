@@ -50,7 +50,7 @@ Ordenado por impacto en la compra. Cada ítem dice qué se ve hoy, qué se hace 
 | ✅ A.1.4 | Al volver de Mercado Pago **sin sesión** (otro navegador, navegador interno de MP) queda 90 s "Confirmando tu pago" y nunca pide ingresar. | Si no hay sesión: "Ingresá para ver tu compra" con la cuenta precargada. Además, consulta pública del estado por un código corto de la orden (sin datos personales). | Volver de MP en incógnito muestra un camino claro en < 3 s. |
 | ✅ A.1.5 | Atrás desde "Mis entradas" vuelve a "Confirmando tu pago… no vuelvas a pagar"; otro atrás abre MP. | Al confirmar, **reemplazar** la URL (`history.replaceState`) por la del resultado. | Atrás nunca reabre MP ni muestra el aviso de pago. |
 | ✅ A.1.6 | Atrás desde MP puede dejar el botón "Pagar" trabado girando (caché atrás/adelante). | Reiniciar el estado al volver (`pageshow`). | Probado en Safari iOS y Chrome Android reales. |
-| A.1.7 | **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
+| ✅ A.1.7 | *14/10: sin depender del mail. El pedido queda en la base (`regret_requests`) con código de trámite y fecha al instante (la constancia); plazo calculado solo; los dueños lo ven y devuelven en Panel → Compradores. Prueba `38_arrepentimiento.sql` + e2e.* **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
 | ✅ A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
 
 ### A.2 · Regla de los cuatro estados (toda la web y el panel) — ✅ 14/10 (`src/components/ui/DataState.tsx`: `DataState`, `Skeleton`, `SkeletonGroup`, `ErrorState`; adoptado en panel, entradas, checkout y Mi cuenta)
@@ -415,7 +415,7 @@ Cada IA usa su modelo más capaz **solo donde hace falta pensar**, y delega lo m
 | E.5 | Cloudflare Turnstile (claves) y activar CAPTCHA en Supabase Auth | B.5 | El formulario lo muestra solo si existe la clave pública. |
 | E.6 | Clave secreta del webhook de Mercado Pago | B.6 | El webhook ya funciona sin ella (verifica cada pago contra MP). |
 | E.7 | Supabase Pro del 27/10 al 27/11 | B.7 | Plan gratis. |
-| E.8 | Mail de contacto del proyecto | A.1.7 | El formulario de arrepentimiento queda listo y se activa con el mail. |
+| E.8 | Mail de contacto del proyecto | A.1.7 | El arrepentimiento ya funciona sin mail (código en pantalla). El mail se muestra como contacto cuando exista. |
 | E.9 | Dominio + Resend (mails) | Etapa 4 del plan maestro | Mails de Supabase. |
 | E.10 | Bucket de Cloudflare R2 + token para copias | C.6 | Copias internas diarias + descarga manual. |
 | E.11 | Clave de Mercado Pago "Public Key" en Cloudflare (`PUBLIC_MP_PUBLIC_KEY`) | Puesta en marcha | El cobro ya funciona; solo marca el paso en verde. |

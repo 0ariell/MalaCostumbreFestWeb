@@ -68,7 +68,7 @@ test.describe('web pública', () => {
     expect(small).toEqual([]);
   });
 
-  for (const path of ['/', '/login', '/registro', '/legales/terminos']) {
+  for (const path of ['/', '/login', '/registro', '/terminos', '/arrepentimiento', '/checkout']) {
     test(`accesibilidad sin problemas graves: ${path}`, async ({ page }) => {
       await install(page, { persona: 'cliente', latency: 20 });
       await page.goto(path);
