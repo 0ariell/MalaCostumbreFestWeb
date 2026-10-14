@@ -5,9 +5,16 @@ import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { ErrorBoundary } from '@/lib/monitoring';
+import { Icon } from '@/components/ui/Icon';
+
+export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-left text-[15px] text-ink hover:bg-surface-3';
 
 /** Marco de las apps de la noche (puerta, barra): pantalla completa, botones grandes. */
-export function StaffShell({ title, perm, right, children }: { title: string; perm: Permission; right?: ReactNode; children: ReactNode }) {
+/**
+ * Dirección "Backstage": la cabecera es una sola línea (nombre + estado) y todo lo que no se usa
+ * en cada venta/ingreso vive en el menú. La pantalla queda para la tarea.
+ */
+export function StaffShell({ title, perm, right, status, menu, children }: { title: string; perm: Permission; right?: ReactNode; status?: ReactNode; menu?: ReactNode; children: ReactNode }) {
   const session = useSession();
   // Modo sin señal: la pantalla de puerta/barra queda guardada en el celular (public/staff/sw.js).
   useEffect(() => {
@@ -42,18 +49,26 @@ export function StaffShell({ title, perm, right, children }: { title: string; pe
     );
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md">
-        <div>
-          <h1 className="text-xl font-bold [font-stretch:112%]">{title}</h1>
+      <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex items-center justify-between gap-3 border-b border-line bg-bg px-4 py-2">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h1 className="truncate text-lg font-bold [font-stretch:112%]">{title}</h1>
+          {status}
         </div>
-        <div className="flex flex-wrap items-center gap-1 text-sm">
+        <div className="flex items-center gap-1 text-sm">
           {right}
-          {session.can('panel.access') && <a href="/panel" className="inline-flex min-h-11 items-center px-2 text-muted hover:text-ink">Panel</a>}
-          <span className="px-2 text-muted">{session.user.name.split(' ')[0]}</span>
-          <button className="inline-flex min-h-11 cursor-pointer items-center px-2 text-muted hover:text-ink" onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir</button>
+          <details className="group relative">
+            <summary aria-label="Menú" className="grid size-11 cursor-pointer list-none place-items-center rounded-[var(--radius-ctl)] border border-line-strong text-ink hover:bg-surface-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+              <Icon name="more" size={22} />
+            </summary>
+            <div className="absolute top-12 right-0 z-30 flex w-64 flex-col rounded-[var(--radius-box)] border border-line-strong bg-surface-2 p-1.5 shadow-[var(--shadow-float)]" onClick={(e) => { if ((e.target as HTMLElement).closest('button,a')) (e.currentTarget.parentElement as HTMLDetailsElement).open = false; }}>
+              {menu}
+              {session.can('panel.access') && <a href="/panel" className={MENU_ITEM}>Ir al panel</a>}
+              <button type="button" className={MENU_ITEM} onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir <span className="ml-auto text-faint">{session.user.name.split(' ')[0]}</span></button>
+            </div>
+          </details>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pt-5 pb-24"><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-24"><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
       <Toaster />
     </div>
   );

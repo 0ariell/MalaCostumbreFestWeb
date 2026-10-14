@@ -1,7 +1,25 @@
 # Diseño · Mala Costumbre
 
 Fuente de verdad de los tokens: `src/styles/global.css` (`@theme`). Primitivas: `src/components/ui/`.
-Dirección elegida: **pendiente**. Ver las opciones en `docs/17-auditoria-diseno.md`. Cuando se elija, esta sección se reemplaza por sus reglas.
+Dirección elegida: **A · Backstage** (ver `docs/17-auditoria-diseno.md`). La web es la fiesta; el panel y el staff son herramientas de producción.
+
+## Reglas Backstage
+- **Cabecera de staff en una sola línea:** nombre y estado (señal, pendientes). Todo lo demás (pantalla completa, cierre, cambiar nombre, panel, salir) va en el menú "⋯".
+- **La tarea ocupa la pantalla.** En la barra, la carta es una grilla plana; el pedido y el cobro van fijos abajo en el celular y como columna en la compu.
+- **Sin tarjetas para agrupar.** Las secciones llevan un rótulo chico en mayúsculas y las listas son filas.
+- **Selección:** fondo `chrome/15` con anillo `chrome` y un contador en una píldora sólida.
+- **Primario deshabilitado:** solo contorno, sin relleno. Nunca se confunde con uno activo.
+- **El número de la plata manda:** 32 px, ancho 110 %, tabular.
+- **Sin emojis como íconos:** el texto alcanza ("Efectivo", "Transferencia"), y cuando hace falta un ícono se usa el set de `Icon.tsx`.
+- **Escaneo a pantalla completa como diálogo,** con un "Cancelar" grande.
+
+Estado de la implementación:
+- [x] Barra
+- [ ] Escáner y puerta
+- [ ] Inicio del panel
+- [ ] Entradas y Evento
+- [ ] Resto del panel
+- [ ] Retoques en la web
 
 ## Sistema actual
 - **Tres superficies con voz propia:**

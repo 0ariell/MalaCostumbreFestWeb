@@ -23,14 +23,14 @@ test('barra simple: efectivo o transferencia, sin señal queda en cola y se sube
   await expect(page.getByRole('heading', { name: 'Botellas' })).toBeVisible();
   await page.getByRole('button', { name: /^Fernet Branca/ }).click();
   await page.getByRole('button', { name: /^Fernet Branca/ }).click();
-  await page.getByRole('button', { name: '📲 Transferencia' }).click();
+  await page.getByRole('button', { name: 'Transferencia', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '$20.000 en Transferencia' })).toBeVisible();
   expect(calls[0].p_method).toBe('qr_mp');
 
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await page.getByRole('button', { name: /^Absolut/ }).click();
-  await page.getByRole('button', { name: '💵 Efectivo' }).click();
+  await page.getByRole('button', { name: 'Efectivo', exact: true }).click();
   await expect(page.getByText(/Registrado sin señal/)).toBeVisible();
   await expect(page.getByText(/1 por subir/)).toBeVisible();
   expect(calls).toHaveLength(1);
