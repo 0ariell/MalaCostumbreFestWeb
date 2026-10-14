@@ -9,3 +9,7 @@ dist/
 supabase/.temp/
 test-results/
 playwright-report/
+
+# Estado temporal de las tiradas de Impeccable (local, no va al repo)
+.impeccable/questions/
+.impeccable/config.local.json
