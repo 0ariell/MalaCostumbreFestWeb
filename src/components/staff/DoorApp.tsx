@@ -5,6 +5,7 @@ import { dateTime, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, ListRow } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/toast';
+import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
 import { StaffShell } from './StaffShell';
 
@@ -127,9 +128,10 @@ export default function DoorApp() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
+              {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries, guests: state.guests }))}>Imprimir lista</Button>}
               {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : 'Sin señal todavía: se suben solos cuando vuelva', n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
             </div>
-            <p className="mt-3 text-xs text-faint">Bajá la lista antes de abrir y cada tanto. Con la lista, la puerta sigue funcionando sin señal.</p>
+            <p className="mt-3 text-xs text-faint">Bajá la lista antes de abrir y cada tanto. Con la lista, la puerta sigue funcionando sin señal. Plan B: imprimila (o guardala como PDF) por si fallan los celulares.</p>
           </Card>
 
           {state.conflicts.length > 0 && (
