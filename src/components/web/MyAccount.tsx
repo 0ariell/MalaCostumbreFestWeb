@@ -63,7 +63,7 @@ function MyAccount() {
     <WebPage wide className="flex flex-col gap-12">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <Flyer size="lg">Tus entradas</Flyer>
-        <p className="text-[15px] text-muted">{user.email}{user.dni && `, DNI ${user.dni}`} <button type="button" className="ml-3 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/35 px-4 text-sm font-semibold text-white hover:bg-white/10" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</button></p>
+        <p className="text-[15px] text-muted">{user.email}{user.dni && `, DNI ${user.dni}`} <button type="button" className="ml-3 inline-flex min-h-11 cursor-pointer items-center font-semibold text-white underline underline-offset-4 hover:text-chrome" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</button></p>
       </header>
 
       <MyBenefits />
@@ -130,24 +130,31 @@ function MyAccount() {
                 </div>
               )}
               {t.status === 'valida' && (
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    {canMove && splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
-                    {canMove && <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}
-                    <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
-                    <Pill size="md" tone="outline" loading={mailBusy === t.id} disabled={!!mailBusy} onClick={async () => {
-                      setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
-                      report(r, r.ok ? `Pedimos el envío a ${r.value}. Revisá también Spam o Promociones.` : '');
-                    }}>Reenviar QR por mail</Pill>
-                  </div>
+                <div className="flex flex-col gap-4">
+                  {/* Lo que cambia quién entra: arriba y grande. Lo del QR en sí: links chicos debajo. */}
+                  {canMove && (
+                    <div className="grid gap-2 sm:flex sm:flex-wrap">
+                      {splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
+                      <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>
+                    </div>
+                  )}
                   <p className="text-[14px] text-muted">
                     {canMove
                       ? `Podés ${splittable > 0 ? 'repartir o transferir' : 'transferir'} hasta el ${until}.`
                       : `Transferir y repartir cerraron ${db.settings.transferDeadlineHours} horas antes de la fiesta.${size > 1 ? ' Entran todos con este QR: en la puerta dicen cuántos son.' : ''}`}
                   </p>
+                  <div className="flex flex-wrap gap-x-5 border-t border-line pt-2">
+                    <button type="button" className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-white underline underline-offset-4 hover:text-chrome" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>
+                      {staticQr[t.id] ? 'Volver al QR que cambia' : 'Mostrar el QR del mail'}
+                    </button>
+                    <button type="button" disabled={!!mailBusy} aria-busy={mailBusy === t.id || undefined} className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-white underline underline-offset-4 hover:text-chrome disabled:cursor-wait disabled:opacity-60" onClick={async () => {
+                      setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
+                      report(r, r.ok ? `Pedimos el envío a ${r.value}. Revisá también Spam o Promociones.` : '');
+                    }}>{mailBusy === t.id ? 'Enviando…' : 'Reenviarme el QR por mail'}</button>
+                  </div>
                 </div>
               )}
-              <p className="code text-[11px] text-faint">{t.id}</p>
+              <p className="text-[13px] text-faint">Código para consultas: <span className="code">{t.id.slice(0, 8).toUpperCase()}</span></p>
             </div>
           </article>
         );

@@ -37,7 +37,7 @@ function value(field: string, v: unknown): string {
     const c = v as Record<string, unknown>;
     return Object.entries(c).map(([k, n]) => `${WORDS[k] ?? k} ${n}`).join(' · ') || 'vacío';
   }
-  if (field === 'sale_opens_at' && typeof v === 'string') return new Date(v).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (field === 'sale_opens_at' && typeof v === 'string') return new Date(v).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
   if (typeof v === 'object') return 'actualizado';
   if (typeof v === 'string' && WORDS[v]) return WORDS[v]!;
   return `${v}${UNIT[field] ?? ''}`;

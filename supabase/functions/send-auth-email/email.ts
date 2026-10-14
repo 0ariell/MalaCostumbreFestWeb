@@ -1,10 +1,12 @@
 import { mailButton, mailFrame, mailPaper, mailParagraph } from '../_shared/mail-design.ts';
-const actions: Record<string, {subject: string; title: string; message: string; button: string; path: string}> = {
-  signup: {subject:'Confirmá tu cuenta en Mala Costumbre',title:'Confirmá tu correo',message:'Para terminar de crear tu cuenta, confirmá este correo electrónico.',button:'Confirmar mi cuenta',path:'/login'},
-  recovery: {subject:'Restablecé tu contraseña de Mala Costumbre',title:'Recuperá el acceso',message:'Recibimos una solicitud para cambiar tu contraseña. Usá este enlace para elegir una nueva.',button:'Crear nueva contraseña',path:'/restablecer'},
-  invite: {subject:'Tu acceso a Mala Costumbre',title:'Configurá tu acceso',message:'Recibiste una invitación para crear tu cuenta. Elegí tu contraseña para ingresar.',button:'Configurar mi cuenta',path:'/restablecer'},
+
+/** Mails de la cuenta (los dispara Supabase Auth por el hook). Mismo diseño que los de entradas. */
+const actions: Record<string, {subject: string; title: string; message: (hi: string) => string; button: string; path: string; note: string}> = {
+  signup: {subject:'Confirmá tu cuenta en Mala Costumbre',title:'Confirmá tu mail.',message:(hi)=>`${hi ? `${hi}, falta` : 'Falta'} un paso: confirmá este mail para terminar de crear tu cuenta.`,button:'Confirmar mi cuenta',path:'/login',note:'Después ingresás con tu mail y tu contraseña. Tus entradas te llegan también por mail.'},
+  recovery: {subject:'Cambiá tu contraseña de Mala Costumbre',title:'Nueva contraseña.',message:(hi)=>`${hi ? `${hi}, pediste` : 'Pediste'} cambiar la contraseña de tu cuenta. Tocá el botón para elegir una nueva.`,button:'Elegir contraseña nueva',path:'/restablecer',note:'El link vence en una hora. Si venció, pedí otro desde la web.'},
+  invite: {subject:'Tu acceso a Mala Costumbre',title:'Configurá tu acceso.',message:(hi)=>`${hi ? `${hi}, te` : 'Te'} invitaron a crear tu cuenta. Elegí tu contraseña para ingresar.`,button:'Elegir mi contraseña',path:'/restablecer',note:'El link vence en 24 horas.'},
 };
-export function buildAuthEmail(action: string, tokenHash: string, projectUrl: string, siteUrl: string) {
+export function buildAuthEmail(action: string, tokenHash: string, projectUrl: string, siteUrl: string, opts: { name?: string; help?: boolean } = {}) {
   const content = actions[action];
   if (!content || !tokenHash) throw new Error('Tipo de correo no habilitado o enlace incompleto.');
   const project = new URL(projectUrl);
@@ -15,8 +17,10 @@ export function buildAuthEmail(action: string, tokenHash: string, projectUrl: st
   link.searchParams.set('type',action);
   link.searchParams.set('redirect_to',site.origin + content.path);
   const url = link.toString();
-  const html = mailFrame({subject:content.subject, title:content.title, preheader:content.message, intro:content.message, siteUrl,
-    content: mailPaper(mailButton(url, content.button) + `<div style="padding-top:22px;">${mailParagraph('Si el enlace venció, solicitá uno nuevo desde la web.', true, true)}</div>`),
-    footer:'Si no solicitaste este correo, podés ignorarlo. No compartas este enlace: permite acceder a tu cuenta.'});
-  return {subject:content.subject,html,text:`${content.title}\n\n${content.message}\n\n${content.button}: ${url}\n\nSi no lo solicitaste, ignorá este correo. No compartas el enlace.`};
+  const hi = (opts.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const message = content.message(hi);
+  const html = mailFrame({subject:content.subject, title:content.title, preheader:message, intro:message, siteUrl, help: opts.help,
+    content: mailPaper(mailButton(url, content.button) + `<div style="padding-top:22px;">${mailParagraph(content.note, true, true)}</div>`),
+    footer:'Si no pediste este mail, ignoralo. No compartas el link: da acceso a tu cuenta.'});
+  return {subject:content.subject,html,text:`${content.title}\n\n${message}\n\n${content.button}: ${url}\n\n${content.note}\n\nSi no lo pediste, ignorá este mail. No compartas el link.`};
 }
