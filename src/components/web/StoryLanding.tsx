@@ -83,8 +83,10 @@ function StoryLanding() {
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
-          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onStep={step} label="Capítulos" />
+          <ChapterRail items={chapters.map((c) => c.name)} current={cur} label="Capítulos" />
         </div>
+        <SideArrow dir={-1} hidden={cur === 0} onClick={() => step(-1)} />
+        <SideArrow dir={1} hidden={cur === chapters.length - 1} onClick={() => step(1)} />
 
         <div ref={track} className="story-track flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain">
           {chapters.map((c, i) => (
@@ -103,7 +105,7 @@ function StoryLanding() {
                 step(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
               }}
             >
-              <div className={`relative flex h-full cursor-pointer flex-col px-5 pt-[84px] ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
+              <div className={`relative flex h-full cursor-pointer flex-col px-8 pt-[84px] ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
             </article>
           ))}
         </div>
@@ -152,13 +154,24 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
   );
 }
 
+/** Cinta de géneros: corre sola y siempre se leen las tres palabras (cada vuelta entra entera en un celular). */
 function GenreMarquee() {
-  const [paused, setPaused] = useState(false);
-  return <div className="flex items-center gap-4 overflow-hidden border-y border-line bg-chrome py-1 pl-4 text-black">
+  return <div className="overflow-hidden border-y border-line bg-chrome py-1.5 text-black">
     <p className="sr-only">{E.genres.join(', ')}</p>
-    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{E.genres.join(' · ')} <span className="ml-8">✦</span></span>)}</div></div>
-    <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)} className="mr-4 min-h-11 shrink-0 cursor-pointer rounded-full border border-black/35 px-4 text-xs font-semibold">{paused ? 'Reanudar' : 'Pausar'}</button>
+    <div aria-hidden className="genre-marquee flyer flex w-max text-[26px]">
+      {Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-4 pr-4">{E.genres.map((g) => <span key={g} className="flex items-center gap-4">{g}<span className="text-[16px]">✦</span></span>)}</span>)}
+    </div>
   </div>;
+}
+
+/** Flecha al costado de la historia, a media altura: grande para tocarla con el pulgar y latiendo hacia donde va. */
+function SideArrow({ dir, hidden, onClick }: { dir: -1 | 1; hidden: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={dir < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}
+      className={`absolute top-1/2 z-30 grid h-20 w-8 -translate-y-1/2 cursor-pointer place-items-center text-white transition-opacity ${dir < 0 ? 'left-0' : 'right-0'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}>
+      <span className={dir < 0 ? 'rail-nudge-l' : 'rail-nudge-r'}><span className={`block ${dir < 0 ? 'rotate-180' : ''}`}><Icon name="chevron" size={30} /></span></span>
+    </button>
+  );
 }
 
 
@@ -296,19 +309,19 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
       <p className="mt-2 text-[16px] text-white/75">Acceso al VIP y consumo incluido. Un QR para todo el grupo.</p>
-      <ul className="mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
+      <ul className="vip-list mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto pb-6">
         {vip.map((l) => {
           const credit = unitCredit(l.t, l.b);
           const sold = !l.b;
           const chosen = l.q > 0;
           return (
-            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-3.5 ${chosen ? 'plate my-1 px-4' : 'border-b border-line last:border-0'}`}>
+            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-2.5 ${chosen ? 'plate my-1 px-3' : 'border-b border-line last:border-0'}`}>
               <span className="min-w-0">
-                <span className={`flyer block text-[24px] ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`block text-[14px] ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
+                <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
+                <span className={`num mt-1 block text-[16px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+                <span className={`block text-[13px] leading-snug ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
               </span>
-              <span className="flex shrink-0 flex-col items-end gap-1.5">
-                <span className={`num text-[18px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+              <span className="flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}

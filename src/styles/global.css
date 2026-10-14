@@ -234,6 +234,8 @@
 @media (max-width: 1023px) { .board-frame::before { display: none; } }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
+/* Lista VIP de la portada: si sigue abajo, se esfuma en vez de cortarse seco. */
+.vip-list { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 /* Flechitas de la portada: laten hacia el costado para avisar que se pasa de capítulo. */
 .rail-nudge-r, .rail-nudge-l { display: block; animation: nudge 1.4s ease-in-out infinite; }
 .rail-nudge-l { --dir: -1; }
