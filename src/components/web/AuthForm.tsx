@@ -6,9 +6,8 @@ import { EVENT_CONTENT } from '@/config/event';
 import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
-import { Button } from '@/components/ui/Button';
-import { Card, Field } from '@/components/ui/primitives';
-import { Star } from '@/components/ui/Star';
+import { Field } from '@/components/ui/primitives';
+import { Flyer, Pill, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Turnstile, useTurnstile } from './Turnstile';
 
@@ -114,7 +113,7 @@ function AuthForm({ mode }: { mode: Mode }) {
         <Sent title="Revisá tu mail" email={f.email.trim()}>
           Si hay una cuenta con ese mail, te llega un link para crear una contraseña nueva. Vence en una hora.
         </Sent>
-        <Button className="mt-6 w-full" onClick={() => { setView('form'); setTouched({}); }}>Volver a ingresar</Button>
+        <Pill tone="outline" className="mt-8 w-full" onClick={() => { setView('form'); setTouched({}); }}>Volver a ingresar</Pill>
       </Shell>
     );
 
@@ -126,20 +125,20 @@ function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <Shell>
-      <h1 className="title-page">{title}</h1>
-      <p className="mt-1.5 mb-6 text-[15px] text-muted">{subtitle}</p>
+      <Flyer size="lg">{title}</Flyer>
+      <p className="mt-3 mb-8 text-[16px] text-muted">{subtitle}</p>
 
       {params?.has('registrado') && mode === 'login' && view === 'form' && (
-        <p className="mb-5 rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">Cuenta creada. Confirmá tu mail con el link que te mandamos y después ingresá acá.</p>
+        <p className="mb-6 rounded-[14px] bg-chrome px-4 py-3 text-[15px] font-medium text-black">Cuenta creada. Confirmá tu mail con el link que te mandamos y después ingresá acá.</p>
       )}
       {serverError && (
-        <div ref={alertRef} tabIndex={-1} role="alert" className="mb-5 rounded-[var(--radius-ctl)] border border-bad/40 bg-bad-soft px-4 py-3 text-[15px] text-ink outline-none">
+        <div ref={alertRef} tabIndex={-1} role="alert" className="mb-6 rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-ink outline-none">
           {serverError}
           {/no confirmaste/.test(serverError) && <ResendInline email={f.email.trim()} />}
         </div>
       )}
 
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         {registering && (
           <>
             <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={errorOf('name')} errorId="auth-name-err">
@@ -181,7 +180,7 @@ function AuthForm({ mode }: { mode: Mode }) {
               />
               <button
                 type="button"
-                className="absolute top-1/2 right-1 h-10 -translate-y-1/2 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-sm font-medium text-muted hover:text-ink"
+                className="absolute top-1/2 right-0 h-11 -translate-y-1/2 cursor-pointer px-1 text-sm font-semibold text-muted hover:text-white"
                 aria-pressed={showPassword}
                 aria-controls="auth-password"
                 onClick={() => setShowPassword(!showPassword)}
@@ -192,29 +191,29 @@ function AuthForm({ mode }: { mode: Mode }) {
           </Field>
         )}
         {mode === 'login' && view === 'form' && (
-          <button type="button" className="-mt-1 min-h-10 cursor-pointer self-start text-[15px] font-medium text-chrome underline" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
+          <button type="button" className="-mt-1 min-h-11 cursor-pointer self-start text-[15px] font-semibold text-white underline underline-offset-4" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
             Olvidé mi contraseña
           </button>
         )}
         {registering && (
           <p className="text-[13px] text-muted">
-            Al crear tu cuenta aceptás los <a href="/terminos" target="_blank" className="text-ink underline">términos</a> y la{' '}
-            <a href="/privacidad" target="_blank" className="text-ink underline">política de privacidad</a>. No compartimos tus datos.
+            Al crear tu cuenta aceptás los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la{' '}
+            <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">política de privacidad</a>. No compartimos tus datos.
           </p>
         )}
         <Turnstile state={bots} action={view === 'recover' ? 'recuperar' : mode} />
-        <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
+        <Pill type="submit" loading={busy} className="mt-2 w-full">
           {view === 'recover' ? 'Mandarme el link' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
-        </Button>
+        </Pill>
       </form>
 
-      <div className="mt-6 border-t border-line pt-5 text-[15px] text-muted">
+      <div className="mt-8 border-t border-line pt-6 text-[16px] text-muted">
         {view === 'recover' ? (
-          <button type="button" className="cursor-pointer text-ink underline" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
+          <button type="button" className="min-h-11 cursor-pointer font-semibold text-white underline underline-offset-4" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
         ) : mode === 'login' ? (
-          <>¿Primera vez? <a className="font-medium text-ink underline" href={`/registro${location.search}`}>Creá tu cuenta</a></>
+          <>¿Primera vez? <a className="font-semibold text-white underline underline-offset-4" href={`/registro${location.search}`}>Creá tu cuenta</a></>
         ) : (
-          <>¿Ya tenés cuenta? <a className="font-medium text-ink underline" href={`/login${location.search}`}>Ingresá</a></>
+          <>¿Ya tenés cuenta? <a className="font-semibold text-white underline underline-offset-4" href={`/login${location.search}`}>Ingresá</a></>
         )}
       </div>
     </Shell>
@@ -223,9 +222,7 @@ function AuthForm({ mode }: { mode: Mode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[440px]">
-      <Card as="section" size="lg">{children}</Card>
-    </div>
+    <WebPage><section className="mx-auto w-full max-w-[460px]">{children}</section></WebPage>
   );
 }
 
@@ -235,9 +232,9 @@ function PasswordMeter({ length }: { length: number }) {
   return (
     <span className="flex items-center gap-2" aria-live="polite">
       <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-3" aria-hidden>
-        <span className={`block h-full rounded-full transition-[width] ${ok ? 'bg-ok' : 'bg-violet'}`} style={{ width: `${Math.min(100, (length / MIN_PASSWORD) * 100)}%` }} />
+        <span className={`block h-full rounded-full transition-[width] ${ok ? 'bg-ok' : 'bg-chrome'}`} style={{ width: `${Math.min(100, (length / MIN_PASSWORD) * 100)}%` }} />
       </span>
-      {ok ? <span className="text-ok-ink">Largo suficiente</span> : <span>{length} de {MIN_PASSWORD} caracteres · una frase corta sirve</span>}
+      {ok ? <span className="text-ok-ink">Largo suficiente</span> : <span>{length} de {MIN_PASSWORD} caracteres. Una frase corta sirve.</span>}
     </span>
   );
 }
@@ -245,8 +242,7 @@ function PasswordMeter({ length }: { length: number }) {
 function Sent({ title, email, children }: { title: string; email: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center">
-      <span className="grid size-14 place-items-center rounded-full bg-violet/15"><Star size={24} className="text-chrome" /></span>
-      <h1 className="mt-4 title-page">{title}</h1>
+      <Flyer size="lg">{title}</Flyer>
       <p className="mt-2 text-[15px] text-muted">Lo mandamos a</p>
       <p className="mt-0.5 max-w-full truncate text-[17px] font-semibold">{email}</p>
       <p className="mt-4 text-[15px] text-muted">{children}</p>
@@ -263,7 +259,7 @@ function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
       </Sent>
       <div className="mt-6 flex flex-col gap-2">
         <ResendButton email={email} />
-        <Button variant="ghost" className="w-full" onClick={onBack}>Me equivoqué de mail</Button>
+        <Pill tone="outline" className="w-full" onClick={onBack}>Me equivoqué de mail</Pill>
       </div>
     </Shell>
   );
@@ -290,7 +286,7 @@ function ResendButton({ email }: { email: string }) {
   const { wait, msg, send } = useResend(email);
   return (
     <>
-      <Button className="w-full" disabled={wait > 0} onClick={send}>{wait ? `Reenviar en ${wait} s` : 'Reenviar el mail'}</Button>
+      <Pill className="w-full" disabled={wait > 0} onClick={send}>{wait ? `Reenviar en ${wait} s` : 'Reenviar el mail'}</Pill>
       {msg && <p role="status" className="text-center text-[13px] text-muted">{msg}</p>}
     </>
   );

@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'e2e',
+  // El recorrido de capturas (e2e/tour) no es una prueba: corre solo con TOUR=1 (ver CLAUDE.md).
+  testIgnore: process.env.TOUR ? [] : ['**/tour/**'],
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',

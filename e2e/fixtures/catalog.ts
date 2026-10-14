@@ -1,0 +1,35 @@
+import type { Page } from '@playwright/test';
+
+// Catálogo con la forma del real (plan 14): QR gratis agotado, tanda con consumición vendiéndose,
+// entrada sola después, voucher VIP y mesas con nombre (una vendida). Para recorridos visuales y pruebas.
+const cors = { 'access-control-allow-origin': '*' };
+export const EVENT_ID = 'd7138412-78d0-4091-831a-7864c674dc00';
+const iso = new Date(Date.now() - 1e6).toISOString();
+const T = (id: string, name: string, extra: Record<string, unknown>, batches: Record<string, unknown>[]) => ({
+  id, event_id: EVENT_ID, name, kind: 'general', description: '', people_per_unit: 1, bar_credit: 0, max_per_order: 6, sort_order: 1, sector: 'comun', vip: false, active: true, sellable: true, group_pass: true, detail: null, commission_pct: null, updated_at: iso, ...extra,
+  batches: batches.map((b, i) => ({ id: `${id}-b${i}`, ticket_type_id: id, name: `Tanda ${i + 1}`, sort_order: i + 1, price: 10000, service_fee: 0, quota: 100, sold: 0, reserved: 0, free: false, bar_credit: null, entry_until: null, max_per_dni: null, updated_at: iso, ...b })),
+});
+export const TYPES = [
+  T('t-ent', 'Entrada', { description: 'Entrada a la sala común.' }, [
+    { name: 'QR gratis', free: true, price: 0, quota: 50, sold: 50, entry_until: '02:30', max_per_dni: 1 },
+    { name: 'Con consumición', price: 10000, quota: 135, sold: 121, bar_credit: 10000 },
+    { name: 'Entrada sola', price: 10000, quota: 100, sold: 0 },
+  ]),
+  T('t-vou', 'Voucher VIP', { sector: 'vip', vip: true, people_per_unit: 5, bar_credit: 80000, max_per_order: 2, sort_order: 2 }, [{ price: 100000, quota: 5, sold: 2 }]),
+  T('t-cor', 'Corral', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 25, bar_credit: 450000, max_per_order: 1, sort_order: 3 }, [{ price: 500000, quota: 1, sold: 0 }]),
+  T('t-m4', 'Mesa 4', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 4, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 1 }]),
+  T('t-m5', 'Mesa 5', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 5, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 0 }]),
+  T('t-ra', 'Mesa Roja A', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 8 }, [{ price: 160000, quota: 1, sold: 0 }]),
+];
+export const EVENT_ROW = { id: EVENT_ID, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: iso,
+  settings: { sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
+
+export async function realCatalog(page: Page) {
+  await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
+    body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: TYPES }] : [EVENT_ROW]) }));
+  // Con sesión, los datos llegan juntos por my_bootstrap
+  await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
+    event: EVENT_ROW, ticket_types: TYPES.map(({ batches, ...t }) => t), batches: TYPES.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
+  }) }));
+  await page.route(/rpc\/vibe_counts/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ cornudo: 87, infiel: 112 }) }));
+}

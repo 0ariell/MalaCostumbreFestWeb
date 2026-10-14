@@ -34,38 +34,41 @@ async function catalog(page: Page, orderRow?: () => Record<string, unknown>) {
   if (orderRow) await page.route(/rest\/v1\/orders\?id=eq/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([orderRow()]) }));
 }
 
-test('la lista completa muestra el QR gratis, la tanda que sigue y las mesas VIP', async ({ page }) => {
+test('portada: el capítulo de entradas muestra el QR gratis y la tanda que sigue; el VIP, las mesas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await install(page, { persona: 'cliente', latency: 20 });
   await catalog(page);
   await page.goto('/');
-  const list = page.locator('#entradas');   // debajo de la historia de la portada
-  await expect(list.getByRole('heading', { name: 'QR gratis' })).toBeVisible();
-  await expect(list.getByText(/válida para entrar hasta las 02:30/)).toBeVisible();
-  await expect(list.getByText(/Después: \$\s?10\.000 con consumición/)).toBeVisible();
-  await expect(list.getByRole('heading', { name: 'Mesa 4' })).toBeVisible();
-  await expect(list.getByText('Vendida')).toBeVisible();
-  await expect(list.getByRole('button', { name: 'Reservar Mesa 4' })).toBeVisible();
-  await list.screenshot({ path: 'test-results/entradas.png' });
+  await page.getByRole('button', { name: 'Sacar mi QR gratis' }).click();
+  const tickets = page.getByRole('article', { name: /Entradas/ });
+  await expect(tickets.getByText('QR gratis', { exact: true })).toBeVisible();
+  await expect(tickets.getByText(/Para entrar hasta las 02:30/)).toBeVisible();
+  await expect(tickets.getByText(/Después, \$\s?10\.000/)).toBeVisible();
+  await page.getByRole('button', { name: 'VIP', exact: true }).click();
+  const vip = page.getByRole('article', { name: /VIP/ });
+  await expect(vip.getByText('Mesa 4', { exact: true })).toBeVisible();
+  await expect(vip.getByText('Vendida')).toBeVisible();
+  await expect(vip.getByRole('button', { name: 'Reservar Mesa 4' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/portada-vip.png' });
 });
 
-test('portada en historia: se pasa tocando y lo que se agrega ahí es el mismo carrito de la lista', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });   // sin avance automático: la prueba maneja los toques
+test('portada: se pasa tocando (derecha avanza, izquierda vuelve) y lo elegido va a la barra de pago', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await install(page, { persona: 'cliente', latency: 20 });
   await catalog(page);
   await page.goto('/');
-  const story = page.getByRole('region', { name: 'Historia de Mala Costumbre' });
+  const story = page.getByRole('region', { name: /Mala Costumbre, la fiesta en capítulos/ });
   await expect(story.getByRole('heading', { name: /Vie 20\.11/ })).toBeVisible();
-  // Tocar a la derecha avanza (como en Instagram)
   const box = (await story.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.3);
-  await expect(page.getByText('Pantalla 2 de', { exact: false })).toBeAttached();
+  await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.25);
+  await expect(page.getByText('Entradas, capítulo 2 de', { exact: false })).toBeAttached();
+  await expect(story.getByRole('button', { name: 'Entradas', exact: true })).toHaveAttribute('aria-current', 'step');
   await story.getByRole('button', { name: /^Agregar/ }).first().click();
-  await expect(page.getByRole('button', { name: /Continuar/ })).toBeVisible();
-  // La lista de abajo ya lo tiene en el carrito
-  await expect(page.locator('#entradas').getByText('1', { exact: true }).first()).toBeAttached();
-  // Tocar a la izquierda vuelve
-  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.3);
-  await expect(page.getByText('Pantalla 1 de', { exact: false })).toBeAttached();
+  await expect(page.getByRole('link', { name: /Pagar/ })).toBeVisible();
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.25);
+  await expect(page.getByText('Fecha, capítulo 1 de', { exact: false })).toBeAttached();
+  // El carrito queda guardado para la compra
+  expect(await page.evaluate(() => sessionStorage.getItem('mc-cart'))).toContain(':1');
 });
 
 test('QR gratis: sin pago, queda en la cuenta', async ({ page, context }) => {
@@ -78,7 +81,7 @@ test('QR gratis: sin pago, queda en la cuenta', async ({ page, context }) => {
   await page.goto('/checkout');
   await page.check('#co-terms');
   await page.getByRole('button', { name: 'Sacar mi QR gratis' }).click();
-  await expect(page.getByText('¡Listo, estás adentro!')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Estás\s*adentro/ })).toBeVisible();
   await expect(page.getByText(/Tu QR gratis ya está en tu cuenta/)).toBeVisible();
 });
 

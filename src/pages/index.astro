@@ -1,88 +1,44 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
 import StoryLanding from '@/components/web/StoryLanding';
-import TicketSelector from '@/components/web/TicketSelector';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
 const catalog = catalogUrl();
-
-const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104px)]', 'text-[clamp(30px,7vw,80px)]', 'text-[clamp(26px,5.5vw,60px)]'];
 ---
 <WebLayout title="Mala Costumbre">
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
   <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
-  <!-- Portada en formato historia de Instagram (la gente llega desde una historia). Antes de que cargue
-       el código se ve la misma portada quieta: sin saltos y con el contenido para buscadores. -->
+
+  <!-- La fiesta en capítulos (fecha, entradas, VIP, encuesta, la noche). Antes de que cargue el código
+       se ve la misma portada quieta: sin saltos, y con el contenido para los buscadores. -->
   <StoryLanding client:only="react">
-    <section slot="fallback" class="relative flex h-[calc(100svh-56px)] min-h-[600px] flex-col bg-black px-5 pt-[76px] pb-6 lg:h-[min(calc(100svh-56px),940px)]">
-      <div aria-hidden="true" class="smoke absolute inset-0 opacity-90"></div>
-      <div class="relative mx-auto flex h-full w-full max-w-[460px] flex-col">
-        <picture class="-mx-2 mt-2 block">
-          <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 1024px) 460px, 96vw" />
-          <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" class="logo-blend mx-auto w-full max-w-[460px]" fetchpriority="high" />
-        </picture>
-        <h1 class="mt-1 text-center"><span class="story-strong text-[clamp(44px,13vw,64px)] text-white">Vie 20.11<br />Sucht</span></h1>
-        <a href="#entradas" class="mt-auto flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black">Ver entradas</a>
+    <section slot="fallback" class="relative h-[calc(100svh-56px)] min-h-[620px] bg-black lg:h-[min(calc(100svh-56px),960px)] lg:py-6">
+      <div class="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black px-5 pt-16 pb-6 lg:aspect-[9/16] lg:w-auto lg:rounded-[22px] lg:ring-1 lg:ring-line-strong">
+        <div aria-hidden="true" class="smoke absolute inset-0 opacity-90"></div>
+        <div class="board-frame relative flex flex-1 flex-col items-center px-4 pt-6 pb-5">
+          <picture class="block w-full">
+            <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 1024px) 440px, 92vw" />
+            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" class="logo-blend mx-auto w-full max-w-[440px]" fetchpriority="high" />
+          </picture>
+          <h1 class="flyer mt-1 text-center text-[clamp(46px,13vw,66px)] text-white">Vie 20.11<br />Sucht</h1>
+        </div>
+        <a href="#preguntas" class="relative mt-4 inline-flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black">Preguntas</a>
       </div>
     </section>
   </StoryLanding>
 
-  <section id="entradas" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-      <h2 class="story-strong text-[clamp(44px,9vw,84px)]">Todas las entradas</h2>
-      <p class="max-w-md text-muted">Salen en orden: los QR gratis, después la entrada con consumición y al final la entrada sola. Cuando se agota una tanda, sale la siguiente.</p>
-    </div>
-    <TicketSelector client:only="react" />
-  </section>
-
-  <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16 text-center sm:pt-24">
-    <h2 class="sr-only">Line-up</h2>
-    {E.lineup.every((a) => a.name === 'TBA') ? (
-      <div class="flex flex-col items-center gap-2">
-        <p class="story-strong text-[clamp(56px,14vw,150px)]">Line-up</p>
-        <p class="condensed text-[clamp(24px,5vw,48px)] text-lilac">muy pronto</p>
-      </div>
-    ) : (
-    <ul class="flex flex-col items-center gap-1.5 sm:gap-3">
-      {E.lineup.map((a, i) => (
-        <li class="flex flex-col items-center">
-          <span class={`condensed ${lineupSizes[i] ?? lineupSizes[3]} ${i === 0 ? 'text-ink' : 'text-ink/80'}`}>{a.name}</span>
-          <span class="mt-1 text-xs text-faint">{a.role}</span>
-        </li>
-      ))}
-    </ul>
-    )}
-    <p class="mt-6 text-muted">El line-up se anuncia en <a class="text-ink underline" href={`https://instagram.com/${E.instagram}`} rel="noopener" target="_blank">@{E.instagram}</a>.</p>
-  </section>
-
-  <section id="info" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-24">
-    <h2 class="story-strong mb-8 text-[clamp(44px,9vw,84px)]">La noche</h2>
-    <dl class="grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
-      {[
-        ['Cuándo', E.dateLong, E.doors],
-        ['Dónde', E.venue, E.address],
-        ['Edad', 'Mayores de 18', 'Con DNI físico. La entrada es a tu nombre.'],
-        ['Música', E.genres.join(', '), 'Toda la noche.'],
-      ].map(([k, v, d]) => (
-        <div class="border-b border-line py-5 sm:pr-6 lg:border-b-0">
-          <dt class="text-sm text-muted">{k}</dt>
-          <dd class="mt-1 text-xl font-semibold">{v}</dd>
-          <dd class="mt-1 text-sm text-muted">{d}</dd>
-        </div>
-      ))}
-    </dl>
-  </section>
-
-  <section id="preguntas" class="mx-auto grid max-w-6xl scroll-mt-16 gap-8 px-4 pt-24 lg:grid-cols-[1fr_2fr]">
-    <h2 class="story-strong text-[clamp(44px,9vw,84px)]">Preguntas</h2>
+  <section id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
+    <h2 class="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (
         <details class="group border-b border-line">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-medium hover:text-chrome">
+          <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[18px] font-semibold hover:text-chrome">
             {f.q}
-            <span class="text-2xl leading-none font-light text-lilac transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <span class="grid size-8 shrink-0 place-items-center rounded-full ring-1 ring-white/30 transition-transform group-open:rotate-45" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="size-4"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </span>
           </summary>
-          <p class="max-w-[62ch] pb-5 text-muted">{f.a}</p>
+          <p class="max-w-[62ch] pb-6 text-[16px] text-muted">{f.a}</p>
         </details>
       ))}
     </div>

@@ -4,22 +4,21 @@
  */
 export type Vibe = 'cornudo' | 'infiel';
 
-const OPTIONS: { value: Vibe; emoji: string; label: string }[] = [
-  { value: 'cornudo', emoji: '🦌', label: 'Cornudo/a' },
-  { value: 'infiel', emoji: '😈', label: 'Infiel' },
+const OPTIONS: { value: Vibe; label: string }[] = [
+  { value: 'cornudo', label: 'Cornudo' },
+  { value: 'infiel', label: 'Infiel' },
 ];
 
 export function VibePicker({ value, onChange }: { value: Vibe | null; onChange: (v: Vibe | null) => void }) {
   return (
-    <fieldset className="rounded-[var(--radius-box)] border border-violet/40 bg-violet/8 p-4">
-      <legend className="sr-only">¿Cornudo o infiel?</legend>
-      <p className="text-[15px] font-semibold">De onda: ¿vos sos…?</p>
-      <p className="text-[13px] text-muted">No cambia nada de tu compra. Es para el contador de la fiesta.</p>
+    <fieldset>
+      <legend className="flyer text-[26px]">¿Cornudo o infiel?</legend>
+      <p className="mt-1 text-[15px] text-muted">Opcional. No cambia tu compra: suma al contador de la fiesta.</p>
       <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="¿Cornudo o infiel?">
         {OPTIONS.map((o) => (
           <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(value === o.value ? null : o.value)}
-            className={`flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-ctl)] border text-[16px] font-semibold transition-colors ${value === o.value ? 'border-chrome bg-chrome text-on-chrome' : 'border-line-strong bg-surface hover:bg-surface-2'}`}>
-            <span aria-hidden className="text-xl">{o.emoji}</span>{o.label}
+            className={`flyer min-h-20 cursor-pointer rounded-[18px] text-[32px] transition-colors ${value === o.value ? 'bg-white text-black' : 'text-white ring-1 ring-white/30 hover:ring-white/70'}`}>
+            {o.label}
           </button>
         ))}
       </div>

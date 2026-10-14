@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { benefits, describeBenefit, type MyBenefit } from '@/lib/data/supabase/benefits';
-import { Button } from '@/components/ui/Button';
-import { Badge, Card, ListRow } from '@/components/ui/primitives';
+import { Pill } from './ui';
 import { report } from '@/components/ui/toast';
 
 /** "Mis beneficios": lo que te regalaron, para canjear. Si quedó un link pendiente de antes de ingresar, se reclama solo. */
@@ -23,19 +22,21 @@ export function MyBenefits() {
     if (report(r, b.kind === 'entrada' ? '¡Listo! Tu entrada ya está abajo, con su QR.' : b.kind === 'saldo' ? 'Saldo cargado en tu QR.' : 'Activado: mostrá tu QR en la barra.')) void load();
   }
   return (
-    <Card as="section" className="border-violet/40">
-      <h2 id="beneficios" className="mb-2 scroll-mt-20 text-[15px] font-semibold">Mis beneficios</h2>
-      {items.map((b) => (
-        <ListRow key={b.linkId}>
-          <span className="min-w-0">
-            <b className="font-medium">{describeBenefit(b)}</b>
-            <span className="block text-xs text-muted">{b.title}{b.kind === 'producto' || b.kind === 'descuento' ? ' · se usa en la barra con tu QR' : ''}</span>
-          </span>
-          {b.revoked ? <Badge tone="bad">Anulado</Badge>
-            : b.redeemedAt ? <Badge tone="ok">{b.kind === 'producto' || b.kind === 'descuento' ? 'Activo' : 'Canjeado'}</Badge>
-            : <Button size="sm" variant="primary" loading={busy === b.linkId} disabled={!!busy} onClick={() => redeem(b)}>Canjear</Button>}
-        </ListRow>
-      ))}
-    </Card>
+    <section aria-labelledby="beneficios">
+      <h2 id="beneficios" className="flyer scroll-mt-20 text-[30px]">Te regalaron</h2>
+      <ul className="mt-3 divide-y divide-line border-y border-line">
+        {items.map((b) => (
+          <li key={b.linkId} className="flex items-center justify-between gap-4 py-4">
+            <span className="min-w-0">
+              <b className="block text-[17px]">{describeBenefit(b)}</b>
+              <span className="block text-[14px] text-muted">{b.title}{b.kind === 'producto' || b.kind === 'descuento' ? '. Se usa en la barra con tu QR.' : ''}</span>
+            </span>
+            {b.revoked ? <span className="text-[14px] font-semibold text-bad-ink">Anulado</span>
+              : b.redeemedAt ? <span className="text-[14px] font-semibold text-ok-ink">{b.kind === 'producto' || b.kind === 'descuento' ? 'Activo' : 'Canjeado'}</span>
+              : <Pill size="sm" loading={busy === b.linkId} disabled={!!busy} onClick={() => redeem(b)}>Canjear</Pill>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
