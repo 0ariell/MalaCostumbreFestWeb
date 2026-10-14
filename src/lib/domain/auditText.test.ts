@@ -14,6 +14,15 @@ describe('historial en castellano', () => {
     expect(describeAudit({ entity: 'events', action: 'update', detail: JSON.stringify({ cambios: { status: ['borrador', 'en_venta'] } }) }, db)).toBe('Cambió los datos del evento: estado: borrador → en venta');
     expect(describeAudit({ entity: 'event_roles', action: 'insert', detail: JSON.stringify({ nuevo: { user_id: 'u', role: 'owner' } }) }, db)).toBe('Creó el acceso de owner de Tomás');
   });
+  it('ajustes del evento: nombra cada clave que cambió y resume el resto', () => {
+    const before = { mp_fee_pct: 0, transfer_alias: null, sector_capacity: { comun: 300, vip: 100 }, qr_rotation_seconds: 30 };
+    const after = { mp_fee_pct: 0, transfer_alias: 'mala.costumbre', sector_capacity: { comun: 300, vip: 100 }, goal_mode: 'mayor', goal_basis: 'pagadas', qr_rotation_seconds: 30 };
+    const text = describeAudit({ entity: 'events', action: 'update', detail: JSON.stringify({ cambios: { settings: [before, after] } }) }, db);
+    expect(text).toBe('Cambió los datos del evento: alias: vacío → mala.costumbre, objetivos: vacío → se paga el más alto, para cobrar cuentan: vacío → las pagadas');
+    expect(text).not.toContain('{');
+    const many = describeAudit({ entity: 'ticket_types', action: 'update', entityId: 'tt', detail: JSON.stringify({ cambios: { commission_pct: [null, 10], sector: ['comun', 'vip'], vip: [false, true], detail: [null, 'Sillón'] } }) }, db);
+    expect(many).toBe('Cambió la entrada “General”: comisión de la pública: vacío → 10%, sector: sala común → VIP, acceso VIP: no → sí y 1 cambio más');
+  });
   it('texto viejo se muestra tal cual', () => {
     expect(describeAudit({ entity: 'x', action: 'y', detail: 'Editó algo' }, db)).toBe('Editó algo');
   });

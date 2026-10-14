@@ -11,17 +11,49 @@ const FIELD: Record<string, string> = {
   active: 'disponible', tiers: 'escalones', settings: 'ajustes', venue: 'lugar', kind: 'tipo', people_per_unit: 'personas por unidad',
   calc: 'cálculo', beneficiary: 'para', applies_to: 'canal', requires_check_in: 'solo con ingreso', reason: 'motivo', role: 'rol',
   category: 'categoría', starts_at: 'fecha', min_age: 'edad mínima', discount_pct: 'descuento', max_uses: 'usos máximos',
+  commission_pct: 'comisión de la pública', sector: 'sector', vip: 'acceso VIP', sellable: 'se vende', group_pass: 'un QR por grupo',
+  detail: 'detalle', free: 'gratis', entry_until: 'entra hasta', max_per_dni: 'tope por DNI', sort_order: 'orden',
 };
+/** Ajustes del evento (events.settings): se nombra cada uno que cambió, no el objeto entero. */
+const SETTING: Record<string, string> = {
+  mp_fee_pct: 'comisión de Mercado Pago', reservation_minutes: 'reserva durante el pago', transfer_deadline_hours: 'límite para transferir',
+  qr_rotation_seconds: 'rotación del QR', sector_capacity: 'lugares por sector', transfer_alias: 'alias', transfer_holder: 'titular',
+  transfer_bank: 'banco', transfer_cbu: 'CBU', transfer_reservation_minutes: 'reserva por transferencia', sale_opens_at: 'apertura programada',
+  goal_mode: 'objetivos', goal_basis: 'para cobrar cuentan',
+};
+const UNIT: Record<string, string> = { mp_fee_pct: '%', commission_pct: '%', reservation_minutes: ' min', transfer_reservation_minutes: ' min', transfer_deadline_hours: ' h', qr_rotation_seconds: ' s' };
+const WORDS: Record<string, string> = { comun: 'sala común', vip: 'VIP', mayor: 'se paga el más alto', suma: 'se suman', pagadas: 'las pagadas', ingresadas: 'las ingresadas' };
+/** Más de esto en una sola frase no se lee: el resto se resume. */
+const MAX_PARTS = 3;
 const MONEY = new Set(['price', 'service_fee', 'bar_credit']);
-const STATUS: Record<string, string> = { borrador: 'borrador', en_venta: 'en venta', agotado: 'agotado', finalizado: 'finalizado' };
+const STATUS: Record<string, string> = { borrador: 'borrador', en_venta: 'en venta', pausada: 'venta cerrada', programada: 'apertura programada', agotado: 'agotado', finalizado: 'finalizado' };
 
 function value(field: string, v: unknown): string {
   if (v === null || v === undefined || v === '') return 'vacío';
   if (MONEY.has(field) && typeof v === 'number') return money(v);
   if (field === 'status' && typeof v === 'string') return STATUS[v] ?? v;
   if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (field === 'sector_capacity' && typeof v === 'object') {
+    const c = v as Record<string, unknown>;
+    return Object.entries(c).map(([k, n]) => `${WORDS[k] ?? k} ${n}`).join(' · ') || 'vacío';
+  }
+  if (field === 'sale_opens_at' && typeof v === 'string') return new Date(v).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
   if (typeof v === 'object') return 'actualizado';
-  return String(v);
+  if (typeof v === 'string' && WORDS[v]) return WORDS[v]!;
+  return `${v}${UNIT[field] ?? ''}`;
+}
+
+/** "campo: antes → después" para cada cambio; los ajustes se abren en cada clave que cambió. */
+function changeParts(cambios: Record<string, [unknown, unknown]>): string[] {
+  return Object.entries(cambios).flatMap(([field, [before, after]]) => {
+    if (field === 'settings' && before && after && typeof before === 'object' && typeof after === 'object') {
+      const b = before as Record<string, unknown>, a = after as Record<string, unknown>;
+      return [...new Set([...Object.keys(b), ...Object.keys(a)])]
+        .filter((k) => JSON.stringify(b[k] ?? null) !== JSON.stringify(a[k] ?? null))
+        .map((k) => `${SETTING[k] ?? k}: ${value(k, b[k])} → ${value(k, a[k])}`);
+    }
+    return [`${FIELD[field] ?? field}: ${value(field, before)} → ${value(field, after)}`];
+  });
 }
 
 function subject(entity: string, row: Record<string, any>, db: Pick<DB, 'ticketTypes' | 'profiles'>): string {
@@ -69,9 +101,11 @@ export function describeAudit(a: { entity: string; action: string; detail: strin
       a.entity === 'batches' ? (() => { const b = db.batches.find((x) => x.id === a.entityId); return { name: b?.name, ticket_type_id: b?.ticketTypeId }; })() :
       a.entity === 'bar_products' ? { name: db.products.find((p) => p.id === a.entityId)?.name } :
       a.entity === 'commission_rules' ? { name: db.rules.find((r) => r.id === a.entityId)?.name } : {};
-    const parts = Object.entries(d.cambios as Record<string, [unknown, unknown]>).map(([field, [before, after]]) =>
-      `${FIELD[field] ?? field}: ${value(field, before)} → ${value(field, after)}`);
-    return `Cambió ${subject(a.entity, current, db)}: ${parts.join(', ')}`;
+    const parts = changeParts(d.cambios);
+    if (!parts.length) return `Cambió ${subject(a.entity, current, db)}`;
+    const shown = parts.slice(0, MAX_PARTS).join(', ');
+    const rest = parts.length - MAX_PARTS;
+    return `Cambió ${subject(a.entity, current, db)}: ${shown}${rest > 0 ? ` y ${rest} ${rest === 1 ? 'cambio' : 'cambios'} más` : ''}`;
   }
   return a.detail;
 }
