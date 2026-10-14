@@ -51,7 +51,8 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await page.fill('#door-q', 'Martina');
   await page.getByRole('button', { name: /Grupo · quedan 3/ }).click();
   await expect(page.getByText('GRUPO DE 3')).toBeVisible();
-  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByLabel('Cantidad que entra').selectOption('2');
+  await page.getByRole('button', { name: 'Entran 2', exact: true }).click();
   await expect(page.getByText('Entran 2 · quedan 1')).toBeVisible();
   await expect(page.getByText('VIP', { exact: true })).toBeVisible();
   await expect(page.getByText(/3 por subir/)).toBeVisible();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDB } from '@/lib/data';
 import { bar, perkDiscount, type BarClient, type BarMethod, type BarPerk } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
@@ -32,6 +32,7 @@ export default function BarApp() {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ ref: string; text: string; at: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  const saleRef = useRef(newRef());
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
   const [online, setOnline] = useState(true);
   useWakeLock(true);
@@ -55,13 +56,14 @@ export default function BarApp() {
   const fromWallet = client?.walletId ? Math.min(client.balance ?? 0, afterDiscount) : 0;
   const toPay = afterDiscount - fromWallet;
 
-  function add(id: string, d: number) { setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) })); }
-  function reset() { setCart({}); setClient(null); setPerk(null); }
+  function add(id: string, d: number) { if (busy) return; saleRef.current = newRef(); setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) })); }
+  function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); }
 
   async function identify(raw: string) {
     setScanning(false);
     const r = await bar.lookup(raw);
     if (!r.ok) return toast(r.error, 'bad');
+    saleRef.current = newRef();
     setClient(r.value);
     setPerk(null);
     if (!r.value.walletId && !r.value.perks.length) toast(`${r.value.name} no tiene saldo ni beneficios: se cobra todo aparte.`);
@@ -70,7 +72,8 @@ export default function BarApp() {
   async function charge(method: BarMethod) {
     if (!lines.length) return;
     setBusy(true);
-    const ref = newRef();
+    // La misma venta conserva su referencia si una respuesta se corta y el operador reintenta.
+    const ref = saleRef.current;
     const r = await bar.charge({ walletId: client?.walletId ?? null, items: lines.map((l) => ({ productId: l.p.id, quantity: l.q })), method, station, ref, perkId: perk?.linkId ?? null });
     setBusy(false);
     if (!r.ok) return toast(r.error, 'bad');
@@ -140,12 +143,12 @@ export default function BarApp() {
             <div className="mb-3 border-b border-line pb-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate"><b>{client.name}</b>{client.walletId && <span className="num text-muted"> · saldo {money(client.balance ?? 0)}</span>}</p>
-                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { setClient(null); setPerk(null); }}>Quitar</button>
+                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { saleRef.current = newRef(); setClient(null); setPerk(null); }}>Quitar</button>
               </div>
               {client.perks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {client.perks.map((p) => (
-                    <button key={p.linkId} type="button" aria-pressed={perk?.linkId === p.linkId} onClick={() => setPerk(perk?.linkId === p.linkId ? null : p)}
+                    <button key={p.linkId} type="button" aria-pressed={perk?.linkId === p.linkId} onClick={() => { saleRef.current = newRef(); setPerk(perk?.linkId === p.linkId ? null : p); }}
                       className={`min-h-10 cursor-pointer rounded-full border px-3 text-sm ${perk?.linkId === p.linkId ? 'border-chrome bg-chrome text-on-chrome font-semibold' : 'border-line-strong text-ink'}`}>
                       {perk?.linkId === p.linkId ? 'Usando · ' : 'Usar · '}{perkText(p)}
                     </button>
