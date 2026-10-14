@@ -25,6 +25,11 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await page.goto('/staff/puerta');
   await expect(page.getByText('Lista: 2 entradas')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Imprimir lista' }).click();
+  const printed = await page.locator('iframe[srcdoc]').getAttribute('srcdoc');
+  expect(printed).toContain('Lucía Fernández');
+  expect(printed).toContain('41222333');
+
   await page.fill('#door-q', '40123');
   await page.getByRole('button', { name: 'Dar ingreso' }).click();
   await expect(page.getByText('PASA', { exact: true })).toBeVisible();

@@ -53,7 +53,7 @@ Ordenado por impacto en la compra. Cada ítem dice qué se ve hoy, qué se hace 
 | A.1.7 | **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
 | ✅ A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
 
-### A.2 · Regla de los cuatro estados (toda la web y el panel)
+### A.2 · Regla de los cuatro estados (toda la web y el panel) — ✅ 14/10 (`src/components/ui/DataState.tsx`: `DataState`, `Skeleton`, `SkeletonGroup`, `ErrorState`; adoptado en panel, entradas, checkout y Mi cuenta)
 
 Toda pantalla que muestra datos tiene **exactamente cuatro estados**, y nunca se mezclan:
 
@@ -93,7 +93,7 @@ Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), p
 - Montos en los campos con formato ($18.000) y teclado numérico.
 - El "Verificando…" de puerta/barra y la pantalla de "sin acceso" con el mismo diseño, encabezado y un camino de vuelta a la web.
 
-### A.5 · Sistema de diseño v5 (consolidar lo que hay)
+### A.5 · Sistema de diseño v5 (consolidar lo que hay) — ✅ 14/10 (títulos `.title-page`/`.title-block`, `Card size="lg"`, muestra en `/muestra` solo en desarrollo. Radix no hizo falta: el modal usa `<dialog>` nativo, accesible y con Atrás; se suma si aparece un menú o combobox complejo)
 
 No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 
@@ -338,7 +338,7 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 |---|---|---|
 | **Fase A (UX)** | A.4 panel como app (rutas internas, sesión una vez, tema sin flash, tablas → tarjetas en celular) · A.2 en el panel (adoptar `<DataState>` en todas las secciones) · A.3 en el panel (menú "Más", modales y cambios sin guardar con el botón atrás; filtros en la URL) · **A.8 velocidad**: A.8.3 (store), A.8.4 catálogo en un pedido, A.8.5 `my_bootstrap`, A.8.9, A.8.10, A.8.11, A.8.12 | A.1 completo (checkout, Mi cuenta, volver de MP, botones de ingreso, arrepentimiento, promesa de transferir) · A.2 crea `<DataState>` y esqueletos · A.3 en la web pública (login, recuperar contraseña, scroll al volver) · A.5 sistema de diseño v5 + página de muestra `/panel/_ui` · A.6 accesibilidad · A.7 detalles de la página pública · **A.8 velocidad**: A.8.1 caché (primero de todo: 1 línea), A.8.2 redirecciones, A.8.3 (layout), A.8.6 fuentes, A.8.7 imágenes, A.8.8 formularios sin salto |
 | **Fase B (base técnica)** | B.2 staging · B.3 `config.toml` y migraciones por CLI · B.4 Sentry en funciones de pago + límites de error del panel · B.5 anti-bots (toca la sesión) · B.6 webhook · B.8 datos personales mínimos · B.9 aforo y contracargos · B.11 | B.1 chequeos automáticos (GitHub Actions) · B.4 Sentry en la web pública + límites de error de las islas públicas · B.10 Playwright (punta a punta) + axe + medición de §7 en cada PR |
-| **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | Pruebas de punta a punta de puerta y barra (sobre lo que entrega Claude) · PDF del plan B (lista impresa) |
+| **Fase C (la noche)** | C.1 QR · C.2 puerta · C.3 sin señal · C.4 barra · C.5 conciliación · C.6 copias | Pruebas de punta a punta de puerta y barra (sobre lo que entrega Claude) · ✅ PDF del plan B (14/10: "Imprimir lista" en la puerta) (lista impresa) |
 | **Fase D (después)** | D.2 supabase-js · D.3 TanStack Query · D.6 tablas de pagos · D.9–D.12 escala | D.1 limpieza + Biome · D.4 Zod + React Hook Form en formularios públicos · D.5 Radix · D.7 CI completo · D.8 cabeceras y fuentes |
 
 ### 10.2 · Archivos de cada uno

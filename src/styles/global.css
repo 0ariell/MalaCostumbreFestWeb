@@ -88,6 +88,13 @@
   .num { font-variant-numeric: tabular-nums; }
   /* Marca de esquina del board (solo en la web, como en el arte original) */
   .corner-mark { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-lilac); line-height: 1.7; }
+  /* Títulos (plan 13 · A.5): .display para la web pública, .title-page para la cabecera de pantalla, .title-block para estados y avisos */
+  .title-page { font-size: 28px; line-height: 1.15; font-weight: 700; font-stretch: 110%; }
+  @media (min-width: 64rem) { .title-page { font-size: 32px; } }
+  .title-block { font-size: 1.5rem; line-height: 1.2; font-weight: 700; font-stretch: 110%; }
+  /* Dos variantes de tarjeta: .card (Card, p-5) y .card-lg para formularios y estados centrales */
+  .card-lg { padding: 1.5rem; }
+  @media (min-width: 40rem) { .card-lg { padding: 2rem; } }
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-box); min-width: 0; }
   .input {
     width: 100%; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-line-strong);

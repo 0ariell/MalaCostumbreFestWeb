@@ -9,6 +9,7 @@ import { Card, Field, ListRow } from '@/components/ui/primitives';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
 import { withBoundary } from '@/lib/monitoring';
+import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -28,13 +29,13 @@ function CheckoutApp() {
 /** Esqueleto con la forma final (sin saltos ni "No elegiste entradas" mientras carga: plan 13 · A.1.1). */
 function CheckoutSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse" aria-busy="true" aria-label="Cargando">
-      <div className="h-7 rounded-full bg-surface-2" />
+    <SkeletonGroup className="mx-auto max-w-5xl">
+      <Skeleton className="h-7 rounded-full" />
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="h-[520px] rounded-[var(--radius-box)] bg-surface-2" />
-        <div className="hidden h-56 rounded-[var(--radius-box)] bg-surface-2 lg:block" />
+        <Skeleton className="h-[520px] rounded-[var(--radius-box)]" />
+        <Skeleton className="hidden h-56 rounded-[var(--radius-box)] lg:block" />
       </div>
-    </div>
+    </SkeletonGroup>
   );
 }
 
@@ -93,8 +94,8 @@ function CheckoutForm() {
   if (!ready || (!load.ready && !load.error)) return <CheckoutSkeleton />;
   if (!load.ready)
     return (
-      <Card className="mx-auto max-w-lg p-6 text-center sm:p-8">
-        <h1 className="text-2xl font-bold [font-stretch:110%]">No pudimos cargar las entradas</h1>
+      <Card size="lg" className="mx-auto max-w-lg text-center">
+        <h1 className="title-block">No pudimos cargar las entradas</h1>
         <p role="alert" className="mt-2 mb-5 text-muted">{load.error} Tu elección sigue guardada.</p>
         <Button variant="primary" onClick={load.retry}>Reintentar</Button>
       </Card>
@@ -102,8 +103,8 @@ function CheckoutForm() {
 
   if (!count)
     return (
-      <Card className="mx-auto max-w-lg p-6 text-center sm:p-8">
-        <h1 className="text-2xl font-bold [font-stretch:110%]">No elegiste entradas</h1>
+      <Card size="lg" className="mx-auto max-w-lg text-center">
+        <h1 className="title-block">No elegiste entradas</h1>
         <p className="mt-2 mb-5 text-muted">Elegí tus entradas y volvé acá para pagar.</p>
         <LinkButton href="/#entradas" variant="primary">Elegir entradas</LinkButton>
       </Card>
@@ -136,8 +137,8 @@ function CheckoutForm() {
         </details>
 
         {!user ? (
-          <Card as="section" className="p-6 sm:p-8">
-            <h1 className="text-2xl font-bold [font-stretch:110%]">Ingresá para comprar</h1>
+          <Card as="section" size="lg">
+            <h1 className="title-block">Ingresá para comprar</h1>
             <p className="mt-2 text-[15px] text-muted">Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <LinkButton href="/login?next=/checkout" variant="primary" size="lg" className="sm:flex-1">Ingresar</LinkButton>
@@ -145,8 +146,8 @@ function CheckoutForm() {
             </div>
           </Card>
         ) : (
-          <Card as="section" className="p-6 sm:p-8">
-            <h1 className="text-2xl font-bold [font-stretch:110%]">Tus datos</h1>
+          <Card as="section" size="lg">
+            <h1 className="title-block">Tus datos</h1>
             <p className="mt-1 mb-5 text-[15px] text-muted">La entrada sale a tu nombre y en la puerta se controla con tu DNI.</p>
             {error && <p role="alert" className="mb-4 rounded-[var(--radius-ctl)] border border-bad/40 bg-bad-soft px-4 py-3 text-[15px]">{error}</p>}
             <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -226,7 +227,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     return (
       <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
         <Steps current={1} />
-        <h1 className="mt-2 text-2xl font-bold [font-stretch:110%]">Ingresá para ver tu compra</h1>
+        <h1 className="mt-2 title-block">Ingresá para ver tu compra</h1>
         <p className="text-muted">{reported === 'aprobado' ? 'Mercado Pago aprobó tu pago. ' : ''}Ingresá con la cuenta con la que compraste y vas a ver tus entradas. No vuelvas a pagar.</p>
         <LinkButton href={`/login?next=${encodeURIComponent(`/checkout?orden=${orderId}`)}`} variant="primary" size="lg" className="w-full">Ingresar</LinkButton>
       </Card>
@@ -246,7 +247,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     return (
       <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
         <Steps current={1} />
-        <h1 className="mt-2 text-2xl font-bold [font-stretch:110%]">El pago no se completó</h1>
+        <h1 className="mt-2 title-block">El pago no se completó</h1>
         <p className="text-muted">No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.</p>
         <LinkButton href="/checkout" variant="primary" size="lg" className="w-full">Intentar de nuevo</LinkButton>
       </Card>
@@ -254,7 +255,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
   if (state === 'demora')
     return (
       <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
-        <h1 className="text-2xl font-bold [font-stretch:110%]">Esperando a Mercado Pago</h1>
+        <h1 className="title-block">Esperando a Mercado Pago</h1>
         <p className="text-muted">Mercado Pago todavía no nos confirmó el pago. Apenas lo haga, tus entradas aparecen en tu cuenta. No vuelvas a pagar.</p>
         <LinkButton href="/mi-cuenta" variant="primary" size="lg" className="w-full">Ir a mis entradas</LinkButton>
       </Card>
@@ -263,7 +264,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     <Card className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center" aria-busy="true">
       <Steps current={1} />
       <span className="mt-2 size-8 animate-spin rounded-full border-[3px] border-chrome border-t-transparent" aria-hidden />
-      <h1 className="text-2xl font-bold [font-stretch:110%]">Confirmando tu pago…</h1>
+      <h1 className="title-block">Confirmando tu pago…</h1>
       <p role="status" className="text-muted">Estamos esperando la confirmación de Mercado Pago. No cierres esta pantalla ni vuelvas a pagar.</p>
     </Card>
   );

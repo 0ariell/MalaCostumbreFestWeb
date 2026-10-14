@@ -126,7 +126,7 @@ function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <Shell>
-      <h1 className="text-[28px] leading-tight font-bold [font-stretch:110%]">{title}</h1>
+      <h1 className="title-page">{title}</h1>
       <p className="mt-1.5 mb-6 text-[15px] text-muted">{subtitle}</p>
 
       {params?.has('registrado') && mode === 'login' && view === 'form' && (
@@ -224,7 +224,7 @@ function AuthForm({ mode }: { mode: Mode }) {
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[440px]">
-      <Card as="section" className="p-6 sm:p-8">{children}</Card>
+      <Card as="section" size="lg">{children}</Card>
     </div>
   );
 }
@@ -246,7 +246,7 @@ function Sent({ title, email, children }: { title: string; email: string; childr
   return (
     <div className="flex flex-col items-center text-center">
       <span className="grid size-14 place-items-center rounded-full bg-violet/15"><Star size={24} className="text-chrome" /></span>
-      <h1 className="mt-4 text-[26px] leading-tight font-bold [font-stretch:110%]">{title}</h1>
+      <h1 className="mt-4 title-page">{title}</h1>
       <p className="mt-2 text-[15px] text-muted">Lo mandamos a</p>
       <p className="mt-0.5 max-w-full truncate text-[17px] font-semibold">{email}</p>
       <p className="mt-4 text-[15px] text-muted">{children}</p>
