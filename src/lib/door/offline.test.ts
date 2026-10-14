@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicToken, signToken, staticToken, windowAt } from '@/lib/domain/qr';
-import { checkOffline, type DoorEntry } from './offline';
+import { checkOffline, groupInfo, type DoorEntry } from './offline';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const base: DoorEntry = { ticketId: 't1', holderName: 'Ana', holderDni: '40111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: K, usedAt: null };
@@ -23,5 +23,20 @@ describe('puerta sin señal', () => {
   });
   it('QR fijo del mail pasa marcado para pedir DNI', async () => {
     expect(await checkOffline(await staticToken('t1', K), list(), now)).toMatchObject({ ok: true, fijo: true, dni: '40111222' });
+  });
+  it('titular de un grupo: muestra cuántos quedan sin hacer entrar a nadie', async () => {
+    const g = new Map<string, DoorEntry>([
+      ['t1', { ...base, passId: 't1', vip: true }],
+      ['t2', { ...base, ticketId: 't2', holderName: 'Acompañante 1 de Ana', holderDni: '—', passId: 't1', status: 'usada' }],
+      ['t3', { ...base, ticketId: 't3', holderName: 'Acompañante 2 de Ana', holderDni: '—', passId: 't1' }],
+    ]);
+    expect(await checkOffline(await dynamicToken('t1', K, now), g, now)).toMatchObject({ ok: true, vip: true, group: { size: 3, used: 1, remaining: 2, pending: true } });
+    expect(groupInfo(g.values(), 't1')).toEqual({ passId: 't1', size: 3, used: 1, remaining: 2 });
+  });
+  it('QR gratis después de la hora límite no pasa', async () => {
+    const late = list({ deadline: new Date(now - 60_000).toISOString() });
+    expect(await checkOffline(await dynamicToken('t1', K, now), late, now)).toMatchObject({ ok: false, reason: 'horario' });
+    const early = list({ deadline: new Date(now + 60_000).toISOString() });
+    expect(await checkOffline(await dynamicToken('t1', K, now), early, now)).toMatchObject({ ok: true });
   });
 });

@@ -10,6 +10,8 @@ $$;
 create or replace function pg_temp.err(q text) returns text language plpgsql as $$
 begin execute q; return 'SIN ERROR'; exception when others then return sqlerrm; end $$;
 grant all on all tables in schema pg_temp to authenticated;
+-- Plan 14: la venta en efectivo de entradas está apagada para el equipo; acá se prueba la función por si se reactiva.
+grant execute on function public.cash_sale(uuid, uuid, int, jsonb) to authenticated;
 update events set capacity = 400 where id = :'ev';
 update promoters set cash_limit = 200000, guest_quota = 3 where user_id = '00000000-0000-0000-0000-000000000004';
 update batches set quota = quota + 20 where ticket_type_id = '70000000-0000-0000-0000-000000000002';
@@ -79,3 +81,4 @@ select pg_temp.check((select status from orders where id = :'ov') = 'anulada', '
 select pg_temp.check(not exists (select 1 from tickets where order_id = :'ov' and status <> 'anulada'), 'entradas anuladas');
 select pg_temp.check((select sum(amount) from cash_ledger where order_id = :'ov') = 0, 'la caja de la pública vuelve a cero por esa venta');
 \echo 'OK: anular efectivo'
+revoke execute on function public.cash_sale(uuid, uuid, int, jsonb) from authenticated;

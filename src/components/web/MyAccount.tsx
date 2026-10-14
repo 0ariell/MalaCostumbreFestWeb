@@ -8,12 +8,14 @@ import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { sales } from '@/lib/data/supabase/sales';
 
 function MyAccount() {
   const { user, ready } = useSession();
   const db = useDB();
   const load = useLoadState();
   const [transfer, setTransfer] = useState<Ticket | null>(null);
+  const [split, setSplit] = useState<{ lead: Ticket; left: number } | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
   const [secrets, setSecrets] = useState<Record<string, string>>({});
@@ -44,7 +46,10 @@ function MyAccount() {
       </Card>
     ) : <AccountSkeleton />;
 
-  const mine = db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada');
+  // Plan 14: un QR por grupo. Se muestra la entrada del titular; las demás del grupo se cuentan.
+  const owned = db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada');
+  const groupOf = (lead: Ticket) => owned.filter((x) => (x.passId ?? x.id) === lead.id);
+  const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
 
   return (
@@ -66,7 +71,14 @@ function MyAccount() {
         </Card>
       )}
 
-      {mine.map((t) => {
+      {mine.map((lead) => {
+        const group = groupOf(lead);
+        const size = group.length;
+        const used = group.filter((x) => x.status === 'usada').length;
+        const remaining = size - used;
+        // El QR del titular sirve mientras quede alguien del grupo por entrar.
+        const t = { ...lead, status: remaining > 0 ? 'valida' as const : 'usada' as const, usedAt: lead.usedAt ?? group.find((x) => x.usedAt)?.usedAt };
+        const splittable = group.filter((x) => x.id !== lead.id && x.status === 'valida').length;
         const type = db.ticketTypes.find((x) => x.id === t.ticketTypeId)!;
         const batch = db.batches.find((x) => x.id === t.batchId)!;
         const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
@@ -77,7 +89,7 @@ function MyAccount() {
             <div className="flex flex-col items-center gap-3 bg-surface-2 px-5 pt-6 pb-5">
               <div className="flex w-full items-center justify-between">
                 <span className="display text-[15px]">Mala Costumbre</span>
-                <Badge tone={t.status === 'valida' ? 'ok' : 'neutral'}>{t.status === 'valida' ? 'Válida' : 'Usada'}</Badge>
+                <Badge tone={t.status === 'valida' ? 'ok' : 'neutral'}>{t.status === 'valida' ? (size > 1 ? `Para ${size}` : 'Válida') : 'Usada'}</Badge>
               </div>
               {t.status === 'usada' ? (
                 <div className="flex size-[220px] items-center justify-center rounded-[var(--radius-box)] border border-line-strong text-center text-[15px] text-muted">Ya ingresaste<br />{t.usedAt && dateTime(t.usedAt)}</div>
@@ -99,8 +111,13 @@ function MyAccount() {
               <div className="flex flex-wrap gap-2">
                 <Tag>{type.name}</Tag>
                 <Tag>{batch.name}</Tag>
-                {t.seatRole && <Tag>{t.seatRole === 'titular' ? 'Titular de mesa' : 'Invitado de mesa'}</Tag>}
+                {type.vip && <Tag active>VIP</Tag>}
               </div>
+              {size > 1 && (
+                <p className="rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">
+                  <b>Este QR hace entrar a {size} personas.</b> {used > 0 ? `Ya entraron ${used}, quedan ${remaining}.` : 'Pueden llegar juntos o de a partes: en la puerta se escanea cada vez.'}
+                </p>
+              )}
               {wallet && (
                 <div className="rounded-[var(--radius-ctl)] bg-chrome/8 px-4 py-3">
                   <p className="text-sm text-muted">{type.kind === 'mesa' ? 'Saldo compartido de la mesa' : 'Saldo para la barra'}</p>
@@ -110,7 +127,8 @@ function MyAccount() {
               )}
               {t.status === 'valida' && (
                 <div className="mt-auto grid grid-cols-2 gap-2">
-                  <Button onClick={() => setTransfer(t)}>Transferir</Button>
+                  {splittable > 0 && <Button className="col-span-2" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Button>}
+                  <Button onClick={() => setTransfer(lead)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Button>
                   <Button variant="ghost" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'QR dinámico' : 'QR del mail'}</Button>
                 </div>
               )}
@@ -129,7 +147,9 @@ function MyAccount() {
                 {dateTime(o.createdAt)} · {o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}
               </span>
               <span className="flex items-center gap-2">
-                <Badge tone={o.status === 'pagada' ? 'ok' : o.status === 'pendiente' ? 'warn' : 'neutral'}>{o.status}</Badge>
+                {o.status === 'pendiente' && o.payMethod === 'transferencia'
+                  ? <LinkButton size="sm" href={`/checkout?orden=${o.id}&estado=transferencia`}>{o.transferReportedAt ? 'En revisión' : 'Ver cómo transferir'}</LinkButton>
+                  : <Badge tone={o.status === 'pagada' ? 'ok' : o.status === 'pendiente' ? 'warn' : 'neutral'}>{o.status}</Badge>}
                 <span className="num">{money(o.total)}</span>
               </span>
             </ListRow>
@@ -138,6 +158,7 @@ function MyAccount() {
       )}
 
       <TransferModal ticket={transfer} onClose={() => setTransfer(null)} />
+      <SplitModal split={split} onClose={() => setSplit(null)} />
       <Toaster />
     </div>
   );
@@ -164,6 +185,36 @@ function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: ()
           <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
         <Button type="submit" variant="primary" loading={busy}>Transferir</Button>
+      </form>
+    </Modal>
+  );
+}
+
+/** Repartir: pasar algunos lugares del grupo a otra persona, que recibe su propio QR. */
+function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } | null; onClose: () => void }) {
+  const [f, setF] = useState({ name: '', dni: '', email: '', count: 1 });
+  const [busy, setBusy] = useState(false);
+  async function submit(e: SyntheticEvent) {
+    e.preventDefault();
+    if (!split) return;
+    setBusy(true);
+    const res = await sales.splitPass(split.lead.id, f.count, f);
+    setBusy(false);
+    if (report(res, `Listo: ${f.count === 1 ? '1 lugar pasó' : `${f.count} lugares pasaron`} a ${f.name}, con su propio QR.`)) { setF({ name: '', dni: '', email: '', count: 1 }); onClose(); }
+  }
+  return (
+    <Modal open={!!split} onClose={onClose} title="Repartir lugares">
+      <p className="text-sm text-muted">Si alguien del grupo llega por su cuenta, pasale sus lugares: le aparecen en su cuenta con su propio QR (si no tiene cuenta, apenas se registre con ese mail). El saldo de consumición queda en tu QR.</p>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <Field label="¿Cuántos lugares?" hint={`Podés repartir hasta ${split?.left ?? 0}.`}>
+          <input id="sp-count" className="input num" type="number" inputMode="numeric" min={1} max={split?.left ?? 1} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(split?.left ?? 1, Number(e.target.value) || 1)) })} />
+        </Field>
+        <Field label="Nombre y apellido de quien los recibe"><input id="sp-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="DNI"><input id="sp-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
+          <Field label="Mail"><input id="sp-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        </div>
+        <Button type="submit" variant="primary" loading={busy}>Repartir</Button>
       </form>
     </Modal>
   );

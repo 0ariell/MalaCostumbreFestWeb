@@ -12,7 +12,20 @@ export interface PurchaseInput {
   buyer: { name: string; dni: string; email: string };
   promoterCode?: string;
   couponCode?: string;
+  /** Plan 14: medio de pago (las compras gratis no lo usan). */
+  method?: 'mp' | 'transferencia';
+  /** ¿Cornudo o infiel? (opcional). */
+  vibe?: 'cornudo' | 'infiel';
 }
+
+/** Datos para pagar por transferencia (los devuelve el servidor). */
+export interface TransferInfo { code: string; total: number; reservedUntil: string; alias: string; holder?: string; bank?: string; cbu?: string }
+
+/** Resultado de iniciar la compra: link de Mercado Pago, compra gratis ya confirmada o datos de transferencia. */
+/** Estado de una compra propia (la pantalla de resultado lo consulta). */
+export interface OrderStatusInfo { status: string; total: number; buyerEmail: string; payMethod?: string; shortCode?: string; reservedUntil?: string | null; transferReportedAt?: string | null }
+
+export interface CheckoutStart { orderId: ID; initPoint?: string; free?: boolean; transfer?: TransferInfo }
 
 export interface ScanOutcome {
   result: ScanResult;
@@ -36,8 +49,8 @@ export interface Api {
   // Compra online [rpc create_order → edge mp-create-preference → edge mp-webhook]
   createOrder(input: PurchaseInput): Promise<Result<Order>>;
   /** Compra online real: crea la orden en el servidor y devuelve el link de Mercado Pago. */
-  startCheckout(input: PurchaseInput): Promise<Result<{ orderId: ID; initPoint: string }>>;
-  orderStatus(orderId: ID): Promise<Result<{ status: string; total: number; buyerEmail: string }>>;
+  startCheckout(input: PurchaseInput): Promise<Result<CheckoutStart>>;
+  orderStatus(orderId: ID): Promise<Result<OrderStatusInfo>>;
   /** Claves de las entradas propias, para el QR. */
   ticketSecrets(): Promise<Result<Record<ID, string>>>;
   /** En producción esto lo hace el webhook de Mercado Pago, nunca el navegador. */

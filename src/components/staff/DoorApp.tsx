@@ -40,11 +40,25 @@ export default function DoorApp() {
 
   function show(v: DoorVerdict) {
     setShown(v);
+    // Un grupo a la espera de "¿cuántos entran?" todavía no es un ingreso: no va al historial.
+    if (v.ok && v.group?.pending) { try { navigator.vibrate?.(40); } catch { /* */ } return; }
     setLog((l) => [{ at: new Date().toISOString(), v }, ...l].slice(0, 15));
     try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* sin vibración */ }
   }
   async function scan(raw: string) { if (busy) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
-  async function admit(id: string) { setBusy(true); try { show(await door.admit(id)); setQ(''); } finally { setBusy(false); } }
+  async function admit(id: string) {
+    // Titular de un grupo: primero se elige cuántos entran.
+    const g = door.groupOf(id);
+    const e = state.entries.find((x) => x.ticketId === id);
+    if (g.size > 1 && e) {
+      if (g.remaining === 0) { show({ ok: false, reason: 'usada', name: e.holderName, dni: e.holderDni, usedAt: e.usedAt, offline: true }); setQ(''); return; }
+      show({ ok: true, ticketId: id, name: e.holderName, dni: e.holderDni, typeName: e.typeName, vip: e.vip, fijo: false, offline: !navigator.onLine, manual: true, group: { ...g, pending: true } });
+      setQ('');
+      return;
+    }
+    setBusy(true); try { show(await door.admit(id)); setQ(''); } finally { setBusy(false); }
+  }
+  async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
   async function admitGuest(id: string) { setBusy(true); try { show(await door.admitGuest(id)); setQ(''); } finally { setBusy(false); } }
 
   const total = state.entries.filter((e) => e.status !== 'anulada').length;
@@ -75,9 +89,25 @@ export default function DoorApp() {
                 <div className="display text-4xl text-faint">LISTO</div>
                 <p className="text-muted">Escaneá el QR de la entrada o buscá por DNI.</p>
               </>
+            ) : shown.ok && shown.group?.pending ? (
+              <>
+                <div className="display text-[clamp(28px,6vw,44px)] text-ink">GRUPO DE {shown.group.size}</div>
+                <div className="text-2xl font-bold">{shown.name}</div>
+                <div className="num text-lg">DNI {shown.dni}{shown.vip ? ' · VIP' : ''}</div>
+                <p className="text-muted">{shown.group.used ? `Ya entraron ${shown.group.used}. ` : ''}Quedan {shown.group.remaining}. ¿Cuántos entran ahora?</p>
+                <div className="mt-2 flex flex-wrap justify-center gap-2">
+                  {Array.from({ length: Math.min(shown.group.remaining, 10) }, (_, i) => shown.group!.remaining - i).map((n) => (
+                    <Button key={n} variant={n === shown.group!.remaining ? 'primary' : 'secondary'} size="lg" loading={busy && n === shown.group!.remaining} disabled={busy} onClick={() => enter(shown.group!.passId, n)}>
+                      {n === shown.group!.remaining ? `Entran ${n}` : n}
+                    </Button>
+                  ))}
+                </div>
+              </>
             ) : shown.ok ? (
               <>
                 <div className="display text-[clamp(34px,8vw,56px)] text-ok-ink">PASA</div>
+                {shown.vip && <div className="rounded-full bg-violet px-4 py-1 text-lg font-extrabold text-white">VIP</div>}
+                {shown.group?.admitted ? <div className="text-xl font-bold">Entran {shown.group.admitted}{shown.group.remaining ? ` · quedan ${shown.group.remaining}` : ' · grupo completo'}</div> : null}
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}</div>
                 {shown.typeName && <div className="text-muted">{shown.typeName}</div>}
@@ -102,8 +132,9 @@ export default function DoorApp() {
               {results.map((e) => (
                 <ListRow key={e.ticketId}>
                   <span className="min-w-0 truncate">{e.holderName} <span className="text-xs text-faint">· {e.holderDni} · {e.typeName}</span></span>
-                  {e.status === 'valida' && !e.blocked
-                    ? <Button size="sm" loading={busy} onClick={() => admit(e.ticketId)}>Dar ingreso</Button>
+                  {e.status === 'valida' || door.groupOf(e.ticketId).remaining > 0 ? !e.blocked
+                    ? <Button size="sm" loading={busy} onClick={() => admit(e.ticketId)}>{door.groupOf(e.ticketId).size > 1 ? `Grupo · quedan ${door.groupOf(e.ticketId).remaining}` : 'Dar ingreso'}</Button>
+                    : <Badge tone="bad">Bloqueada</Badge>
                     : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `Entró ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
                 </ListRow>
               ))}

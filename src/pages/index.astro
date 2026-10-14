@@ -2,6 +2,7 @@
 import WebLayout from '@/layouts/WebLayout.astro';
 import Countdown from '@/components/web/Countdown';
 import TicketSelector from '@/components/web/TicketSelector';
+import VibeCounter from '@/components/web/VibeCounter';
 import Star from '@/components/ui/Star.astro';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
@@ -55,9 +56,10 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
   <section id="entradas" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16">
     <div class="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
       <h2 class="display text-[clamp(32px,6vw,56px)]">Entradas</h2>
-      <p class="max-w-md text-muted">Cada tipo tiene tres tandas. Cuando se agota una, el precio sube a la siguiente.</p>
+      <p class="max-w-md text-muted">Primero salen los QR gratis, después la entrada con consumición y por último la entrada sola. En el VIP, mesas y vouchers.</p>
     </div>
     <TicketSelector client:only="react" />
+    <div class="mt-10 min-h-[210px]"><VibeCounter client:visible /></div>
   </section>
 
   <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16 text-center sm:pt-24">

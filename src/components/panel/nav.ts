@@ -12,14 +12,14 @@ export interface NavItem {
   group: 'Día a día' | 'Configuración' | 'Control';
 }
 
-/** Navegación del panel. Cada ítem se muestra solo a quien tiene permiso. */
+/**
+ * Navegación del panel. Cada ítem se muestra solo a quien tiene permiso.
+ * Plan 14: sin venta en efectivo, listas ni caja de públicas (se vende por link; los regalos van por Beneficios).
+ */
 export const NAV: NavItem[] = [
   { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access'], group: 'Día a día' },
-  { section: 'vender', label: 'Registrar venta en efectivo', short: 'Vender', icon: 'plus', perms: ['sales.cash'], group: 'Día a día' },
   { section: 'ventas', label: 'Ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
-  { section: 'listas', label: 'Lista de invitados', short: 'Lista', icon: 'list', perms: ['guests.manage_own', 'guests.view_all'], group: 'Día a día' },
   { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], group: 'Día a día' },
-  { section: 'caja', label: 'Control de efectivo', short: 'Caja', icon: 'wallet', perms: ['sales.cash', 'cash.receive', 'cash.reconcile'], group: 'Día a día' },
   { section: 'publicas', label: 'Públicas', short: 'Equipo', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
@@ -37,9 +37,9 @@ export const NAV: NavItem[] = [
  * El cuarto lugar siempre es "Más".
  */
 export function tabsFor(can: (p: Permission) => boolean): string[] {
-  if (can('sales.view_all')) return ['', 'ventas', 'caja'];
-  if (can('team.manage')) return ['', 'equipo', 'vender'];
-  return ['', 'vender', 'listas'];
+  if (can('sales.view_all')) return ['', 'ventas', 'entradas'];
+  if (can('team.manage')) return ['', 'equipo', 'ventas'];
+  return ['', 'ventas'];
 }
 
 export const SECTIONS = NAV.map((n) => n.section);

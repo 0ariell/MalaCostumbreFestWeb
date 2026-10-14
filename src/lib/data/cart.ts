@@ -1,10 +1,10 @@
 /**
  * Carrito y atribución de pública. Viven en el navegador del comprador.
- * La atribución dura 30 días y gana el último link usado (docs/sistema.md §3).
+ * La atribución dura 7 días y gana el último link usado (plan 14 · §4.1).
  */
 const CART_KEY = 'mc-cart';
 const REF_KEY = 'mc-ref';
-const REF_DAYS = 30;
+const REF_DAYS = 7;
 
 export type Cart = Record<string, number>;
 
@@ -36,6 +36,8 @@ export function captureRefFromUrl() {
   const p = new URLSearchParams(location.search).get('r');
   if (p && /^[a-z0-9-]{2,30}$/i.test(p)) {
     setRef(p);
-    history.replaceState(null, '', location.pathname + location.hash);
+    // Link de pública: el cliente llega directo a las entradas (plan 14 · §4.1).
+    history.replaceState(null, '', location.pathname + '#entradas');
+    requestAnimationFrame(() => document.getElementById('entradas')?.scrollIntoView());
   }
 }

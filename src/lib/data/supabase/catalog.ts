@@ -79,11 +79,13 @@ async function done(r: Result<unknown[]>): Promise<Result> {
 const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
+/** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
+export const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt'] as const;
 export const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder'] as const;
-export const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota'] as const;
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder'] as const;
+export const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 export const RULE_COLS = ['name', 'beneficiary', 'ticketTypeId', 'batchId', 'promoterId', 'calc', 'tiers', 'appliesTo', 'requiresCheckIn', 'active'] as const;
 
 export type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
@@ -98,8 +100,11 @@ export const catalog = {
 
   async updateSettings(patch: Partial<Settings>): Promise<Result> {
     const current = remoteStore.get().settings;
-    const settings = toRow({ ...current, ...patch }, ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds']);
-    if (Object.values(settings).some((v) => !nonNegative(v))) return fail('Los ajustes no pueden ser negativos.');
+    // Se manda el objeto completo: hay que incluir todas las claves conocidas para no borrar ninguna.
+    const settings = toRow({ ...current, ...patch }, SETTINGS_KEYS);
+    if (Object.values(settings).some((v) => typeof v === 'number' && !nonNegative(v))) return fail('Los ajustes no pueden ser negativos.');
+    const cap = (settings.sector_capacity ?? {}) as Record<string, unknown>;
+    if (Object.values(cap).some((v) => !nonNegative(v))) return fail('Los topes por sector no pueden ser negativos.');
     return done(await rest('PATCH', 'events', { id: `eq.${activeEventId}` }, { settings }));
   },
 

@@ -1,0 +1,11 @@
+---
+/** Página escondida del contador (plan 14 · §5): para mostrar en historias y en la fiesta. */
+import WebLayout from '@/layouts/WebLayout.astro';
+import VibeCounter from '@/components/web/VibeCounter';
+---
+<WebLayout title="¿Cornudos o infieles?" noindex>
+  <section class="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center gap-6 px-4 pt-10 text-center">
+    <div class="min-h-[420px] w-full"><VibeCounter client:only="react" big /></div>
+    <a href="/#entradas" class="inline-flex h-12 items-center rounded-[var(--radius-ctl)] bg-chrome px-7 text-base font-semibold text-on-chrome">Sacá tu entrada y sumate</a>
+  </section>
+</WebLayout>

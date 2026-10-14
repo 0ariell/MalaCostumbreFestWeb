@@ -15,6 +15,8 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { ReadinessSummary, useReadiness } from './Estado';
+import { SaleControl, VibeStats } from './VentaControl';
+import { PendingTransfers } from './Transferencias';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -44,13 +46,9 @@ interface Todo { title: ReactNode; detail?: ReactNode; href: string; icon: IconN
 /** "Para hacer": lo que el owner tiene que resolver hoy. Cada uno es un botón que lleva a hacerlo. */
 function ownerTodos(db: DB): Todo[] {
   const todos: Todo[] = [];
-  const pending = db.cash.filter((c) => c.kind === 'rendicion' && !c.reconciled);
-  if (pending.length) {
-    const orgs = new Set(pending.map((c) => c.organizerId)).size;
-    todos.push({ icon: 'wallet', title: <>Recibir <span className="num">{money(pending.reduce((a, c) => a + c.amount, 0))}</span> en efectivo</>, detail: `De ${orgs === 1 ? '1 organizador' : `${orgs} organizadores`} · conciliar en Caja`, href: '/panel/caja' });
-  }
-  const nearLimit = db.promoters.filter((p) => promoterCash(db, p.userId).owed > p.cashLimit * 0.8);
-  if (nearLimit.length) todos.push({ icon: 'users', tone: 'warn', title: `${nearLimit.length} ${nearLimit.length === 1 ? 'pública cerca' : 'públicas cerca'} del tope de efectivo`, detail: 'Pediles que rindan', href: '/panel/publicas' });
+  // Plan 14: no hay efectivo de entradas; lo pendiente son las transferencias por confirmar.
+  const transfers = db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia');
+  if (transfers.length) todos.push({ icon: 'wallet', tone: 'warn', title: `${transfers.length} ${transfers.length === 1 ? 'transferencia' : 'transferencias'} por confirmar`, detail: 'Revisá el banco y confirmá en Ventas', href: '/panel/ventas' });
   for (const t of db.ticketTypes) {
     const b = activeBatch(db, t.id);
     if (b && available(b) <= 10) todos.push({ icon: 'receipt', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
@@ -108,6 +106,7 @@ function OwnerOverview() {
       <>
         <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
         <div className="flex max-w-3xl flex-col gap-4">
+          <SaleControl />
           <ReadinessSummary r={ready} link />
           <p className="text-[15px] text-muted">Las ventas, la caja y el aforo aparecen acá apenas se venda la primera entrada.</p>
         </div>
@@ -117,14 +116,17 @@ function OwnerOverview() {
     <>
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta`} />
       <div className="flex flex-col gap-8">
+        <SaleControl />
+        <PendingTransfers />
         <SoldHero db={db} />
         <TodoList todos={ownerTodos(db)} />
+        <VibeStats />
 
         <section aria-label="Plata">
           <StatGrid>
             <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.online)} online`} href="/panel/ventas" />
             <Stat label="Dinero que queda después de gastos" value={money(s.net)} sub="Después de MP y comisiones" />
-            <Stat label="Efectivo pendiente de entregar" value={money(cash.inStreet)} tone={cash.inStreet > 0 ? 'warn' : undefined} sub="Sin rendir" href="/panel/caja" />
+            <Stat label="Transferencias por confirmar" value={db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia').length} href="/panel/ventas" />
             <Stat label="Crédito disponible para consumos" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} usado`} href="/panel/barra" />
           </StatGrid>
           <details className="group mt-3">

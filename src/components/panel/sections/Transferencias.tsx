@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { useDB, useSession } from '@/lib/data';
+import { sales } from '@/lib/data/supabase/sales';
+import { dateTime, money } from '@/lib/domain/money';
+import { Button } from '@/components/ui/Button';
+import { Badge, Card, CardTitle, ListRow } from '@/components/ui/primitives';
+import { report } from '@/components/ui/toast';
+
+/**
+ * Plan 14 · N1.3: transferencias por confirmar. Un dueño mira el banco, busca el código
+ * (MC-12345) en el concepto y confirma: ahí se emiten las entradas.
+ */
+export function PendingTransfers() {
+  const db = useDB();
+  const { can } = useSession();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!can('config.edit')) return null;
+  const items = db.orders
+    .filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia')
+    .sort((a, b) => Number(!!b.transferReportedAt) - Number(!!a.transferReportedAt) || a.createdAt.localeCompare(b.createdAt));
+  if (!items.length) return null;
+
+  async function act(id: string, ok: boolean, who: string) {
+    if (!ok && !confirm(`¿Rechazar la transferencia de ${who}? Se libera el lugar.`)) return;
+    setBusy(id);
+    const r = ok ? await sales.confirmTransfer(id) : await sales.rejectTransfer(id);
+    setBusy(null);
+    report(r, ok ? `Confirmada: ${who} ya tiene sus entradas.` : 'Rechazada: el lugar se liberó.');
+  }
+
+  return (
+    <Card className="mb-6 border-warn/50">
+      <CardTitle right={<Badge tone="warn">{items.length}</Badge>}>Transferencias por confirmar</CardTitle>
+      <p className="mb-2 text-sm text-muted">Buscá el código en el concepto de la transferencia y confirmá cuando veas la plata. Arriba, las que el comprador ya avisó.</p>
+      {items.map((o) => (
+        <ListRow key={o.id}>
+          <span className="min-w-0">
+            <b className="font-medium">{o.buyerName}</b> · <span className="code">{o.shortCode}</span> · <b className="num">{money(o.total)}</b>
+            <span className="block text-xs text-muted">
+              {o.transferReportedAt ? `Avisó que transfirió ${dateTime(o.transferReportedAt)}` : `Sin aviso todavía${o.reservedUntil ? ` · reserva hasta ${dateTime(o.reservedUntil)}` : ''}`}
+            </span>
+          </span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="primary" loading={busy === o.id} disabled={!!busy} onClick={() => act(o.id, true, o.buyerName)}>Confirmar</Button>
+            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act(o.id, false, o.buyerName)}>Rechazar</Button>
+          </span>
+        </ListRow>
+      ))}
+    </Card>
+  );
+}
