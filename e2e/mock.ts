@@ -1,0 +1,65 @@
+import type { BrowserContext, Page, Route } from '@playwright/test';
+
+// Supabase simulado con page.route(): corre el código real del build en estados
+// con sesión / en venta sin tocar la base de verdad.
+const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+const now = Date.now();
+const iso = (d = 0) => new Date(now + d).toISOString();
+const USERS = {
+  cliente: { id: '11111111-1111-1111-1111-111111111111', email: 'lucia@example.com', user_metadata: { name: 'Lucía Fernández', dni: '40123456' } },
+  owner: { id: '22222222-2222-2222-2222-222222222222', email: 'owner@example.com', user_metadata: { name: 'Martina Owner', dni: '30111222' } },
+};
+const TT = [
+  { id: 'aaaaaaa1-0000-0000-0000-000000000001', event_id: EVENT, name: 'General', kind: 'general', description: 'Entrada general a la fiesta.', people_per_unit: 1, bar_credit: 0, max_per_order: 6, sort_order: 1, updated_at: iso(-1e6) },
+  { id: 'aaaaaaa1-0000-0000-0000-000000000002', event_id: EVENT, name: 'Entrada + Barra', kind: 'barra', description: 'Tu entrada con saldo para consumir en la barra.', people_per_unit: 1, bar_credit: 10000, max_per_order: 4, sort_order: 2, updated_at: iso(-1e6) },
+];
+const BATCHES = TT.flatMap((t, i) => [1, 2, 3].map((n) => ({ id: `bbbbbbb${i}-0000-0000-0000-00000000000${n}`, ticket_type_id: t.id, name: `Tanda ${n}`, sort_order: n, price: (i ? 25000 : 15000) + n * 3000, service_fee: 1500, quota: 100, sold: n === 1 ? 92 : 0, reserved: 0, updated_at: iso(-1e6) })));
+const EVENT_ROW = { id: EVENT, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', settings: {}, updated_at: iso(-1e6) };
+const ORDER = { id: 'cccccccc-0000-0000-0000-000000000001', event_id: EVENT, buyer_id: USERS.cliente.id, buyer_name: 'Lucía Fernández', buyer_dni: '40123456', buyer_email: 'lucia@example.com', channel: 'online', status: 'pagada', subtotal: 36000, fees: 3000, total: 39000, created_at: iso(-864e5), paid_at: iso(-864e5), created_by: USERS.cliente.id, updated_at: iso(-864e5) };
+const TICKETS = [0, 1].map((i) => ({ id: `dddddddd-0000-0000-0000-00000000000${i}`, order_id: ORDER.id, event_id: EVENT, ticket_type_id: TT[0].id, batch_id: BATCHES[0].id, owner_id: USERS.cliente.id, holder_name: i ? 'Sofía Fernández con un nombre larguísimo de verdad' : 'Lucía Fernández', holder_dni: i ? '41222333' : '40123456', status: 'valida', transfers: 0, updated_at: iso(-864e5) }));
+
+type Persona = keyof typeof USERS;
+interface Opts { persona?: Persona; latency?: number; orderStatus?: string[]; log?: string[] }
+
+export function install(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log }: Opts = {}) {
+  let statusCalls = 0;
+  const user = USERS[persona];
+  const roles = persona === 'owner' ? [{ role: 'owner' }] : [];
+  return page.route(/supabase\.co\//, async (route: Route) => {
+    const req = route.request();
+    const u = new URL(req.url());
+    const p = u.pathname;
+    log && log.push(`${req.method()} ${p}${u.search ? '?' + decodeURIComponent(u.search).slice(1, 90) : ''}`);
+    await new Promise((r) => setTimeout(r, latency));
+    const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (p === '/auth/v1/user') return json(user);
+    if (p === '/auth/v1/token') return json({ access_token: 'fake', refresh_token: 'fake-r', expires_in: 3600, user });
+    if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+    if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
+    if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
+    if (p === '/rest/v1/rpc/refunds_pending') return json([]);
+    if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
+    const table = p.replace('/rest/v1/', '');
+    const sel = u.searchParams.get('select');
+    if (table === 'event_roles') return json(sel === 'role' ? roles : (persona === 'owner' ? [{ user_id: user.id, event_id: EVENT, role: 'owner', active: true }] : []));
+    if (table === 'events') return json(sel && sel.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }] : [EVENT_ROW]);
+    if (table === 'ticket_types') return json(TT);
+    if (table === 'batches') return json(BATCHES);
+    if (table === 'orders') {
+      if (sel === 'status,total,buyer_email') { const s = orderStatus[Math.min(statusCalls++, orderStatus.length - 1)]; return json([{ status: s, total: 39000, buyer_email: user.email }]); }
+      return json([ORDER]);
+    }
+    if (table === 'tickets') return json(persona === 'cliente' || persona === 'owner' ? TICKETS : []);
+    if (table === 'order_items') return json([{ order_id: ORDER.id, batch_id: BATCHES[0].id, ticket_type_id: TT[0].id, quantity: 2, unit_price: 18000, unit_fee: 1500 }]);
+    if (table === 'profiles') return json([{ id: user.id, name: user.user_metadata.name, email: user.email, dni: user.user_metadata.dni }]);
+    return json([]);
+  });
+}
+
+export async function login(ctx: BrowserContext, persona: Persona) {
+  const user = USERS[persona];
+  await ctx.addInitScript(([s]) => { try { if (!sessionStorage.getItem('__noauth')) localStorage.setItem('mc-auth-session', s); } catch (e) {} }, [JSON.stringify({ access_token: 'fake', refresh_token: 'fake-r', expires_at: Math.floor(Date.now() / 1000) + 3600, user })]);
+}
+
+export { USERS, TT, BATCHES };

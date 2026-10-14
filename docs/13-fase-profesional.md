@@ -112,7 +112,7 @@ No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 
 Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarrollo) con cada pieza en sus estados: así ninguna IA ni persona inventa un botón nuevo.
 
-### A.6 · Accesibilidad (piso WCAG 2.2 AA) — ✅ 14/10 (contraste, áreas tocables, saltar al contenido, notch, barras con nombre; falta axe automático en CI → B.10)
+### A.6 · Accesibilidad (piso WCAG 2.2 AA) — ✅ 14/10 (contraste, áreas tocables, saltar al contenido, notch, barras con nombre; axe automático en `e2e/web.spec.ts` ✅)
 
 - Color "tenue" (`--faint`) a contraste ≥ 4,5:1 (hoy 3,2–3,6:1, falla en textos chicos).
 - Toda área tocable ≥ 44×44 px (hoy: logo 12 px de alto, links de pie 20 px, checkboxes de Usuarios 13 px, estrella del panel 16 px).
@@ -166,7 +166,7 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 
 | # | Qué | Por qué | Esfuerzo |
 |---|---|---|---|
-| B.1 | **Chequeos automáticos funcionando** (GitHub Actions) y `main` protegida. Mientras tanto, Cloudflare corre los tests antes de publicar (`npm test && npm run build`). | Hoy cualquier cambio llega a la web sin control. | S |
+| B.1 | ✅ *workflow listo (14/10): build+tests, base de datos y punta a punta; falta activar Actions → E.1.* **Chequeos automáticos funcionando** (GitHub Actions) y `main` protegida. Mientras tanto, Cloudflare corre los tests antes de publicar (`npm test && npm run build`). | Hoy cualquier cambio llega a la web sin control. | S |
 | B.2 | **Entorno de prueba (staging)**: segundo proyecto de Supabase gratis + Mercado Pago de prueba. Cada PR publica una vista previa contra staging. La web **deja de tener la base real "por defecto"**: si falta configuración, no compila. | Probar sin tocar la base real ni plata real. | M |
 | ✅ B.3 | **`supabase/config.toml` y migraciones por CLI**: configuración de Auth, funciones y cron versionada. Las migraciones van primero a staging, después a producción, siempre desde el repo. | Hoy se aplican primero y se guardan después: no hay forma de saber si coinciden. | S |
 | 🟡 B.4 | **Registro de errores (Sentry, plan gratis)** en la web y en las funciones de pago, sin DNI ni mails. Alertas por mail a los dos dueños si falla un pago. **Límites de error** con "Reintentar" en cada isla (hoy un error deja el panel en blanco). | Enterarse antes que el cliente. | S |
@@ -175,7 +175,7 @@ Esto es lo que hace que la Fase A no vuelva a romperse y que el día de apertura
 | B.7 | **Supabase Pro del 27/10 al 27/11** (~US$25/mes). | Saca la pausa automática, suma respaldos diarios, más tráfico y soporte. El seguro más barato. | S |
 | ✅ B.8 | **Datos personales mínimos**: el panel del dueño deja de bajar *todos* los perfiles registrados (hoy baja nombre, DNI, mail y teléfono de cualquier usuario y lo guarda en el celular). Solo el equipo; los compradores salen de sus órdenes. | Ley 25.326 y menos tráfico. | S |
 | ✅ B.9 | **Dos arreglos de base**: (a) un único chequeo de aforo en todos los caminos que emiten entradas (hoy el pago tardío y el efectivo no lo miran); (b) un contracargo de MP también anula el saldo de barra. | Nunca vender de más; no dejar saldo gastable en una entrada devuelta. | S |
-| B.10 | **Pruebas de punta a punta (Playwright)** contra staging: comprar → MP prueba → entrada → QR; panel de cada rol; botón atrás en los flujos de §A.3. | Lo que hoy probamos a mano, que lo pruebe una máquina en cada PR. | M |
+| B.10 | ✅ *14/10: `npm run e2e` (carpeta `e2e/`) con Supabase simulado: catálogo con un pedido, barra de compra, CLS, áreas tocables, axe, peso de la portada, panel sin recargas + atrás, puerta sin señal. Contra staging real cuando exista (E.10).* **Pruebas de punta a punta (Playwright)** contra staging: comprar → MP prueba → entrada → QR; panel de cada rol; botón atrás en los flujos de §A.3. | Lo que hoy probamos a mano, que lo pruebe una máquina en cada PR. | M |
 | B.11 | **Registro de cambios de la base desde el repo**: nada más "aplicada con el conector" directo a producción. | Trazabilidad. | — |
 
 ---
