@@ -61,11 +61,11 @@ export function Field({ label, hint, error, errorId, children, className = '' }:
   );
 }
 
-export function Progress({ value, max, tone = 'vio', thick }: { value: number; max: number; tone?: 'vio' | 'warn' | 'bad' | 'ok' | 'chrome'; thick?: boolean }) {
+export function Progress({ value, max, tone = 'vio', thick, label }: { value: number; max: number; tone?: 'vio' | 'warn' | 'bad' | 'ok' | 'chrome'; thick?: boolean; label?: string }) {
   const w = max > 0 ? Math.min(100, Math.round((value * 100) / max)) : 0;
   const bg = { vio: 'bg-violet', warn: 'bg-warn', bad: 'bg-bad', ok: 'bg-ok', chrome: 'bg-chrome' }[tone];
   return (
-    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-surface-3`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-surface-3`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label ?? `${value} de ${max}`}>
       <div className={`h-full rounded-full ${bg}`} style={{ width: `${w}%` }} />
     </div>
   );
