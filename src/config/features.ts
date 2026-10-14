@@ -5,8 +5,8 @@
 export const FEATURES = {
   /** Etapa 3: cobro online con Mercado Pago. */
   onlinePayments: Boolean(import.meta.env.PUBLIC_MP_PUBLIC_KEY),
-  /** Etapa 4: mails propios con dominio verificado. */
-  ownEmail: false,
+  /** Etapa 4: mails propios con dominio verificado (malacostumbrefest.com.ar en Resend, envío de entradas andando). */
+  ownEmail: true,
   /** Etapa 5: términos, privacidad y arrepentimiento validados por abogado. */
   legalReviewed: false,
 } as const;

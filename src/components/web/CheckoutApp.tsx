@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, batchesOf, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -8,7 +8,7 @@ import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/vali
 import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
-import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
+import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
@@ -153,7 +153,7 @@ function CheckoutForm() {
       <ul className="px-5 pt-3">
         {items.map((i) => (
           <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
+            <span className="min-w-0"><b className="num">{i.q}×</b> {i.t.name}{batchesOf(db, i.t.id).filter((x) => x.quota > 0).length > 1 ? <span className="muted">, {i.b.name}</span> : null}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
             <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
           </li>
         ))}
@@ -207,7 +207,7 @@ function CheckoutForm() {
                   <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
+                    <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés cupón o link de una pública?</summary>
                     <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
                       <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
@@ -355,7 +355,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
   const row = (label: string, value: string, copyable?: string) => (
     <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
       <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
-      {copyable && <button type="button" onClick={() => copy(copyable, label)} className="h-10 shrink-0 cursor-pointer rounded-full bg-black px-4 text-[14px] font-bold text-white">Copiar</button>}
+      {copyable && <button type="button" onClick={() => copy(copyable, label)} className={pillClass('dark', 'sm', 'shrink-0')}>Copiar</button>}
     </div>
   );
   return (
@@ -366,7 +366,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
         <p className="text-[17px] text-white/85">
           {info.transferReportedAt
             ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
-            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
+            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
         </p>
         <Plate>
           {row('Alias', s.transferAlias ?? '', s.transferAlias)}

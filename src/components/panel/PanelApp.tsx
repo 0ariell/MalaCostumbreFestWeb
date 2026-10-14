@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
-import { href, NAV, tabsFor, type NavItem } from './nav';
+import { href, NAV, tabsFor, visibleFor, type NavItem } from './nav';
 import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
@@ -111,7 +111,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </div>
     );
 
-  const items = NAV.filter((n) => n.perms.some((p) => session.can(p)));
+  const items = NAV.filter((n) => visibleFor(n, session.can));
   const current = items.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
   const groups = [...new Set(items.map((i) => i.group))];

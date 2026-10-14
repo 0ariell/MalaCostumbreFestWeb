@@ -8,8 +8,8 @@
  *             entrada (para mostrar el QR) y a la puerta (para verificar sin señal); el secreto crudo no sale.
  *             En línea verifica la base: check_in_token (supabase/migrations/*_qr_verificable.sql).
  *
- * El QR dinámico cambia cada 30 s: una captura deja de valer al minuto.
- * Se acepta la ventana actual y la anterior para tolerar relojes desfasados.
+ * Hoy la web y el mail muestran el mismo QR fijo ("S"). La puerta sigue aceptando el dinámico (ventana actual
+ * y anterior) por compatibilidad, pero ya no se genera.
  */
 
 const QR_PREFIX = 'MC1';

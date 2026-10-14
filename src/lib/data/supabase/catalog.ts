@@ -79,7 +79,7 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis'] as const;
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes'] as const;
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
@@ -87,7 +87,7 @@ export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCr
 const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
 type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
-type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'>;
+type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'free' | 'maxPerDni'>>;
 
 export const catalog = {
   async updateEvent(patch: Partial<EventInfo>): Promise<Result> {
@@ -108,8 +108,10 @@ export const catalog = {
 
   async createTicketType(input: NewTicketType, first: NewBatch): Promise<Result> {
     if (!input.name.trim()) return fail('Ponele un nombre a la entrada.');
-    if (!positive(first.price)) return fail('La primera tanda necesita un precio mayor a 0.');
-    if (!positive(first.quota)) return fail('La primera tanda necesita un cupo mayor a 0.');
+    if (!first.free && !positive(first.price)) return fail('Ponele un precio mayor a 0, o marcala gratis.');
+    if (!positive(first.quota)) return fail('El cupo tiene que ser mayor a 0.');
+    // Gratis: la base pide un precio, pero no se cobra (unitPrice da 0).
+    if (first.free) first = { ...first, price: first.price || 1 };
     const created = await rest('POST', 'ticket_types', { select: 'id' }, { event_id: activeEventId, ...toRow({ ...input, name: input.name.trim() }, TYPE_COLS) });
     if (!created.ok) return created;
     const typeId = (created.value[0] as { id: string }).id;
@@ -129,8 +131,9 @@ export const catalog = {
   },
 
   async createBatch(ticketTypeId: string, input: NewBatch): Promise<Result> {
-    if (!positive(input.price)) return fail('El precio tiene que ser mayor a 0.');
+    if (!input.free && !positive(input.price)) return fail('El precio tiene que ser mayor a 0, o marcala gratis.');
     if (!positive(input.quota)) return fail('El cupo tiene que ser mayor a 0.');
+    if (input.free) input = { ...input, price: input.price || 1 };
     return done(await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: ticketTypeId, ...toRow({ ...input, name: input.name.trim() }, BATCH_COLS) }));
   },
 
@@ -138,6 +141,7 @@ export const catalog = {
     const b = remoteStore.get().batches.find((x) => x.id === id);
     if (b && patch.quota !== undefined && patch.quota < b.sold + b.reserved) return fail(`El cupo no puede ser menor a lo vendido o reservado (${b.sold + b.reserved}).`);
     if (patch.price !== undefined && !positive(patch.price)) return fail('El precio tiene que ser mayor a 0.');
+    if (patch.name !== undefined && !patch.name.trim()) return fail('Ponele un nombre a la tanda.');
     return done(await rest('PATCH', 'batches', { id: `eq.${id}` }, toRow(patch, BATCH_COLS)));
   },
 

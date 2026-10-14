@@ -42,9 +42,9 @@ test('portada: el capítulo de entradas muestra el QR gratis y la tanda que sigu
   await page.getByRole('button', { name: 'Sacar mi QR gratis' }).click();
   const tickets = page.getByRole('article', { name: /Entradas/ });
   await expect(tickets.getByText('QR gratis', { exact: true })).toBeVisible();
-  await expect(tickets.getByText(/Para entrar hasta las 02:30/)).toBeVisible();
+  await expect(tickets.getByText('Entrada a la fiesta.')).toBeVisible();
   await expect(tickets.getByText(/Después, \$\s?10\.000/)).toBeVisible();
-  await page.getByRole('button', { name: 'VIP', exact: true }).click();
+  await page.getByRole('button', { name: 'Capítulo siguiente' }).click();
   const vip = page.getByRole('article', { name: /VIP/ });
   await expect(vip.getByText('Mesa 4', { exact: true })).toBeVisible();
   await expect(vip.getByText('Vendida')).toBeVisible();
@@ -62,7 +62,7 @@ test('portada: se pasa tocando (derecha avanza, izquierda vuelve) y lo elegido v
   const box = (await story.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.25);
   await expect(page.getByText('Entradas, capítulo 2 de', { exact: false })).toBeAttached();
-  await expect(story.getByRole('button', { name: 'Entradas', exact: true })).toHaveAttribute('aria-current', 'step');
+  await expect(story.getByRole('navigation', { name: 'Capítulos' }).locator('[aria-current="step"]')).toHaveText('Entradas');
   await story.getByRole('button', { name: /^Agregar/ }).first().click();
   await expect(page.getByRole('link', { name: /Pagar/ })).toBeVisible();
   await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.25);

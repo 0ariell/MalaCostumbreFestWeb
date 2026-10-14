@@ -1,9 +1,12 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { api, useDB, useSession } from '@/lib/data';
+import { sales } from '@/lib/data/supabase/sales';
+import type { Order } from '@/lib/domain/types';
 import { useUrlParam } from '@/lib/hooks/navigation';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
-import { Badge, Empty, Stat, StatGrid } from '@/components/ui/primitives';
+import { Badge, Empty, Field, Modal, Stat, StatGrid } from '@/components/ui/primitives';
+import { report } from '@/components/ui/toast';
 import { Icon } from '@/components/ui/Icon';
 
 import { Button } from '@/components/ui/Button';
@@ -20,6 +23,9 @@ export default function Ventas() {
   // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
   const [q, setQ] = useUrlParam('q');
   const [type, setType] = useUrlParam('entrada');
+  const [status, setStatus] = useUrlParam('estado');
+  const [open, setOpen] = useState<Order | null>(null);
+  const owner = can('config.edit');
   const [promoter, setPromoter] = useUrlParam('publica');
   const term = useDeferredValue(q);
   const [showFilters, setShowFilters] = useState(() => !!(type || promoter));
@@ -27,10 +33,13 @@ export default function Ventas() {
   const activeFilters = [type, promoter].filter(Boolean).length;
 
   const visible = useMemo(
-    () => db.orders.filter((o) => o.status !== 'pendiente' && (scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId)))),
+    () => db.orders.filter((o) => scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId))),
     [db, scope],
   );
+  const counts = { confirmadas: 0, pendientes: 0, anuladas: 0 };
+  for (const o of visible) counts[STATUS_GROUP[o.status]]++;
   const rows = visible
+    .filter((o) => (status ? STATUS_GROUP[o.status] === status : o.status !== 'pendiente' || owner))
     .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
     .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
     .filter((o) => !term || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.toLowerCase()))
@@ -59,7 +68,16 @@ export default function Ventas() {
         <Stat label="Transferencia" value={money(paid.filter((o) => o.payMethod === 'transferencia').reduce((a, o) => a + o.total, 0))} />
       </StatGrid>
 
-      <div className="mt-6 flex gap-2">
+      <div role="group" aria-label="Estado" className="mt-6 flex flex-wrap gap-2">
+        {([['', 'Todas'], ['confirmadas', 'Confirmadas'], ['pendientes', 'Pendientes'], ['anuladas', 'Anuladas y devueltas']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={status === k} onClick={() => { setStatus(k); setLimit(PAGE); }}
+            className={`min-h-10 cursor-pointer rounded-full px-4 text-[14px] font-semibold transition-colors ${status === k ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>
+            {label}{k && <span className="num ml-1.5 opacity-70">{counts[k]}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 flex gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar</span>
           <Icon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
@@ -89,15 +107,18 @@ export default function Ventas() {
       {rows.length ? (
         <ul className="border-t border-line">
           {rows.slice(0, limit).map((o) => (
-            <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-line py-3 md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_7rem] md:items-center">
+            <li key={o.id} className="border-b border-line">
+              <button type="button" onClick={() => setOpen(o)} aria-label={`Ver compra de ${o.buyerName}`}
+                className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-3 text-left hover:bg-surface-2/60 md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_10rem] md:items-center">
               <span className="num order-3 text-xs text-faint md:order-none md:text-sm md:text-muted">{dateTime(o.createdAt)}</span>
               <span className="min-w-0 truncate font-medium md:font-normal">{o.buyerName}</span>
               <span className="order-4 min-w-0 truncate text-right text-xs text-muted md:order-none md:text-left md:text-sm">{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}</span>
               <span className="hidden min-w-0 truncate text-sm text-muted md:block">{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</span>
               <span className="num order-2 text-right md:order-none">
                 {money(o.total)}
-                <span className="ml-2 inline-flex">{o.status !== 'pagada' ? <Badge tone="bad">{o.status}</Badge> : null}</span>
+                <span className="ml-2 inline-flex"><StatusBadge o={o} /></span>
               </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -106,7 +127,88 @@ export default function Ventas() {
         <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
       )}
       {can('config.edit') && <ConciliacionCard />}
+      <OrderModal order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
     </>
   );
 }
 
+
+/** Los cinco estados de la base en tres grupos que se entienden de un vistazo. */
+const STATUS_GROUP: Record<Order['status'], 'confirmadas' | 'pendientes' | 'anuladas'> = {
+  pagada: 'confirmadas', pendiente: 'pendientes', anulada: 'anuladas', reembolsada: 'anuladas', expirada: 'anuladas',
+};
+const STATUS_LABEL: Record<Order['status'], [string, 'ok' | 'warn' | 'bad' | 'neutral']> = {
+  pagada: ['Confirmada', 'ok'], pendiente: ['Pendiente', 'warn'], anulada: ['Anulada', 'bad'], reembolsada: ['Devuelta', 'neutral'], expirada: ['Vencida', 'neutral'],
+};
+const PAY: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', gratis: 'Gratis', beneficio: 'Beneficio', efectivo: 'Efectivo' };
+
+function StatusBadge({ o }: { o: Order }) {
+  const [label, tone] = STATUS_LABEL[o.status];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+/**
+ * Detalle de una compra con lo que se puede hacer según su estado (solo dueños):
+ * pendiente → confirmar o rechazar la transferencia, o cancelar; confirmada → devolver por MP,
+ * anular avisando que ya se devolvió a mano, o anular sin devolver. Todo pide confirmación.
+ */
+function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | null; owner: boolean; typeName: (id: string) => string; onClose: () => void }) {
+  const db = useDB();
+  const [busy, setBusy] = useState('');
+  const [armed, setArmed] = useState('');
+  const [note, setNote] = useState('');
+  if (!o) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
+  const used = db.tickets.some((t) => t.orderId === o.id && t.status === 'usada');
+  const method = o.payMethod ?? (o.total ? 'mp' : 'gratis');
+  const paid = o.total > 0;
+
+  async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string } | { ok: true; value: unknown }>, msg: string) {
+    if (armed !== key) { setArmed(key); return; }
+    setBusy(key);
+    const r = await fn();
+    setBusy(''); setArmed('');
+    if (report(r as never, msg)) { setNote(''); onClose(); }
+  }
+  const act = (key: string, label: string, confirmLabel: string, fn: () => Promise<never>, msg: string, tone: 'primary' | 'danger' | 'secondary' = 'secondary') => (
+    <Button key={key} variant={armed === key ? (tone === 'primary' ? 'primary' : 'danger') : tone === 'primary' ? 'primary' : 'secondary'} loading={busy === key} disabled={!!busy && busy !== key}
+      onClick={() => run(key, fn, msg)}>{armed === key ? confirmLabel : label}</Button>
+  );
+
+  return (
+    <Modal open onClose={() => { setArmed(''); onClose(); }} title={`Compra de ${o.buyerName}`}>
+      <div className="flex flex-wrap items-center gap-2"><StatusBadge o={o} /><span className="text-sm text-muted">{PAY[method] ?? method}{o.shortCode ? ` · ${o.shortCode}` : ''}</span></div>
+      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-[15px]">
+        <dt className="text-muted">Entradas</dt><dd>{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}</dd>
+        <dt className="text-muted">Total</dt><dd className="num font-bold">{paid ? money(o.total) : 'Gratis'}</dd>
+        <dt className="text-muted">DNI · mail</dt><dd className="[overflow-wrap:anywhere]">{o.buyerDni} · {o.buyerEmail}</dd>
+        <dt className="text-muted">Fecha</dt><dd className="num">{dateTime(o.createdAt)}</dd>
+        <dt className="text-muted">Pública</dt><dd>{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</dd>
+      </dl>
+
+      {owner && (o.status === 'pendiente' || o.status === 'pagada') && (
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
+          {o.status === 'pagada' && used ? (
+            <p className="text-sm text-warn-ink">Alguien ya entró con esta compra: no se puede anular.</p>
+          ) : (
+            <>
+              <Field label="Motivo (opcional)" hint="Queda en el historial. Ej. compra de prueba."><input id="void-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              <div className="flex flex-wrap gap-2">
+                {o.status === 'pendiente' && method === 'transferencia' && <>
+                  {act('confirm', 'Confirmar: llegó la plata', '¿Seguro? Se emiten las entradas', () => sales.confirmTransfer(o.id) as never, `Confirmada: ${o.buyerName} ya tiene sus entradas.`, 'primary')}
+                  {act('reject', 'Rechazar', '¿Rechazar? Se libera el lugar', () => sales.rejectTransfer(o.id) as never, 'Rechazada: el lugar se liberó.')}
+                </>}
+                {o.status === 'pendiente' && method !== 'transferencia' && act('cancel', 'Cancelar compra', '¿Cancelar? Se libera el lugar', () => sales.voidOrder(o.id, false, note) as never, 'Compra cancelada.', 'danger')}
+                {o.status === 'pagada' && <>
+                  {paid && method === 'mp' && act('mp', 'Devolver por Mercado Pago', `¿Devolver ${money(o.total)}?`, () => api.refundOrder(o.id) as never, 'Listo: se devolvió la plata y las entradas quedaron anuladas.', 'danger')}
+                  {paid && act('manual', method === 'mp' ? 'Anular: ya devolví a mano' : 'Anular: ya devolví la plata', '¿Anular y marcar devuelta?', () => sales.voidOrder(o.id, true, note) as never, 'Anulada y marcada como devuelta.')}
+                  {act('void', paid ? 'Anular sin devolver' : 'Anular', '¿Anular? Las entradas dejan de valer', () => sales.voidOrder(o.id, false, note) as never, 'Compra anulada: las entradas ya no sirven.', 'danger')}
+                </>}
+              </div>
+              <p className="text-[13px] text-muted">Anular deja las entradas sin efecto y libera el cupo. La compra queda en el historial; no se borra.</p>
+            </>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}

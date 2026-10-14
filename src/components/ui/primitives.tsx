@@ -183,3 +183,16 @@ export function TableWrap({ children }: { children: ReactNode }) {
 export function ListRow({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-b border-line py-3 last:border-b-0 [&>*:last-child]:shrink-0 [&>*:last-child]:whitespace-nowrap ${className}`}>{children}</div>;
 }
+
+/** Interruptor encendido/apagado (se guarda al tocarlo). El texto dice el estado, no solo el color. */
+export function Switch({ checked, onChange, label, busy, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; busy?: boolean; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled || busy} onClick={() => onChange(!checked)}
+      className="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full text-[13px] font-semibold text-muted disabled:cursor-wait disabled:opacity-60">
+      <span className={`relative h-6 w-10 rounded-full transition-colors ${checked ? 'bg-ok' : 'bg-surface-3 ring-1 ring-line-strong'}`}>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      </span>
+      <span className={checked ? 'text-ok-ink' : ''}>{checked ? 'Habilitada' : 'Apagada'}</span>
+    </button>
+  );
+}

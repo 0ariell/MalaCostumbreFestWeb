@@ -3,7 +3,7 @@ import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
 export interface MailStatus {
-  configured: boolean; checked_at: string | null; last_error: string | null;
+  configured: boolean; checked_at: string | null; last_error: string | null; reply_to?: string | null;
   sent: number; pending: number; failed: number; last_sent_at: string | null;
   last_failure: { to: string; error: string; at: string } | null;
 }
@@ -20,4 +20,5 @@ export const mail = {
   resendTicketMail: (ticket: string) => rpc<string>('resend_ticket_mail', { p_ticket: ticket }),
   mailStatus: () => rpc<MailStatus>('mail_status', { p_event: activeEventId }),
   mailTest: () => rpc<void>('mail_test', { p_event: activeEventId }),
+  mailSetReplyTo: (email: string) => rpc<string | null>('mail_set_reply_to', { p_event: activeEventId, p_email: email }),
 };

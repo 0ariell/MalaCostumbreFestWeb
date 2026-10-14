@@ -20,7 +20,7 @@ export function SaleControl() {
   async function run(status: 'en_venta' | 'pausada' | 'programada') {
     const text = status === 'en_venta' ? '¿Abrir la venta ahora? La gente va a poder comprar desde la web.'
       : status === 'pausada' ? '¿Cerrar la venta? Nadie va a poder comprar hasta que la abras de nuevo (las compras hechas siguen válidas).'
-      : `¿Programar la apertura para el ${new Date(when).toLocaleString('es-AR')}?`;
+      : `¿Programar la apertura para el ${new Date(when).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs?`;
     if (!confirm(text)) return;
     setBusy(true);
     const r = await sales.setSaleStatus(status, status === 'programada' ? new Date(when).toISOString() : undefined);
@@ -35,7 +35,7 @@ export function SaleControl() {
         <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 rounded-full ${open ? 'bg-ok' : 'bg-warn'}`} />{label}</p>
         <p className="mt-0.5 text-sm text-muted">
           {open ? 'La gente puede comprar en la web ahora.'
-            : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
+            : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs.`
             : 'Las entradas se ven en la web, pero nadie puede comprar.'}
         </p>
       </div>

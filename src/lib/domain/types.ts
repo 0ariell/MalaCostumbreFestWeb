@@ -239,6 +239,8 @@ export interface Settings {
   transferBank?: string;
   transferCbu?: string;
   transferReservationMinutes?: number;
+  /** Ítems eliminados que tenían ventas: no se borran (las entradas vendidas siguen valiendo), se ocultan. */
+  archivedTypes?: string[];
   /** Apertura programada de la venta (ISO). */
   saleOpensAt?: string;
   /** Objetivos de públicas: escalón más alto o acumulados; contar pagadas o ingresadas. */

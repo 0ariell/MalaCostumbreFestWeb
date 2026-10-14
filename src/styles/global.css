@@ -28,7 +28,6 @@
   --color-violet: #8b5cf6;
   --color-violet-deep: #3b1f7a;
   --color-violet-hi: #c4b5fd;
-  --color-lilac: #a78bfa;
   --color-ink: #f1edfa;
   --color-muted: #a79fba;
   --color-faint: #8a829f;   /* ≥ 4,6:1 sobre todos los fondos oscuros (WCAG AA, plan 13 · A.6) */
@@ -147,7 +146,6 @@
     --color-violet: #7646cc;
     --color-violet-deep: #e8defb;
     --color-violet-hi: #6536ba;
-    --color-lilac: #7646cc;
     --color-ink: #211b2f;
     --color-muted: #625b71;
     --color-faint: #6e6779;   /* ≥ 4,8:1 sobre los fondos claros */
@@ -231,11 +229,15 @@
       linear-gradient(var(--c) 0 0) bottom right / var(--l) 1px no-repeat,
       linear-gradient(var(--c) 0 0) bottom right / 1px var(--l) no-repeat;
   }
-  /* Rótulo de esquina del board: solo en las esquinas del marco, nunca como etiqueta arriba de un título */
-  .board-mark { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-lilac); line-height: 1.7; }
 }
 /* Portada responsive: el celular no lleva esquinas decorativas. */
 @media (max-width: 1023px) { .board-frame::before { display: none; } }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .genre-marquee { animation: none; } .story-track { scroll-behavior: auto; } }
+/* Lista VIP de la portada: si sigue abajo, se esfuma en vez de cortarse seco. */
+.vip-list { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+/* Flechitas de la portada: laten hacia el costado para avisar que se pasa de capítulo. */
+.rail-nudge-r, .rail-nudge-l { display: block; animation: nudge 1.4s ease-in-out infinite; }
+.rail-nudge-l { --dir: -1; }
+@keyframes nudge { 0%, 100% { translate: 0; opacity: .65; } 50% { translate: calc(var(--dir, 1) * 4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .genre-marquee, .rail-nudge-r, .rail-nudge-l { animation: none; } .story-track { scroll-behavior: auto; } }

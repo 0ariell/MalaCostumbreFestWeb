@@ -37,6 +37,8 @@ test('los campos de plata se ven con formato y guardan el número limpio', async
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.goto('/panel/entradas');
+  // Cada ítem es una tarjeta plegada: se abre para ver sus tandas.
+  await page.locator('button[aria-expanded="false"][aria-controls^="tt-body-"]').first().click();
   const price = page.locator('input[id^="bp-"]').first();
   await expect(price).toHaveValue('18.000');
   await price.fill('');
@@ -54,4 +56,35 @@ test('todas las secciones del menú tienen ícono', async ({ page, context }) =>
   const sinIcono = await links.evaluateAll((as) => as.filter((a) => a.querySelectorAll('svg').length < 2).map((a) => a.textContent?.trim()));
   expect(sinIcono).toEqual([]);
   await page.screenshot({ path: 'test-results/menu-mas.png' });
+});
+
+test('eliminar un ítem con ventas: se apaga, pasa a Eliminadas y se puede recuperar', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  const writes: { url: string; body: Record<string, any> }[] = [];
+  await page.route(/rest\/v1\/(ticket_types|events)\?/, async (r) => {
+    if (r.request().method() !== 'PATCH') return r.fallback();
+    writes.push({ url: r.request().url(), body: JSON.parse(r.request().postData() || '{}') });
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[{"id":"x"}]' });
+  });
+  await page.goto('/panel/entradas');
+  await page.locator('button[aria-controls^="tt-body-"]').first().click();
+  await page.getByRole('button', { name: 'Eliminar ítem' }).click();
+  await page.getByRole('button', { name: /vendidas: ¿sacarla igual\?/ }).click();
+  await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body).toMatchObject({ active: false, sellable: false });
+  await expect.poll(() => writes.find((w) => w.url.includes('events'))?.body?.settings?.archived_types?.length).toBe(1);
+});
+
+test('ventas: una compra confirmada se anula sin devolver (dos toques) y se filtra por estado', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  let call: Record<string, unknown> | null = null;
+  await page.route(/rpc\/void_order/, (r) => { call = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '"anulada"' }); });
+  await page.goto('/panel/ventas');
+  await page.getByRole('button', { name: /^Confirmadas/ }).click();
+  await page.getByRole('button', { name: /Ver compra de Lucía/ }).click();
+  await page.getByLabel('Motivo (opcional)').fill('compra de prueba');
+  await page.getByRole('button', { name: 'Anular sin devolver' }).click();
+  await page.getByRole('button', { name: /¿Anular\? Las entradas dejan de valer/ }).click();
+  await expect.poll(() => call).toMatchObject({ p_refunded: false, p_note: 'compra de prueba' });
 });
