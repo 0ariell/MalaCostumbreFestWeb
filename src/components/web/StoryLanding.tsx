@@ -233,10 +233,8 @@ function batchState(b: Batch, active: Batch | undefined): 'gone' | 'now' | 'next
   if (available(b) <= 0) return 'gone';
   return active && b.sortOrder < active.sortOrder ? 'gone' : 'next';
 }
-/** Título de cada tanda tal como se cargó en el panel: con una sola tanda, el nombre del ítem; con varias, el de la tanda. */
-function batchTitle(b: Batch, l: Line) {
-  return l.all.length > 1 ? b.name : l.t.name;
-}
+/** Con varias tandas, cada fila de "lo que sigue" lleva el nombre de su tanda; con una sola, no hay tandas a la vista. */
+const hasTandas = (l: Line) => l.all.length > 1;
 
 
 /** Lugar del evento como está en Datos del evento (sin la dirección mientras diga "a confirmar"). */
@@ -269,7 +267,10 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
               if (st === 'now') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="flyer text-[28px]">{batchTitle(b, l)}</p>
+                    <p className="min-w-0">
+                      <span className="flyer block text-[28px]">{l.t.name}</span>
+                      {hasTandas(l) && <span className="mt-1 inline-block rounded-full bg-black px-2.5 py-0.5 text-[12px] font-bold text-white">{b.name}</span>}
+                    </p>
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
                   </div>
                   {/* Debajo del nombre: la descripción que escribieron en el panel; si no hay, las reglas de la tanda. */}
@@ -279,7 +280,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
               );
               return (
                 <li key={b.id} className="flex min-h-12 items-baseline justify-between gap-3 border-b border-line py-2.5 last:border-0">
-                  <span className={`flyer text-[22px] ${st === 'gone' ? 'text-white/40 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l)}</span>
+                  <span className={`flyer text-[22px] ${st === 'gone' ? 'text-white/40 line-through decoration-2' : 'text-white'}`}>{hasTandas(l) ? b.name : l.t.name}</span>
                   <span className={`text-[15px] ${st === 'gone' ? 'text-white/55' : 'text-white/75'}`}>{st === 'gone' ? 'Agotada' : `Después, ${b.free ? 'gratis' : money(unitPrice(b))}`}</span>
                 </li>
               );
