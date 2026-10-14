@@ -1,0 +1,40 @@
+# Diseño · Mala Costumbre
+
+Fuente de verdad de los tokens: `src/styles/global.css` (`@theme`). Primitivas: `src/components/ui/`.
+Dirección elegida: **pendiente**. Ver las opciones en `docs/17-auditoria-diseno.md`. Cuando se elija, esta sección se reemplaza por sus reglas.
+
+## Sistema actual
+- **Tres superficies con voz propia:**
+  - Web pública: oscura, con humo violeta y cromo.
+  - Panel: claro, o con modo oscuro opcional (`body.panel-light`).
+  - Staff: oscuro y de alto contraste.
+- **Color:**
+  - fondo `--color-bg`, superficies `surface/-2/-3`, líneas `line` y `line-strong`;
+  - acción en `chrome`, violeta para marca y datos;
+  - estados `ok`, `bad` y `warn`, que solo se usan para estados.
+- **Tipografía:**
+  - Archivo variable. El ancho es la firma: `.display` al 125 % para la voz de la fiesta, `.condensed` al 62 % para flyer.
+  - `.title-page` y `.title-block` en las herramientas; `.code` para DNI y códigos; números tabulares.
+- **Forma:** radios de 10 px en controles y 16 px en cajas. Controles de al menos 48 px de alto; en staff, botones de 64 px o más.
+- **Movimiento:** corto y funcional, y siempre respeta `prefers-reduced-motion`.
+
+## Densidad por superficie
+| Superficie | Densidad | Tamaño mínimo de toque | Texto base |
+|---|---|---|---|
+| Web | Aireada | 48 px | 16 px |
+| Panel | Media-alta, tablas en la compu | 44 px | 15–16 px |
+| Staff | Mínima: una decisión por pantalla | 64 px | 18 px o más |
+
+## Estados obligatorios en cada pantalla
+Cargando, vacío (que diga qué hacer), error (en palabras humanas y con un "reintentar"), sin señal, éxito, y deshabilitado con el motivo.
+
+## Patrones prohibidos
+- Dashboard SaaS genérico: una grilla de tarjetas KPI iguales sin jerarquía.
+- Tarjeta dentro de tarjeta, o una tarjeta para cada cosa. Una lista es una lista.
+- Gradientes, glow o glassmorphism sin motivo. El único "efecto" permitido es el humo de la web.
+- Sombras de adorno. En lo oscuro, la profundidad se marca con la superficie, no con sombra.
+- Íconos decorativos repetidos en cada fila, o emojis como íconos de interfaz en herramientas de trabajo.
+- Títulos repetidos (cabecera más h1 con el mismo texto) y párrafos explicativos antes de la acción.
+- Texto gris sobre gris por debajo de 4,5:1.
+- Un botón que se vea igual activo que deshabilitado.
+- Componentes cuya única justificación sea "verse moderno".
