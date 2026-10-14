@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '@/lib/data/mock/seed';
-import { activeBatch, available, peopleSold } from './batches';
+import { activeBatch, available, peopleSold, purchaseLimit } from './batches';
 import { dynamicToken, parseToken, staticToken, verifyToken, windowAt } from './qr';
-import { can, homeFor } from './permissions';
+import { can, homeFor, PERMISSIONS } from './permissions';
 import { eventSummary, promoterRows, teamRows } from './reports';
 
 describe('seed', () => {
@@ -57,12 +57,22 @@ describe('QR', () => {
 });
 
 describe('permisos', () => {
+  it('el owner supera los topes comerciales y conserva el stock real', () => {
+    const db = createSeed();
+    const t = { ...db.ticketTypes[0]!, maxPerOrder: 2 };
+    const b = { ...db.batches[0]!, quota: 10, sold: 1, reserved: 2, free: false };
+    expect(purchaseLimit(t, b)).toBe(2);
+    expect(purchaseLimit(t, b, true)).toBe(7);
+    expect(purchaseLimit(t, { ...b, free: true, maxPerDni: 1 })).toBe(1);
+    expect(purchaseLimit(t, { ...b, free: true, maxPerDni: 1 }, true)).toBe(7);
+    expect(purchaseLimit(t, { ...b, sold: 10, reserved: 0 }, true)).toBe(0);
+  });
   it('cada rol ve lo suyo', () => {
     expect(can(['rrpp'], 'sales.view_own')).toBe(true);
     expect(can(['rrpp'], 'sales.view_all')).toBe(false);
     expect(can(['puerta'], 'buyers.view')).toBe(false);
     expect(can(['owner'], 'config.edit')).toBe(true);
-    expect(can(['owner'], 'team.manage')).toBe(false);
+    expect(Object.keys(PERMISSIONS).every((p) => can(['owner'], p as keyof typeof PERMISSIONS))).toBe(true);
     expect(homeFor(['barra'])).toBe('/staff/barra');
     expect(homeFor(['cliente'])).toBe('/mi-cuenta');
   });

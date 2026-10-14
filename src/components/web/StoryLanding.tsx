@@ -293,7 +293,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1.5">
                 <span className={`num text-[18px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
-                {!sold && !tk.closed && (l.t.kind === 'mesa'
+                {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}
               </span>

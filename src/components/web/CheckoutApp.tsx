@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, available, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -45,7 +45,8 @@ function CheckoutSkeleton() {
 function CheckoutForm() {
   const db = useDB();
   const load = useLoadState();
-  const { user, ready } = useSession();
+  const { user, ready, roles } = useSession();
+  const owner = roles.includes('owner');
   const [cart, setCartState] = useState<Cart>({});
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
   const [method, setMethod] = useState<'mp' | 'transferencia'>('mp');
@@ -74,8 +75,8 @@ function CheckoutForm() {
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
-  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(i.b.free ? i.b.maxPerDni ?? 1 : i.t.maxPerOrder, available(i.b))));
-  const saleClosed = ['pausada', 'finalizado'].includes(db.event.status);
+  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, owner)));
+  const saleClosed = !owner && ['pausada', 'finalizado'].includes(db.event.status);
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
   const anyGroup = items.some((i) => groupOf(i) > 1);
