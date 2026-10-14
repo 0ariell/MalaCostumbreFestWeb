@@ -6,8 +6,8 @@
  *  - Supabase: nunca se guarda (los datos los maneja la app, con su propia lista y cola).
  * Interruptor de apagado: si existe /staff/sw-off.txt, se desinstala solo y borra lo guardado.
  */
-const CACHE = 'mc-staff-v2';
-const PAGES = ['/staff/puerta', '/staff/barra'];
+const CACHE = 'mc-staff-v3';
+const PAGES = ['/staff/puerta', '/staff/barra', '/staff/escaner'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PAGES)).catch(() => undefined).then(() => self.skipWaiting()));

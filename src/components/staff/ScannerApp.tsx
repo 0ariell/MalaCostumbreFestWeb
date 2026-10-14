@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSession } from '@/lib/data';
+import { door } from '@/lib/door/door';
+import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
+import { time } from '@/lib/domain/money';
+import { LinkButton } from '@/components/ui/Button';
+import { Scanner } from './Scanner';
+import { HoldButton, useFullscreen, useWakeLock } from './appMode';
+
+/**
+ * Escáner solo (plan 14 · §7): toda la pantalla es la cámara. Resultado gigante 1,5 s y sigue
+ * escaneando. Grupo: botones grandes "¿cuántos entran?". Sin señal funciona con la lista bajada.
+ * Salir o buscar por DNI: manteniendo apretado (para no tocarlo sin querer).
+ */
+const getDoor = () => door.get();
+const SHOW_MS = 1500;
+
+function beep(ok: boolean) {
+  try {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.frequency.value = ok ? 880 : 220; o.type = ok ? 'sine' : 'square';
+    g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + (ok ? 0.15 : 0.4));
+  } catch { /* sin audio */ }
+}
+
+export default function ScannerApp() {
+  const session = useSession();
+  const state = useSyncExternalStore(door.subscribe, getDoor, getDoor);
+  const [shown, setShown] = useState<DoorVerdict | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState(true);
+  const timer = useRef<number | null>(null);
+  const fs = useFullscreen();
+  useWakeLock(true);
+
+  useEffect(() => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/staff/sw.js', { scope: '/staff/' }).catch(() => undefined);
+    const on = () => setOnline(navigator.onLine);
+    on(); window.addEventListener('online', on); window.addEventListener('offline', on);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
+  }, []);
+  useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  function show(v: DoorVerdict) {
+    if (timer.current) clearTimeout(timer.current);
+    setShown(v);
+    const pending = v.ok && v.group?.pending;
+    if (!pending) { beep(v.ok); try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* */ } }
+    if (!pending) timer.current = window.setTimeout(() => setShown(null), v.ok ? SHOW_MS : SHOW_MS + 1000);
+  }
+  async function scan(raw: string) { if (busy || shown) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
+  async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
+
+  if (!session.ready) return <div className="fixed inset-0 bg-black" />;
+  if (!session.user || !session.can('door.scan'))
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">
+        <p>{session.user ? 'Tu usuario no tiene acceso a la puerta.' : 'Ingresá con el usuario del equipo.'}</p>
+        <LinkButton href={`/login?next=${encodeURIComponent('/staff/escaner')}${session.user ? '&cambiar=1' : ''}`} variant="primary">Ingresar</LinkButton>
+      </div>
+    );
+
+  const inside = state.entries.filter((e) => e.status === 'usada').length;
+  const pending = state.queue.length;
+  const g = shown?.ok ? shown.group : undefined;
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-black text-white select-none">
+      <Scanner onScan={scan} fill paused={!!shown || busy} />
+
+      {/* Tira mínima arriba */}
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-3 pt-[calc(8px+env(safe-area-inset-top,0px))] pb-2 text-sm">
+        <span className="font-semibold">{state.gate}</span>
+        <span className="num">Adentro: <b>{inside}</b></span>
+        <span className={online ? 'text-ok' : 'text-warn'}>● {online ? 'Señal' : 'Sin señal'}{pending ? ` · ${pending}` : ''}</span>
+      </div>
+
+      {/* Resultado gigante */}
+      {shown && (
+        <div aria-live="assertive" className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center ${!shown.ok ? 'bg-bad' : g?.pending ? 'bg-black/90' : 'bg-ok'}`}>
+          {shown.ok && g?.pending ? (
+            <>
+              <p className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</p>
+              <p className="text-2xl font-bold">{shown.name}{shown.vip ? ' · VIP' : ''}</p>
+              <p className="text-lg opacity-80">{g.used ? `Ya entraron ${g.used}. ` : ''}¿Cuántos entran ahora?</p>
+              <div className="mt-2 grid w-full max-w-sm grid-cols-3 gap-3">
+                {Array.from({ length: Math.min(g.remaining, 12) }, (_, i) => g.remaining - i).map((n) => (
+                  <button key={n} type="button" disabled={busy} onClick={() => enter(g.passId, n)}
+                    className={`min-h-20 cursor-pointer rounded-2xl text-3xl font-extrabold ${n === g.remaining ? 'col-span-3 bg-white text-black' : 'bg-white/15'}`}>
+                    {n === g.remaining ? `Entran los ${n}` : n}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="mt-3 min-h-11 text-white/70 underline" onClick={() => setShown(null)}>Cancelar</button>
+            </>
+          ) : shown.ok ? (
+            <>
+              <p className="display text-[clamp(56px,18vw,120px)] leading-none">PASA</p>
+              {shown.vip && <p className="rounded-full bg-black px-6 py-2 text-3xl font-extrabold">VIP</p>}
+              <p className="text-3xl font-bold">{shown.name}</p>
+              {g?.admitted ? <p className="text-2xl font-bold">Entran {g.admitted}{g.remaining ? ` · quedan ${g.remaining}` : ''}</p> : null}
+              {(shown.fijo || shown.manual) && <p className="rounded-xl bg-black/30 px-4 py-2 text-lg font-semibold">Pedí el DNI {shown.dni}</p>}
+            </>
+          ) : (
+            <>
+              <p className="display text-[clamp(44px,14vw,96px)] leading-none">NO PASA</p>
+              {shown.name && <p className="text-2xl font-bold">{shown.name}</p>}
+              <p className="text-xl">{REASON_TEXT[shown.reason]}</p>
+              {shown.reason === 'usada' && shown.usedAt && <p className="text-lg opacity-80">Ingresó {time(shown.usedAt)}</p>}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Abajo: pantalla completa y salir/buscar (manteniendo apretado) */}
+      {!shown && (
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-black/60 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom,0px))]">
+          <HoldButton onHold={() => { void fs.exit(); location.href = '/staff/puerta'; }}>Mantené para buscar por DNI</HoldButton>
+          {!fs.full && fs.can && <button type="button" onClick={fs.enter} className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] bg-white px-4 text-sm font-bold text-black">⛶ Pantalla completa</button>}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Barra · Mala Costumbre",
+  "short_name": "Barra MC",
+  "start_url": "/staff/barra",
+  "scope": "/staff/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
