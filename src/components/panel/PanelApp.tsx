@@ -120,7 +120,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <h1 className="mb-2 text-xl font-bold">Panel del equipo</h1>
           <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel. Si sos del equipo, pedile a un dueño que te invite con este mail.' : 'Ingresá con el mail con el que te invitaron.')}</p>
           <div className="flex flex-col gap-2">
-            <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
+            <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
             <LinkButton href="/" variant="ghost">Volver a la web</LinkButton>
           </div>
         </Card>

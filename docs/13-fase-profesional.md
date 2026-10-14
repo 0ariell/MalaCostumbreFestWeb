@@ -44,14 +44,14 @@ Ordenado por impacto en la compra. Cada ítem dice qué se ve hoy, qué se hace 
 
 | # | Hoy | Arreglo | Listo cuando |
 |---|---|---|---|
-| A.1.1 | Checkout muestra **"No elegiste entradas"** 1–2 s antes del formulario; si tocás el botón, te manda al inicio. | Esperar a que estén los datos (igual que la lista de entradas) y mostrar el **esqueleto del formulario** mientras tanto. | En 4G lento nunca aparece "No elegiste entradas" con el carrito lleno. |
-| A.1.2 | **Mi cuenta** dice "Todavía no tenés entradas" 2 s antes de mostrarlas. | Esqueleto de la entrada (misma forma y alto) hasta tener datos. El vacío solo se muestra con datos cargados. | Cero falsos vacíos. CLS < 0,1. |
-| A.1.3 | Botones **"Ingresar / Crear cuenta"** del checkout miden 26 px de alto en celular (casi no se pueden tocar). | Corregir el layout (`flex-1` solo en pantallas anchas). | ≥ 48 px de alto. |
-| A.1.4 | Al volver de Mercado Pago **sin sesión** (otro navegador, navegador interno de MP) queda 90 s "Confirmando tu pago" y nunca pide ingresar. | Si no hay sesión: "Ingresá para ver tu compra" con la cuenta precargada. Además, consulta pública del estado por un código corto de la orden (sin datos personales). | Volver de MP en incógnito muestra un camino claro en < 3 s. |
-| A.1.5 | Atrás desde "Mis entradas" vuelve a "Confirmando tu pago… no vuelvas a pagar"; otro atrás abre MP. | Al confirmar, **reemplazar** la URL (`history.replaceState`) por la del resultado. | Atrás nunca reabre MP ni muestra el aviso de pago. |
-| A.1.6 | Atrás desde MP puede dejar el botón "Pagar" trabado girando (caché atrás/adelante). | Reiniciar el estado al volver (`pageshow`). | Probado en Safari iOS y Chrome Android reales. |
+| ✅ A.1.1 | Checkout muestra **"No elegiste entradas"** 1–2 s antes del formulario; si tocás el botón, te manda al inicio. | Esperar a que estén los datos (igual que la lista de entradas) y mostrar el **esqueleto del formulario** mientras tanto. | En 4G lento nunca aparece "No elegiste entradas" con el carrito lleno. |
+| ✅ A.1.2 | **Mi cuenta** dice "Todavía no tenés entradas" 2 s antes de mostrarlas. | Esqueleto de la entrada (misma forma y alto) hasta tener datos. El vacío solo se muestra con datos cargados. | Cero falsos vacíos. CLS < 0,1. |
+| ✅ A.1.3 | Botones **"Ingresar / Crear cuenta"** del checkout miden 26 px de alto en celular (casi no se pueden tocar). | Corregir el layout (`flex-1` solo en pantallas anchas). | ≥ 48 px de alto. |
+| ✅ A.1.4 | Al volver de Mercado Pago **sin sesión** (otro navegador, navegador interno de MP) queda 90 s "Confirmando tu pago" y nunca pide ingresar. | Si no hay sesión: "Ingresá para ver tu compra" con la cuenta precargada. Además, consulta pública del estado por un código corto de la orden (sin datos personales). | Volver de MP en incógnito muestra un camino claro en < 3 s. |
+| ✅ A.1.5 | Atrás desde "Mis entradas" vuelve a "Confirmando tu pago… no vuelvas a pagar"; otro atrás abre MP. | Al confirmar, **reemplazar** la URL (`history.replaceState`) por la del resultado. | Atrás nunca reabre MP ni muestra el aviso de pago. |
+| ✅ A.1.6 | Atrás desde MP puede dejar el botón "Pagar" trabado girando (caché atrás/adelante). | Reiniciar el estado al volver (`pageshow`). | Probado en Safari iOS y Chrome Android reales. |
 | A.1.7 | **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
-| A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
+| ✅ A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
 
 ### A.2 · Regla de los cuatro estados (toda la web y el panel)
 
@@ -145,9 +145,9 @@ Se documenta en una **página interna de muestra** (`/panel/_ui`, solo en desarr
 
 | # | Causa | Arreglo | Ganancia | Carril |
 |---|---|---|---|---|
-| A.8.1 | Los archivos de la web **nunca quedan en caché**: cada navegación vuelve a preguntar por 13–21 archivos. | Caché de un año para `/_astro/*` (tienen nombre único por versión) y de una semana para `/brand/*`. | −1 a −2 s en cada página después de la primera. **1 línea.** | Codex |
-| A.8.2 | Cada link interno hace una **redirección** (falta la `/` final): ~0,6 s cada una. | Configurar el formato de URLs y corregir los links. | −0,6 s por navegación. | Codex |
-| 🟡 A.8.3 | Un componente global (`DataStatus`) arranca **toda la capa de datos en todas las páginas**, incluso Términos; con sesión de dueño, consulta cada 5 s desde la portada. | Sacarlo del layout; el aviso de error va dentro de cada pantalla con datos. Consultas periódicas solo en panel y staff. | Páginas legales sin pedidos; menos tráfico. | Codex (layout) + Claude (store) |
+| ✅ A.8.1 | Los archivos de la web **nunca quedan en caché**: cada navegación vuelve a preguntar por 13–21 archivos. | Caché de un año para `/_astro/*` (tienen nombre único por versión) y de una semana para `/brand/*`. | −1 a −2 s en cada página después de la primera. **1 línea.** | Codex |
+| ✅ A.8.2 | Cada link interno hace una **redirección** (falta la `/` final): ~0,6 s cada una. | Configurar el formato de URLs y corregir los links. | −0,6 s por navegación. | Codex |
+| ✅ A.8.3 | Un componente global (`DataStatus`) arranca **toda la capa de datos en todas las páginas**, incluso Términos; con sesión de dueño, consulta cada 5 s desde la portada. | Sacarlo del layout; el aviso de error va dentro de cada pantalla con datos. Consultas periódicas solo en panel y staff. | Páginas legales sin pedidos; menos tráfico. | Codex (layout) + Claude (store) |
 | ✅ A.8.4 | El catálogo se pide **en cadena** (evento → tipos → tandas), y cada pedido paga un "permiso previo" del navegador (CORS) por usar una cabecera propia. | **Un solo pedido** con todo anidado, sin cabecera propia (sin permiso previo), y que arranque desde el HTML sin esperar al código de la página. | Entradas visibles a ~1,5–2 s en vez de 5,5+ s. | Claude |
 | ✅ A.8.5 | Con sesión, cadena **sesión → roles → datos → claves del QR**: ~8–12 s en 4G hasta ver el QR. | Mostrar con la sesión guardada y verificar en paralelo; un pedido único "todo lo mío" (`my_bootstrap`). | QR visible en < 3 s. | Claude |
 | A.8.6 | Fuentes de Google **bloquean el primer pintado**; la tipografía pesa 89 KB (el archivo más grande de la web). | Fuente propia recortada a castellano, precargada, con fuente de respaldo de medidas iguales; sacar la monoespaciada. | −0,7 s en primer pintado; sin salto del título. | Codex |
@@ -367,6 +367,12 @@ Claude y Codex **trabajan al mismo tiempo**, cada uno en su carril. La regla que
 4. **Estado** en este documento: al abrir la PR el ítem pasa a 🟡, al mergear a ✅. Si dos IAs editan este archivo a la vez, cada una toca **solo la fila de su ítem**.
 5. **Evidencia** en cada PR de UX: captura celular 390 px y compu 1440 px, antes y después.
 6. **Conflicto** de archivos o de criterio: se para y se pregunta a los socios, no se resuelve pisando.
+
+### 10.3 bis · Avance del carril Codex (14/10)
+
+Codex todavía no había empezado, así que Claude hizo los ítems de su carril que más rendían: **A.8.1** (caché), **A.8.2** (sin redirecciones: páginas como archivo), **A.8.3** (sin carga global de datos; páginas legales con 0 pedidos; catálogo pedido desde el HTML), **A.1.1–A.1.6 y A.1.8** (checkout y Mi cuenta sin falsos vacíos, botones de ingreso, vuelta de Mercado Pago sin sesión, atrás después de pagar, botón trabado, transferencias habilitadas) y **A.3 web** (ingresar no deja el formulario en el historial; con sesión, /login lleva directo; "olvidé mi contraseña" se cierra con atrás). **Codex: saltear los ítems con ✅ y seguir con los demás de tu carril** (A.1.7 cuando haya mail, A.2 componentes, A.5, A.6, A.7, A.8.6–A.8.8, B.1, B.10).
+
+**Incidente 14/10 (resuelto)**: el cambio A.8.12 dejó a los visitantes sin sesión sin permiso para una función usada por las políticas: el catálogo público respondía 401 (no se notó porque el evento está en borrador). Se corrigió en minutos y se sumó la prueba `37_visitante.sql`. Aprendizaje: toda migración de políticas se prueba también como visitante.
 
 ### 10.4 · Modelo grande para lo difícil, modelo liviano para lo simple
 

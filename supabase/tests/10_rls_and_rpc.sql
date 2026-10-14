@@ -194,7 +194,7 @@ select s.secret as old_secret from tickets t join ticket_secrets s on s.ticket_i
 select id as tr_ticket from tickets where owner_id = '00000000-0000-0000-0000-000000000007' and status = 'valida' order by id limit 1 \gset
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
-select transfer_ticket(:'tr_ticket', 'otro@t', 'Otro', '40000099');
+select transfer_ticket(:'tr_ticket', 'otro@test.com', 'Otro Titular', '40000099');
 reset role;
 select pg_temp.check(not exists (select 1 from ticket_secrets where secret = :'old_secret'), 'QR viejo inválido');
 select pg_temp.check((select holder_dni from tickets where id = :'tr_ticket') = '40000099', 'nuevo titular');

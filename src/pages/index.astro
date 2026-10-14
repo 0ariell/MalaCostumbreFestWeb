@@ -4,11 +4,15 @@ import Countdown from '@/components/web/Countdown';
 import TicketSelector from '@/components/web/TicketSelector';
 import Star from '@/components/ui/Star.astro';
 import { EVENT_CONTENT as E } from '@/config/event';
+import { catalogUrl } from '@/lib/data/supabase/store';
+const catalog = catalogUrl();
 
 const ticker = [...E.genres, E.dateLabel.replace(' · ', ' '), E.venue];
 const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104px)]', 'text-[clamp(30px,7vw,80px)]', 'text-[clamp(26px,5.5vw,60px)]'];
 ---
 <WebLayout title="Mala Costumbre">
+  <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
+  <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
   <!-- Hero: el board de la marca hecho página. Humo real, marcas de esquina, logo, fecha. -->
   <section class="smoke relative overflow-hidden px-4 pt-14 pb-12">
     <div class="pointer-events-none absolute inset-x-4 top-5 flex justify-between sm:inset-x-8">

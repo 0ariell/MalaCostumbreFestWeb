@@ -6,8 +6,8 @@
  *  - Supabase: nunca se guarda (los datos los maneja la app, con su propia lista y cola).
  * Interruptor de apagado: si existe /staff/sw-off.txt, se desinstala solo y borra lo guardado.
  */
-const CACHE = 'mc-staff-v1';
-const PAGES = ['/staff/puerta/', '/staff/barra/'];
+const CACHE = 'mc-staff-v2';
+const PAGES = ['/staff/puerta', '/staff/barra'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PAGES)).catch(() => undefined).then(() => self.skipWaiting()));
@@ -33,7 +33,7 @@ async function killSwitch() {
   return false;
 }
 
-const pageKey = (url) => { const u = new URL(url); return u.pathname.endsWith('/') ? u.pathname : `${u.pathname}/`; };
+const pageKey = (url) => new URL(url).pathname.replace(/\/+$/, '').replace(/\.html$/, '') || '/';
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (e) => {
         if (res.ok) await cache.put(pageKey(req.url), res.clone());
         return res;
       } catch {
-        return (await cache.match(pageKey(req.url))) || (await cache.match('/staff/puerta/')) || Response.error();
+        return (await cache.match(pageKey(req.url))) || (await cache.match('/staff/puerta')) || Response.error();
       }
     })());
     return;

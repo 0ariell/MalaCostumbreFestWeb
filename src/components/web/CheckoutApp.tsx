@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
-import { api, useDB, useSession } from '@/lib/data';
+import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { activeBatch } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
@@ -19,13 +19,27 @@ type Key = 'name' | 'dni' | 'email';
 export default function CheckoutApp() {
   const [params, setParams] = useState<URLSearchParams | null>(null);
   useEffect(() => { setParams(new URLSearchParams(location.search)); }, []);
-  if (!params) return null;
+  if (!params) return <CheckoutSkeleton />;
   const orderId = params.get('orden');
   return orderId ? <PaymentResult orderId={orderId} reported={params.get('estado')} /> : <CheckoutForm />;
 }
 
+/** Esqueleto con la forma final (sin saltos ni "No elegiste entradas" mientras carga: plan 13 · A.1.1). */
+function CheckoutSkeleton() {
+  return (
+    <div className="mx-auto max-w-5xl animate-pulse" aria-busy="true" aria-label="Cargando">
+      <div className="h-7 rounded-full bg-surface-2" />
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="h-[520px] rounded-[var(--radius-box)] bg-surface-2" />
+        <div className="hidden h-56 rounded-[var(--radius-box)] bg-surface-2 lg:block" />
+      </div>
+    </div>
+  );
+}
+
 function CheckoutForm() {
   const db = useDB();
+  const load = useLoadState();
   const { user, ready } = useSession();
   const [cart, setCartState] = useState<Cart>({});
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
@@ -68,7 +82,22 @@ function CheckoutForm() {
     location.href = res.value.initPoint;   // Mercado Pago
   }
 
-  if (!ready) return <Card className="mx-auto max-w-lg text-center"><p className="text-muted" role="status">Cargando…</p></Card>;
+  // Volver desde Mercado Pago con el botón atrás (caché del navegador): el botón no queda trabado.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
+  if (!ready || (!load.ready && !load.error)) return <CheckoutSkeleton />;
+  if (!load.ready)
+    return (
+      <Card className="mx-auto max-w-lg p-6 text-center sm:p-8">
+        <h1 className="text-2xl font-bold [font-stretch:110%]">No pudimos cargar las entradas</h1>
+        <p role="alert" className="mt-2 mb-5 text-muted">{load.error} Tu elección sigue guardada.</p>
+        <Button variant="primary" onClick={load.retry}>Reintentar</Button>
+      </Card>
+    );
 
   if (!count)
     return (
@@ -110,8 +139,8 @@ function CheckoutForm() {
             <h1 className="text-2xl font-bold [font-stretch:110%]">Ingresá para comprar</h1>
             <p className="mt-2 text-[15px] text-muted">Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <LinkButton href="/login?next=/checkout" variant="primary" size="lg" className="flex-1">Ingresar</LinkButton>
-              <LinkButton href="/registro?next=/checkout" size="lg" className="flex-1">Crear cuenta</LinkButton>
+              <LinkButton href="/login?next=/checkout" variant="primary" size="lg" className="sm:flex-1">Ingresar</LinkButton>
+              <LinkButton href="/registro?next=/checkout" size="lg" className="sm:flex-1">Crear cuenta</LinkButton>
             </div>
           </Card>
         ) : (
@@ -162,11 +191,17 @@ function CheckoutForm() {
 }
 
 /** Vuelta de Mercado Pago: se espera la confirmación del servidor (no la de la URL). */
+const CONFIRMED_KEY = 'mc-confirmadas';
+const wasConfirmed = (id: string) => { try { return (JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[]).includes(id); } catch { return false; } };
+const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_KEY, JSON.stringify([...new Set([id, ...(JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[])])].slice(0, 10))); } catch { /* sin almacenamiento */ } };
+
 function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
-  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora'>(reported === 'rechazado' ? 'fallo' : 'esperando');
+  const { user, ready } = useSession();
+  // Si esta compra ya se confirmó en esta pestaña (por ejemplo, volvés con atrás), no se repite la espera.
+  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora'>(() => (wasConfirmed(orderId) ? 'pagada' : reported === 'rechazado' ? 'fallo' : 'esperando'));
   const [email, setEmail] = useState('');
   useEffect(() => {
-    if (state !== 'esperando') return;
+    if (state !== 'esperando' || !ready || !user) return;
     let tries = 0;
     let stop = false;
     async function poll() {
@@ -175,7 +210,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
       const res = await api.orderStatus(orderId);
       if (res.ok) {
         setEmail(res.value.buyerEmail);
-        if (res.value.status === 'pagada') { clearCart(); setState('pagada'); return; }
+        if (res.value.status === 'pagada') { clearCart(); markConfirmed(orderId); setState('pagada'); return; }
         if (['expirada', 'anulada', 'reembolsada'].includes(res.value.status)) { setState('fallo'); return; }
       }
       if (tries >= 45) { setState('demora'); return; }
@@ -183,7 +218,18 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     }
     void poll();
     return () => { stop = true; };
-  }, [orderId, state]);
+  }, [orderId, state, ready, user]);
+
+  // Volvió de Mercado Pago sin sesión (otro navegador o el navegador interno de MP): pedir ingresar.
+  if (state === 'esperando' && ready && !user)
+    return (
+      <Card className="mx-auto flex max-w-lg flex-col gap-3 p-8 text-center">
+        <Steps current={1} />
+        <h1 className="mt-2 text-2xl font-bold [font-stretch:110%]">Ingresá para ver tu compra</h1>
+        <p className="text-muted">{reported === 'aprobado' ? 'Mercado Pago aprobó tu pago. ' : ''}Ingresá con la cuenta con la que compraste y vas a ver tus entradas. No vuelvas a pagar.</p>
+        <LinkButton href={`/login?next=${encodeURIComponent(`/checkout?orden=${orderId}`)}`} variant="primary" size="lg" className="w-full">Ingresar</LinkButton>
+      </Card>
+    );
 
   if (state === 'pagada')
     return (
