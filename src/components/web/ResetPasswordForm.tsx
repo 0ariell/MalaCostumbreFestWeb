@@ -3,9 +3,10 @@ import { auth } from '@/lib/data/auth';
 import { MIN_PASSWORD, passwordIssue } from '@/lib/domain/validation';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, Field } from '@/components/ui/primitives';
+import { withBoundary } from '@/lib/monitoring';
 
 /** Nueva contraseña desde el link del mail (recuperación o invitación al equipo). */
-export default function ResetPasswordForm() {
+function ResetPasswordForm() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -89,3 +90,5 @@ export default function ResetPasswordForm() {
     </div>
   );
 }
+
+export default withBoundary(ResetPasswordForm, 'web:restablecer');

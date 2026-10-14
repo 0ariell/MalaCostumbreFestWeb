@@ -9,6 +9,8 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card, Field } from '@/components/ui/primitives';
 import { Star } from '@/components/ui/Star';
+import { withBoundary } from '@/lib/monitoring';
+import { Turnstile, useTurnstile } from './Turnstile';
 
 /**
  * Ingreso, registro y recuperación de contraseña (docs/11-investigacion-ux.md §3):
@@ -29,7 +31,7 @@ function goNext(home: string) {
   location.replace(target.origin === location.origin ? target.href : home);
 }
 
-export default function AuthForm({ mode }: { mode: Mode }) {
+function AuthForm({ mode }: { mode: Mode }) {
   const [view, setView] = useState<View>('form');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -37,6 +39,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const [serverError, setServerError] = useState('');
   const [params, setParams] = useState<URLSearchParams | null>(null);
+  const bots = useTurnstile();
   const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,13 +90,13 @@ export default function AuthForm({ mode }: { mode: Mode }) {
     setBusy(true);
     try {
       if (view === 'recover') {
-        await auth.recover(f.email);
+        await auth.recover(f.email, bots.take());
         setView('recover-sent');
         return;
       }
       const result = mode === 'login'
-        ? await api.loginWithEmail(f.email, f.password)
-        : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined });
+        ? await api.loginWithEmail(f.email, f.password, bots.take())
+        : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined, captchaToken: bots.take() });
       if (!result.ok) { setServerError(result.error); return; }
       if (mode === 'registro' && result.value.home.includes('registrado')) { setView('check-email'); return; }
       goNext(result.value.home);
@@ -199,6 +202,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             <a href="/privacidad" target="_blank" className="text-ink underline">política de privacidad</a>. No compartimos tus datos.
           </p>
         )}
+        <Turnstile state={bots} action={view === 'recover' ? 'recuperar' : mode} />
         <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
           {view === 'recover' ? 'Mandarme el link' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
         </Button>
@@ -304,3 +308,5 @@ function ResendInline({ email }: { email: string }) {
     </span>
   );
 }
+
+export default withBoundary(AuthForm, 'web:ingreso');

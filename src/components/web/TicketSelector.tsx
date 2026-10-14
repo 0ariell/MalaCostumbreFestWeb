@@ -9,12 +9,13 @@ import { EVENT_CONTENT } from '@/config/event';
 import { Badge } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { Toaster } from '@/components/ui/toast';
+import { withBoundary } from '@/lib/monitoring';
 
 /**
  * Selector de entradas (docs/09-diseno-v4.md §9.5):
  * una tarjeta por entrada con "Agregar" (que se vuelve − n +) y una barra de compra fija abajo.
  */
-export default function TicketSelector() {
+function TicketSelector() {
   const db = useDB();
   const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
   const [cart, setCartState] = useState<Cart>({});
@@ -175,3 +176,4 @@ function PreSale({ fromPromoter }: { fromPromoter: boolean }) {
   );
 }
 
+export default withBoundary(TicketSelector, 'web:entradas');
