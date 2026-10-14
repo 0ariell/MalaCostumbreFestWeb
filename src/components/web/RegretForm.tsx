@@ -3,6 +3,7 @@ import { EVENT_CONTENT } from '@/config/event';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
 import { Button } from '@/components/ui/Button';
 import { Card, Field } from '@/components/ui/primitives';
+import { withBoundary } from '@/lib/monitoring';
 
 type Key = 'name' | 'dni' | 'email' | 'order';
 
@@ -11,7 +12,7 @@ type Key = 'name' | 'dni' | 'email' | 'order';
  * definido (plan maestro §11) se explica en vez de mostrar un formulario que no llega a nadie.
  * Con mail: arma el pedido y abre el correo del usuario con todo cargado.
  */
-export default function RegretForm() {
+function RegretForm() {
   const to = EVENT_CONTENT.contactEmail;
   const [f, setF] = useState<Record<Key, string>>({ name: '', dni: '', email: '', order: '' });
   const [touched, setTouched] = useState(false);
@@ -58,3 +59,5 @@ export default function RegretForm() {
     </Card>
   );
 }
+
+export default withBoundary(RegretForm, 'web:arrepentimiento');

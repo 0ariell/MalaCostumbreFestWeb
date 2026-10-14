@@ -5,7 +5,7 @@
  *    Sin DSN no manda nada. No usa la librería de Sentry (cero KB extra): un pedido al endpoint de sobres.
  *  - Antes de mandar se tachan DNIs, mails, teléfonos y tokens.
  */
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 
 const DSN = import.meta.env.PUBLIC_SENTRY_DSN as string | undefined;
 const RELEASE = (import.meta.env.PUBLIC_RELEASE as string | undefined) || 'web';
@@ -78,4 +78,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode; area: string
       </div>
     );
   }
+}
+
+/** Envuelve una isla entera (plan 13 · B.4 web): si falla, aviso con Reintentar en vez de pantalla en blanco. */
+export function withBoundary<P extends object>(Inner: ComponentType<P>, area: string) {
+  const Wrapped = (props: P) => <ErrorBoundary area={area}><Inner {...props} /></ErrorBoundary>;
+  Wrapped.displayName = `withBoundary(${Inner.displayName || Inner.name || 'Isla'})`;
+  return Wrapped;
 }

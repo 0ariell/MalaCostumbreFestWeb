@@ -6,8 +6,9 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge, Card, Field, ListRow, Modal, Tag } from '@/components/ui/primitives';
 import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
+import { withBoundary } from '@/lib/monitoring';
 
-export default function MyAccount() {
+function MyAccount() {
   const { user, ready } = useSession();
   const db = useDB();
   const load = useLoadState();
@@ -176,3 +177,5 @@ function AccountSkeleton() {
     </div>
   );
 }
+
+export default withBoundary(MyAccount, 'web:mi-cuenta');

@@ -8,6 +8,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, Field, ListRow } from '@/components/ui/primitives';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
+import { withBoundary } from '@/lib/monitoring';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -16,7 +17,7 @@ import { Icon } from '@/components/ui/Icon';
  */
 type Key = 'name' | 'dni' | 'email';
 
-export default function CheckoutApp() {
+function CheckoutApp() {
   const [params, setParams] = useState<URLSearchParams | null>(null);
   useEffect(() => { setParams(new URLSearchParams(location.search)); }, []);
   if (!params) return <CheckoutSkeleton />;
@@ -282,3 +283,5 @@ function Steps({ current }: { current: number }) {
     </ol>
   );
 }
+
+export default withBoundary(CheckoutApp, 'web:checkout');
