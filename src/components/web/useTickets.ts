@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useDB } from '@/lib/data';
-import { activeBatch, available, batchesOf, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
+import { useDB, useSession } from '@/lib/data';
+import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { captureRefFromUrl, emptyCart, getCart, getRef, setCart, subscribeCart } from '@/lib/data/cart';
 import { remoteStore } from '@/lib/data/supabase/store';
@@ -13,6 +13,7 @@ export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: numbe
  */
 export function useTickets() {
   const db = useDB();
+  const owner = useSession().roles.includes('owner');
   const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
   const cart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
   const [ref, setRefState] = useState<string | null>(null);
@@ -27,15 +28,15 @@ export function useTickets() {
   const count = lines.reduce((a, l) => a + l.q, 0);
   const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
   // Venta cerrada (pausada) o terminada: se ve todo, pero no se puede agregar.
-  const closed = db.event.status === 'pausada' || db.event.status === 'finalizado';
+  const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
-  const maxFor = (l: Line) => (l.b ? Math.min(l.b.free ? l.b.maxPerDni ?? 1 : l.t.maxPerOrder, available(l.b)) : 0);
+  const maxFor = (l: Line) => (l.b ? purchaseLimit(l.t, l.b, owner) : 0);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
     if (!l?.b || closed) return;
     setCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 
-  return { db, load, lines, count, total, closed, opensAt, ref, promoterName, change, maxFor };
+  return { db, load, lines, count, total, closed, opensAt, ref, promoterName, change, maxFor, owner };
 }
