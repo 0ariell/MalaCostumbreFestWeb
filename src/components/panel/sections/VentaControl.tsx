@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 
 /**
@@ -29,29 +28,32 @@ export function SaleControl() {
     report(r, status === 'en_venta' ? 'Venta abierta.' : status === 'pausada' ? 'Venta cerrada.' : 'Apertura programada.');
   }
 
+  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : 'Venta cerrada';
   return (
-    <Card className={open ? 'border-ok/40' : 'border-warn/50'}>
-      <CardTitle right={<Badge tone={open ? 'ok' : 'warn'}>{open ? 'Venta abierta' : opensAt ? 'Programada' : 'Venta cerrada'}</Badge>}>Venta de entradas</CardTitle>
-      <p className="text-[15px] text-muted">
-        {open ? 'La gente puede comprar en la web ahora.'
-          : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
-          : 'Nadie puede comprar. Las entradas se ven, pero el botón de compra está apagado.'}
-      </p>
-      <div className="mt-4 flex flex-wrap items-end gap-2">
-        {open
-          ? <Button variant="danger" size="lg" loading={busy} onClick={() => run('pausada')}>Cerrar venta</Button>
-          : <Button variant="primary" size="lg" loading={busy} onClick={() => run('en_venta')}>Abrir venta ahora</Button>}
+    <section aria-label="Venta de entradas" className={`flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-ok/40' : 'border-warn/50'}`}>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 rounded-full ${open ? 'bg-ok' : 'bg-warn'}`} />{label}</p>
+        <p className="mt-0.5 text-sm text-muted">
+          {open ? 'La gente puede comprar en la web ahora.'
+            : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
+            : 'Las entradas se ven en la web, pero nadie puede comprar.'}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         {!open && (
-          <details className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 text-[15px] text-muted hover:text-ink">Programar apertura…</summary>
+          <details className="group order-2 sm:order-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-ink">Programar…</summary>
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <label className="flex flex-col gap-1 text-sm">Día y hora<input type="datetime-local" className="input" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
               <Button loading={busy} disabled={!when} onClick={() => run('programada')}>Programar</Button>
             </div>
           </details>
         )}
+        {open
+          ? <Button variant="danger" loading={busy} onClick={() => run('pausada')}>Cerrar venta</Button>
+          : <Button variant="primary" className="order-1 sm:order-2" loading={busy} onClick={() => run('en_venta')}>Abrir venta ahora</Button>}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -62,12 +64,15 @@ export function VibeStats() {
   if (!v) return null;
   const total = v.cornudo + v.infiel;
   return (
-    <Card>
-      <CardTitle right={<a href="/cornudos" target="_blank" className="text-sm text-muted underline">Ver en la web</a>}>¿Cornudos o infieles?</CardTitle>
-      <div className="grid grid-cols-2 gap-3">
-        <div><p className="num text-3xl font-bold">🦌 {v.cornudo}</p><p className="text-sm text-muted">cornudos{total ? ` · ${Math.round((v.cornudo * 100) / total)}%` : ''}</p></div>
-        <div><p className="num text-3xl font-bold">😈 {v.infiel}</p><p className="text-sm text-muted">infieles{total ? ` · ${Math.round((v.infiel * 100) / total)}%` : ''}</p></div>
+    <section aria-labelledby="vibe">
+      <div className="mb-2.5 flex items-baseline justify-between gap-3">
+        <h2 id="vibe" className="text-[13px] font-semibold tracking-wide text-muted uppercase">¿Cornudos o infieles?</h2>
+        <a href="/cornudos" target="_blank" className="inline-flex min-h-9 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">Ver en la web</a>
       </div>
-    </Card>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line">
+        <div className="bg-surface p-4"><p className="num text-3xl font-bold [font-stretch:110%]">{v.cornudo}</p><p className="text-sm text-muted">cornudos{total ? ` · ${Math.round((v.cornudo * 100) / total)}%` : ''}</p></div>
+        <div className="bg-surface p-4"><p className="num text-3xl font-bold [font-stretch:110%]">{v.infiel}</p><p className="text-sm text-muted">infieles{total ? ` · ${Math.round((v.infiel * 100) / total)}%` : ''}</p></div>
+      </div>
+    </section>
   );
 }

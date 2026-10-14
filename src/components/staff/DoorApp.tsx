@@ -3,11 +3,11 @@ import { door } from '@/lib/door/door';
 import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { dateTime, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle, ListRow } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/toast';
 import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
-import { StaffShell } from './StaffShell';
+import { MENU_ITEM, StaffShell } from './StaffShell';
 
 /**
  * Control de ingreso (plan 13 · C.2 / C.3).
@@ -33,7 +33,6 @@ export default function DoorApp() {
   const [log, setLog] = useState<{ at: string; v: DoorVerdict }[]>([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
-  const [gateDraft, setGateDraft] = useState(state.gate);
 
   // Primera vez en este celular: baja la lista sola.
   useEffect(() => { if (!state.savedAt && navigator.onLine) void door.download(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,13 +71,17 @@ export default function DoorApp() {
     <StaffShell
       title={state.gate}
       perm="door.scan"
-      right={
-        <span role="status" className={`rounded-[var(--radius-ctl)] border px-3 py-1.5 text-xs font-semibold ${online ? 'border-ok/40 text-ok-ink' : 'border-warn/50 text-warn-ink'}`}>
-          ● {online ? 'Con señal' : 'Sin señal'}{state.queue.length + state.guestQueue.length ? ` · ${state.queue.length + state.guestQueue.length} por subir` : ''}
+      status={
+        <span role="status" className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>
+          {online ? 'Con señal' : 'Sin señal'}{state.queue.length + state.guestQueue.length ? ` · ${state.queue.length + state.guestQueue.length} por subir` : ''}
         </span>
       }
+      menu={<>
+        <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
+        <button type="button" className={MENU_ITEM} onClick={() => { const g = prompt('Nombre de esta puerta', state.gate)?.trim(); if (g) { door.setGate(g); toast('Guardado'); } }}>Cambiar nombre de la puerta</button>
+      </>}
     >
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col gap-4">
           <div
             aria-live="assertive"
@@ -86,7 +89,7 @@ export default function DoorApp() {
           >
             {!shown ? (
               <>
-                <div className="display text-4xl text-faint">LISTO</div>
+                <div className="display text-4xl text-muted">LISTO</div>
                 <p className="text-muted">Escaneá el QR de la entrada o buscá por DNI.</p>
               </>
             ) : shown.ok && shown.group?.pending ? (
@@ -125,8 +128,8 @@ export default function DoorApp() {
             )}
           </div>
           <Scanner onScan={scan} label="Escanear con la cámara" />
-          <Card>
-            <CardTitle>Buscar por DNI o nombre (entradas y listas)</CardTitle>
+          <section aria-labelledby="door-q-label" className="mt-2">
+            <SectionLabel id="door-q-label">Buscar por DNI o nombre</SectionLabel>
             <input id="door-q" className="input" inputMode="search" placeholder="Ej. 43218 o Martina" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="mt-2">
               {results.map((e) => (
@@ -146,24 +149,26 @@ export default function DoorApp() {
               ))}
               {q.trim().length >= 2 && !results.length && !guestResults.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
             </div>
-          </Card>
+          </section>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardTitle>Esta puerta</CardTitle>
-            <p className="num text-3xl font-bold">{inside} <span className="text-base font-normal text-muted">de {total} entradas ingresaron</span></p>
-            {state.guests.length > 0 && <p className="num text-sm text-muted">Listas: {guestsIn} de {state.guests.length}</p>}
-            <p className="mt-1 text-sm text-muted">
-              {listAge === null ? 'Todavía no bajaste la lista.' : `Lista: ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
+        <div className="flex flex-col gap-8">
+          <section aria-labelledby="door-stats">
+            <SectionLabel id="door-stats">Esta puerta</SectionLabel>
+            <StatGrid>
+              <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
+              {state.guests.length > 0 && <Stat label="Listas" value={<>{guestsIn}<span className="text-base font-semibold text-muted"> / {state.guests.length}</span></>} />}
+            </StatGrid>
+            <p className={`mt-3 text-sm ${listAge === null ? 'text-warn-ink' : 'text-muted'}`}>
+              {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
               {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries, guests: state.guests }))}>Imprimir lista</Button>}
               {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : 'Sin señal todavía: se suben solos cuando vuelva', n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
             </div>
-            <p className="mt-3 text-xs text-faint">Bajá la lista antes de abrir y cada tanto. Con la lista, la puerta sigue funcionando sin señal. Plan B: imprimila (o guardala como PDF) por si fallan los celulares.</p>
-          </Card>
+            <p className="mt-2 text-[13px] text-muted">Bajala antes de abrir y cada tanto. Plan B: imprimila por si fallan los celulares.</p>
+          </section>
 
           {state.conflicts.length > 0 && (
             <Card className="border-warn/50">
@@ -174,23 +179,20 @@ export default function DoorApp() {
             </Card>
           )}
 
-          <Card>
-            <CardTitle>Últimos escaneos</CardTitle>
-            {log.length ? log.map((l, i) => (
-              <ListRow key={i}>
-                <span className="min-w-0 truncate">{l.v.ok ? '✓' : '✕'} {l.v.name ?? REASON_TEXT[(l.v as { reason: keyof typeof REASON_TEXT }).reason]}</span>
-                <span className="num text-xs text-faint">{time(l.at)}</span>
-              </ListRow>
-            )) : <p className="text-sm text-muted">Todavía nada.</p>}
-          </Card>
-
-          <details className="card p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-muted">Nombre de esta puerta</summary>
-            <div className="mt-3 flex gap-2">
-              <input className="input" value={gateDraft} onChange={(e) => setGateDraft(e.target.value)} aria-label="Nombre de la puerta" />
-              <Button size="sm" onClick={() => { door.setGate(gateDraft); toast('Guardado'); }}>Guardar</Button>
-            </div>
-          </details>
+          <section aria-labelledby="door-log">
+            <SectionLabel id="door-log">Últimos escaneos</SectionLabel>
+            <ListBox>
+              {log.length ? log.map((l, i) => (
+                <ListRow key={i}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${l.v.ok ? 'bg-ok' : 'bg-bad'}`} />
+                    <span className="min-w-0 truncate"><span className="sr-only">{l.v.ok ? 'Pasó: ' : 'No pasó: '}</span>{l.v.name ?? REASON_TEXT[(l.v as { reason: keyof typeof REASON_TEXT }).reason]}</span>
+                  </span>
+                  <span className="num text-xs text-muted">{time(l.at)}</span>
+                </ListRow>
+              )) : <p className="py-4 text-sm text-muted">Todavía nada.</p>}
+            </ListBox>
+          </section>
         </div>
       </div>
     </StaffShell>

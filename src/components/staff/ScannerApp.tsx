@@ -118,7 +118,7 @@ export default function ScannerApp() {
       {!shown && (
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-black/60 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom,0px))]">
           <HoldButton onHold={() => { void fs.exit(); location.href = '/staff/puerta'; }}>Mantené para buscar por DNI</HoldButton>
-          {!fs.full && fs.can && <button type="button" onClick={fs.enter} className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] bg-white px-4 text-sm font-bold text-black">⛶ Pantalla completa</button>}
+          {!fs.full && fs.can && <button type="button" onClick={fs.enter} className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] bg-white px-4 text-sm font-bold text-black">Pantalla completa</button>}
         </div>
       )}
     </div>

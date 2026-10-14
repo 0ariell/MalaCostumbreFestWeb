@@ -29,7 +29,7 @@ export function PendingTransfers() {
   }
 
   return (
-    <Card className="mb-6 border-warn/50">
+    <Card className="border-warn/50">
       <CardTitle right={<Badge tone="warn">{items.length}</Badge>}>Transferencias por confirmar</CardTitle>
       <p className="mb-2 text-sm text-muted">Buscá el código en el concepto de la transferencia y confirmá cuando veas la plata. Arriba, las que el comprador ya avisó.</p>
       {items.map((o) => (

@@ -119,11 +119,11 @@ function CheckoutForm() {
 
   if (!count)
     return (
-      <Card size="lg" className="mx-auto max-w-lg text-center">
-        <h1 className="title-block">No elegiste entradas</h1>
-        <p className="mt-2 mb-5 text-muted">Elegí tus entradas y volvé acá para pagar.</p>
-        <LinkButton href="/#entradas" variant="primary">Elegir entradas</LinkButton>
-      </Card>
+      <div className="mx-auto flex min-h-[55dvh] max-w-lg flex-col items-center justify-center text-center">
+        <h1 className="display text-[clamp(30px,8vw,44px)]">Tu carrito está vacío</h1>
+        <p className="mt-3 mb-6 text-muted">Elegí tus entradas y volvé acá para pagar.</p>
+        <LinkButton href="/#entradas" variant="primary" size="lg">Elegir entradas</LinkButton>
+      </div>
     );
 
   const summary = (

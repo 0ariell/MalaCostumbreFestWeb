@@ -31,7 +31,7 @@ export default function Estado() {
       </p>
       <div className="flex flex-col gap-5">
         <ReadinessSummary r={r} />
-        <ol className="flex flex-col gap-2.5">
+        <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-box)] border border-line bg-surface">
           {r.items.map((item, i) => <Step key={item.id} item={item} n={i + 1} />)}
         </ol>
         <BackupCard />
@@ -80,7 +80,7 @@ function Step({ item, n }: { item: ReadyItem; n: number }) {
       ? <a href={PLAN_URL} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center text-sm font-medium whitespace-nowrap text-muted underline">{item.plan}</a>
       : null;
   return (
-    <li className={`card flex items-start gap-3.5 px-4 py-3.5 ${done ? 'opacity-75' : ''}`}>
+    <li className={`flex items-start gap-3.5 px-4 py-3.5 sm:px-5 ${done ? 'opacity-75' : ''}`}>
       <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${m.cls}`} aria-hidden>
         {done ? '✓' : item.state === 'warn' ? '!' : n}
       </span>
