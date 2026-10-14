@@ -80,11 +80,11 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-export const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt'] as const;
+export const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis'] as const;
 export const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder'] as const;
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct'] as const;
 export const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 export const RULE_COLS = ['name', 'beneficiary', 'ticketTypeId', 'batchId', 'promoterId', 'calc', 'tiers', 'appliesTo', 'requiresCheckIn', 'active'] as const;
 

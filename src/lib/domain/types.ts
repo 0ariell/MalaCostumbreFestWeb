@@ -67,6 +67,8 @@ export interface TicketType {
   groupPass?: boolean;
   /** Detalle corto (mesas: "Sillón", "2 mesas y lugar privado"). */
   detail?: string;
+  /** Plan 14: % de comisión del pública (mesas y vouchers). Sin %: cuenta para objetivos. */
+  commissionPct?: number | null;
 }
 
 export interface Batch {
@@ -332,6 +334,9 @@ export interface Settings {
   transferReservationMinutes?: number;
   /** Apertura programada de la venta (ISO). */
   saleOpensAt?: string;
+  /** Objetivos de públicas: escalón más alto o acumulados; contar pagadas o ingresadas. */
+  goalMode?: 'mayor' | 'acumulado';
+  goalBasis?: 'pagadas' | 'ingresadas';
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

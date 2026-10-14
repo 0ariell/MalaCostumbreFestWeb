@@ -13,6 +13,7 @@ import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
 const HELP: Record<string, string> = {
+  beneficios: 'Regalá por link entradas (también VIP), saldo, productos o descuentos para la barra. Cada link sirve para una sola persona.',
   "": "",
   "estado": "Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.",
   "vender": "Registrá ventas en efectivo y creá entradas.",
@@ -34,7 +35,7 @@ const HELP: Record<string, string> = {
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
 const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   '': () => import('./sections/Resumen'), vender: () => import('./sections/Vender'), ventas: () => import('./sections/Ventas'),
-  listas: () => import('./sections/Listas'), equipo: () => import('./sections/Equipo'), publicas: () => import('./sections/Publicas'),
+  listas: () => import('./sections/Listas'), equipo: () => import('./sections/Equipo'), publicas: () => import('./sections/Publicas'), beneficios: () => import('./sections/Beneficios'),
   compradores: () => import('./sections/Compradores'), caja: () => import('./sections/Caja'), comisiones: () => import('./sections/Comisiones'),
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
