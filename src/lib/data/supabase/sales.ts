@@ -92,6 +92,10 @@ export const sales = {
     return r;
   },
   rejectTransfer(orderId: string) { return rpc('reject_transfer', { p_order: orderId }); },
+  /** Anular una compra (dueños): pendiente se cancela; pagada deja sin efecto las entradas. `refunded` = ya se devolvió la plata a mano. */
+  voidOrder(orderId: string, refunded: boolean, note?: string) {
+    return rpc<string>('void_order', { p_order: orderId, p_refunded: refunded, p_note: note || null });
+  },
   /** Repartir: pasar N lugares del grupo a otra persona, con su propio QR. */
   splitPass(passId: string, count: number, to: { name: string; email: string; dni: string }) {
     return rpc<string>('split_pass', { p_pass: passId, p_count: count, p_to_email: to.email, p_to_name: to.name, p_to_dni: to.dni });
