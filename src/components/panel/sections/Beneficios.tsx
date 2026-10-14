@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useDB } from '@/lib/data';
+import { benefits, benefitLink, describeBenefit, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
+import { dateTime } from '@/lib/domain/money';
+import { Button } from '@/components/ui/Button';
+import { Badge, Card, CardTitle, EmptyState, Field, ListRow } from '@/components/ui/primitives';
+import { MoneyInput } from '@/components/ui/MoneyInput';
+import { report, toast } from '@/components/ui/toast';
+import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { PageHeader } from './shared';
+
+/**
+ * Beneficios y premios (plan 14 · §6): regalar por link QR de entrada (cualquier tipo), saldo,
+ * productos de la carta o descuentos. Cada link es de un solo uso; se puede anular si se filtra.
+ */
+const KINDS: { value: BenefitKind; label: string; hint: string }[] = [
+  { value: 'entrada', label: 'Entrada', hint: 'Cualquier tipo: común, con consumición, VIP, mesa.' },
+  { value: 'saldo', label: 'Saldo para la barra', hint: 'Se carga en el QR de su entrada.' },
+  { value: 'producto', label: 'Producto de la carta', hint: 'Ej. una botella o 2 tragos.' },
+  { value: 'descuento', label: 'Descuento en la barra', hint: '% o monto, en todo o en una categoría.' },
+];
+
+export default function Beneficios() {
+  const [list, setList] = useState<Benefit[] | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => { const r = await benefits.list(); if (r.ok) { setList(r.value); setError(''); } else setError(r.error); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return (
+    <>
+      <PageHeader title="Beneficios y premios" />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <NewBenefit onCreated={load} />
+        <div className="flex flex-col gap-4">
+          {error && !list ? <ErrorState message={error} retry={load} />
+            : !list ? <SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-32" /><Skeleton className="h-32" /></SkeletonGroup>
+            : !list.length ? <EmptyState title="Todavía no regalaron nada">Creá un beneficio y mandá los links por Instagram o WhatsApp.</EmptyState>
+            : list.map((b) => <BenefitCard key={b.id} b={b} onChange={load} />)}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function NewBenefit({ onCreated }: { onCreated: () => void }) {
+  const db = useDB();
+  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: 5, ticketTypeId: '', quantity: 1, amount: 0, productId: '', pct: 0, category: '', claimUntil: '' });
+  const [busy, setBusy] = useState(false);
+  const types = db.ticketTypes.filter((t) => t.active !== false);
+  const products = db.products.filter((p) => p.active);
+  const categories = [...new Set(products.map((p) => p.category))];
+  async function create() {
+    setBusy(true);
+    const r = await benefits.create({
+      title: f.title, kind: f.kind, links: f.links, ticketTypeId: f.ticketTypeId || undefined, quantity: f.quantity,
+      amount: f.amount || undefined, productId: f.productId || undefined, pct: f.pct || undefined, category: f.category || undefined,
+      claimUntil: f.claimUntil ? new Date(f.claimUntil).toISOString() : undefined,
+    });
+    setBusy(false);
+    if (r.ok) {
+      const text = r.value.map(benefitLink).join('\n');
+      void navigator.clipboard?.writeText(text).catch(() => undefined);
+      toast(`${r.value.length} ${r.value.length === 1 ? 'link creado' : 'links creados'} y copiados`);
+      setF({ ...f, title: '' });
+      onCreated();
+    } else report(r, '');
+  }
+  return (
+    <Card as="section">
+      <CardTitle>Nuevo beneficio</CardTitle>
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Qué se regala">
+        {KINDS.map((k) => (
+          <button key={k.value} type="button" role="radio" aria-checked={f.kind === k.value} onClick={() => setF({ ...f, kind: k.value })}
+            className={`flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-[var(--radius-ctl)] border px-3 py-2 text-left ${f.kind === k.value ? 'border-chrome bg-chrome/10' : 'border-line-strong hover:bg-surface-2'}`}>
+            <span className="text-[15px] font-semibold">{k.label}</span><span className="text-[13px] text-muted">{k.hint}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Field label="Nombre (para ustedes)" className="sm:col-span-2"><input id="bn-title" className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Sorteo historia 25/10" /></Field>
+        {f.kind === 'entrada' && (
+          <Field label="Entrada">
+            <select id="bn-type" className="input" value={f.ticketTypeId} onChange={(e) => setF({ ...f, ticketTypeId: e.target.value })}>
+              <option value="">Elegí…</option>
+              {types.map((t) => <option key={t.id} value={t.id}>{t.name}{t.sellable === false ? ' (para regalar)' : ''}</option>)}
+            </select>
+          </Field>
+        )}
+        {f.kind === 'producto' && (
+          <Field label="Producto">
+            <select id="bn-product" className="input" value={f.productId} onChange={(e) => setF({ ...f, productId: e.target.value })}>
+              <option value="">Elegí…</option>
+              {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </Field>
+        )}
+        {(f.kind === 'entrada' || f.kind === 'producto') && (
+          <Field label="Cantidad por link"><input id="bn-qty" className="input num" type="number" min={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: Math.max(1, Number(e.target.value) || 1) })} /></Field>
+        )}
+        {f.kind === 'saldo' && <Field label="Saldo por link"><MoneyInput id="bn-amount" className="input num" value={f.amount} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>}
+        {f.kind === 'descuento' && (
+          <>
+            <Field label="Descuento %" hint="O poné un monto"><input id="bn-pct" className="input num" type="number" min={0} max={100} value={f.pct || ''} onChange={(e) => setF({ ...f, pct: Number(e.target.value) })} /></Field>
+            <Field label="Monto de descuento"><MoneyInput id="bn-damount" className="input num" value={f.amount} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
+            <Field label="Solo en (opcional)">
+              <select id="bn-cat" className="input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+                <option value="">Toda la carta</option>
+                {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+          </>
+        )}
+        <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} /></Field>
+        <Field label="Se puede reclamar hasta (opcional)"><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
+      </div>
+      <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} onClick={create}>Crear y copiar links</Button>
+      <p className="mt-2 text-[13px] text-muted">Las entradas regaladas usan el cupo de la entrada elegida (las de "QR de premio" tienen su cupo de 15). No suman a ningún pública.</p>
+    </Card>
+  );
+}
+
+function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
+  const claimed = b.links.filter((l) => l.claimedBy).length;
+  const redeemed = b.links.filter((l) => l.redeemedAt).length;
+  const free = b.links.filter((l) => !l.claimedBy && !l.revoked);
+  const copy = (text: string, msg: string) => { void navigator.clipboard?.writeText(text).then(() => toast(msg)).catch(() => undefined); };
+  return (
+    <Card>
+      <CardTitle right={<Badge tone="vio">{claimed}/{b.links.length} reclamados · {redeemed} canjeados</Badge>}>{b.title}</CardTitle>
+      <p className="text-[15px]">{describeBenefit(b)}</p>
+      <p className="text-[13px] text-muted">Creado {dateTime(b.createdAt)}{b.claimUntil ? ` · se reclama hasta ${dateTime(b.claimUntil)}` : ''}</p>
+      {free.length > 0 && <Button className="mt-3" size="sm" onClick={() => copy(free.map((l) => benefitLink(l.token)).join('\n'), `${free.length} links copiados`)}>Copiar {free.length} {free.length === 1 ? 'link libre' : 'links libres'}</Button>}
+      <details className="mt-3">
+        <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">Ver cada link</summary>
+        {b.links.map((l) => (
+          <ListRow key={l.id}>
+            <span className="code min-w-0 truncate text-xs">{l.token}</span>
+            <span className="flex items-center gap-2">
+              {l.revoked ? <Badge tone="bad">Anulado</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
+              {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copy(benefitLink(l.token), 'Link copiado')}>Copiar</Button>}
+              {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (confirm('¿Anular este link?') && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
+            </span>
+          </ListRow>
+        ))}
+      </details>
+    </Card>
+  );
+}

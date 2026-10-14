@@ -316,7 +316,7 @@ El navegador no deja bloquear del todo un celular, pero combinando estas cuatro 
 |---|---|---|
 | ✅ **N1 · Para abrir la venta** (14/10) | **Botón "Abrir venta / Cerrar venta"** en el Inicio del panel (§11-D15) · §1 catálogo (tandas, gratis con hora límite, mesas con nombre, vouchers, VIP) · §2 Mercado Pago + transferencia y se saca el efectivo · §3 QR grupal y repartir · §4.1 link de pública mejorado · §5 pregunta en el checkout y contadores | Es lo que el comprador ve y lo que define cómo se guarda cada compra: tiene que estar **antes** de la primera venta |
 | ✅ **N2 · Públicas a full** (14/10) | §4.2 objetivos y comisiones · §4.3 ranking · §4.4 liquidación · §5 imagen para Instagram | Se puede terminar con la venta abierta: las ventas ya quedan atribuidas desde N1 |
-| **N3 · Beneficios** | §6 | Antes del primer sorteo |
+| ✅ **N3 · Beneficios** (14/10) | §6 | Antes del primer sorteo |
 | **N4 · La noche** | §7 escáner · §8 barra simple + carta + consumición · §9 modo app y guía de bloqueo | Se prueba en un **simulacro** la semana del evento |
 
 ### 10.2 Cómo se prueba (igual que hasta ahora)

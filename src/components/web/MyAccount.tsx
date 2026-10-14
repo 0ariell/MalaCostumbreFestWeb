@@ -9,6 +9,7 @@ import { report, Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { sales } from '@/lib/data/supabase/sales';
+import { MyBenefits } from './MyBenefits';
 
 function MyAccount() {
   const { user, ready } = useSession();
@@ -63,6 +64,8 @@ function MyAccount() {
           <Button size="sm" variant="ghost" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</Button>
         </div>
       </div>
+
+      <MyBenefits />
 
       {mine.length === 0 && (
         <Card className="text-center">
