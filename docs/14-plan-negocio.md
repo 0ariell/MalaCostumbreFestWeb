@@ -1,6 +1,6 @@
 # 14 · Plan de negocio de la noche: públicas, tandas, mesas, barra, premios y escáner
 
-> Estado: **decisiones respondidas** (14/10/2026), falta el OK final para aplicar. Las respuestas de los socios están en §11.
+> Estado: **aprobado** (14/10/2026). Se aplica por fases (§10). Regla general: **todo lo que define el negocio (cantidades, precios, consumos, cupos, objetivos, horarios, beneficios) se edita desde el panel**; lo cargado de base es solo el punto de partida.
 > Fiesta: Mala Costumbre · viernes 20/11 · Sucht Castelar · aforo 400.
 > Se apoya en lo que ya existe: link de pública (`/r/slug`), reglas de comisión, saldos de consumición, puerta sin señal, barra con cobro idempotente y planes 12 y 13.
 
@@ -15,7 +15,7 @@
 | 3 | **Un QR por grupo** | Si comprás 5, recibís **un solo QR a tu nombre que hace entrar a 5 personas**. Opción de repartirlo. | Antes de abrir la venta |
 | 4 | **Públicas** | Link personal → llega directo a las entradas con su código puesto. 10% de mesas y vouchers. **Objetivos por cantidad** configurables. **Ranking** en vivo entre públicas. Liquidación. | Antes de abrir la venta |
 | 5 | **¿Cornudo o infiel?** | Una pregunta al comprar, contador en el panel y **contador público** en la web (easter egg), con imagen lista para historias. | Antes de abrir la venta |
-| 6 | **Premios** | Links de premio de un solo uso: el ganador ingresa o se registra y los QR aparecen en **"Mis premios"** para canjear. | Antes de los sorteos |
+| 6 | **Beneficios** | Regalar por link QR de cualquier tipo (entradas, VIP, saldo, productos, descuentos en barra). Reemplaza las listas de invitados. | Antes de los sorteos |
 | 7 | **Escáner solo** | Pantalla que es solo cámara + resultado gigante, pantalla completa, sin nada que distraiga. Funciona sin señal. | Semana del evento |
 | 8 | **Barra simple** | Tocar producto(s) → Efectivo o Transferencia → Listo. Solo para contabilizar. Carta de Sucht cargada. Sin señal también. | Semana del evento |
 | 9 | **Modo "app"** | Instalar puerta y barra como app (sin barra del navegador), pantalla siempre prendida, bloqueo de pantalla del celular. | Semana del evento |
@@ -177,7 +177,7 @@ Una tabla que ven **todos los públicas** (Panel → Inicio de cada pública) y 
 
 ## 5. ¿Cornudo o infiel? (contador)
 
-- **En el checkout**, antes de pagar, una tarjeta graciosa: **"Última pregunta, de onda: ¿sos…? 🦌 Cornudo/a · 😈 Infiel"**. Se toca un botón. Propuesta de textos finales en §11-D9.
+- **En el checkout**, antes de pagar, una tarjeta graciosa y bien visible: **"De onda: ¿sos…? 🦌 Cornudo/a · 😈 Infiel"**. Es **opcional**: se puede pagar sin tocarla, pero está a la vista para que casi todos la toquen.
 - **Contador en el panel:** cornudos vs. infieles en total, por día y por tipo de entrada, en Panel → Inicio.
 - **Contador público (easter egg)** en la web:
   - un bloque chico en la portada, "La previa va: 🦌 128 cornudos · 😈 97 infieles", que se actualiza solo;
@@ -188,28 +188,37 @@ Una tabla que ven **todos los públicas** (Panel → Inicio de cada pública) y 
 
 ---
 
-## 6. Premios
+## 6. Beneficios (premios, regalos y canjes)
 
-**Caso:** sortean 5 QR en Instagram y quieren mandarle el premio al ganador.
+Sección del panel **Beneficios**, solo para dueños, para **regalar QR de cualquier tipo** por link. Reemplaza a las listas de invitados: **no hay listas, se da un QR**.
 
-1. **Panel → Premios → Nuevo premio**:
-   - qué se regala (por ejemplo, 2 entradas "Entrada + consumición" o 1 voucher);
-   - cuántos ganadores;
-   - hasta cuándo se puede reclamar;
-   - una nota ("Sorteo historia 25/10").
-2. El sistema genera **un link por ganador**, de un solo uso: `…/premio/K7Q2-…`. Se copia y se manda por Instagram o WhatsApp.
-3. El ganador abre el link:
-   - **si tiene cuenta y está logueado**, el premio aparece al instante en **Mi cuenta → Mis premios**;
-   - **si no tiene cuenta**, va al registro, y al terminar el premio se carga solo en su cuenta (el link se recuerda durante el registro).
-4. En **Mis premios** toca **"Canjear"**: se convierte en su pase con QR y pasa a **Mis entradas**.
-5. Los dueños ven en el panel qué links se reclamaron y canjearon, y pueden **anular un link** que se filtró.
+### 6.1 Tipos de beneficio
 
-Reglas:
-- Un link sirve para **una sola cuenta**.
-- Los premios **usan cupo del aforo** pero **no de las tandas a la venta**: tienen un cupo propio "Premios".
+| Tipo | Qué recibe la persona | Dónde se usa |
+|---|---|---|
+| **Entrada** | Una entrada de cualquier tipo cargado: común, con consumición, **VIP**. Puede ser para N personas (pase grupal). | Puerta |
+| **Saldo** | $X de saldo para la barra, por esa noche | Barra (escanea el QR) |
+| **Producto** | N unidades de un producto de la carta (una botella, 2 tragos…) | Barra (escanea y entrega) |
+| **Descuento** | % o $ de descuento en la barra (en todo, o en una categoría como Botellas), una o varias veces | Barra (escanea y se aplica) |
+| **Combo** | Varias de las anteriores juntas (entrada VIP + $20.000 de saldo) | Puerta y barra |
+
+### 6.2 Cómo se da
+
+1. **Panel → Beneficios → Nuevo**: tipo, qué incluye, cuántos links, hasta cuándo se reclaman y una nota ("Sorteo historia 25/10").
+2. El sistema genera **un link por persona**, de un solo uso. Se copian todos juntos o de a uno, para mandar por Instagram o WhatsApp.
+3. La persona abre el link:
+   - **con cuenta**, aparece en **Mi cuenta → Mis beneficios**;
+   - **sin cuenta**, se registra y aparece solo.
+4. **Canjear:**
+   - las entradas se convierten en su QR en **Mis entradas**;
+   - saldo, productos y descuentos quedan en **el mismo QR de su cuenta**, y la barra los ve al escanear.
+5. El panel muestra qué se reclamó y qué se usó, y permite **anular** un link.
+
+### 6.3 Reglas
+
+- Las entradas regaladas usan el cupo **"QR de premios" (15)** del sector que corresponda: común o VIP. Es editable.
 - No suman comisión a ningún pública.
-
----
+- Todo lo de la barra (saldo, productos, descuentos) **vale solo esa noche**.
 
 ## 7. Escáner solo (puerta)
 
@@ -307,7 +316,7 @@ El navegador no deja bloquear del todo un celular, pero combinando estas cuatro 
 |---|---|---|
 | **N1 · Para abrir la venta** | **Botón "Abrir venta / Cerrar venta"** en el Inicio del panel (§11-D15) · §1 catálogo (tandas, gratis con hora límite, mesas con nombre, vouchers, VIP) · §2 Mercado Pago + transferencia y se saca el efectivo · §3 QR grupal y repartir · §4.1 link de pública mejorado · §5 pregunta en el checkout y contadores | Es lo que el comprador ve y lo que define cómo se guarda cada compra: tiene que estar **antes** de la primera venta |
 | **N2 · Públicas a full** | §4.2 objetivos y comisiones · §4.3 ranking · §4.4 liquidación · §5 imagen para Instagram | Se puede terminar con la venta abierta: las ventas ya quedan atribuidas desde N1 |
-| **N3 · Premios** | §6 | Antes del primer sorteo |
+| **N3 · Beneficios** | §6 | Antes del primer sorteo |
 | **N4 · La noche** | §7 escáner · §8 barra simple + carta + consumición · §9 modo app y guía de bloqueo | Se prueba en un **simulacro** la semana del evento |
 
 ### 10.2 Cómo se prueba (igual que hasta ahora)
@@ -342,16 +351,16 @@ El navegador no deja bloquear del todo un celular, pero combinando estas cuatro 
 |---|---|---|
 | **D1** | Consumición incluida en la barra | ✅ **Saldo de esa noche, con escaneo del QR en la barra, que funciona como descuento**; si no alcanza, se paga la diferencia (§8.2). |
 | **D2** | Precio de la tanda 3 (sin consumición) | ✅ **Mismo precio que la tanda 2 ($10.000), sin consumo**, 100 unidades. |
-| **D3** | Consumo del Corral | ⏳ Sin respuesta: queda **$450.000** (tu ejemplo) hasta que digan otro número. Se cambia en un toque desde el panel. |
+| **D3** | Consumo del Corral | ✅ **$450.000**. |
 | **D4** | Cantidad de vouchers | ✅ **5 vouchers**: VIP 100 = mesas 75 + vouchers 25 (§1.4). |
 | **D5** | Transferencia | Recomendación aplicada: **2 horas** de reserva y **mismo precio**. |
 | **D6** | Atribución del link | Recomendación aplicada: **7 días, gana el último link**. |
-| **D7** | Objetivos | Recomendación aplicada: **se paga el escalón más alto** (se cambia desde el panel). |
+| **D7** | Objetivos | ✅ **No es competencia: se le paga a todo el que llegue al objetivo.** Con varios escalones, por defecto se paga el más alto alcanzado (se cambia a "se acumulan" desde el panel). |
 | **D8** | Qué cuenta para objetivos | Recomendación aplicada: ranking con **pagadas no devueltas**, liquidación con **ingresadas**. |
-| **D9** | Cornudo o infiel | Recomendación aplicada: **obligatoria, un toque**, sin tercera opción. |
+| **D9** | Cornudo o infiel | ✅ **Opcional pero bien visible**, un toque, dos opciones. |
 | **D10** | Página 3 de la carta | ✅ **No existe**: la carta son las 2 páginas cargadas en §8.4. |
 | **D11** | "Sábado" en la lista de mesas | ✅ **Ignorar**: los precios valen para el viernes 20/11. |
-| **D12** | Listas de invitados | Recomendación aplicada: **apagadas**; se pueden prender. |
+| **D12** | Listas de invitados | ✅ **No hay listas: se regala un QR** desde Beneficios (§6). Las pantallas de listas se ocultan. |
 | **D13** | Acceso VIP | ✅ Mesas, Corral y vouchers (sector VIP de 100). |
-| **D14** | Comisión de Mercado Pago | Recomendación aplicada: **la absorben ustedes** (precio redondo). |
+| **D14** | Comisión de Mercado Pago | ✅ **Ustedes eligen por tanda**: precio final (la absorben) o **costo de servicio** aparte que paga el cliente. Las dos opciones se editan en el panel. |
 | **D15** | Apertura de la venta | ✅ **La deciden ustedes desde el panel**: botón grande **"Abrir venta" / "Cerrar venta"** en el Inicio, con confirmación. Opcional: programar la apertura para un día y hora. Mientras está cerrada, la web muestra "La venta abre pronto" y deja crear la cuenta antes. |
