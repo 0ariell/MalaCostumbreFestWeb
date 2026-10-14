@@ -57,17 +57,28 @@ Deno.serve(async (req) => {
     payments.push(...page.results);
     if (payments.length >= page.paging.total || !page.results.length) break;
   }
-  const ours = payments.filter((p) => typeof p.external_reference === 'string' && UUID_RE.test(p.external_reference));
-  const orders: any[] = await db(`orders?select=id,status,total,mp_payment_id,buyer_name,created_at&event_id=eq.${input.eventId}&channel=eq.online&created_at=gte.${begin}`) ?? [];
+  // PostgREST limita las respuestas grandes. Se pagina para que una noche con
+  // más de 1.000 compras no deje operaciones afuera de la conciliación.
+  const orders: any[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const page = await db(`orders?select=id,status,total,mp_payment_id,pay_method,buyer_name,created_at&event_id=eq.${input.eventId}&channel=eq.online&created_at=gte.${begin}&order=created_at.asc&limit=1000&offset=${offset}`);
+    if (!page) return json({ error: 'No se pudieron leer las compras. Probá de nuevo en un rato.' }, 502, origin);
+    orders.push(...page);
+    if (page.length < 1000) break;
+  }
   const byId = new Map(orders.map((o) => [o.id, o]));
-  const approvedByOrder = new Map<string, any>();
+  // Solo pagos de compras de este evento. Una misma cuenta de MP puede cobrar
+  // otros eventos y no deben aparecer como diferencias acá.
+  const ours = payments.filter((p) => typeof p.external_reference === 'string' && UUID_RE.test(p.external_reference) && byId.has(p.external_reference));
+  const approved = ours.filter((p) => p.status === 'approved');
+  const approvedIds = new Set(approved.map((p) => String(p.id)));
+  const terminalIds = new Set(ours.filter((p) => ['refunded', 'charged_back'].includes(p.status)).map((p) => String(p.id)));
   const issues: { kind: string; orderId: string; paymentId?: string; buyer?: string; mp?: number; total?: number; detail: string }[] = [];
 
   for (const p of ours) {
     const o = byId.get(p.external_reference);
     if (p.status === 'approved') {
-      approvedByOrder.set(p.external_reference, p);
-      if (!o) issues.push({ kind: 'pago_sin_entrada', orderId: p.external_reference, paymentId: String(p.id), mp: p.transaction_amount, detail: 'MP lo aprobó pero la compra no está en este evento.' });
+      if (String(o.mp_payment_id) !== String(p.id)) issues.push({ kind: 'pago_sin_entrada', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: 'Este es un segundo cobro para la misma compra y debe devolverse.' });
       else if (o.status !== 'pagada' && o.status !== 'reembolsada') issues.push({ kind: 'pago_sin_entrada', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: `MP lo aprobó y la compra quedó "${o.status}". Revisá "Pagos para devolver" en Compradores.` });
       else if (Math.round(p.transaction_amount) !== o.total) issues.push({ kind: 'monto_distinto', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: 'El monto cobrado no coincide con la compra.' });
     }
@@ -76,15 +87,15 @@ Deno.serve(async (req) => {
     }
   }
   for (const o of orders) {
-    if (o.status === 'pagada' && !(o.mp_payment_id ?? '').startsWith('TR-') && !(o.mp_payment_id ?? '').startsWith('GRATIS-') && !approvedByOrder.has(o.id) && !ours.some((p) => p.external_reference === o.id && ['refunded', 'charged_back'].includes(p.status))) {
+    if (o.status === 'pagada' && o.pay_method === 'mp' && !approvedIds.has(String(o.mp_payment_id)) && !terminalIds.has(String(o.mp_payment_id))) {
       issues.push({ kind: 'entrada_sin_pago', orderId: o.id, paymentId: o.mp_payment_id ?? undefined, buyer: o.buyer_name, total: o.total, detail: 'Figura pagada pero MP no tiene ese pago aprobado en el período.' });
     }
   }
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   return json({
     days,
-    mp: { approved: [...approvedByOrder.values()].length, total: sum([...approvedByOrder.values()].map((p) => Math.round(p.transaction_amount))), fees: sum([...approvedByOrder.values()].map((p) => Math.round((p.fee_details ?? []).reduce((a: number, f: any) => a + (f.amount || 0), 0)))) },
-    ours: { paid: orders.filter((o) => o.status === 'pagada').length, total: sum(orders.filter((o) => o.status === 'pagada').map((o) => o.total)) },
+    mp: { approved: approved.length, total: sum(approved.map((p) => Math.round(p.transaction_amount))), fees: sum(approved.map((p) => Math.round((p.fee_details ?? []).reduce((a: number, f: any) => a + (f.amount || 0), 0)))) },
+    ours: { paid: orders.filter((o) => o.status === 'pagada' && o.pay_method === 'mp').length, total: sum(orders.filter((o) => o.status === 'pagada' && o.pay_method === 'mp').map((o) => o.total)) },
     issues,
   }, 200, origin);
 });
