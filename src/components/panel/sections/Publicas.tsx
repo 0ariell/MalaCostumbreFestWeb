@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { api, useDB } from '@/lib/data';
-import { sales, type BoardRow, type Goal } from '@/lib/data/supabase/sales';
+import { sales, type Board, type BoardRow, type Goal } from '@/lib/data/supabase/sales';
 import { money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Field, ListRow, Modal } from '@/components/ui/primitives';
+import { Badge, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
+import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
-import { RankingCard, useBoard } from './Ranking';
+import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
 
 /**
- * Públicas (plan 14 · §4): ranking con la plata de cada uno, objetivos por cantidad (se le paga
- * a todo el que llegue), % de mesas y vouchers (se edita en Precios y entradas) y liquidación.
+ * Públicas (plan 14 · §4), vista del dueño. De arriba abajo, en el orden en que se mira:
+ * cuánto vendieron y cuánto se les debe; qué tan cerca está cada una de sus objetivos;
+ * el ranking con la plata (y el pago, en la misma fila); y al final, cómo se configuran los objetivos.
  */
 export default function Publicas() {
   const { board, error, reload } = useBoard();
+  const { goals, reload: reloadGoals } = useGoals();
   const [paying, setPaying] = useState<BoardRow | null>(null);
 
   function exportCsv() {
@@ -26,90 +29,196 @@ export default function Publicas() {
     ]);
   }
 
+  const header = (
+    <PageHeader title="Públicas" description="Cuánto vende cada una, qué tan cerca está de sus objetivos y cuánto se le debe.">
+      <Button size="sm" onClick={exportCsv} disabled={!board?.rows.length}>Exportar liquidación</Button>
+    </PageHeader>
+  );
+  if (error && !board) return <>{header}<ErrorState message={error} retry={reload} /></>;
+  if (!board) return <>{header}<SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-24 rounded-[var(--radius-box)]" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</SkeletonGroup></>;
+
+  const sum = (k: keyof BoardRow) => board.rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+  const refresh = () => { void reload(); void reloadGoals(); };
   return (
     <>
-      <PageHeader title="Públicas">
-        <Button size="sm" onClick={exportCsv} disabled={!board}>Exportar liquidación</Button>
-      </PageHeader>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          <RankingCard board={board} error={error} reload={reload} showMoney />
-          {board && board.rows.some((r) => (r.owed ?? 0) > 0) && (
-            <Card>
-              <CardTitle>Para pagar</CardTitle>
-              {board.rows.filter((r) => (r.owed ?? 0) > 0).map((r) => (
-                <ListRow key={r.promoterId}>
-                  <span>{r.name} · <b className="num">{money(r.owed!)}</b></span>
-                  <Button size="sm" onClick={() => setPaying(r)}>Marcar pagado</Button>
-                </ListRow>
-              ))}
-            </Card>
-          )}
+      {header}
+      {!board.rows.length ? (
+        <EmptyState title="Todavía no hay públicas" action={<a className="underline underline-offset-4" href="/panel/usuarios">Ir a Accesos del equipo</a>}>
+          Sumá a cada pública desde Accesos del equipo con el rol Pública: le llega su link de venta y aparece acá.
+        </EmptyState>
+      ) : (
+        <div className="flex flex-col gap-10">
+          <StatGrid>
+            <Stat label="Entradas vendidas por públicas" value={sum('entries')} sub={`${board.rows.length} ${board.rows.length === 1 ? 'pública' : 'públicas'} · ${sum('checkedIn')} ya ingresaron`} />
+            <Stat label="Mesas y vouchers" value={sum('vipUnits')} sub={`${money(sum('vipCommission'))} de comisión`} />
+            <Stat label="Ganan en total" value={money(sum('earned'))} sub={`${money(sum('goalReward'))} objetivos + ${money(sum('vipCommission'))} VIP`} />
+            <Stat label="Falta pagarles" value={money(sum('owed'))} sub={`Ya se pagó ${money(sum('paid'))}`} tone={sum('owed') > 0 ? 'warn' : undefined} />
+          </StatGrid>
+
+          <GoalsProgress board={board} goals={goals} />
+          <Ranking board={board} onPay={setPaying} />
+          <GoalsSettings goals={goals} board={board} onChange={refresh} />
         </div>
-        <GoalsCard onChange={reload} mode={board?.mode} basis={board?.basis} />
-      </div>
+      )}
       <PayModal row={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); void reload(); }} />
     </>
   );
 }
 
-function GoalsCard({ onChange, mode, basis }: { onChange: () => void; mode?: string; basis?: string }) {
+/** Objetivos: una línea de recorrido por pública, con la escala de hitos arriba. */
+function GoalsProgress({ board, goals }: { board: Board; goals: Goal[] | null }) {
+  const general = milestonesFor(goals?.filter((g) => !g.promoterId) ?? null, { promoterId: '', nextGoal: null, nextReward: null });
+  const rows = board.rows.map((r) => ({ r, ms: milestonesFor(goals, r) })).filter((x) => x.ms.length);
+  return (
+    <section aria-labelledby="obj">
+      <SectionLabel id="obj" right={<a href="#configurar-objetivos">Configurar</a>}>Objetivos</SectionLabel>
+      {!rows.length ? (
+        <p className="rounded-[var(--radius-box)] border border-dashed border-line-strong px-5 py-4 text-[15px] text-muted">
+          Todavía no hay objetivos. Cargá el primero abajo (por ejemplo, 10 entradas → $20.000) y acá vas a ver qué tan cerca está cada pública.
+        </p>
+      ) : (
+        <ListBox>
+          {general.length > 0 && (
+            <div className="hidden grid-cols-[11rem_minmax(0,1fr)_14rem] items-start gap-4 border-b border-line pt-4 md:grid">
+              <span className="pt-1 text-[13px] text-muted">Hitos para todas</span>
+              <GoalTrack entries={0} milestones={general} labels />
+              <span />
+            </div>
+          )}
+          {rows.map(({ r, ms }) => (
+            <div key={r.promoterId} className="grid gap-x-4 gap-y-1 border-b border-line py-3.5 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)_14rem] md:items-center">
+              <span className="flex min-w-0 items-baseline justify-between gap-2 md:block">
+                <b className="block truncate">{r.name}</b>
+                <span className="num text-[13px] text-muted">{r.entries} {r.entries === 1 ? 'entrada' : 'entradas'}</span>
+              </span>
+              <GoalTrack entries={r.entries} milestones={ms} name={r.name} labels={!general.length} />
+              <span className={`text-[13px] md:text-right ${ms.find((m) => m.count > r.entries && m.count - r.entries <= 2) ? 'font-semibold text-warn-ink' : 'text-muted'}`}>{goalLine(r.entries, ms)}</span>
+            </div>
+          ))}
+        </ListBox>
+      )}
+      {board.basis === 'ingresadas' && <p className="mt-2 text-[13px] text-muted">Para cobrar un objetivo cuentan solo las entradas que ingresaron a la fiesta.</p>}
+    </section>
+  );
+}
+
+const medal = (i: number) => `${i + 1}º`;
+
+/** Ranking con la plata: en la compu una tabla; en el celular, una fila por pública. "Marcar pagado" va en la fila. */
+function Ranking({ board, onPay }: { board: Board; onPay: (r: BoardRow) => void }) {
+  return (
+    <section aria-labelledby="rank">
+      <SectionLabel id="rank" right={<span>Se actualiza solo</span>}>Ranking y liquidación</SectionLabel>
+      <div className="hidden overflow-x-auto rounded-[var(--radius-box)] border border-line bg-surface md:block">
+        <table className="w-full border-collapse text-[15px]">
+          <thead>
+            <tr className="border-b border-line-strong text-left text-[13px] text-muted [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
+              <th className="w-12">#</th><th>Pública</th><th className="text-right">Entradas</th><th className="text-right">Ingresaron</th><th className="text-right">VIP</th>
+              <th className="text-right">Gana</th><th className="text-right">Pagado</th><th className="text-right">Debe</th><th><span className="sr-only">Acción</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {board.rows.map((r, i) => (
+              <tr key={r.promoterId} className="num border-b border-line last:border-b-0 hover:bg-surface-2/60 [&>td]:px-4 [&>td]:py-3">
+                <td className="text-muted">{medal(i)}</td>
+                <td className="font-semibold">{r.name}</td>
+                <td className="text-right font-bold">{r.entries}</td>
+                <td className="text-right text-muted">{r.checkedIn}</td>
+                <td className="text-right">{r.vipUnits ? <Badge tone="vio">{r.vipUnits}</Badge> : <span className="text-faint">—</span>}</td>
+                <td className="text-right">{money(r.earned ?? 0)}</td>
+                <td className="text-right text-muted">{money(r.paid ?? 0)}</td>
+                <td className={`text-right ${(r.owed ?? 0) > 0 ? 'font-bold text-ink' : 'text-muted'}`}>{money(r.owed ?? 0)}</td>
+                <td className="w-40 text-right">{(r.owed ?? 0) > 0 && <Button size="sm" onClick={() => onPay(r)}>Marcar pagado</Button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ListBox className="md:hidden">
+        {board.rows.map((r, i) => (
+          <div key={r.promoterId} className="border-b border-line py-3.5 last:border-b-0">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="flex min-w-0 items-baseline gap-2"><span className="num w-7 shrink-0 text-muted">{medal(i)}</span><b className="truncate">{r.name}</b></span>
+              <span className="num shrink-0"><b className="text-lg">{r.entries}</b> <span className="text-[13px] text-muted">entradas{r.vipUnits ? ` · ${r.vipUnits} VIP` : ''}</span></span>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between gap-3 pl-9">
+              <span className="num text-[13px] text-muted">Gana {money(r.earned ?? 0)} · debe <b className={(r.owed ?? 0) > 0 ? 'text-ink' : ''}>{money(r.owed ?? 0)}</b></span>
+              {(r.owed ?? 0) > 0 && <Button size="sm" onClick={() => onPay(r)}>Marcar pagado</Button>}
+            </div>
+          </div>
+        ))}
+      </ListBox>
+      <p className="mt-2 text-[13px] text-muted">Cuentan las entradas pagadas (sin los QR gratis). Mesas y vouchers suman su porcentaje aparte (se cambia en Precios y entradas).</p>
+    </section>
+  );
+}
+
+/** Configuración de objetivos: la lista, el alta y las dos reglas. Abierta si todavía no hay ninguno. */
+function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board: Board; onChange: () => void }) {
   const db = useDB();
-  const [goals, setGoals] = useState<Goal[] | null>(null);
   const [f, setF] = useState({ minCount: 10, reward: 20000, promoterId: '' });
   const [busy, setBusy] = useState(false);
-  const load = async () => { const r = await sales.goals(); if (r.ok) setGoals(r.value); };
-  useEffect(() => { void load(); }, []);
-  const name = (id: string | null) => (id ? db.profiles.find((p) => p.id === id)?.name ?? 'Pública' : 'Todos');
-  const promoters = db.roles.filter((r) => r.role === 'rrpp');
+  const name = (id: string | null) => (id ? board.rows.find((r) => r.promoterId === id)?.name ?? db.profiles.find((p) => p.id === id)?.name ?? 'Pública' : 'Todas');
+  const promoters = board.rows;
 
   async function add() {
+    if (f.minCount < 1 || f.reward < 0) { report({ ok: false, error: 'Revisá la cantidad y el monto.' }, ''); return; }
     setBusy(true);
     const r = await sales.addGoal(f.minCount, f.reward, f.promoterId || null);
     setBusy(false);
-    if (report(r, 'Objetivo agregado')) { void load(); onChange(); }
+    if (report(r, 'Objetivo agregado')) onChange();
   }
   async function toggle(g: Goal) {
-    if (report(await sales.setGoalActive(g.id, !g.active), g.active ? 'Objetivo pausado' : 'Objetivo activo')) { void load(); onChange(); }
+    if (report(await sales.setGoalActive(g.id, !g.active), g.active ? 'Objetivo pausado' : 'Objetivo activo')) onChange();
   }
   async function setSetting(patch: Record<string, string>) {
     if (report(await api.updateSettings(patch), 'Guardado')) onChange();
   }
 
   return (
-    <Card>
-      <CardTitle>Objetivos de entradas</CardTitle>
-      <p className="mb-3 text-sm text-muted">Se le paga a cada pública que llegue. Mesas y vouchers no cuentan acá: tienen su % (Precios y entradas).</p>
-      {goals === null ? <p className="text-sm text-muted">Cargando…</p> : goals.length === 0 ? <p className="text-sm text-muted">Todavía no hay objetivos.</p> : goals.map((g) => (
-        <ListRow key={g.id}>
-          <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{money(g.reward)}</b> <span className="text-xs text-muted">· {name(g.promoterId)}</span></span>
-          <Button size="sm" variant="ghost" onClick={() => toggle(g)}>{g.active ? 'Pausar' : 'Activar'}</Button>
-        </ListRow>
-      ))}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Field label="Al vender"><input id="goal-min" className="input num" type="number" min={1} value={f.minCount} onChange={(e) => setF({ ...f, minCount: Number(e.target.value) })} /></Field>
-        <Field label="Se paga"><MoneyInput id="goal-reward" className="input num" value={f.reward} onChange={(e) => setF({ ...f, reward: Number(e.target.value) })} /></Field>
-        <Field label="Para">
-          <select id="goal-who" className="input" value={f.promoterId} onChange={(e) => setF({ ...f, promoterId: e.target.value })}>
-            <option value="">Todos</option>
-            {promoters.map((p) => <option key={p.userId} value={p.userId}>{name(p.userId)}</option>)}
-          </select>
-        </Field>
+    <section aria-labelledby="configurar-objetivos-t" id="configurar-objetivos" className="scroll-mt-20">
+      <SectionLabel id="configurar-objetivos-t">Configurar objetivos</SectionLabel>
+      <div className="grid gap-6 rounded-[var(--radius-box)] border border-line bg-surface p-4 sm:p-5 lg:grid-cols-2">
+        <div>
+          <h3 className="text-[15px] font-semibold">Objetivos cargados</h3>
+          {goals === null ? <p className="mt-2 text-sm text-muted">Cargando…</p> : !goals.length ? <p className="mt-2 text-sm text-muted">Ninguno todavía.</p> : (
+            <div className="mt-1">
+              {goals.map((g) => (
+                <ListRow key={g.id}>
+                  <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{money(g.reward)}</b> <span className="text-[13px] text-muted">· {name(g.promoterId)}</span></span>
+                  <Button size="sm" variant="ghost" onClick={() => toggle(g)}>{g.active ? 'Pausar' : 'Activar'}</Button>
+                </ListRow>
+              ))}
+            </div>
+          )}
+          <h3 className="mt-5 text-[15px] font-semibold">Nuevo objetivo</h3>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <Field label="Al vender"><input id="goal-min" className="input num" type="number" inputMode="numeric" min={1} value={f.minCount} onChange={(e) => setF({ ...f, minCount: Number(e.target.value) })} /></Field>
+            <Field label="Se le paga"><MoneyInput id="goal-reward" className="input num" value={f.reward} onChange={(e) => setF({ ...f, reward: Number(e.target.value) })} /></Field>
+            <Field label="Para">
+              <select id="goal-who" className="input" value={f.promoterId} onChange={(e) => setF({ ...f, promoterId: e.target.value })}>
+                <option value="">Todas</option>
+                {promoters.map((p) => <option key={p.promoterId} value={p.promoterId}>{p.name}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Button className="mt-3" variant="primary" loading={busy} onClick={add}>Agregar objetivo</Button>
+        </div>
+        <div className="flex flex-col gap-4">
+          <h3 className="text-[15px] font-semibold">Cómo se cobran</h3>
+          <Field label="Con varios objetivos" hint="Ej. llegó a 25: ¿cobra solo el de 25 o el de 10 + el de 25?">
+            <select id="goal-mode" className="input" value={board.mode} onChange={(e) => setSetting({ goalMode: e.target.value })}>
+              <option value="mayor">Se paga el más alto alcanzado</option><option value="acumulado">Se suman todos los alcanzados</option>
+            </select>
+          </Field>
+          <Field label="Para cobrar cuentan" hint="Ingresadas evita compras falsas para inflar.">
+            <select id="goal-basis" className="input" value={board.basis} onChange={(e) => setSetting({ goalBasis: e.target.value })}>
+              <option value="pagadas">Las entradas pagadas</option><option value="ingresadas">Solo las que ingresaron</option>
+            </select>
+          </Field>
+        </div>
       </div>
-      <Button className="mt-3" variant="primary" loading={busy} onClick={add}>Agregar objetivo</Button>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <Field label="Con varios objetivos" hint="Ej. llegó a 25: ¿cobra solo el de 25 o el de 10 + el de 25?">
-          <select id="goal-mode" className="input" value={mode ?? 'mayor'} onChange={(e) => setSetting({ goalMode: e.target.value })}>
-            <option value="mayor">Se paga el más alto alcanzado</option><option value="acumulado">Se suman todos los alcanzados</option>
-          </select>
-        </Field>
-        <Field label="Para cobrar cuentan" hint="Ingresadas evita compras falsas para inflar.">
-          <select id="goal-basis" className="input" value={basis ?? 'pagadas'} onChange={(e) => setSetting({ goalBasis: e.target.value })}>
-            <option value="pagadas">Las entradas pagadas</option><option value="ingresadas">Solo las que ingresaron</option>
-          </select>
-        </Field>
-      </div>
-    </Card>
+    </section>
   );
 }
 
@@ -120,6 +229,7 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
   useEffect(() => { setAmount(row?.owed ?? 0); setNote(''); }, [row]);
   async function save() {
     if (!row) return;
+    if (amount <= 0) { report({ ok: false, error: 'Poné cuánto le pagaste.' }, ''); return; }
     setBusy(true);
     const r = await sales.payPromoter(row.promoterId, amount, note);
     setBusy(false);
