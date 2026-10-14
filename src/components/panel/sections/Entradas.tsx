@@ -15,6 +15,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 export default function Entradas() {
   const db = useDB();
   const [adding, setAdding] = useState(false);
+  const archived = new Set(db.settings.archivedTypes ?? []);
   return (
     <>
       <PageHeader title="Precios y entradas" description="Cada ítem tiene sus propias tandas y se habilita aparte. Los cambios de precio valen para las compras nuevas.">
@@ -28,7 +29,8 @@ export default function Entradas() {
             Empezá por la General con su primera tanda. Después sumás Entrada + Barra, VIP o Mesa, y más tandas con precios que suben.
           </EmptyState>
         )}
-        {typesSorted(db).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
+        {typesSorted(db).filter((t) => !archived.has(t.id)).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
+        <Archived ids={[...archived].filter((id) => db.ticketTypes.some((t) => t.id === id))} />
       </div>
     </>
   );
@@ -157,14 +159,56 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="primary" loading={busy} disabled={!dirty} onClick={save}>Guardar cambios</Button>
             {dirty && <Button variant="ghost" onClick={d.discard}>Descartar</Button>}
-            {nothingSold && (
-              <span className="ml-auto"><ConfirmButton label="Borrar ítem" confirm={`¿Borrar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} borrada`)} /></span>
-            )}
+            <span className="ml-auto"><DeleteType type={type} sold={sold + batches.reduce((a, b) => a + b.reserved, 0)} /></span>
           </div>
           {last && <p className="mt-2 text-[13px] text-muted">Último cambio: {last.who} · {dateTime(last.at)}</p>}
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Eliminar un ítem. Sin ventas se borra del todo. Con ventas no se puede borrar sin perder esas entradas:
+ * se apaga, deja de venderse y pasa a "Eliminadas" (las entradas vendidas siguen valiendo en la puerta).
+ */
+function DeleteType({ type, sold }: { type: TicketType; sold: number }) {
+  const db = useDB();
+  if (!sold) return <ConfirmButton label="Eliminar ítem" confirm={`¿Eliminar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} eliminada`)} />;
+  return (
+    <ConfirmButton label="Eliminar ítem" confirm={`Tiene ${sold} vendidas: ¿sacarla igual?`} onConfirm={async () => {
+      const off = await api.updateTicketType(type.id, { active: false, sellable: false });
+      if (!off.ok) return report(off, '');
+      return report(await api.updateSettings({ archivedTypes: [...new Set([...(db.settings.archivedTypes ?? []), type.id])] }), `${type.name} eliminada. Sus ${sold} entradas vendidas siguen valiendo.`);
+    }} />
+  );
+}
+
+/** Ítems eliminados que tenían ventas: plegados al final, por si hay que recuperar uno. */
+function Archived({ ids }: { ids: string[] }) {
+  const db = useDB();
+  if (!ids.length) return null;
+  async function restore(t: TicketType) {
+    report(await api.updateSettings({ archivedTypes: (db.settings.archivedTypes ?? []).filter((x) => x !== t.id) }), `${t.name} recuperada. Queda apagada: habilitala cuando quieras.`);
+  }
+  return (
+    <details className="group mt-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
+        <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Eliminadas con ventas ({ids.length})
+      </summary>
+      <div className="mt-1 rounded-[var(--radius-box)] border border-dashed border-line-strong px-4">
+        {ids.map((id) => {
+          const t = db.ticketTypes.find((x) => x.id === id)!;
+          const sold = batchesOf(db, id).reduce((a, b) => a + b.sold, 0);
+          return (
+            <div key={id} className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-2 last:border-b-0">
+              <span className="min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="num text-[13px] text-muted">{sold} vendidas · siguen valiendo</span></span>
+              <Button size="sm" variant="ghost" onClick={() => restore(t)}>Recuperar</Button>
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 

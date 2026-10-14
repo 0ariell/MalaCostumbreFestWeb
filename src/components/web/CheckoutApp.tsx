@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, batchesOf, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -153,7 +153,7 @@ function CheckoutForm() {
       <ul className="px-5 pt-3">
         {items.map((i) => (
           <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
+            <span className="min-w-0"><b className="num">{i.q}×</b> {i.t.name}{batchesOf(db, i.t.id).filter((x) => x.quota > 0).length > 1 ? <span className="muted">, {i.b.name}</span> : null}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
             <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
           </li>
         ))}

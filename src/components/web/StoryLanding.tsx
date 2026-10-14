@@ -40,7 +40,7 @@ function StoryLanding() {
     { name: 'Fecha', node: <Cover tk={tk} common={common} next={() => go(1)} /> },
     { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
-    { name: 'La noche', node: <Night /> },
+    { name: 'La noche', node: <Night ev={tk.db.event} /> },
   ];
 
   // Capítulo actual = el que se ve en más del 60 %: sirve para deslizar, tocar y el teclado por igual.
@@ -147,7 +147,7 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
       </div>
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
         <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{E.dateLong}</span></p>
-        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{E.venue}{E.address.includes('confirmar') ? '' : ` · ${E.address}`}</span></p>
+        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{placeOf(tk.db.event)}{doorsOf(tk.db.event) && <span className="block font-normal text-muted">{doorsOf(tk.db.event)}</span>}</span></p>
         <p className="text-muted">Ingreso<span className="mt-1 block font-semibold text-white">Mayores de 18, con DNI físico</span></p>
       </div>
     </section>
@@ -239,10 +239,23 @@ function batchState(b: Batch, active: Batch | undefined): 'gone' | 'now' | 'next
   if (available(b) <= 0) return 'gone';
   return active && b.sortOrder < active.sortOrder ? 'gone' : 'next';
 }
-function batchTitle(b: Batch, typeName: string, credit: number) {
-  if (b.free) return 'QR gratis';
-  return credit > 0 ? 'Con consumición' : typeName.toLowerCase() === 'entrada' ? 'Entrada sola' : typeName;
+/** Título de cada tanda tal como se cargó en el panel: con una sola tanda, el nombre del ítem; con varias, el de la tanda. */
+function batchTitle(b: Batch, l: Line) {
+  return l.all.length > 1 ? b.name : l.t.name;
 }
+
+/** Lo que se lee debajo del título: la descripción del panel y, aparte, lo que la tanda incluye o exige. */
+function batchFacts(b: Batch, l: Line, credit: number) {
+  return [
+    credit > 0 ? `Incluye ${money(credit)} para la barra` : '',
+    b.entryUntil ? `Entrás hasta las ${b.entryUntil}` : '',
+    b.maxPerDni === 1 ? 'Una por persona' : b.maxPerDni ? `Hasta ${b.maxPerDni} por persona` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+/** Lugar del evento como está en Datos del evento (sin la dirección mientras diga "a confirmar"). */
+const placeOf = (ev: { venue: string; address: string }) => [ev.venue, ev.address && !/confirmar/i.test(ev.address) ? ev.address : ''].filter(Boolean).join(', ');
+const doorsOf = (ev: { doorsOpen: string }) => (ev.doorsOpen && !/confirmar/i.test(ev.doorsOpen) ? `Puertas ${ev.doorsOpen}` : '');
 
 function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presale: boolean; toVip?: () => void }) {
   if (!tk.load.ready) return <Loading error={tk.load.error} />;
@@ -271,12 +284,11 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
               if (st === 'now') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="flyer text-[28px]">{batchTitle(b, l.t.name, c)}</p>
+                    <p className="flyer text-[28px]">{batchTitle(b, l)}</p>
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
                   </div>
-                  <p className="muted mt-1.5 text-[15px]">
-                    {b.free ? `Para entrar hasta las ${b.entryUntil ?? '02:30'}. Una por persona.` : c > 0 ? `Incluye ${money(c)} para gastar en la barra.` : l.t.description}
-                  </p>
+                  {l.t.description && <p className="muted mt-1.5 text-[15px]">{l.t.description}</p>}
+                  {batchFacts(b, l, c) && <p className={`mt-1 text-[14px] font-semibold ${l.t.description ? 'text-black/70' : 'muted mt-1.5'}`}>{batchFacts(b, l, c)}</p>}
                   <div className="mt-4 flex items-center justify-between gap-3">
                     <span className={`text-[15px] font-semibold ${isLow(b) ? 'text-[#b4232f]' : 'muted'}`}>{isLow(b) ? `Quedan ${left}` : `${Math.round(((b.quota - left) * 100) / b.quota)}% vendido`}</span>
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
@@ -285,7 +297,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
               );
               return (
                 <li key={b.id} className="flex min-h-12 items-baseline justify-between gap-3 border-b border-line py-2.5 last:border-0">
-                  <span className={`flyer text-[22px] ${st === 'gone' ? 'text-white/40 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l.t.name, c)}</span>
+                  <span className={`flyer text-[22px] ${st === 'gone' ? 'text-white/40 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l)}</span>
                   <span className={`text-[15px] ${st === 'gone' ? 'text-white/55' : 'text-white/75'}`}>{st === 'gone' ? 'Agotada' : `Después, ${b.free ? 'gratis' : money(unitPrice(b))}`}</span>
                 </li>
               );
@@ -319,7 +331,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               <span className="min-w-0">
                 <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
                 <span className={`num mt-1 block text-[16px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
-                <span className={`block text-[13px] leading-snug ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
+                <span className={`block text-[13px] leading-snug ${chosen ? 'muted' : 'text-white/65'}`}>{[l.t.detail, `${l.t.peoplePerUnit} personas${credit ? `, ${money(credit)} de consumo` : ''}`].filter(Boolean).join(' · ')}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
@@ -347,11 +359,11 @@ function Stepper({ l, max, change, light = false }: { l: Line; max: number; chan
   );
 }
 
-function Night() {
+function Night({ ev }: { ev: { venue: string; address: string; doorsOpen: string } }) {
   const lineupReady = E.lineup.some((a) => a.name !== 'TBA');
   const facts: [string, string][] = [
-    ['Cuándo', E.dateLong],
-    ['Dónde', `${E.venue}${E.address.includes('confirmar') ? '' : `, ${E.address}`}`],
+    ['Cuándo', [E.dateLong, doorsOf(ev)].filter(Boolean).join(' · ')],
+    ['Dónde', placeOf(ev)],
     ['Para entrar', 'Mayores de 18, con DNI físico'],
     ['Música', E.genres.join(', ')],
   ];
