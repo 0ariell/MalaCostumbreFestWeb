@@ -7,10 +7,9 @@
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { remoteStore } from './store';
-import { fail, ok, type Batch, type CommissionRule, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
+import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-const isUuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 /** Pasa a snake_case solo las columnas permitidas (nunca id, sold, reserved, event_id ajeno, etc.). */
 export function toRow(patch: Record<string, unknown>, allowed: readonly string[]): Record<string, unknown> {
@@ -80,16 +79,15 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-export const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis'] as const;
-export const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis'] as const;
+const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct'] as const;
-export const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
-export const RULE_COLS = ['name', 'beneficiary', 'ticketTypeId', 'batchId', 'promoterId', 'calc', 'tiers', 'appliesTo', 'requiresCheckIn', 'active'] as const;
+const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
-export type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
-export type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'>;
+type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
+type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'>;
 
 export const catalog = {
   async updateEvent(patch: Partial<EventInfo>): Promise<Result> {
@@ -143,15 +141,6 @@ export const catalog = {
     return done(await rest('PATCH', 'batches', { id: `eq.${id}` }, toRow(patch, BATCH_COLS)));
   },
 
-  async saveRule(rule: CommissionRule): Promise<Result> {
-    if (!rule.tiers.length || rule.tiers.some((t) => t.value < 0 || t.from < 0)) return fail('Revisá los escalones: no pueden ser negativos.');
-    const row = toRow({ ...rule, ticketTypeId: rule.ticketTypeId || null, batchId: rule.batchId || null, promoterId: rule.promoterId || null }, RULE_COLS);
-    const exists = isUuid(rule.id) && remoteStore.get().rules.some((r) => r.id === rule.id);
-    return done(exists
-      ? await rest('PATCH', 'commission_rules', { id: `eq.${rule.id}` }, row)
-      : await rest('POST', 'commission_rules', { select: 'id' }, { event_id: activeEventId, ...row }));
-  },
-
   async createProduct(input: { name: string; category: string; price: number }): Promise<Result> {
     if (!input.name.trim()) return fail('Ponele un nombre al producto.');
     if (!nonNegative(input.price)) return fail('El precio no puede ser negativo.');
@@ -201,12 +190,6 @@ export const catalog = {
     return done(await rest('PATCH', 'event_roles', { user_id: `eq.${userId}`, event_id: `eq.${activeEventId}`, role: 'eq.rrpp', select: 'role' }, { parent_id: parentId }));
   },
 
-  async updatePromoter(userId: string, patch: { guestQuota?: number; cashLimit?: number }): Promise<Result> {
-    if (patch.guestQuota !== undefined && !nonNegative(patch.guestQuota)) return fail('El cupo de invitados no puede ser negativo.');
-    if (patch.cashLimit !== undefined && !nonNegative(patch.cashLimit)) return fail('El tope de efectivo no puede ser negativo.');
-    return done(await rest('PATCH', 'promoters', { user_id: `eq.${userId}`, event_id: `eq.${activeEventId}`, select: 'user_id' }, toRow(patch, ['guestQuota', 'cashLimit'])));
-  },
-
   // --- Borrar lo cargado por error -------------------------------------------
   async deleteTicketType(id: string): Promise<Result> {
     return done(await rest('DELETE', 'ticket_types', { id: `eq.${id}`, select: 'id' }));
@@ -217,10 +200,6 @@ export const catalog = {
   async deleteProduct(id: string): Promise<Result> {
     return done(await rest('DELETE', 'bar_products', { id: `eq.${id}`, select: 'id' }));
   },
-  async deleteRule(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'commission_rules', { id: `eq.${id}`, select: 'id' }));
-  },
-
   // --- Respaldo ----------------------------------------------------------------
   async backupExport(): Promise<Result<unknown>> {
     const token = await auth.accessToken();

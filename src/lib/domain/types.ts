@@ -114,8 +114,6 @@ export interface Promoter {
   eventId: ID;
   code: string;
   slug: string;
-  guestQuota: number;
-  cashLimit: number;
 }
 
 export type Channel = 'online' | 'efectivo' | 'puerta';
@@ -191,66 +189,6 @@ export interface Wallet {
   balance: number;
 }
 
-export interface WalletTxn {
-  id: ID;
-  walletId: ID;
-  amount: number;
-  reason: 'credito_inicial' | 'consumo' | 'ajuste';
-  barSaleId?: ID;
-  at: ISODate;
-  by: ID;
-}
-
-export type GuestKind = 'free' | 'descuento' | 'free_consumicion';
-
-export interface GuestEntry {
-  id: ID;
-  eventId: ID;
-  promoterId: ID;
-  name: string;
-  dni: string;
-  kind: GuestKind;
-  /** HH:MM hasta la que vale (null = toda la noche). */
-  validUntil?: string;
-  discountPct?: number;
-  checkedInAt?: ISODate;
-  createdAt: ISODate;
-}
-
-export interface CheckIn {
-  id: ID;
-  eventId: ID;
-  ticketId?: ID;
-  guestId?: ID;
-  direction: 'in' | 'out';
-  gate: string;
-  deviceId: string;
-  scannedBy: ID;
-  at: ISODate;
-  offline: boolean;
-}
-
-export type CashKind = 'venta' | 'rendicion' | 'entrega' | 'ajuste';
-
-/**
- * Libro de efectivo. Circuito: rrpp vende (venta) → rinde al organizador (rendicion)
- * → el organizador entrega al owner (entrega, que concilia las rendiciones).
- */
-export interface CashEntry {
-  id: ID;
-  eventId: ID;
-  kind: CashKind;
-  amount: number;
-  promoterId?: ID;
-  organizerId?: ID;
-  orderId?: ID;
-  reconciled: boolean;
-  reconciledBy?: ID;
-  at: ISODate;
-  by: ID;
-  note?: string;
-}
-
 export interface BarProduct {
   id: ID;
   eventId: ID;
@@ -273,38 +211,6 @@ export interface BarSale {
   extraMethod?: 'efectivo' | 'qr_mp';
   at: ISODate;
   by: ID;
-}
-
-export interface CommissionTier { from: number; value: number }
-
-export interface CommissionRule {
-  id: ID;
-  eventId: ID;
-  name: string;
-  beneficiary: 'rrpp' | 'organizador';
-  /** Alcance: null = todo el evento. La regla más específica gana. */
-  ticketTypeId?: ID;
-  batchId?: ID;
-  promoterId?: ID;
-  calc: 'porcentaje' | 'fijo_por_entrada';
-  /** Escalones por cantidad de entradas vendidas. El primero debe arrancar en 0. */
-  tiers: CommissionTier[];
-  appliesTo: 'online' | 'efectivo' | 'ambas';
-  /** Solo cuentan entradas que efectivamente ingresaron. */
-  requiresCheckIn: boolean;
-  active: boolean;
-}
-
-export interface Coupon {
-  id: ID;
-  eventId: ID;
-  code: string;
-  kind: 'porcentaje' | 'monto';
-  value: number;
-  maxUses: number;
-  uses: number;
-  promoterId?: ID;
-  active: boolean;
 }
 
 export interface BlacklistEntry { dni: string; name: string; reason: string; at: ISODate; by: ID }
@@ -352,14 +258,8 @@ export interface DB {
   orders: Order[];
   tickets: Ticket[];
   wallets: Wallet[];
-  walletTxns: WalletTxn[];
-  guests: GuestEntry[];
-  checkins: CheckIn[];
-  cash: CashEntry[];
   products: BarProduct[];
   barSales: BarSale[];
-  rules: CommissionRule[];
-  coupons: Coupon[];
   blacklist: BlacklistEntry[];
   audit: AuditEntry[];
   /** Invitaciones al equipo (solo las ve el owner). */

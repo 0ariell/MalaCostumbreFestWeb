@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { describeAudit } from './auditText';
 
-const db = { ticketTypes: [{ id: 'tt', name: 'General' }], batches: [{ id: 'b1', name: 'Preventa 1', ticketTypeId: 'tt' }], products: [], rules: [], profiles: [{ id: 'u', name: 'Tomás' }] } as any;
+const db = { ticketTypes: [{ id: 'tt', name: 'General' }], batches: [{ id: 'b1', name: 'Preventa 1', ticketTypeId: 'tt' }], products: [], profiles: [{ id: 'u', name: 'Tomás' }] } as any;
 
 describe('historial en castellano', () => {
   it('cambios de precio con plata formateada', () => {
@@ -29,7 +29,7 @@ describe('historial en castellano', () => {
 });
 
 describe('describeAudit · pagos', () => {
-  const empty = { ticketTypes: [], batches: [], products: [], rules: [], profiles: [] };
+  const empty = { ticketTypes: [], batches: [], products: [], profiles: [] };
   it('explica una devolución y un pago a devolver', () => {
     expect(describeAudit({ entity: 'orders', action: 'pago.devuelto', detail: JSON.stringify({ total: 18000, comprador: 'Ana', mp_payment_id: '123' }) }, empty))
       .toMatch(/^Devolvió \$\s?18\.000 por Mercado Pago a Ana \(pago 123\)$/);

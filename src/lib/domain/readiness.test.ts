@@ -7,7 +7,7 @@ const none = { onlinePayments: false, ownEmail: false, legalReviewed: false, con
 const all = { onlinePayments: true, ownEmail: true, legalReviewed: true, contactEmail: true };
 function emptyDb(): DB {
   const db = seed();
-  return { ...db, event: { ...db.event, address: 'Dirección a confirmar', doorsOpen: '', status: 'borrador' }, ticketTypes: [], batches: [], roles: [], rules: [], products: [] };
+  return { ...db, event: { ...db.event, address: 'Dirección a confirmar', doorsOpen: '', status: 'borrador' }, ticketTypes: [], batches: [], roles: [], products: [] };
 }
 
 describe('puesta en marcha', () => {

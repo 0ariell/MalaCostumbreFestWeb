@@ -12,7 +12,7 @@
  * Se acepta la ventana actual y la anterior para tolerar relojes desfasados.
  */
 
-export const QR_PREFIX = 'MC1';
+const QR_PREFIX = 'MC1';
 export const ROTATION_SECONDS = 30;
 
 const enc = new TextEncoder();
@@ -34,7 +34,7 @@ export const dynamicToken = (ticketId: string, secret: string, now = Date.now())
   signToken(ticketId, secret, windowAt(now));
 export const staticToken = (ticketId: string, secret: string) => signToken(ticketId, secret, 'S');
 
-export interface ParsedToken {
+interface ParsedToken {
   ticketId: string;
   window: number | 'S';
   sig: string;
@@ -50,7 +50,7 @@ export function parseToken(raw: string): ParsedToken | null {
   return Number.isInteger(n) ? { ticketId, window: n, sig } : null;
 }
 
-export type TokenCheck = 'valido' | 'valido_fijo' | 'vencido' | 'firma_invalida';
+type TokenCheck = 'valido' | 'valido_fijo' | 'vencido' | 'firma_invalida';
 
 export async function verifyToken(p: ParsedToken, secret: string, now = Date.now()): Promise<TokenCheck> {
   const expected = (await hmacHex(secret, `${p.ticketId}.${p.window}`)).slice(0, 12);

@@ -21,7 +21,7 @@ const pillTone: Record<PillTone, string> = {
   dark: 'bg-black text-white hover:bg-[#1b1424]',
 };
 const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-10 px-4 text-[15px]' };
-export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
+const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
 
 export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -38,22 +38,6 @@ export function PillLink({ tone, size, className = '', children, ...rest }: { to
 /** Placa blanca: el objeto importante de la pantalla. */
 export function Plate({ className = '', children, as: Tag = 'div' }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li' }) {
   return <Tag className={`plate ${className}`}>{children}</Tag>;
-}
-
-/** Filas sobre negro, separadas por una línea fina. */
-export function Rows({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`flex flex-col divide-y divide-line border-y border-line ${className}`}>{children}</div>;
-}
-export function Row({ label, children, right, className = '' }: { label?: ReactNode; children?: ReactNode; right?: ReactNode; className?: string }) {
-  return (
-    <div className={`flex min-h-14 items-center justify-between gap-4 py-3.5 ${className}`}>
-      <div className="min-w-0">
-        {label && <p className="text-[13px] text-muted">{label}</p>}
-        {children}
-      </div>
-      {right && <div className="shrink-0">{right}</div>}
-    </div>
-  );
 }
 
 /**

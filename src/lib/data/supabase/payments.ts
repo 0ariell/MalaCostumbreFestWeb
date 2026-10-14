@@ -71,19 +71,6 @@ export const payments = {
   async refundOrder(orderId: string, paymentId?: string): Promise<Result> {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    // Venta en efectivo: se anula (la plata se resuelve en mano) y se descuenta de la caja de la pública.
-    if (!paymentId && remoteStore.get().orders.find((o) => o.id === orderId)?.channel === 'efectivo') {
-      try {
-        const res = await fetch(`${supabaseUrl}/rest/v1/rpc/cash_void`, {
-          method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_order: orderId }), signal: AbortSignal.timeout(15000),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return fail(/^Sin permiso$/.test(data.message) ? 'Solo un dueño puede anular ventas.' : data.message || 'No se pudo anular.');
-        remoteStore.sync();
-        return ok(undefined);
-      } catch { return fail('No hay conexión. No se anuló: probá de nuevo.'); }
-    }
     try {
       const res = await fetch(`${supabaseUrl}/functions/v1/devolver-pago`, {
         method: 'POST',

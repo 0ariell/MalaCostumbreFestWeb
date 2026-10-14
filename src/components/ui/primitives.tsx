@@ -26,17 +26,8 @@ const chip: Record<Tone, string> = {
 };
 
 /** Chip de estado: fondo suave + texto del color del estado. Se escanea de un vistazo. */
-export function Badge({ tone = 'neutral', children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
+export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${chip[tone]}`}>{children}</span>;
-}
-
-/** Etiqueta neutra (tipo de entrada, tanda). */
-export function Tag({ children, active }: { children: ReactNode; active?: boolean }) {
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${active ? 'bg-chrome font-semibold text-on-chrome' : 'bg-surface-3 text-muted'}`}>
-      {children}
-    </span>
-  );
 }
 
 /**
@@ -145,24 +136,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
       <p className="text-[17px] font-semibold">{title}</p>
       {children && <p className="max-w-[46ch] text-[15px] text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}
-    </div>
-  );
-}
-
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[var(--radius-ctl)] bg-surface-3 p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="min-h-9 cursor-pointer rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted hover:text-ink aria-pressed:bg-chrome aria-pressed:text-on-chrome"
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }

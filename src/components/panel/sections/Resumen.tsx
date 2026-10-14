@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { useDB, useSession } from '@/lib/data';
-import { eventSummary, promoterRows, salesByDay, teamRows, batchProgress } from '@/lib/domain/reports';
-import { organizerCommission, promoterCommission, tierValue } from '@/lib/domain/commissions';
-import { promoterCash, organizerHolding } from '@/lib/domain/cash';
+import { eventSummary, salesByDay, teamRows, batchProgress } from '@/lib/domain/reports';
 import { activeBatch, available } from '@/lib/domain/batches';
 import { dateTime, money, pct } from '@/lib/domain/money';
 import type { DB } from '@/lib/domain/types';
 import { SalesChart } from '@/components/ui/BarChart';
-import type { Segment } from '@/components/ui/CapacityGrid';
-import { ActionCard, ActionList, SectionLabel, Card, CardTitle, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
+import { ActionCard, ActionList, SectionLabel, Card, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
@@ -28,20 +25,6 @@ export default function Resumen() {
 }
 
 const daysLeft = (db: DB) => Math.max(0, Math.ceil((new Date(db.event.date).getTime() - Date.now()) / 864e5));
-
-/** Segmentos de la grilla de 400: adentro, vendidas por canal y listas free. */
-export function capacitySegments(db: DB): Segment[] {
-  const channelOf = new Map(db.orders.map((o) => [o.id, o.channel]));
-  const live = db.tickets.filter((t) => t.status !== 'anulada');
-  const inside = live.filter((t) => t.status === 'usada').length + db.guests.filter((g) => g.checkedInAt).length;
-  const waiting = live.filter((t) => t.status === 'valida');
-  return [
-    { label: 'Adentro', count: inside, color: '#d6ccff' },
-    { label: 'Online', count: waiting.filter((t) => channelOf.get(t.orderId) === 'online').length, color: '#8b5cf6' },
-    { label: 'Efectivo', count: waiting.filter((t) => channelOf.get(t.orderId) !== 'online').length, color: '#5b37b8' },
-    { label: 'Listas', count: db.guests.filter((g) => !g.checkedInAt).length, color: '#a78bfa', hollow: true },
-  ];
-}
 
 interface Todo { title: ReactNode; detail?: ReactNode; href: string; icon: IconName; tone?: 'warn' | 'vio' }
 
@@ -73,13 +56,14 @@ function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { t
   );
 }
 
-/** Vendidas sobre el aforo, con el desglose (reemplaza la grilla de 400 cuadraditos). */
+/** Vendidas sobre el aforo, con cuántas ya entraron. */
 function SoldStat({ db }: { db: DB }) {
   const s = eventSummary(db);
-  const segs = capacitySegments(db).filter((x) => x.count);
+  const live = db.tickets.filter((t) => t.status !== 'anulada');
+  const inside = live.filter((t) => t.status === 'usada').length;
   return (
     <Stat label="Entradas vendidas" href="/panel/ventas" value={<>{s.people}<span className="text-base font-semibold text-muted"> / {s.capacity} · {pct(s.people, s.capacity)}%</span></>}
-      sub={segs.length ? segs.map((x) => `${x.count} ${x.label.toLowerCase()}`).join(' · ') : 'Todavía nadie'}>
+      sub={live.length ? `${inside} adentro · ${live.length - inside} por entrar` : 'Todavía nadie'}>
       <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} />
     </Stat>
   );
@@ -89,7 +73,12 @@ function OwnerOverview() {
   const db = useDB();
   const { user } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  const { s, rows, days } = useMemo(() => ({ s: eventSummary(db), rows: promoterRows(db).slice(0, 5), days: salesByDay(db).slice(-14) }), [db]);
+  const { s, days } = useMemo(() => ({ s: eventSummary(db), days: salesByDay(db).slice(-14) }), [db]);
+  const { board } = useBoard();
+  // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
+  const promoters = board ? board.rows.reduce((a, r) => a + (r.earned ?? 0), 0) : null;
+  const net = promoters === null ? null : s.gross - s.mpFees - promoters;
+  const top = board?.rows.slice(0, 5) ?? [];
   const ready = useReadiness();
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
@@ -100,7 +89,7 @@ function OwnerOverview() {
         <div className="flex max-w-3xl flex-col gap-4">
           <SaleControl />
           <ReadinessSummary r={ready} link />
-          <p className="text-[15px] text-muted">Las ventas, la caja y el aforo aparecen acá apenas se venda la primera entrada.</p>
+          <p className="text-[15px] text-muted">Las ventas y el aforo aparecen acá apenas se venda la primera entrada.</p>
         </div>
       </>
     );
@@ -114,8 +103,8 @@ function OwnerOverview() {
         <section aria-label="Números">
           <StatGrid>
             <SoldStat db={db} />
-            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.online)} online`} href="/panel/ventas" />
-            <Stat label="Queda después de gastos" value={money(s.net)} sub="Sin MP ni comisiones" />
+            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.mp)} Mercado Pago · ${money(s.transfer)} transferencia`} href="/panel/ventas" />
+            <Stat label="Queda después de gastos" value={net === null ? '…' : money(net)} sub="Sin MP ni lo que ganan las públicas" />
             <Stat label="Saldo de barra vendido" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} ya consumido`} href="/panel/barra" />
           </StatGrid>
           <details className="group mt-2">
@@ -123,12 +112,11 @@ function OwnerOverview() {
               <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Cómo se calcula lo que queda
             </summary>
             <div className="mt-1 rounded-[var(--radius-box)] border border-line bg-surface px-5 py-1">
-              <ListRow><span>Online</span><span className="num">{money(s.online)}</span></ListRow>
-              <ListRow><span>Efectivo de públicas</span><span className="num">{money(s.cash)}</span></ListRow>
-              <ListRow><span className="text-muted">Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
-              <ListRow><span className="text-muted">Comisiones de públicas</span><span className="num text-muted">−{money(s.rrppCommissions)}</span></ListRow>
-              <ListRow><span className="text-muted">Comisiones de organizadores</span><span className="num text-muted">−{money(s.organizerCommissions)}</span></ListRow>
-              <ListRow><b>Queda después de gastos</b><b className="num">{money(s.net)}</b></ListRow>
+              <ListRow><span>Mercado Pago</span><span className="num">{money(s.mp)}</span></ListRow>
+              <ListRow><span>Transferencias</span><span className="num">{money(s.transfer)}</span></ListRow>
+              <ListRow><span className="text-muted">Comisión de Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
+              <ListRow><span className="text-muted">Lo que ganan las públicas (objetivos y mesas)</span><span className="num text-muted">{promoters === null ? '…' : `−${money(promoters)}`}</span></ListRow>
+              <ListRow><b>Queda después de gastos</b><b className="num">{net === null ? '…' : money(net)}</b></ListRow>
             </div>
           </details>
         </section>
@@ -165,13 +153,13 @@ function OwnerOverview() {
           <section aria-labelledby="top">
             <SectionLabel id="top" right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</SectionLabel>
             <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
-              {rows.length ? rows.map((r, i) => (
-                <ListRow key={r.userId}>
+              {top.length ? top.map((r, i) => (
+                <ListRow key={r.promoterId}>
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="num w-5 shrink-0 text-sm text-faint">{i + 1}</span>
                     <span className="min-w-0 truncate">{r.name}</span>
                   </span>
-                  <span className="num font-semibold">{r.people}</span>
+                  <span className="num font-semibold">{r.entries}</span>
                 </ListRow>
               )) : <p className="py-4 text-[15px] text-muted">Todavía ninguna pública vendió.</p>}
             </div>
@@ -198,30 +186,22 @@ function OrganizerOverview() {
   const db = useDB();
   const { user } = useSession();
   const team = teamRows(db, user!.id);
-  const com = organizerCommission(db, user!.id);
-  const own = promoterRows(db).find((r) => r.userId === user!.id);
-  const tot = team.reduce((a, r) => ({ people: a.people + r.people, owed: a.owed + r.owed }), { people: 0, owed: 0 });
-  const todos: Todo[] = team
-    .filter((r) => r.owed > 0)
-    .sort((a, b) => b.owed - a.owed)
-    .slice(0, 4)
-    .map((r) => ({ icon: 'wallet' as IconName, title: <>{r.name} te debe <span className="num">{money(r.owed)}</span></>, detail: 'Tocá para registrar lo que te rinda', href: '/panel/equipo' }));
+  const sold = team.reduce((a, r) => a + r.people, 0), inside = team.reduce((a, r) => a + r.checkedIn, 0);
   return (
-    <>
-      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`${team.length} públicas en tu equipo · faltan ${daysLeft(db)} días`} />
-      <StatGrid>
-        <Stat label="Vendidas por el equipo" value={tot.people + (own?.people ?? 0)} />
-        <Stat label="Efectivo sin rendirte" value={money(tot.owed)} tone={tot.owed > 0 ? 'warn' : undefined} />
-        <Stat label="En tu poder" value={money(organizerHolding(db, user!.id))} sub="Para entregar al owner" />
-        <Stat label="Tu comisión" value={money(com.commission + (own ? promoterCommission(db, user!.id).commission : 0))} />
-      </StatGrid>
-      <div className="mt-8"><TodoList todos={todos} empty="Tu equipo está al día con el efectivo." /></div>
-      <div className="mt-8"><PromoterBlocks /></div>
-    </>
+    <PromoterOverview team={
+      <section aria-labelledby="equipo" className="mt-6">
+        <SectionLabel id="equipo" right={<a href="/panel/equipo">Ver equipo</a>}>Tu equipo</SectionLabel>
+        <StatGrid>
+          <Stat label="Públicas" value={team.length} href="/panel/equipo" />
+          <Stat label="Vendidas por el equipo" value={sold} />
+          <Stat label="Ya ingresaron" value={inside} />
+        </StatGrid>
+      </section>
+    } />
   );
 }
 
-function PromoterOverview() {
+function PromoterOverview({ team }: { team?: ReactNode }) {
   const { user } = useSession();
   const { board, error, reload } = useBoard();
   const rows = board?.rows ?? [];
@@ -235,6 +215,7 @@ function PromoterOverview() {
     <>
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={desc} />
       <ShareCard />
+      {team}
       {me && (
         <div className="mt-6">
           <StatGrid>
@@ -286,69 +267,5 @@ function ShareCard() {
         {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/r/${promoter.slug}`} target="_blank">Ver como cliente</LinkButton>}
       </div>
     </Card>
-  );
-}
-
-/** Efectivo, escalón de comisión y ranking (y el link, para el organizador). */
-function PromoterBlocks({ share = true }: { share?: boolean }) {
-  const db = useDB();
-  const { user } = useSession();
-  const promoter = db.promoters.find((p) => p.userId === user!.id);
-  if (!promoter) return null;
-  const cash = promoterCash(db, user!.id);
-  const com = promoterCommission(db, user!.id);
-  const rule = db.rules.find((r) => r.active && r.beneficiary === 'rrpp' && !r.ticketTypeId && !r.batchId && !r.promoterId);
-  const tiers = rule?.tiers.slice().sort((a, b) => a.from - b.from) ?? [];
-  const nextTier = tiers.find((t) => t.from > com.people);
-  const current = rule ? tierValue(rule, com.people) : 0;
-  const rows = promoterRows(db);
-  const myPos = rows.findIndex((r) => r.userId === user!.id);
-  const visible = rows.filter((_, i) => i < 5 || i === myPos);
-
-  return (
-    <div className="flex flex-col gap-4">
-      {share && <ShareCard />}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card as="section">
-          <CardTitle>Tu efectivo</CardTitle>
-          <p className="num text-2xl font-semibold">{money(cash.owed)} <span className="text-sm font-normal text-faint">de {money(promoter.cashLimit)}</span></p>
-          <div className="my-2.5"><Progress value={cash.owed} max={promoter.cashLimit} tone={cash.owed > promoter.cashLimit * 0.85 ? 'bad' : cash.owed > promoter.cashLimit * 0.6 ? 'warn' : 'vio'} /></div>
-          <p className="text-sm text-muted">Es lo que vendiste en efectivo y todavía no rendiste. Al llegar al tope, rendí para seguir vendiendo.</p>
-        </Card>
-        <Card as="section">
-          <CardTitle>Tu comisión</CardTitle>
-          {rule ? (
-            <>
-              <ol className="flex items-end gap-1" aria-label="Escalones">
-                {tiers.map((t) => (
-                  <li key={t.from} className={`flex-1 border-t-2 pt-1.5 text-center ${current === t.value && com.people >= t.from ? 'border-chrome text-ink' : com.people >= t.from ? 'border-violet text-muted' : 'border-line-strong text-faint'}`}>
-                    <b className="num block text-lg">{t.value}%</b>
-                    <span className="text-xs">desde {t.from}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-3 text-sm text-muted">{nextTier ? <>Con <b className="text-ink">{nextTier.from - com.people}</b> entradas más pasás al {nextTier.value}% de todo lo vendido.</> : 'Estás en el escalón más alto.'}</p>
-            </>
-          ) : <p className="text-sm text-muted">Todavía no hay una regla de comisión.</p>}
-        </Card>
-      </div>
-      <Card as="section">
-        <CardTitle>Ranking</CardTitle>
-        <ol>
-          {visible.map((r) => {
-            const i = rows.indexOf(r);
-            const me = r.userId === user!.id;
-            return (
-              <li key={r.userId} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto_4rem] items-center gap-3 border-b border-line py-2 last:border-b-0 ${me ? 'font-semibold text-ink' : 'text-muted'} ${i === 5 && myPos > 5 ? 'border-t border-dashed border-t-line-strong' : ''}`}>
-                <span className="num text-faint">{i + 1}</span>
-                <span className="truncate">{r.name}{me && ' (vos)'}</span>
-                <span className="num">{r.people}</span>
-                <Progress value={r.people} max={rows[0]!.people} />
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
-    </div>
   );
 }

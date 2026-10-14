@@ -13,7 +13,7 @@ const AUDIT = [
   { id: 1, event_id: E, at: new Date().toISOString(), actor_id: null, action: 'legacy', entity: 'x', entity_id: null, detail: LONG.repeat(3) },
 ];
 const PAGES = ['/', '/checkout', '/mi-cuenta', '/cornudos', '/beneficio', '/panel', '/panel/ventas', '/panel/publicas', '/panel/beneficios', '/panel/compradores', '/panel/estado', '/panel/entradas',
-  '/panel/comisiones', '/panel/barra', '/panel/evento', '/panel/usuarios', '/panel/blacklist', '/panel/auditoria', '/staff/puerta', '/staff/barra'];
+  '/panel/barra', '/panel/evento', '/panel/usuarios', '/panel/blacklist', '/panel/auditoria', '/staff/puerta', '/staff/barra'];
 
 // En un celular, si algo es más ancho que la pantalla el navegador "aleja" toda la página (innerWidth crece):
 // por eso se compara contra el ancho real del teléfono, no contra lo que informa la página.

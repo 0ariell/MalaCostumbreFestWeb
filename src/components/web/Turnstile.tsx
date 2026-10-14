@@ -24,7 +24,7 @@ function loadScript() {
   return window.__mcTurnstile;
 }
 
-export const turnstileOn = !!TURNSTILE_SITE_KEY;
+const turnstileOn = !!TURNSTILE_SITE_KEY;
 
 export function useTurnstile() {
   const token = useRef<string>('');

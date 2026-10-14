@@ -33,7 +33,7 @@ export function useBackToClose(open: boolean, onClose: () => void) {
 // Cambios sin guardar
 // ---------------------------------------------------------------------------
 const dirty = new Set<string>();
-export const LEAVE_MESSAGE = 'Tenés cambios sin guardar. Si salís, se pierden. ¿Salir igual?';
+const LEAVE_MESSAGE = 'Tenés cambios sin guardar. Si salís, se pierden. ¿Salir igual?';
 export function hasUnsavedChanges() { return dirty.size > 0; }
 /** true si se puede salir (no hay cambios o la persona confirmó descartarlos). */
 export function confirmLeave(): boolean {

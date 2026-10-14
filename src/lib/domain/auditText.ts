@@ -86,7 +86,7 @@ const PAYMENT: Record<string, (d: any) => string> = {
   'pago.monto_distinto': (d) => `Llegó un pago de ${money(Number(d.monto) || 0)} para una compra de ${money(Number(d.total) || 0)}: no se emitió la entrada, hay que devolverlo (pago ${d.mp_payment_id})`,
 };
 
-export function describeAudit(a: { entity: string; action: string; detail: string; entityId?: string }, db: Pick<DB, 'ticketTypes' | 'batches' | 'products' | 'rules' | 'profiles'>): string {
+export function describeAudit(a: { entity: string; action: string; detail: string; entityId?: string }, db: Pick<DB, 'ticketTypes' | 'batches' | 'products' | 'profiles'>): string {
   let d: any;
   try { d = JSON.parse(a.detail); } catch { return a.detail; }   // texto ya legible (datos viejos)
   if (!d || typeof d !== 'object') return a.detail;
@@ -99,8 +99,7 @@ export function describeAudit(a: { entity: string; action: string; detail: strin
     const current: Record<string, any> =
       a.entity === 'ticket_types' ? { name: db.ticketTypes.find((t) => t.id === a.entityId)?.name } :
       a.entity === 'batches' ? (() => { const b = db.batches.find((x) => x.id === a.entityId); return { name: b?.name, ticket_type_id: b?.ticketTypeId }; })() :
-      a.entity === 'bar_products' ? { name: db.products.find((p) => p.id === a.entityId)?.name } :
-      a.entity === 'commission_rules' ? { name: db.rules.find((r) => r.id === a.entityId)?.name } : {};
+      a.entity === 'bar_products' ? { name: db.products.find((p) => p.id === a.entityId)?.name } : {};
     const parts = changeParts(d.cambios);
     if (!parts.length) return `Cambió ${subject(a.entity, current, db)}`;
     const shown = parts.slice(0, MAX_PARTS).join(', ');

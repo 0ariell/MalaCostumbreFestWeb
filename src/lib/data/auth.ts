@@ -31,7 +31,7 @@ let epoch = 0;
 let bootstrapPending: Promise<void> | null = null;
 let refreshPending: Promise<boolean> | null = null;
 let status = { ready: false, error: '' };
-export const authConfigured = Boolean(supabaseUrl && supabaseKey);
+const authConfigured = Boolean(supabaseUrl && supabaseKey);
 const emit = () => listeners.forEach(fn => fn());
 function setStatus(error = '') { status = { ready: true, error }; emit(); }
 function load() {

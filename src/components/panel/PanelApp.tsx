@@ -13,30 +13,24 @@ import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
 const HELP: Record<string, string> = {
+  estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
+  ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
+  equipo: 'Cuánto vendió cada pública de tu equipo y tu link para invitar.',
+  publicas: 'Cuánto vendió cada pública, los objetivos y cuánto cobra.',
   beneficios: 'Regalá por link entradas (también VIP), saldo, productos o descuentos para la barra. Cada link sirve para una sola persona.',
-  "": "",
-  "estado": "Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.",
-  "vender": "Registrá ventas en efectivo y creá entradas.",
-  "ventas": "Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.",
-  "listas": "Agregá invitados y consultá las personas anotadas.",
-  "equipo": "Revisá las ventas y el efectivo de tu equipo.",
-  "publicas": "Cuánto vendió cada pública, cuánto efectivo tiene y cuánto cobra.",
-  "compradores": "Buscá compradores y gestioná sus entradas.",
-  "caja": "Controlá quién tiene el efectivo y confirmá las entregas.",
-  "entradas": "Cambiá precios y cantidades disponibles.",
-  "comisiones": "Cuánto cobra cada pública u organizador por cada entrada que vende.",
-  "barra": "Actualizá los productos y precios de la barra.",
-  "evento": "Actualizá los datos generales de la fiesta.",
-  "usuarios": "Invitá personas y elegí sus permisos.",
-  "blacklist": "Gestioná las personas que no pueden ingresar.",
-  "auditoria": "Revisá quién hizo cada cambio y cuándo."
+  compradores: 'Buscá compradores y gestioná sus entradas.',
+  entradas: 'Cambiá precios y cantidades disponibles.',
+  barra: 'Actualizá los productos y precios de la barra.',
+  evento: 'Actualizá los datos generales de la fiesta.',
+  usuarios: 'Invitá personas y elegí sus permisos.',
+  blacklist: 'Gestioná las personas que no pueden ingresar.',
+  auditoria: 'Revisá quién hizo cada cambio y cuándo.',
 };
 
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
 const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
-  '': () => import('./sections/Resumen'), vender: () => import('./sections/Vender'), ventas: () => import('./sections/Ventas'),
-  listas: () => import('./sections/Listas'), equipo: () => import('./sections/Equipo'), publicas: () => import('./sections/Publicas'), beneficios: () => import('./sections/Beneficios'),
-  compradores: () => import('./sections/Compradores'), caja: () => import('./sections/Caja'), comisiones: () => import('./sections/Comisiones'),
+  '': () => import('./sections/Resumen'), ventas: () => import('./sections/Ventas'), equipo: () => import('./sections/Equipo'),
+  publicas: () => import('./sections/Publicas'), beneficios: () => import('./sections/Beneficios'), compradores: () => import('./sections/Compradores'),
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
   estado: () => import('./sections/Estado'),
@@ -53,18 +47,6 @@ function savedTheme(): 'light' | 'dark' {
   try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
 }
 
-
-/** Secciones donde hoy no se puede guardar (hasta la etapa 2 del plan maestro). */
-const READ_ONLY = new Set<string>();
-
-function ReadOnlyNotice() {
-  return (
-    <div role="note" className="mb-6 flex flex-col gap-1 rounded-[var(--radius-box)] border border-warn/40 bg-warn/8 px-4 py-3 text-[15px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <span><b className="font-semibold">Solo lectura por ahora.</b> <span className="text-muted">Esta sección se habilita en una etapa siguiente del plan (invitar al equipo o abrir la venta).</span></span>
-      <a href="/panel/estado" className="inline-flex min-h-10 shrink-0 items-center font-semibold text-chrome underline">Ver qué falta</a>
-    </div>
-  );
-}
 
 /**
  * Shell del panel (docs/08-plan-ux.md §8.3):
@@ -186,7 +168,6 @@ export default function PanelApp({ section: initialSection }: { section: string 
         </header>
 
         <main id="contenido" ref={mainRef} tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:pt-10 lg:pb-24">
-          {READ_ONLY.has(section) && <ReadOnlyNotice />}
           <SectionHelp.Provider value={HELP[section]}>
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>

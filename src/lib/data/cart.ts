@@ -31,7 +31,7 @@ export function subscribeCart(fn: () => void) { listeners.add(fn); return () => 
 /** Para useSyncExternalStore en el servidor / antes de hidratar. */
 export const emptyCart = (): Cart => EMPTY;
 
-export function setRef(slug: string) {
+function setRef(slug: string) {
   write('local', REF_KEY, { slug: slug.toLowerCase(), at: Date.now() });
 }
 export function getRef(): string | null {

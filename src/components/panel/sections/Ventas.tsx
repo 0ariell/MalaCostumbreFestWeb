@@ -19,20 +19,18 @@ export default function Ventas() {
   const { can } = useSession();
   // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
   const [q, setQ] = useUrlParam('q');
-  const [channel, setChannel] = useUrlParam('canal');
   const [type, setType] = useUrlParam('entrada');
   const [promoter, setPromoter] = useUrlParam('publica');
   const term = useDeferredValue(q);
-  const [showFilters, setShowFilters] = useState(() => !!(channel || type || promoter));
+  const [showFilters, setShowFilters] = useState(() => !!(type || promoter));
   const [limit, setLimit] = useState(PAGE);
-  const activeFilters = [channel, type, promoter].filter(Boolean).length;
+  const activeFilters = [type, promoter].filter(Boolean).length;
 
   const visible = useMemo(
     () => db.orders.filter((o) => o.status !== 'pendiente' && (scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId)))),
     [db, scope],
   );
   const rows = visible
-    .filter((o) => !channel || o.channel === channel)
     .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
     .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
     .filter((o) => !term || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.toLowerCase()))
@@ -43,8 +41,8 @@ export default function Ventas() {
 
   function exportCsv() {
     downloadCsv('ventas-mala-costumbre.csv', [
-      ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Canal', 'Total', 'Estado'],
-      ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.channel, o.total, o.status]),
+      ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Medio de pago', 'Total', 'Estado'],
+      ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.payMethod ?? 'mp', o.total, o.status]),
     ]);
   }
 
@@ -57,7 +55,7 @@ export default function Ventas() {
       <StatGrid>
         <Stat label="Compras" value={paid.length} />
         <Stat label="Recaudación" value={money(paid.reduce((a, o) => a + o.total, 0))} />
-        <Stat label="Mercado Pago" value={money(paid.filter((o) => o.channel === 'online' && (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
+        <Stat label="Mercado Pago" value={money(paid.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
         <Stat label="Transferencia" value={money(paid.filter((o) => o.payMethod === 'transferencia').reduce((a, o) => a + o.total, 0))} />
       </StatGrid>
 
@@ -73,9 +71,6 @@ export default function Ventas() {
       </div>
       {showFilters && (
         <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))]">
-          <select id="vt-ch" className="input" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Canal">
-            <option value="">Todos los canales</option><option value="online">Online</option><option value="efectivo">Efectivo</option>
-          </select>
           <select id="vt-type" className="input" value={type} onChange={(e) => setType(e.target.value)} aria-label="Tipo de entrada">
             <option value="">Todas las entradas</option>
             {db.ticketTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -101,7 +96,7 @@ export default function Ventas() {
               <span className="hidden min-w-0 truncate text-sm text-muted md:block">{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</span>
               <span className="num order-2 text-right md:order-none">
                 {money(o.total)}
-                <span className="ml-2 inline-flex">{o.status !== 'pagada' ? <Badge tone="bad">{o.status}</Badge> : o.channel === 'efectivo' ? <Badge tone="warn">efvo.</Badge> : null}</span>
+                <span className="ml-2 inline-flex">{o.status !== 'pagada' ? <Badge tone="bad">{o.status}</Badge> : null}</span>
               </span>
             </li>
           ))}

@@ -2,7 +2,6 @@ import { useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
 import { emailIssue } from '@/lib/domain/validation';
-import { money } from '@/lib/domain/money';
 import type { Role } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, EmptyState, Field, TableWrap } from '@/components/ui/primitives';
@@ -10,14 +9,13 @@ import { Icon } from '@/components/ui/Icon';
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
-import { MoneyInput } from '@/components/ui/MoneyInput';
 
 const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra'];
 /** Qué hace cada rol, en una línea (para elegir sin dudar). */
 const ROLE_HINT: Record<Role, string> = {
   owner: 'Ve y controla todo, igual que vos.',
-  organizador: 'Arma su equipo de públicas, ve sus ventas y recibe su efectivo.',
-  rrpp: 'Vende con su link y en efectivo, y anota su lista de invitados.',
+  organizador: 'Vende con su link y ve las ventas de su equipo de públicas.',
+  rrpp: 'Vende con su link y gana por objetivos y mesas.',
   puerta: 'Escanea entradas y controla el ingreso.',
   barra: 'Cobra consumos con el saldo de las entradas.',
   cliente: '',
@@ -90,7 +88,7 @@ export default function Usuarios() {
             </div>
           </fieldset>
           {f.role === 'rrpp' && organizers.length > 0 && (
-            <Field label="Responde a" hint="El organizador que recibe su efectivo y ve sus ventas.">
+            <Field label="Responde a" hint="El organizador que ve sus ventas.">
               <select id="us-parent" className="input" value={f.parentId} onChange={(e) => setF({ ...f, parentId: e.target.value })}>
                 <option value="">Directo a los dueños</option>
                 {organizers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -171,9 +169,7 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
   const active = rs.some((r) => r.active);
   const promoter = db.promoters.find((x) => x.userId === p.id);
   const rrpp = rs.find((r) => r.role === 'rrpp');
-  const [limits, setLimits] = useState({ guestQuota: promoter?.guestQuota ?? 0, cashLimit: promoter?.cashLimit ?? 0 });
   const [open, setOpen] = useState(false);
-  const dirty = promoter && (limits.guestQuota !== promoter.guestQuota || limits.cashLimit !== promoter.cashLimit);
   const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
 
   return (
@@ -197,8 +193,6 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
       </div>
       {open && promoter && (
         <div className="mt-3 grid gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3 sm:grid-cols-2">
-          <Field label="Cupo de invitados (lista free)"><input className="input num" type="number" inputMode="numeric" min={0} value={limits.guestQuota} onChange={(e) => setLimits({ ...limits, guestQuota: Number(e.target.value) })} /></Field>
-          <Field label="Tope de efectivo sin rendir ($)" hint={`Hoy: ${money(promoter.cashLimit)}`}><MoneyInput className="input num" value={limits.cashLimit} onChange={(e) => setLimits({ ...limits, cashLimit: Number(e.target.value) })} /></Field>
           {rrpp && organizers.length > 0 && (
             <Field label="Responde a">
               <select className="input" value={rrpp.parentId ?? ''} onChange={async (e) => report(await api.setRoleParent(p.id, e.target.value || null), 'Listo')}>
@@ -209,7 +203,6 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
           )}
           <div className="flex flex-col justify-end gap-2">
             {link && <p className="truncate text-[13px] text-muted">Link de venta: <span className="code text-ink">{link.replace(/^https?:\/\//, '')}</span></p>}
-            {dirty && <Button size="sm" variant="primary" onClick={async () => report(await api.updatePromoter(p.id, limits), 'Límites guardados')}>Guardar límites</Button>}
           </div>
         </div>
       )}
