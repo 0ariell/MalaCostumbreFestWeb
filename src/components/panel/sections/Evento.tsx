@@ -70,7 +70,6 @@ function EventoForm() {
             <Field label="Comisión de Mercado Pago (%)" hint="Solo para estimar el neto"><input id="st-mp" className="input num" type="number" step={0.1} value={s.mpFeePct} onChange={(x) => st.set({ mpFeePct: Number(x.target.value) })} /></Field>
             <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => st.set({ reservationMinutes: Number(x.target.value) })} /></Field>
             <Field label="Límite para transferir (horas antes)"><input id="st-tr" className="input num" type="number" min={0} value={s.transferDeadlineHours} onChange={(x) => st.set({ transferDeadlineHours: Number(x.target.value) })} /></Field>
-            <Field label="Rotación del QR (segundos)" hint="Fijo en 30 s"><input className="input num" value={s.qrRotationSeconds} disabled /></Field>
             <Field label="Lugares en la sala común" hint="Tope de personas del sector"><input id="st-cap-comun" className="input num" type="number" min={0} value={s.sectorCapacity?.comun ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, comun: Number(x.target.value) } })} /></Field>
             <Field label="Lugares en el VIP" hint="Mesas + vouchers"><input id="st-cap-vip" className="input num" type="number" min={0} value={s.sectorCapacity?.vip ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, vip: Number(x.target.value) } })} /></Field>
           </div>
