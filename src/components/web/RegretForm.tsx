@@ -4,7 +4,7 @@ import { regret } from '@/lib/data/supabase/regret';
 import { dateTime } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
-import { Pill, Plate } from './ui';
+import { Pill, Plate, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 
 type Key = 'name' | 'dni' | 'email' | 'order';
@@ -51,7 +51,7 @@ function RegretForm() {
           Si el pedido corresponde, anulamos la entrada y te devolvemos el dinero por el mismo medio de pago. Te escribimos al mail que pusiste
           {contact ? <> (y podés consultar a <b>{contact}</b> con el código)</> : null}.
         </p>
-        <button type="button" className="mt-5 h-11 cursor-pointer rounded-full bg-black px-5 text-[15px] font-bold text-white" onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</button>
+        <button type="button" className={pillClass('dark', 'sm', 'mt-5')} onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</button>
       </Plate>
     );
 
