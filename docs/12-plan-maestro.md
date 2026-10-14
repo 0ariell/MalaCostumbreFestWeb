@@ -1,6 +1,6 @@
 # 12 · Plan maestro: de hoy a la noche del 20/11
 
-> **Única fuente de verdad del proyecto.** Reemplaza la lista de pendientes de `PRODUCTION_GAPS.md` (que queda como registro de lo que verificó la otra IA) y ordena el [roadmap original](07-roadmap.md) para la versión real.
+> **Única fuente de verdad del proyecto.** Ordena el [roadmap original](07-roadmap.md) para la versión real.
 > Escrito para personas que **no son técnicas pero quieren el control total**. Cada paso dice qué es, por qué importa, quién lo hace y **cómo saber que está terminado**.
 >
 > Hoy: lunes 13/10/2026. Fiesta: viernes 20/11/2026 en Sucht. Quedan **5 semanas y media**.

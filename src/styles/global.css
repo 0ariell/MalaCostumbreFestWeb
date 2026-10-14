@@ -87,17 +87,12 @@
 @layer components {
   /* Voz de la fiesta: Archivo expandido, como el "COSTUMBRE" del logo */
   .display { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; line-height: 0.95; }
-  /* Tipografía de flyer para el line-up */
-  .condensed { font-stretch: 62%; font-weight: 800; text-transform: uppercase; line-height: 0.88; }
   /* Datos que se leen carácter por carácter: códigos y DNI */
   .code { font-family: var(--font-mono); font-size: 0.86em; letter-spacing: 0; }
   .num { font-variant-numeric: tabular-nums; }
-  /* Marca de esquina del board (solo en la web, como en el arte original) */
-  .corner-mark { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-lilac); line-height: 1.7; }
-  /* Títulos (plan 13 · A.5): .display para la web pública, .title-page para la cabecera de pantalla, .title-block para estados y avisos */
+  /* Títulos (plan 13 · A.5): .display para marcas cortas, .title-page para la cabecera de pantalla del panel */
   .title-page { font-size: 28px; line-height: 1.15; font-weight: 700; font-stretch: 110%; }
   @media (min-width: 64rem) { .title-page { font-size: 32px; } }
-  .title-block { font-size: 1.5rem; line-height: 1.2; font-weight: 700; font-stretch: 110%; }
   /* Dos variantes de tarjeta: .card (Card, p-5) y .card-lg para formularios y estados centrales */
   .card-lg { padding: 1.5rem; }
   @media (min-width: 40rem) { .card-lg { padding: 2rem; } }
@@ -127,8 +122,6 @@
     -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
     mask-image: radial-gradient(70% 70% at 50% 50%, #000 60%, transparent 100%);
   }
-  .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
-  @keyframes marquee { to { transform: translateX(-50%); } }
 
   /* Portada en capítulos: el carril se desliza sin barra visible */
   .story-track { scrollbar-width: none; scroll-behavior: smooth; }

@@ -173,7 +173,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
     <div className="-mx-1 overflow-x-auto">
-      <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
+      <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th:not(.text-right)]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
         {children}
       </table>
     </div>

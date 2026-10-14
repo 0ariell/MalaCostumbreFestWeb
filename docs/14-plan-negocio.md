@@ -143,7 +143,7 @@ Cada producto lleva la marca **VIP sí/no**. Al escanear, la puerta muestra un s
 | **Entradas** (entrada sola + entrada con consumición) | **Objetivos por cantidad**: por ejemplo, 10 entradas → $20.000 | Todo desde el panel |
 | QR gratis | No cuentan para nada | — |
 
-**Objetivos, todo editable en Panel → Comisiones:**
+**Objetivos, todo editable en Panel → Públicas (objetivos) y Precios y entradas (% de mesas y vouchers):**
 - Escalones con cantidad y premio. Por ejemplo: 10 → $20.000 · 25 → $60.000 · 50 → $150.000.
 - **Modo de pago (§11-D7):**
   - **"Se paga el escalón más alto"**: vendiste 27 y te llevás $60.000.

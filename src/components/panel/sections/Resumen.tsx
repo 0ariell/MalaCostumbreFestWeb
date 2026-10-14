@@ -114,7 +114,7 @@ function OwnerOverview() {
             <div className="mt-1 rounded-[var(--radius-box)] border border-line bg-surface px-5 py-1">
               <ListRow><span>Mercado Pago</span><span className="num">{money(s.mp)}</span></ListRow>
               <ListRow><span>Transferencias</span><span className="num">{money(s.transfer)}</span></ListRow>
-              <ListRow><span className="text-muted">Comisión de Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
+              <ListRow><span className="text-muted">Comisión de Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">{s.mpFees ? `−${money(s.mpFees)}` : money(0)}</span></ListRow>
               <ListRow><span className="text-muted">Lo que ganan las públicas (objetivos y mesas)</span><span className="num text-muted">{promoters === null ? '…' : `−${money(promoters)}`}</span></ListRow>
               <ListRow><b>Queda después de gastos</b><b className="num">{net === null ? '…' : money(net)}</b></ListRow>
             </div>
@@ -192,8 +192,7 @@ function OrganizerOverview() {
       <section aria-labelledby="equipo" className="mt-6">
         <SectionLabel id="equipo" right={<a href="/panel/equipo">Ver equipo</a>}>Tu equipo</SectionLabel>
         <StatGrid>
-          <Stat label="Públicas" value={team.length} href="/panel/equipo" />
-          <Stat label="Vendidas por el equipo" value={sold} />
+          <Stat label="Vendidas por el equipo" value={sold} sub={`${team.length} ${team.length === 1 ? 'pública' : 'públicas'}`} href="/panel/equipo" />
           <Stat label="Ya ingresaron" value={inside} />
         </StatGrid>
       </section>

@@ -1,6 +1,6 @@
 import { useDB, useSession } from '@/lib/data';
 import { teamRows } from '@/lib/domain/reports';
-import { Badge, Card, CardTitle, Empty, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, Empty } from '@/components/ui/primitives';
 import { PageHeader } from './shared';
 
 /** Organizador: cuánto vendió cada pública de su equipo. Las sumas al equipo las hacen los dueños. */
@@ -14,18 +14,20 @@ export default function Equipo() {
       <Card>
         <CardTitle>Públicas de tu equipo</CardTitle>
         {team.length ? (
-          <TableWrap>
-            <thead><tr><th>Pública</th><th className="text-right">Vendidas</th><th className="text-right">Ingresaron</th></tr></thead>
-            <tbody>
-              {team.map((r) => (
-                <tr key={r.userId}>
-                  <td>{r.name} <span className="num text-xs text-faint">{r.slug.toUpperCase()}</span> {!r.active && <Badge tone="bad">Inactiva</Badge>}</td>
-                  <td className="num text-right">{r.people}</td>
-                  <td className="num text-right text-muted">{r.checkedIn}</td>
-                </tr>
-              ))}
-            </tbody>
-          </TableWrap>
+          <ul>
+            {team.map((r) => (
+              <li key={r.userId} className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{r.name}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><span className="num">{r.slug.toUpperCase()}</span>{!r.active && <Badge tone="bad">Inactiva</Badge>}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <b className="num block text-lg">{r.people}</b>
+                  <span className="text-[13px] text-muted">{r.people === 1 ? 'vendida' : 'vendidas'} · {r.checkedIn} adentro</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : <Empty>Todavía no tenés públicas en tu equipo.</Empty>}
         <p className="mt-3 text-sm text-muted">Para sumar a alguien, pasale el nombre y el mail a los dueños: lo invitan desde “Accesos del equipo” y queda a tu cargo.</p>
       </Card>

@@ -15,7 +15,7 @@ import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 const HELP: Record<string, string> = {
   estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
   ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
-  equipo: 'Cuánto vendió cada pública de tu equipo y tu link para invitar.',
+  equipo: 'Cuánto vendió cada pública de tu equipo y cuántas personas ya entraron.',
   publicas: 'Cuánto vendió cada pública, los objetivos y cuánto cobra.',
   beneficios: 'Regalá por link entradas (también VIP), saldo, productos o descuentos para la barra. Cada link sirve para una sola persona.',
   compradores: 'Buscá compradores y gestioná sus entradas.',
