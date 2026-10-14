@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 /** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
-export function Card({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' | 'article' }) {
-  return <Tag className={`card p-5 ${className}`}>{children}</Tag>;
+export function Card({ children, className = '', as: Tag = 'div', size }: { children: ReactNode; className?: string; as?: 'div' | 'section' | 'article'; size?: 'lg' }) {
+  return <Tag className={`card ${size === 'lg' ? 'card-lg' : 'p-5'} ${className}`}>{children}</Tag>;
 }
 
 /** Título de bloque: oración en negrita, sin mayúsculas. */

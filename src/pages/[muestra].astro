@@ -1,0 +1,15 @@
+---
+/**
+ * Muestra del sistema de diseño (plan 13 · A.5): solo en desarrollo (`npm run dev` → /muestra).
+ * En el build de producción no genera ninguna página.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Gallery from '@/components/ui/Gallery';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { muestra: 'muestra' } }] : [];
+}
+---
+<BaseLayout title="Sistema de diseño" noindex>
+  <Gallery client:only="react" />
+</BaseLayout>

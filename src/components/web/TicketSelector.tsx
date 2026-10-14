@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
+import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 /**
  * Selector de entradas (docs/09-diseno-v4.md §9.5):
@@ -51,14 +52,7 @@ function TicketSelector() {
   // Todavía cargando: un esqueleto con la forma final (evita el salto "vacío → tarjetas").
   if (!load.ready && !load.error) return <TicketSkeleton />;
   // Error de carga: decirlo y ofrecer reintentar (nunca mostrar "la venta abre pronto" por un error).
-  if (!load.ready)
-    return (
-      <div role="alert" className="card p-6 text-center">
-        <p className="font-semibold">No pudimos cargar las entradas.</p>
-        <p className="mt-1 text-sm text-muted">{load.error}</p>
-        <button type="button" onClick={() => void remoteStore.refresh(true)} className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-ctl)] border border-line-strong px-5 font-semibold hover:bg-surface-2">Reintentar</button>
-      </div>
-    );
+  if (!load.ready) return <ErrorState title="No pudimos cargar las entradas." message={load.error ?? undefined} retry={() => void remoteStore.refresh(true)} />;
   // Venta sin abrir (evento en borrador o sin entradas cargadas): estado vacío que explica y da un camino.
   if (lines.length === 0) return <PreSale fromPromoter={!!ref} />;
 
@@ -140,15 +134,15 @@ function TicketSelector() {
 
 function TicketSkeleton() {
   return (
-    <ul className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Cargando entradas">
+    <SkeletonGroup label="Cargando entradas" className="grid gap-4 md:grid-cols-2">
       {[0, 1].map((i) => (
-        <li key={i} className="card flex h-[214px] animate-pulse flex-col gap-3 p-5">
-          <span className="h-6 w-2/5 rounded bg-surface-3" />
-          <span className="h-4 w-4/5 rounded bg-surface-2" />
-          <span className="mt-auto h-8 w-1/3 rounded bg-surface-3" />
-        </li>
+        <div key={i} className="card flex h-[214px] flex-col gap-3 p-5">
+          <Skeleton className="h-6 w-2/5" strong />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="mt-auto h-8 w-1/3" strong />
+        </div>
       ))}
-    </ul>
+    </SkeletonGroup>
   );
 }
 
@@ -158,7 +152,7 @@ function TicketSkeleton() {
  */
 function PreSale({ fromPromoter }: { fromPromoter: boolean }) {
   return (
-    <div className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-center">
+    <div className="card card-lg grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-center">
       <div>
         <Badge tone="vio">Próximamente</Badge>
         <h3 className="mt-3 text-[26px] leading-tight font-bold [font-stretch:112%] sm:text-[30px]">La venta abre pronto</h3>

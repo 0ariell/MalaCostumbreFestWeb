@@ -53,7 +53,7 @@ Ordenado por impacto en la compra. Cada ítem dice qué se ve hoy, qué se hace 
 | A.1.7 | **Arrepentimiento** sin formulario (falta el mail del proyecto): es obligatorio por ley. | Cargar el mail de contacto (decisión §11 del plan maestro) y formulario con código de trámite. | El botón funciona sin estar logueado. |
 | ✅ A.1.8 | El FAQ promete **transferir** entradas pero el botón está deshabilitado. | Sacar la promesa hasta que exista, o hacerla (etapa 6.3). | Nada promete algo que no hace. |
 
-### A.2 · Regla de los cuatro estados (toda la web y el panel)
+### A.2 · Regla de los cuatro estados (toda la web y el panel) — ✅ 14/10 (`src/components/ui/DataState.tsx`: `DataState`, `Skeleton`, `SkeletonGroup`, `ErrorState`; adoptado en panel, entradas, checkout y Mi cuenta)
 
 Toda pantalla que muestra datos tiene **exactamente cuatro estados**, y nunca se mezclan:
 
@@ -93,7 +93,7 @@ Es el cambio de UX más grande y **solo afecta al equipo** (no a compradores), p
 - Montos en los campos con formato ($18.000) y teclado numérico.
 - El "Verificando…" de puerta/barra y la pantalla de "sin acceso" con el mismo diseño, encabezado y un camino de vuelta a la web.
 
-### A.5 · Sistema de diseño v5 (consolidar lo que hay)
+### A.5 · Sistema de diseño v5 (consolidar lo que hay) — ✅ 14/10 (títulos `.title-page`/`.title-block`, `Card size="lg"`, muestra en `/muestra` solo en desarrollo. Radix no hizo falta: el modal usa `<dialog>` nativo, accesible y con Atrás; se suma si aparece un menú o combobox complejo)
 
 No es rediseñar la marca (está buena): es **que todo use las mismas piezas**.
 

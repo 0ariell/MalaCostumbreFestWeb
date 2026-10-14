@@ -7,6 +7,7 @@ import { Badge, Card, Field, ListRow, Modal, Tag } from '@/components/ui/primiti
 import { TicketQR } from '@/components/ui/QR';
 import { report, Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
+import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 function MyAccount() {
   const { user, ready } = useSession();
@@ -171,10 +172,10 @@ function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: ()
 /** Esqueleto con la forma de la entrada (talón con QR + datos): sin saltos al cargar. */
 function AccountSkeleton() {
   return (
-    <div className="mx-auto flex max-w-4xl animate-pulse flex-col gap-5" aria-busy="true" aria-label="Cargando tus entradas">
-      <div className="h-10 w-56 rounded-[var(--radius-ctl)] bg-surface-2" />
-      <div className="mx-auto h-[420px] w-full max-w-md rounded-[var(--radius-box)] bg-surface-2 md:h-[300px] md:max-w-none" />
-    </div>
+    <SkeletonGroup label="Cargando tus entradas" className="mx-auto flex max-w-4xl flex-col gap-5">
+      <Skeleton className="h-10 w-56" />
+      <Skeleton className="mx-auto h-[420px] w-full max-w-md rounded-[var(--radius-box)] md:h-[300px] md:max-w-none" />
+    </SkeletonGroup>
   );
 }
 

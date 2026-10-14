@@ -40,23 +40,23 @@ function ResetPasswordForm() {
   const invite = link?.type === 'invite';
   return (
     <div className="mx-auto w-full max-w-[440px]">
-      <Card className="p-6 sm:p-8">
+      <Card size="lg">
         {done ? (
           <>
-            <h1 className="text-[26px] leading-tight font-bold [font-stretch:110%]">Contraseña guardada</h1>
+            <h1 className="title-page">Contraseña guardada</h1>
             <p className="mt-2 mb-6 text-[15px] text-muted">Ya podés ingresar con tu mail y la contraseña nueva.</p>
             <LinkButton href="/login" variant="primary" size="lg" className="w-full">Ingresar</LinkButton>
           </>
         ) : link === null ? (
           <>
-            <h1 className="text-[26px] leading-tight font-bold [font-stretch:110%]">El link no sirve</h1>
+            <h1 className="title-page">El link no sirve</h1>
             <p className="mt-2 mb-6 text-[15px] text-muted">Venció o ya se usó. Pedí uno nuevo desde "Olvidé mi contraseña" y abrilo desde el último mail que te llegue.</p>
             <LinkButton href="/login" variant="primary" size="lg" className="w-full">Pedir un link nuevo</LinkButton>
           </>
         ) : (
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
             <div>
-              <h1 className="text-[28px] leading-tight font-bold [font-stretch:110%]">{invite ? 'Bienvenido al equipo' : 'Contraseña nueva'}</h1>
+              <h1 className="title-page">{invite ? 'Bienvenido al equipo' : 'Contraseña nueva'}</h1>
               <p className="mt-1.5 text-[15px] text-muted">{invite ? 'Elegí una contraseña para tu cuenta del equipo.' : 'Elegí una contraseña nueva para tu cuenta.'}</p>
             </div>
             {error && <p role="alert" className="rounded-[var(--radius-ctl)] border border-bad/40 bg-bad-soft px-4 py-3 text-[15px]">{error}</p>}
