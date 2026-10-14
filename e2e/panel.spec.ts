@@ -74,3 +74,17 @@ test('eliminar un ítem con ventas: se apaga, pasa a Eliminadas y se puede recup
   await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body).toMatchObject({ active: false, sellable: false });
   await expect.poll(() => writes.find((w) => w.url.includes('events'))?.body?.settings?.archived_types?.length).toBe(1);
 });
+
+test('ventas: una compra confirmada se anula sin devolver (dos toques) y se filtra por estado', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  let call: Record<string, unknown> | null = null;
+  await page.route(/rpc\/void_order/, (r) => { call = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '"anulada"' }); });
+  await page.goto('/panel/ventas');
+  await page.getByRole('button', { name: /^Confirmadas/ }).click();
+  await page.getByRole('button', { name: /Ver compra de Lucía/ }).click();
+  await page.getByLabel('Motivo (opcional)').fill('compra de prueba');
+  await page.getByRole('button', { name: 'Anular sin devolver' }).click();
+  await page.getByRole('button', { name: /¿Anular\? Las entradas dejan de valer/ }).click();
+  await expect.poll(() => call).toMatchObject({ p_refunded: false, p_note: 'compra de prueba' });
+});
