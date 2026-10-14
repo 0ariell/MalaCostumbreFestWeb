@@ -3,13 +3,13 @@ import QRCode from 'qrcode';
 import { useDB, useSession } from '@/lib/data';
 import { eventSummary, promoterRows, salesByDay, teamRows, batchProgress } from '@/lib/domain/reports';
 import { organizerCommission, promoterCommission, tierValue } from '@/lib/domain/commissions';
-import { promoterCash, organizerHolding, cashSummary } from '@/lib/domain/cash';
+import { promoterCash, organizerHolding } from '@/lib/domain/cash';
 import { activeBatch, available } from '@/lib/domain/batches';
 import { dateTime, money, pct } from '@/lib/domain/money';
 import type { DB } from '@/lib/domain/types';
 import { SalesChart } from '@/components/ui/BarChart';
-import { CapacityGrid, type Segment } from '@/components/ui/CapacityGrid';
-import { ActionCard, Card, CardTitle, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
+import type { Segment } from '@/components/ui/CapacityGrid';
+import { ActionCard, ActionList, SectionLabel, Card, CardTitle, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
@@ -60,37 +60,27 @@ function ownerTodos(db: DB): Todo[] {
 function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { todos: Todo[]; empty?: string }) {
   return (
     <section aria-labelledby="todo">
-      <h2 id="todo" className="mb-3 text-base font-semibold">Para hacer</h2>
+      <h2 id="todo" className="mb-2.5 text-[13px] font-semibold tracking-wide text-muted uppercase">Para resolver</h2>
       {todos.length ? (
-        <div className="flex flex-col gap-2">
+        <ActionList>
           {todos.map((t, i) => <ActionCard key={i} href={t.href} icon={t.icon} tone={t.tone} title={t.title} detail={t.detail} />)}
-        </div>
+        </ActionList>
       ) : (
-        <p className="card px-5 py-4 text-[15px] text-muted">{empty}</p>
+        <p className="rounded-[var(--radius-box)] border border-dashed border-line-strong px-5 py-4 text-[15px] text-muted">{empty}</p>
       )}
     </section>
   );
 }
 
-/** Número héroe: responde "¿cómo venimos?" de un vistazo. */
-function SoldHero({ db }: { db: DB }) {
+/** Vendidas sobre el aforo, con el desglose (reemplaza la grilla de 400 cuadraditos). */
+function SoldStat({ db }: { db: DB }) {
   const s = eventSummary(db);
-  const segs = capacitySegments(db);
+  const segs = capacitySegments(db).filter((x) => x.count);
   return (
-    <a href="/panel/ventas" className="card block p-5 transition-colors hover:border-line-strong sm:p-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[15px] text-muted">Entradas vendidas</p>
-          <p className="num mt-1 leading-none font-bold [font-stretch:112%]"><span className="text-[52px]">{s.people}</span><span className="text-2xl text-muted"> / {s.capacity}</span></p>
-        </div>
-        <p className="num pb-1 text-lg font-semibold text-chrome">{pct(s.people, s.capacity)}%</p>
-      </div>
-      <div className="mt-4 md:hidden"><Progress value={s.people} max={s.capacity} tone="chrome" thick /></div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted md:hidden">
-        {segs.filter((x) => x.count).map((x) => <li key={x.label}><span className="num font-semibold text-ink">{x.count}</span> {x.label.toLowerCase()}</li>)}
-      </ul>
-      <div className="mt-5 hidden md:block"><CapacityGrid total={db.event.capacity} segments={segs} /></div>
-    </a>
+    <Stat label="Entradas vendidas" href="/panel/ventas" value={<>{s.people}<span className="text-base font-semibold text-muted"> / {s.capacity} · {pct(s.people, s.capacity)}%</span></>}
+      sub={segs.length ? segs.map((x) => `${x.count} ${x.label.toLowerCase()}`).join(' · ') : 'Todavía nadie'}>
+      <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} />
+    </Stat>
   );
 }
 
@@ -98,7 +88,7 @@ function OwnerOverview() {
   const db = useDB();
   const { user } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  const { s, cash, rows, days } = useMemo(() => ({ s: eventSummary(db), cash: cashSummary(db), rows: promoterRows(db).slice(0, 5), days: salesByDay(db).slice(-14) }), [db]);
+  const { s, rows, days } = useMemo(() => ({ s: eventSummary(db), rows: promoterRows(db).slice(0, 5), days: salesByDay(db).slice(-14) }), [db]);
   const ready = useReadiness();
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
@@ -119,81 +109,84 @@ function OwnerOverview() {
       <div className="flex flex-col gap-8">
         <SaleControl />
         <PendingTransfers />
-        <SoldHero db={db} />
-        <TodoList todos={ownerTodos(db)} />
-        <VibeStats />
 
-        <section aria-label="Plata">
+        <section aria-label="Números">
           <StatGrid>
+            <SoldStat db={db} />
             <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.online)} online`} href="/panel/ventas" />
-            <Stat label="Dinero que queda después de gastos" value={money(s.net)} sub="Después de MP y comisiones" />
-            <Stat label="Transferencias por confirmar" value={db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia').length} href="/panel/ventas" />
-            <Stat label="Crédito disponible para consumos" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} usado`} href="/panel/barra" />
+            <Stat label="Queda después de gastos" value={money(s.net)} sub="Sin MP ni comisiones" />
+            <Stat label="Saldo de barra vendido" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} ya consumido`} href="/panel/barra" />
           </StatGrid>
-          <details className="group mt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
-              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Ver cómo se calcula el dinero disponible
+          <details className="group mt-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted hover:text-ink">
+              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Cómo se calcula lo que queda
             </summary>
-            <div className="card mt-2 px-5 py-2">
+            <div className="mt-1 rounded-[var(--radius-box)] border border-line bg-surface px-5 py-1">
               <ListRow><span>Online</span><span className="num">{money(s.online)}</span></ListRow>
               <ListRow><span>Efectivo de públicas</span><span className="num">{money(s.cash)}</span></ListRow>
               <ListRow><span className="text-muted">Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">−{money(s.mpFees)}</span></ListRow>
               <ListRow><span className="text-muted">Comisiones de públicas</span><span className="num text-muted">−{money(s.rrppCommissions)}</span></ListRow>
               <ListRow><span className="text-muted">Comisiones de organizadores</span><span className="num text-muted">−{money(s.organizerCommissions)}</span></ListRow>
-              <ListRow><b>Dinero que queda después de gastos</b><b className="num">{money(s.net)}</b></ListRow>
+              <ListRow><b>Queda después de gastos</b><b className="num">{money(s.net)}</b></ListRow>
             </div>
           </details>
         </section>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Card as="section">
-            <CardTitle right={<a href="/panel/ventas">Ver ventas</a>}>Últimos 14 días</CardTitle>
-            <SalesChart data={days} />
-          </Card>
-          <Card as="section">
-            <CardTitle right={<a href="/panel/entradas">Editar</a>}>Tandas</CardTitle>
-            {batchProgress(db).map(({ type, batches }) => {
-              const a = activeBatch(db, type.id);
-              const sold = batches.reduce((x, b) => x + b.sold, 0), quota = batches.reduce((x, b) => x + b.quota, 0);
-              return (
-                <div key={type.id} className="border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-medium">{type.name}</span>
-                    <span className="num text-sm text-muted">{sold}/{quota}</span>
+        <TodoList todos={ownerTodos(db)} />
+
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <section aria-labelledby="tandas">
+            <SectionLabel id="tandas" right={<a href="/panel/entradas">Editar</a>}>Tandas</SectionLabel>
+            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
+              {batchProgress(db).map(({ type, batches }) => {
+                const a = activeBatch(db, type.id);
+                const sold = batches.reduce((x, b) => x + b.sold, 0), quota = batches.reduce((x, b) => x + b.quota, 0);
+                return (
+                  <div key={type.id} className="border-b border-line py-3.5 last:border-b-0">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-medium">{type.name}</span>
+                      <span className="num shrink-0 text-sm text-muted">{sold} / {quota}</span>
+                    </div>
+                    <div className="mt-2"><Progress value={sold} max={quota} /></div>
+                    <p className="mt-1.5 text-[13px] text-muted">{a ? `${a.name} · ${money(a.price)} · quedan ${available(a)}` : 'Agotado'}</p>
                   </div>
-                  <div className="mt-2"><Progress value={sold} max={quota} /></div>
-                  <p className="mt-1.5 text-[13px] text-muted">{a ? `${a.name} · ${money(a.price)} · quedan ${available(a)}` : 'Agotado'}</p>
-                </div>
-              );
-            })}
-          </Card>
+                );
+              })}
+            </div>
+          </section>
+          <section aria-labelledby="dias">
+            <SectionLabel id="dias" right={<a href="/panel/ventas">Ver ventas</a>}>Últimos 14 días</SectionLabel>
+            <div className="rounded-[var(--radius-box)] border border-line bg-surface p-5"><SalesChart data={days} /></div>
+          </section>
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Card as="section">
-            <CardTitle right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</CardTitle>
-            {rows.map((r, i) => (
-              <ListRow key={r.userId}>
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 text-sm font-semibold">{i + 1}</span>
-                  <span className="min-w-0 truncate">{r.name}</span>
-                </span>
-                <span className="text-right">
-                  <span className="num block font-semibold">{r.people}</span>
-                  {r.owed > 0 && <span className="num block text-[13px] text-warn">debe {money(r.owed)}</span>}
-                </span>
-              </ListRow>
-            ))}
-          </Card>
-          <Card as="section">
-            <CardTitle right={<a href="/panel/auditoria">Ver todo</a>}>Últimos movimientos</CardTitle>
-            {db.audit.slice(0, 4).map((a) => (
-              <div key={a.id} className="border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
-                <p className="text-[15px]">{a.detail}</p>
-                <p className="mt-0.5 text-[13px] text-muted">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
-              </div>
-            ))}
-          </Card>
+        <div className="grid items-start gap-8 lg:grid-cols-3">
+          <section aria-labelledby="top">
+            <SectionLabel id="top" right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</SectionLabel>
+            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
+              {rows.length ? rows.map((r, i) => (
+                <ListRow key={r.userId}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="num w-5 shrink-0 text-sm text-faint">{i + 1}</span>
+                    <span className="min-w-0 truncate">{r.name}</span>
+                  </span>
+                  <span className="num font-semibold">{r.people}</span>
+                </ListRow>
+              )) : <p className="py-4 text-[15px] text-muted">Todavía ninguna pública vendió.</p>}
+            </div>
+          </section>
+          <section aria-labelledby="mov">
+            <SectionLabel id="mov" right={<a href="/panel/auditoria">Ver todo</a>}>Últimos movimientos</SectionLabel>
+            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
+              {db.audit.length ? db.audit.slice(0, 4).map((a) => (
+                <div key={a.id} className="border-b border-line py-3 last:border-b-0">
+                  <p className="text-[15px]">{a.detail}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
+                </div>
+              )) : <p className="py-4 text-[15px] text-muted">Sin cambios todavía.</p>}
+            </div>
+          </section>
+          <VibeStats />
         </div>
       </div>
     </>
@@ -215,14 +208,13 @@ function OrganizerOverview() {
   return (
     <>
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`${team.length} públicas en tu equipo · faltan ${daysLeft(db)} días`} />
-      <TodoList todos={todos} empty="Tu equipo está al día con el efectivo." />
-      <div className="mt-8" />
       <StatGrid>
         <Stat label="Vendidas por el equipo" value={tot.people + (own?.people ?? 0)} />
         <Stat label="Efectivo sin rendirte" value={money(tot.owed)} tone={tot.owed > 0 ? 'warn' : undefined} />
         <Stat label="En tu poder" value={money(organizerHolding(db, user!.id))} sub="Para entregar al owner" />
         <Stat label="Tu comisión" value={money(com.commission + (own ? promoterCommission(db, user!.id).commission : 0))} />
       </StatGrid>
+      <div className="mt-8"><TodoList todos={todos} empty="Tu equipo está al día con el efectivo." /></div>
       <div className="mt-8"><PromoterBlocks /></div>
     </>
   );

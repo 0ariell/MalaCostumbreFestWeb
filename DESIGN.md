@@ -15,11 +15,18 @@ Dirección elegida: **A · Backstage** (ver `docs/17-auditoria-diseno.md`). La w
 
 Estado de la implementación:
 - [x] Barra
-- [ ] Escáner y puerta
-- [ ] Inicio del panel
-- [ ] Entradas y Evento
-- [ ] Resto del panel
-- [ ] Retoques en la web
+- [x] Escáner y puerta: cabecera de una línea, secciones con rótulo y cifras en franja
+- [x] Panel: oscuro por defecto (el claro queda en el botón), franja de cifras, "Para resolver" como lista, tandas y listas en cajas simples
+- [x] Precios y entradas: lo que más se toca (precio y cupo) arriba; los datos de cada entrada, plegados
+- [x] Puesta en marcha: una lista, no una tarjeta por paso
+- [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
+
+## Primitivas Backstage (`src/components/ui/primitives.tsx`)
+- `StatGrid` + `Stat`: una franja dividida por líneas. Nunca tarjetas sueltas de cifras.
+- `ActionList` + `ActionCard`: filas tocables dentro de un bloque. Lo urgente lleva un punto `warn`, no un ícono en un círculo.
+- `SectionLabel`: rótulo chico en mayúsculas sobre un bloque, con link a la derecha.
+- `ListBox` + `ListRow`: lista con borde.
+- `EmptyState`: borde punteado, sin ícono decorativo.
 
 ## Sistema actual
 - **Tres superficies con voz propia:**

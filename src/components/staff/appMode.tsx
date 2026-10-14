@@ -53,6 +53,6 @@ export function AppModeButton() {
   const fs = useFullscreen();
   if (fs.full) return null;
   return fs.can
-    ? <button type="button" onClick={fs.enter} className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong px-3 text-sm font-semibold">⛶ Pantalla completa</button>
+    ? <button type="button" onClick={fs.enter} className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong px-3 text-sm font-semibold">Pantalla completa</button>
     : <span className="text-xs text-muted">Para pantalla completa: Compartir → Agregar a inicio</span>;
 }

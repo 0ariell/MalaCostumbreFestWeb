@@ -29,7 +29,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   });
 
   await page.goto('/staff/puerta');
-  await expect(page.getByText('Lista: 5 entradas')).toBeVisible();
+  await expect(page.getByText('Lista con 5 entradas')).toBeVisible();
 
   await page.getByRole('button', { name: 'Imprimir lista' }).click();
   const printed = await page.locator('iframe[srcdoc]').getAttribute('srcdoc');

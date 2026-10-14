@@ -71,31 +71,40 @@ export function Progress({ value, max, tone = 'vio', thick, label }: { value: nu
   );
 }
 
-/** Grilla de tarjetas de cifras: 2 por fila en el celular, hasta 4 en la compu. */
+/**
+ * Franja de cifras (Backstage): un solo bloque dividido por líneas finas, no cuatro tarjetas iguales.
+ * 2 por fila en el celular (la última sola ocupa todo el ancho); en la compu, todas en una fila.
+ */
 export function StatGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*]:col-span-1">{children}</div>;
 }
 
-/** Tarjeta de cifra: etiqueta, número grande y una línea de contexto. Si tiene href, se toca entera. */
+/** Celda de cifra: etiqueta, número y una línea de contexto. Si tiene href, se toca entera. */
 export function Stat({ label, value, sub, children, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok'; href?: string }) {
   const body = (
     <>
-      <div className="text-sm text-muted">{label}</div>
-      <div className={`num mt-1.5 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className={`num mt-1 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>
   );
-  const cls = 'card block min-w-0 p-4 sm:p-5';
-  return href ? <a href={href} className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}>{body}</a> : <div className={cls}>{body}</div>;
+  const cls = 'block min-w-0 bg-surface p-4 sm:px-5';
+  return href ? <a href={href} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
-/** Fila-tarjeta tocable: ícono + título + detalle + flecha. Toda la fila es el botón. */
+/** Lista de acciones: un bloque con filas separadas por líneas (envolver ActionCard). */
+export function ActionList({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-box)] border border-line bg-surface">{children}</div>;
+}
+
+/** Fila tocable: título + detalle + flecha. Toda la fila es el botón. Lo urgente (warn) lleva el punto de estado. */
 export function ActionCard({ href, icon, title, detail, tone, onClick }: { href?: string; icon?: IconName; title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'vio'; onClick?: () => void }) {
-  const ring = tone === 'warn' ? 'bg-warn/14 text-warn' : 'bg-violet/18 text-violet-hi';
   const inner = (
     <>
-      {icon && <span className={`grid size-10 shrink-0 place-items-center rounded-full ${ring}`}><Icon name={icon} size={20} /></span>}
+      {tone === 'warn'
+        ? <span className="size-2.5 shrink-0 rounded-full bg-warn" aria-hidden />
+        : icon && <Icon name={icon} size={18} className="shrink-0 text-muted" />}
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-ink">{title}</span>
         {detail && <span className="mt-0.5 block text-sm text-muted">{detail}</span>}
@@ -103,8 +112,23 @@ export function ActionCard({ href, icon, title, detail, tone, onClick }: { href?
       <Icon name="chevron" size={18} className="text-faint" />
     </>
   );
-  const cls = 'card flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:border-line-strong hover:bg-surface-2';
+  const cls = 'flex min-h-16 w-full cursor-pointer items-center gap-3.5 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-2';
   return href ? <a href={href} className={cls}>{inner}</a> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+}
+
+/** Rótulo de bloque (Backstage): chico, en mayúsculas, sin caja alrededor; a la derecha, un link. */
+export function SectionLabel({ id, children, right }: { id?: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="mb-2.5 flex items-baseline justify-between gap-3">
+      <h2 id={id} className="text-[13px] font-semibold tracking-wide text-muted uppercase">{children}</h2>
+      {right && <span className="text-sm text-muted [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-ink [&_button]:min-h-9">{right}</span>}
+    </div>
+  );
+}
+
+/** Caja de lista: un bloque con borde y filas adentro (ListRow). */
+export function ListBox({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-[var(--radius-box)] border border-line bg-surface px-4 sm:px-5 ${className}`}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -117,10 +141,7 @@ export function Empty({ children }: { children: ReactNode }) {
  */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <span className="mb-1 grid size-12 place-items-center rounded-full bg-violet/14 text-violet-hi" aria-hidden>
-        <Icon name="plus" size={22} />
-      </span>
+    <div className="flex flex-col items-center gap-2 rounded-[var(--radius-box)] border border-dashed border-line-strong px-6 py-10 text-center">
       <p className="text-[17px] font-semibold">{title}</p>
       {children && <p className="max-w-[46ch] text-[15px] text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}

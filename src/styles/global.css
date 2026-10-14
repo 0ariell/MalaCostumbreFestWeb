@@ -59,6 +59,9 @@
   @media (min-width: 1024px) { .has-bottom-nav { --bottom-nav: 0px; } }
   html, body { background: var(--color-bg); color: var(--color-ink); }
   body { overflow-x: clip; }
+  /* Toques rápidos en la noche: sin demora de doble toque ni destello gris (Vercel web interface guidelines) */
+  html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  dialog, [role="dialog"] { overscroll-behavior: contain; }
   body {
     font-family: var(--font-sans);
     font-size: 16px;

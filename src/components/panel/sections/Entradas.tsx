@@ -4,7 +4,8 @@ import { batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, EmptyState, Field, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, Field, Stat, StatGrid } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/Icon';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
@@ -16,14 +17,11 @@ export default function Entradas() {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <PageHeader title="Precios y entradas" description="Cargá los tipos de entrada, sus tandas, precios y cupos.">
+      <PageHeader title="Precios y entradas" description="Cuando una tanda se agota, la venta pasa sola a la siguiente. Los cambios de precio valen para las compras nuevas.">
         {!adding && db.ticketTypes.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}>Agregar entrada</Button>}
       </PageHeader>
-      <p className="-mt-2 mb-4 max-w-[70ch] text-sm text-muted">
-        Cada tipo de entrada tiene tandas con precio y cupo. Cuando una tanda se agota pasa sola a la siguiente. Los cambios de precio aplican a las compras nuevas y quedan en la auditoría.
-      </p>
       <SectorSummary />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         {adding && <NewTypeForm onDone={() => setAdding(false)} />}
         {db.ticketTypes.length === 0 && !adding && (
           <EmptyState title="Todavía no hay entradas cargadas" action={<Button variant="primary" onClick={() => setAdding(true)}>Cargar la primera entrada</Button>}>
@@ -44,19 +42,19 @@ function SectorSummary() {
     .reduce((a, t) => a + batchesOf(db, t.id).reduce((x, b) => x + b.quota, 0) * t.peoplePerUnit, 0);
   const rows = [['comun', 'Sala común'], ['vip', 'VIP']] as const;
   return (
-    <div className="mb-4 grid gap-3 sm:grid-cols-2">
-      {rows.map(([k, label]) => {
-        const used = people(k); const cap = caps[k];
-        return (
-          <div key={k} className={`card p-4 ${cap !== undefined && used > cap ? 'border-bad/50' : ''}`}>
-            <p className="text-sm text-muted">{label}</p>
-            <p className="num text-2xl font-bold">{used} <span className="text-base font-normal text-muted">{cap !== undefined ? `de ${cap} lugares` : 'lugares'}</span></p>
-            {cap !== undefined && used > cap && <p className="text-[13px] text-bad-ink">Hay más cupos cargados que lugares: la base frena la venta al llegar al tope.</p>}
-          </div>
-        );
-      })}
-      <p className="text-[13px] text-muted sm:col-span-2">Los topes se cambian en Datos del evento. Cuentan personas (una mesa de 10 son 10).</p>
-    </div>
+    <section aria-label="Lugares por sector" className="mb-8">
+      <StatGrid>
+        {rows.map(([k, label]) => {
+          const used = people(k); const cap = caps[k];
+          const over = cap !== undefined && used > cap;
+          return (
+            <Stat key={k} label={label} tone={over ? 'warn' : undefined} value={<>{used}<span className="text-base font-semibold text-muted">{cap !== undefined ? ` / ${cap}` : ''} lugares</span></>}
+              sub={over ? 'Hay más cupos cargados que lugares: la venta frena en el tope.' : undefined} />
+          );
+        })}
+      </StatGrid>
+      <p className="mt-2 text-[13px] text-muted">Cuentan personas (una mesa de 10 son 10). Los topes se cambian en <a href="/panel/evento" className="underline underline-offset-4 hover:text-ink">Datos del evento</a>.</p>
+    </section>
   );
 }
 
@@ -79,46 +77,63 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
     setBusy(false);
     if (ok) d.saved();
   }
+  const live = batches.find((b) => batchState(db, b) === 'activa');
+  const sold = batches.reduce((a, b) => a + b.sold, 0);
   return (
-    <Card>
-      {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
-      <div className="mb-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
-        <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Dinero incluido para consumir en la barra"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
-        <Field label="Máximo de entradas por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
-        <Field label="Ingresos por unidad" hint={nothingSold ? 'Mesa de 10 = 10' : 'No se cambia con ventas hechas'}><input id={`tt-ppu-${type.id}`} className="input num" type="number" min={1} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(e) => setF({ ...f, peoplePerUnit: Math.max(1, Number(e.target.value) || 1) })} /></Field>
-        <Field label="Sector">
-          <select id={`tt-sector-${type.id}`} className="input" value={f.sector} onChange={(e) => setF({ ...f, sector: e.target.value as 'comun' | 'vip' })}>
-            <option value="comun">Sala común</option><option value="vip">VIP</option>
-          </select>
-        </Field>
-      </div>
-      <Field label="Descripción en la web"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-      <Field label="Comisión del pública (%)" hint="Mesas y vouchers: 10. Vacío = cuenta para los objetivos por cantidad." className="mt-3">
-        <input id={`tt-pct-${type.id}`} className="input num" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => setF({ ...f, commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
-      </Field>
-      <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" className="mt-3"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-        {([['active', 'Visible en la web'], ['sellable', 'Se vende (si no, solo se regala)'], ['vip', 'Acceso VIP'], ['groupPass', 'Un QR para todo el grupo']] as const).map(([k, label]) => (
-          <label key={k} className="flex min-h-11 items-center gap-2 text-[15px]">
-            <input type="checkbox" className="size-5 accent-violet" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}
-          </label>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {dirty && <><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar cambios</Button><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button></>}
-        {nothingSold && (
-          <span className="ml-auto"><ConfirmButton label="Borrar entrada" confirm={`¿Borrar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} borrada`)} /></span>
-        )}
-      </div>
-      {last && <p className="mt-2 text-[13px] text-faint">Último cambio: {last.who} · {dateTime(last.at)}</p>}
-      <div className="mt-5">
-        {/* Compu: filas con encabezado. Celular: una tarjeta por tanda, con Guardar siempre a la vista. */}
-        <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pb-2 text-xs font-medium text-muted md:grid`}>
+    <Card as="section" className="p-0">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
+        <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-bold [font-stretch:108%]">
+          {type.name}
+          {f.sector === 'vip' && <Badge tone="vio">VIP</Badge>}
+          {!f.active && <Badge>Oculta</Badge>}
+          {!f.sellable && <Badge>Solo se regala</Badge>}
+        </h2>
+        <p className="num text-sm text-muted">{live ? `${live.name} · ${live.free ? 'gratis' : money(live.price)} · ` : ''}{sold} vendidas</p>
+      </header>
+      <div className="px-5 pb-4">
+        {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
+        {/* Lo que más se toca (precio y cupo de cada tanda) va primero; los datos de la entrada, plegados. */}
+        <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
           <span>Tanda</span><span>Estado</span><span>Precio</span><span>Disponibles</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
         </div>
         <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} />)}</ul>
         <NewBatch type={type} count={batches.length} lastPrice={batches.at(-1)?.price ?? 0} />
+
+        <details className="group mt-4 border-t border-line pt-1" open={dirty || undefined}>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-muted hover:text-ink">
+            <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Datos de la entrada{dirty && <span className="text-warn-ink"> · sin guardar</span>}
+          </summary>
+          <div className="mt-2 grid gap-4 sm:grid-cols-2">
+            <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field label="Sector">
+              <select id={`tt-sector-${type.id}`} className="input" value={f.sector} onChange={(e) => setF({ ...f, sector: e.target.value as 'comun' | 'vip' })}>
+                <option value="comun">Sala común</option><option value="vip">VIP</option>
+              </select>
+            </Field>
+            <Field label="Descripción en la web" className="sm:col-span-2"><input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+            <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
+            <Field label="Saldo de barra incluido"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
+            <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
+            <Field label="Personas por unidad" hint={nothingSold ? 'Mesa de 10 = 10' : 'No se cambia con ventas hechas'}><input id={`tt-ppu-${type.id}`} className="input num" type="number" min={1} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(e) => setF({ ...f, peoplePerUnit: Math.max(1, Number(e.target.value) || 1) })} /></Field>
+            <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10. Vacío = cuenta para los objetivos.">
+              <input id={`tt-pct-${type.id}`} className="input num" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => setF({ ...f, commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
+            </Field>
+          </div>
+          <div className="mt-3 grid gap-x-5 sm:grid-cols-2">
+            {([['active', 'Visible en la web'], ['sellable', 'Se vende (si no, solo se regala)'], ['vip', 'Acceso VIP'], ['groupPass', 'Un QR para todo el grupo']] as const).map(([k, label]) => (
+              <label key={k} className="flex min-h-11 items-center gap-2.5 text-[15px]">
+                <input type="checkbox" className="size-5 accent-violet" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {dirty && <><Button variant="primary" loading={busy} onClick={save}>Guardar cambios</Button><Button variant="ghost" onClick={d.discard}>Descartar</Button></>}
+            {nothingSold && (
+              <span className="ml-auto"><ConfirmButton label="Borrar entrada" confirm={`¿Borrar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} borrada`)} /></span>
+            )}
+          </div>
+          {last && <p className="mt-2 text-[13px] text-muted">Último cambio: {last.who} · {dateTime(last.at)}</p>}
+        </details>
       </div>
     </Card>
   );
