@@ -1,6 +1,6 @@
 # 14 · Plan de negocio de la noche: públicas, tandas, mesas, barra, premios y escáner
 
-> Estado: **borrador para validar** (14/10/2026). No se aplica nada hasta que los socios lo aprueben.
+> Estado: **decisiones respondidas** (14/10/2026), falta el OK final para aplicar. Las respuestas de los socios están en §11.
 > Fiesta: Mala Costumbre · viernes 20/11 · Sucht Castelar · aforo 400.
 > Se apoya en lo que ya existe: link de pública (`/r/slug`), reglas de comisión, saldos de consumición, puerta sin señal, barra con cobro idempotente y planes 12 y 13.
 
@@ -32,7 +32,8 @@ Al final están las **decisiones que necesito de ustedes** (§11). Cada una trae
 |---|---|---|---|---|---|
 | 1 | **QR gratis** | $0 | — | 50 | **Válido para entrar hasta las 02:30.** Después de esa hora la puerta lo rechaza con el cartel "QR gratis vencido". Uno por persona (por DNI y por cuenta). Requiere cuenta. No pasa por Mercado Pago. |
 | 2 | **Entrada + consumición** | $10.000 | $10.000 | 135 | Se abre sola cuando se agotan los gratis. |
-| 3 | **Entrada** (sin consumición) | **a definir (§11-D2)** | — | 100 | Se abre sola cuando se agota la tanda 2. |
+| 3 | **Entrada** (sin consumición) | $10.000 (mismo precio, sin consumo) | — | 100 | Se abre sola cuando se agota la tanda 2. |
+| — | **QR de premios** | $0 | — | 15 | No se venden: se regalan por link (§6). |
 
 - Hoy la base no acepta precio $0 (lo bloquea a propósito). Se habilita **solo** para tandas marcadas "gratis", que salen sin Mercado Pago y con tope de 1 por DNI.
 - **Cambio importante en la puerta:** cada tanda puede tener un **horario límite de ingreso** (`valid_until`). La tanda gratis lo usa en 02:30; el resto queda sin límite. El control funciona con y sin señal, porque usa la hora del celular.
@@ -42,7 +43,7 @@ Al final están las **decisiones que necesito de ustedes** (§11). Cada una trae
 
 | Mesa | Precio | Consumo incluido | Ingresos VIP | Detalle |
 |---|---|---|---|---|
-| **Corral** | $500.000 | **a confirmar (§11-D3)** | 25 | 2 mesas y lugar privado |
+| **Corral** | $500.000 | $450.000 *(supuesto: confirmar)* | 25 | 2 mesas y lugar privado |
 | **Mesa 4** | $200.000 | $180.000 | 10 | Sillón |
 | **Mesa 5** | $200.000 | $180.000 | 10 | Sillón |
 | **Mesa 6** | $200.000 | $180.000 | 10 | Sillón |
@@ -58,13 +59,19 @@ Al final están las **decisiones que necesito de ustedes** (§11). Cada una trae
 
 | Producto | Precio | Consumo incluido | Ingresos VIP | Cupo |
 |---|---|---|---|---|
-| **Voucher** | $100.000 | $80.000 | 5 | **a definir (§11-D4)** |
+| **Voucher** | $100.000 | $80.000 | 5 | **5 vouchers** (25 personas) |
 
 Un voucher es un mini-grupo: un QR para 5 personas, con acceso VIP y $80.000 de saldo compartido.
 
-### 1.4 Aforo
+### 1.4 Aforo por sector (400 = 300 sala común + 100 VIP)
 
-Gratis 50 + Entrada y consumición 135 + Entrada 100 = **285 personas**. Las mesas suman **75 personas** (25 + 4×10 + 2×5). Total: **360, más 5 por cada voucher**. Con aforo 400 entran como máximo **8 vouchers**. El sistema ya bloquea vender por encima del aforo (B.9): si se agrega un voucher de más, lo frena solo.
+| Sector | Qué entra | Personas |
+|---|---|---|
+| **Sala común (300)** | 50 QR gratis + 135 entrada con consumición + 100 entrada + 15 QR de premios | **300** |
+| **VIP (100)** | Corral 25 + Mesas 4 a 7 (4 × 10) + Mesas Rojas (2 × 5) + 5 vouchers (5 × 5) | 75 + 25 = **100** |
+
+- El sistema controla **dos topes separados**: no se puede vender más de 300 en la sala común ni más de 100 en el VIP, aunque se agreguen productos desde el panel.
+- Si se cambia una mesa o se agregan vouchers, el panel muestra cuántos lugares VIP quedan libres antes de guardar.
 
 ### 1.5 Acceso VIP en la puerta
 
@@ -237,7 +244,16 @@ Una pantalla nueva, **`/staff/escaner`**, pensada para quien está en la fila:
 
 ### 8.2 Consumición incluida (mesas, vouchers y entrada con consumición)
 
-La gente con consumo incluido necesita **descontar** de su saldo. Mi recomendación (§11-D1) es sumar un **tercer botón, "🎟️ Consumición"**. Al tocarlo se escanea el QR del cliente (o se busca por nombre), se ve el saldo, y se descuenta. Es el único caso donde la barra escanea, y es lo que evita que alguien consuma de más. El resto de la barra queda igual de simple.
+El consumo incluido funciona como **saldo de esa noche** en la cuenta: un **descuento** para usar en la barra (decisión D1).
+
+1. El cliente pide y el barman toca los productos, igual que siempre.
+2. Toca **"🎟️ Usar saldo"** y **escanea el QR** del cliente. Ve nombre y saldo disponible.
+3. El sistema descuenta solo:
+   - **si el saldo alcanza**, queda pagado ("Saldo: −$10.000 · le quedan $0");
+   - **si no alcanza**, el saldo se usa como descuento y aparece **"Falta cobrar $X"** con **Efectivo / Transferencia**. Por ejemplo, una botella de $150.000 con $80.000 de saldo: paga $70.000.
+4. El saldo **solo vale esa noche**. Lo que no se usa se pierde, y se avisa en la compra.
+
+Es el único caso donde la barra escanea. Las ventas comunes siguen siendo dos toques.
 
 ### 8.3 Lo que ven los dueños
 
@@ -289,7 +305,7 @@ El navegador no deja bloquear del todo un celular, pero combinando estas cuatro 
 
 | Fase | Contenido | Por qué en este orden |
 |---|---|---|
-| **N1 · Para abrir la venta** | §1 catálogo (tandas, gratis con hora límite, mesas con nombre, vouchers, VIP) · §2 Mercado Pago + transferencia y se saca el efectivo · §3 QR grupal y repartir · §4.1 link de pública mejorado · §5 pregunta en el checkout y contadores | Es lo que el comprador ve y lo que define cómo se guarda cada compra: tiene que estar **antes** de la primera venta |
+| **N1 · Para abrir la venta** | **Botón "Abrir venta / Cerrar venta"** en el Inicio del panel (§11-D15) · §1 catálogo (tandas, gratis con hora límite, mesas con nombre, vouchers, VIP) · §2 Mercado Pago + transferencia y se saca el efectivo · §3 QR grupal y repartir · §4.1 link de pública mejorado · §5 pregunta en el checkout y contadores | Es lo que el comprador ve y lo que define cómo se guarda cada compra: tiene que estar **antes** de la primera venta |
 | **N2 · Públicas a full** | §4.2 objetivos y comisiones · §4.3 ranking · §4.4 liquidación · §5 imagen para Instagram | Se puede terminar con la venta abierta: las ventas ya quedan atribuidas desde N1 |
 | **N3 · Premios** | §6 | Antes del primer sorteo |
 | **N4 · La noche** | §7 escáner · §8 barra simple + carta + consumición · §9 modo app y guía de bloqueo | Se prueba en un **simulacro** la semana del evento |
@@ -320,24 +336,22 @@ El navegador no deja bloquear del todo un celular, pero combinando estas cuatro 
 
 ---
 
-## 11. Decisiones que necesito de ustedes
+## 11. Decisiones (respondidas el 14/10)
 
-Cada una trae mi recomendación. Con "ok a todo" aplico las recomendaciones.
-
-| # | Pregunta | Mi recomendación |
+| # | Pregunta | Decisión |
 |---|---|---|
-| **D1** | Consumición incluida (mesas, vouchers, entrada con consumición): ¿cómo se descuenta en la barra si la barra "no escanea"? | **Botón "Consumición" que escanea el QR** solo para esos casos (§8.2). Sin eso, cualquiera puede decir "tengo saldo". Alternativa: entregar fichas o pulseras en la puerta y que la barra no toque el sistema. |
-| **D2** | Precio de la tanda 3 (100 entradas **sin** consumición) | Pasame el número. Sugerencia: $10.000, igual que la tanda 2 pero sin consumo, así "subir de tanda" se siente como perder un beneficio. |
-| **D3** | El **Corral** ($500.000): ¿cuánto consumo incluye? | Tu ejemplo decía $450.000: lo dejo así salvo que me digas otro. |
-| **D4** | ¿Cuántos **vouchers** se venden? | **8** como máximo, que es lo que entra en el aforo (§1.4). |
-| **D5** | Transferencia: ¿cuánto tiempo se guarda el lugar hasta que confirman? ¿Precio igual que con Mercado Pago? | **2 horas**. **Mismo precio** (más simple; se puede hacer descuento por transferencia si quieren). |
-| **D6** | ¿Cuánto dura la atribución del link de pública si el cliente compra después? | **7 días, gana el último link que abrió.** |
-| **D7** | Objetivos: ¿se paga el escalón más alto o se acumulan? | **Escalón más alto** (más fácil de entender y de liquidar). |
-| **D8** | ¿Cuentan las entradas pagadas, o solo las que **ingresaron**? | **Pagadas y no devueltas** para el ranking en vivo, y **solo ingresadas para liquidar** (se paga después de la fiesta). |
-| **D9** | Pregunta "cornudo o infiel": ¿obligatoria? ¿Textos? | **Obligatoria, un solo toque.** Textos: "🦌 Soy cornudo/a" · "😈 Soy infiel". Sin tercera opción, que es la gracia. |
-| **D10** | Falta la **página 3 de la carta** | Mandámela y la cargo. |
-| **D11** | La lista de mesas dice "SÁBADO" y la fiesta es el **viernes 20/11**: ¿son los mismos precios? | Confirmar. |
-| **D12** | **Listas de invitados** (free y descuento por pública) que ya existen: ¿siguen o las reemplazan los 50 QR gratis? | **Se mantienen apagadas** (no se ven) y se pueden prender si hacen falta. |
-| **D13** | ¿Qué productos dan **acceso VIP**? | Mesas, Corral y vouchers. Las entradas comunes, no. |
-| **D14** | ¿Quién paga la comisión de Mercado Pago? | **La absorben ustedes** (precio final redondo, como en la carta). |
-| **D15** | ¿Cuándo abre la venta? | Necesito la fecha para ordenar N1 con margen y hacer una prueba real antes. |
+| **D1** | Consumición incluida en la barra | ✅ **Saldo de esa noche, con escaneo del QR en la barra, que funciona como descuento**; si no alcanza, se paga la diferencia (§8.2). |
+| **D2** | Precio de la tanda 3 (sin consumición) | ✅ **Mismo precio que la tanda 2 ($10.000), sin consumo**, 100 unidades. |
+| **D3** | Consumo del Corral | ⏳ Sin respuesta: queda **$450.000** (tu ejemplo) hasta que digan otro número. Se cambia en un toque desde el panel. |
+| **D4** | Cantidad de vouchers | ✅ **5 vouchers**: VIP 100 = mesas 75 + vouchers 25 (§1.4). |
+| **D5** | Transferencia | Recomendación aplicada: **2 horas** de reserva y **mismo precio**. |
+| **D6** | Atribución del link | Recomendación aplicada: **7 días, gana el último link**. |
+| **D7** | Objetivos | Recomendación aplicada: **se paga el escalón más alto** (se cambia desde el panel). |
+| **D8** | Qué cuenta para objetivos | Recomendación aplicada: ranking con **pagadas no devueltas**, liquidación con **ingresadas**. |
+| **D9** | Cornudo o infiel | Recomendación aplicada: **obligatoria, un toque**, sin tercera opción. |
+| **D10** | Página 3 de la carta | ✅ **No existe**: la carta son las 2 páginas cargadas en §8.4. |
+| **D11** | "Sábado" en la lista de mesas | ✅ **Ignorar**: los precios valen para el viernes 20/11. |
+| **D12** | Listas de invitados | Recomendación aplicada: **apagadas**; se pueden prender. |
+| **D13** | Acceso VIP | ✅ Mesas, Corral y vouchers (sector VIP de 100). |
+| **D14** | Comisión de Mercado Pago | Recomendación aplicada: **la absorben ustedes** (precio redondo). |
+| **D15** | Apertura de la venta | ✅ **La deciden ustedes desde el panel**: botón grande **"Abrir venta" / "Cerrar venta"** en el Inicio, con confirmación. Opcional: programar la apertura para un día y hora. Mientras está cerrada, la web muestra "La venta abre pronto" y deja crear la cuenta antes. |
