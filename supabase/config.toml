@@ -13,8 +13,10 @@ major_version = 17
 
 [auth]
 enabled = true
-site_url = "https://malacostumbrefestweb.arlmp135.workers.dev"
+site_url = "https://malacostumbrefest.com.ar"
 additional_redirect_urls = [
+  "https://malacostumbrefest.com.ar/**",
+  "https://www.malacostumbrefest.com.ar/**",
   "https://malacostumbrefestweb.arlmp135.workers.dev/**",
   "http://localhost:4321/**",
 ]
