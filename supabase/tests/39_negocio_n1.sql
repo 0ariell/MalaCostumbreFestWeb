@@ -133,6 +133,12 @@ select split_pass(:'l2', 1, 'uno@mail.com', 'Uno Comprador', '30100100') as np \
 reset role;
 select pg_temp.check((select count(*) = 2 from tickets where pass_id = :'l2'), 'el grupo original queda con 2');
 select pg_temp.check((select owner_id = :'c1' and holder_dni = '30100100' and pass_id = id from tickets where id = :'np'), 'la otra persona tiene su propio QR');
+update events set starts_at = now() + interval '10 hours' where id = :'ev';
+set role authenticated;
+select pg_temp.as_user(:'c2');
+select pg_temp.check(pg_temp.err(format('select split_pass(%L, 1, %L, %L, %L)', :'l2', 'x@mail.com', 'Otra Persona', '30300300')) like 'Ya pasó el límite para repartir%', 'repartir tiene el mismo límite que transferir');
+reset role;
+update events set starts_at = now() + interval '30 days' where id = :'ev';
 
 \echo '62b. Si la tanda no alcanza, se completa con la siguiente'
 update batches set quota = sold + reserved + 1 where id = 'b1000000-0000-0000-0000-000000000002';

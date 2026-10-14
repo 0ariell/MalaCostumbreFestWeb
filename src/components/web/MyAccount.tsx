@@ -15,7 +15,7 @@ function MyAccount() {
   const { user, ready } = useSession();
   const db = useDB();
   const load = useLoadState();
-  const [transfer, setTransfer] = useState<Ticket | null>(null);
+  const [transfer, setTransfer] = useState<{ ticket: Ticket; size: number } | null>(null);
   const [split, setSplit] = useState<{ lead: Ticket; left: number } | null>(null);
   const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
@@ -52,6 +52,10 @@ function MyAccount() {
   const groupOf = (lead: Ticket) => owned.filter((x) => (x.passId ?? x.id) === lead.id);
   const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
+  // Transferir y repartir cierran juntos, N horas antes de la fiesta (la puerta trabaja con la lista bajada antes).
+  const deadline = new Date(new Date(db.event.date).getTime() - db.settings.transferDeadlineHours * 3600e3);
+  const canMove = Date.now() < deadline.getTime();
+  const until = untilText(deadline);
   const STATUS: Record<string, string> = { pagada: 'Pagada', pendiente: 'Pendiente', expirada: 'Vencida', anulada: 'Anulada', reembolsada: 'Devuelta' };
 
   return (
@@ -125,10 +129,17 @@ function MyAccount() {
                 </div>
               )}
               {t.status === 'valida' && (
-                <div className="flex flex-wrap gap-2">
-                  {splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
-                  <Pill size="md" tone="outline" onClick={() => setTransfer(lead)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>
-                  <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {canMove && splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
+                    {canMove && <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}
+                    <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
+                  </div>
+                  <p className="text-[14px] text-muted">
+                    {canMove
+                      ? `Podés ${splittable > 0 ? 'repartir o transferir' : 'transferir'} hasta el ${until}.`
+                      : `Transferir y repartir cerraron ${db.settings.transferDeadlineHours} horas antes de la fiesta.${size > 1 ? ' Entran todos con este QR: en la puerta dicen cuántos son.' : ''}`}
+                  </p>
                 </div>
               )}
               <p className="code text-[11px] text-faint">{t.id}</p>
@@ -159,34 +170,47 @@ function MyAccount() {
         </section>
       )}
 
-      <TransferModal ticket={transfer} onClose={() => setTransfer(null)} />
+      <TransferModal transfer={transfer} onClose={() => setTransfer(null)} />
       <SplitModal split={split} onClose={() => setSplit(null)} />
       <Toaster />
     </WebPage>
   );
 }
 
-function TransferModal({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
+/** Límite en hora argentina (la fiesta es en Castelar), sin importar la zona del celular. */
+const UNTIL = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
+function untilText(d: Date) {
+  const p = Object.fromEntries(UNTIL.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.weekday} ${p.day}/${p.month} a las ${p.hour}:${p.minute}`;
+}
+
+function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size: number } | null; onClose: () => void }) {
   const [f, setF] = useState({ name: '', dni: '', email: '' });
   const [busy, setBusy] = useState(false);
+  const group = (transfer?.size ?? 1) > 1;
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
-    if (!ticket) return;
+    if (!transfer) return;
     setBusy(true);
-    const res = await api.transferTicket(ticket.id, f);
+    const res = await api.transferTicket(transfer.ticket.id, f);
     setBusy(false);
-    if (report(res, `Entrada transferida a ${f.name}. Tu QR anterior ya no sirve.`)) { setF({ name: '', dni: '', email: '' }); onClose(); }
+    if (report(res, `${group ? 'Grupo transferido' : 'Entrada transferida'} a ${f.name}. Tu QR anterior ya no sirve.`)) { setF({ name: '', dni: '', email: '' }); onClose(); }
   }
   return (
-    <Modal open={!!ticket} onClose={onClose} title="Transferir entrada">
-      <p className="text-sm text-muted">La entrada pasa a la cuenta de la otra persona, a su nombre, y tu QR deja de servir. Si no tiene cuenta, la ve apenas se registre con ese mail. Esto no se puede deshacer.</p>
+    <Modal open={!!transfer} onClose={onClose} title={group ? 'Transferir el grupo' : 'Transferir entrada'}>
+      <p className="text-sm text-muted">
+        {group
+          ? `Pasan los ${transfer!.size} lugares que quedan, con el saldo de consumición si tiene, a la cuenta de la otra persona y a su nombre. Tu QR deja de servir. Para pasar solo algunos lugares, usá “Repartir lugares”.`
+          : 'La entrada pasa a la cuenta de la otra persona, a su nombre, y tu QR deja de servir.'}
+        {' '}Si no tiene cuenta, la ve apenas se registre con ese mail. Esto no se puede deshacer.
+      </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
           <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
-        <Pill type="submit" loading={busy} className="mt-2 w-full">Transferir</Pill>
+        <Pill type="submit" loading={busy} className="mt-2 w-full">{group ? 'Transferir el grupo' : 'Transferir'}</Pill>
       </form>
     </Modal>
   );

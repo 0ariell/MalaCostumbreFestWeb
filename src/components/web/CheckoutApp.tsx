@@ -73,6 +73,9 @@ function CheckoutForm() {
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
+  // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
+  const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
+  const anyGroup = items.some((i) => groupOf(i) > 1);
 
   const issues: Record<Key, string> = { name: nameIssue(f.name), dni: dniIssue(f.dni), email: emailIssue(f.email) };
   const err = (k: Key) => (touched[k] ? issues[k] : '');
@@ -137,7 +140,7 @@ function CheckoutForm() {
       <ul className="px-5 pt-3">
         {items.map((i) => (
           <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}</span>
+            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
             <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
           </li>
         ))}
@@ -147,6 +150,7 @@ function CheckoutForm() {
         <span className="text-[15px] font-semibold">Total</span>
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
       </div>
+      {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
       {f.coupon.trim() && <p className="muted px-5 pb-4 text-[13px]">El descuento del cupón se aplica en el paso siguiente.</p>}
     </Plate>
   );
