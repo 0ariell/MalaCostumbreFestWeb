@@ -1,72 +1,45 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
-import Countdown from '@/components/web/Countdown';
+import StoryLanding from '@/components/web/StoryLanding';
 import TicketSelector from '@/components/web/TicketSelector';
-import VibeCounter from '@/components/web/VibeCounter';
-import Star from '@/components/ui/Star.astro';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
 const catalog = catalogUrl();
 
-const ticker = [...E.genres, E.dateLabel.replace(' · ', ' '), E.venue];
 const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104px)]', 'text-[clamp(30px,7vw,80px)]', 'text-[clamp(26px,5.5vw,60px)]'];
 ---
 <WebLayout title="Mala Costumbre">
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
   <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
-  <!-- Hero: el board de la marca hecho página. Humo real, marcas de esquina, logo, fecha. -->
-  <section class="smoke relative overflow-hidden px-4 pt-14 pb-12">
-    <div class="pointer-events-none absolute inset-x-4 top-5 flex justify-between sm:inset-x-8">
-      <p class="corner-mark max-sm:invisible">Mala Costumbre<br />by TTF<span class="mt-2 block h-px w-10 bg-lilac/60"></span></p>
-      <p class="corner-mark text-right">La fiesta<br />que no<br />se explica<span class="mt-2 ml-auto block h-px w-10 bg-lilac/60"></span></p>
-    </div>
-    <h1 class="sr-only">Mala Costumbre by TTF · {E.dateLong} en {E.venue}</h1>
-    <picture>
-      <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 646px) 620px, 96vw" />
-      <img src="/brand/logo-mala-costumbre.jpg" alt="" width="840" height="455" class="logo-blend mx-auto mt-8 w-[min(620px,96%)]" fetchpriority="high" />
-    </picture>
-    <div class="mx-auto mt-2 flex max-w-4xl flex-col items-center gap-6 text-center">
-      <p class="display text-[clamp(30px,8vw,76px)]">
-        Vie 20.11 <span class="text-lilac">/</span> Sucht
-      </p>
-      <div class="flex flex-col items-center gap-3 sm:flex-row sm:gap-6">
-        <a href="#entradas" class="inline-flex h-12 items-center rounded-[var(--radius-ctl)] bg-chrome px-7 text-base font-semibold text-on-chrome [font-stretch:110%] transition-colors hover:bg-chrome-hover">Ver entradas</a>
-        <span class="inline-block min-h-5 min-w-[11rem] text-sm text-muted"><Countdown client:only="react" to={E.startsAt} /></span>
+  <!-- Portada en formato historia de Instagram (la gente llega desde una historia). Antes de que cargue
+       el código se ve la misma portada quieta: sin saltos y con el contenido para buscadores. -->
+  <StoryLanding client:only="react">
+    <section slot="fallback" class="relative flex h-[calc(100svh-56px)] min-h-[600px] flex-col bg-black px-5 pt-[76px] pb-6 lg:h-[min(calc(100svh-56px),940px)]">
+      <div aria-hidden="true" class="smoke absolute inset-0 opacity-90"></div>
+      <div class="relative mx-auto flex h-full w-full max-w-[460px] flex-col">
+        <picture class="-mx-2 mt-2 block">
+          <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 1024px) 460px, 96vw" />
+          <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" class="logo-blend mx-auto w-full max-w-[460px]" fetchpriority="high" />
+        </picture>
+        <h1 class="mt-1 text-center"><span class="story-strong text-[clamp(44px,13vw,64px)] text-white">Vie 20.11<br />Sucht</span></h1>
+        <a href="#entradas" class="mt-auto flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black">Ver entradas</a>
       </div>
-    </div>
-    <div class="pointer-events-none mt-10 hidden justify-between px-4 sm:flex">
-      <p class="corner-mark"><span class="mb-2 block h-px w-10 bg-lilac/60"></span>{E.genres.map((g) => <>{g}<br /></>)}</p>
-      <p class="corner-mark text-right"><span class="mb-2 ml-auto block h-px w-10 bg-lilac/60"></span>{E.vibes.map((v) => <>{v}<br /></>)}</p>
-    </div>
-  </section>
-
-  <!-- Texto que corre: el único momento de movimiento de la página -->
-  <div class="overflow-hidden border-y border-line bg-surface py-3" aria-hidden="true">
-    <div class="marquee">
-      {[0, 1].map(() => (
-        <div class="flex shrink-0 items-center">
-          {Array.from({ length: 3 }).flatMap(() => ticker).map((t) => (
-            <span class="display flex items-center gap-6 pr-6 text-[15px] whitespace-nowrap text-ink/85">{t}<Star size={11} class="text-lilac" /></span>
-          ))}
-        </div>
-      ))}
-    </div>
-  </div>
+    </section>
+  </StoryLanding>
 
   <section id="entradas" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16">
     <div class="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-      <h2 class="display text-[clamp(32px,6vw,56px)]">Entradas</h2>
-      <p class="max-w-md text-muted">Primero salen los QR gratis, después la entrada con consumición y por último la entrada sola. En el VIP, mesas y vouchers.</p>
+      <h2 class="story-strong text-[clamp(44px,9vw,84px)]">Todas las entradas</h2>
+      <p class="max-w-md text-muted">Salen en orden: los QR gratis, después la entrada con consumición y al final la entrada sola. Cuando se agota una tanda, sale la siguiente.</p>
     </div>
     <TicketSelector client:only="react" />
-    <div class="mt-10 min-h-[210px]"><VibeCounter client:visible /></div>
   </section>
 
   <section id="line-up" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-16 text-center sm:pt-24">
     <h2 class="sr-only">Line-up</h2>
     {E.lineup.every((a) => a.name === 'TBA') ? (
       <div class="flex flex-col items-center gap-2">
-        <p class="display text-[clamp(40px,10vw,112px)]">Line-up</p>
+        <p class="story-strong text-[clamp(56px,14vw,150px)]">Line-up</p>
         <p class="condensed text-[clamp(24px,5vw,48px)] text-lilac">muy pronto</p>
       </div>
     ) : (
@@ -83,7 +56,7 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
   </section>
 
   <section id="info" class="mx-auto max-w-6xl scroll-mt-16 px-4 pt-24">
-    <h2 class="display mb-8 text-[clamp(28px,5vw,44px)]">La noche</h2>
+    <h2 class="story-strong mb-8 text-[clamp(44px,9vw,84px)]">La noche</h2>
     <dl class="grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
       {[
         ['Cuándo', E.dateLong, E.doors],
@@ -101,7 +74,7 @@ const lineupSizes = ['text-[clamp(56px,14vw,168px)]', 'text-[clamp(38px,9vw,104p
   </section>
 
   <section id="preguntas" class="mx-auto grid max-w-6xl scroll-mt-16 gap-8 px-4 pt-24 lg:grid-cols-[1fr_2fr]">
-    <h2 class="display text-[clamp(28px,5vw,44px)]">Preguntas</h2>
+    <h2 class="story-strong text-[clamp(44px,9vw,84px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (
         <details class="group border-b border-line">

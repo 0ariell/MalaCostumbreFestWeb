@@ -18,9 +18,18 @@ function write(storage: 'local' | 'session', key: string, value: unknown) {
   try { (storage === 'local' ? localStorage : sessionStorage).setItem(key, JSON.stringify(value)); } catch { /* sin storage */ }
 }
 
-export const getCart = (): Cart => read<Cart>('session', CART_KEY) ?? {};
-export const setCart = (c: Cart) => write('session', CART_KEY, c);
+// El carrito es uno solo para toda la página (la historia de arriba y la lista de entradas de abajo):
+// se guarda en la sesión y avisa a quien lo esté mirando.
+const EMPTY: Cart = {};
+let snapshot: Cart | null = null;
+const listeners = new Set<() => void>();
+
+export const getCart = (): Cart => (snapshot ??= read<Cart>('session', CART_KEY) ?? {});
+export const setCart = (c: Cart) => { snapshot = c; write('session', CART_KEY, c); listeners.forEach((fn) => fn()); };
 export const clearCart = () => setCart({});
+export function subscribeCart(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
+/** Para useSyncExternalStore en el servidor / antes de hidratar. */
+export const emptyCart = (): Cart => EMPTY;
 
 export function setRef(slug: string) {
   write('local', REF_KEY, { slug: slug.toLowerCase(), at: Date.now() });

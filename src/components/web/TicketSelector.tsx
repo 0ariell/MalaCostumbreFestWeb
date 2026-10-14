@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useDB } from '@/lib/data';
-import { activeBatch, available, batchesOf, sellableTypes, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
-import type { Batch, TicketType } from '@/lib/domain/types';
+import { useEffect } from 'react';
+import { available, unitCredit, unitPrice } from '@/lib/domain/batches';
+import { useTickets, type Line } from './useTickets';
 import { money } from '@/lib/domain/money';
-import { captureRefFromUrl, getCart, getRef, setCart, type Cart } from '@/lib/data/cart';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { remoteStore } from '@/lib/data/supabase/store';
 import { EVENT_CONTENT } from '@/config/event';
@@ -18,43 +16,13 @@ import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
  * sala común (QR gratis → con consumición → entrada) y VIP (vouchers y mesas con nombre).
  * Cada tarjeta tiene "Agregar" (que se vuelve − n +) y hay una barra de compra fija abajo.
  */
-type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
-
 function TicketSelector() {
-  const db = useDB();
-  const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
-  const [cart, setCartState] = useState<Cart>({});
-  const [ref, setRefState] = useState<string | null>(null);
+  const { db, load, lines, count, total, closed, opensAt, ref, promoterName, change } = useTickets();
 
   useEffect(() => {
-    // La barra de compra ocupa el borde inferior: los avisos flotantes se corre arriba.
+    // La barra de compra ocupa el borde inferior: los avisos flotantes se corren arriba.
     document.documentElement.classList.add('has-bottom-nav');
-    captureRefFromUrl();
-    setRefState(getRef());
-    setCartState(getCart());
   }, []);
-
-  const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
-  const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
-
-  const lines = useMemo<Line[]>(
-    () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
-    [db, cart],
-  );
-  const count = lines.reduce((a, l) => a + l.q, 0);
-  const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
-  // Venta cerrada (pausada) o programada: se ve todo, pero no se puede agregar.
-  const closed = db.event.status === 'pausada' || db.event.status === 'finalizado';
-  const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
-
-  function change(typeId: string, delta: number) {
-    const l = lines.find((x) => x.t.id === typeId)!;
-    if (!l.b || closed) return;
-    const max = Math.min(l.b.free ? l.b.maxPerDni ?? 1 : l.t.maxPerOrder, available(l.b));
-    const next = { ...cart, [typeId]: Math.max(0, Math.min(max, (cart[typeId] ?? 0) + delta)) };
-    setCartState(next);
-    setCart(next);
-  }
 
   // Todavía cargando: un esqueleto con la forma final (evita el salto "vacío → tarjetas").
   if (!load.ready && !load.error) return <TicketSkeleton />;
@@ -91,7 +59,7 @@ function TicketSelector() {
       {(vip.length > 0 || tables.length > 0) && (
         <div className="mt-10">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="display text-[26px] sm:text-[32px]">VIP</h3>
+            <h3 className="story-strong text-[44px] sm:text-[56px]">VIP</h3>
             <span className="text-[13px] text-muted">Mesas y vouchers con acceso al VIP y consumo incluido</span>
           </div>
           {vip.length > 0 && <ul className="mt-4 grid gap-4 md:grid-cols-2">{vip.map((l) => <TypeCard key={l.t.id} line={l} closed={closed} onChange={change} />)}</ul>}
@@ -152,7 +120,7 @@ function TypeCard({ line, closed, onChange }: { line: Line; closed: boolean; onC
   return (
     <li className={`card flex flex-col p-5 transition-colors ${q ? 'border-chrome/70 bg-surface-2' : ''} ${!b ? 'opacity-60' : ''}`}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="display text-[22px] sm:text-[26px]">{b?.free ? 'QR gratis' : t.name}</h3>
+        <h3 className="story-strong text-[30px] sm:text-[34px]">{b?.free ? 'QR gratis' : t.name}</h3>
         {!b ? <Badge tone="bad">Agotado</Badge> : left <= 15 ? <Badge tone="warn">Quedan {left}</Badge> : <Badge tone="vio">{b.name}</Badge>}
       </div>
       <p className="mt-2 text-[15px] text-muted">
@@ -160,11 +128,11 @@ function TypeCard({ line, closed, onChange }: { line: Line; closed: boolean; onC
           ? `Entrada gratis${b.entryUntil ? `, válida para entrar hasta las ${b.entryUntil}` : ''}. Una por persona, a tu nombre.`
           : t.description}
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {credit > 0 && <span className="inline-flex items-center rounded-full bg-chrome/10 px-3 py-1 text-sm font-medium text-chrome">Incluye {money(credit)} para la barra</span>}
-        {t.peoplePerUnit > 1 && <span className="inline-flex items-center rounded-full bg-surface-3 px-3 py-1 text-sm text-muted">{t.peoplePerUnit} ingresos</span>}
-        {t.vip && <span className="inline-flex items-center rounded-full bg-violet/18 px-3 py-1 text-sm font-medium text-violet-hi">Acceso VIP</span>}
-      </div>
+      {(credit > 0 || t.peoplePerUnit > 1 || t.vip) && (
+        <p className="mt-2 text-[15px] font-medium text-ink">
+          {[credit > 0 && `Incluye ${money(credit)} para la barra.`, t.peoplePerUnit > 1 && `Entran ${t.peoplePerUnit} personas.`, t.vip && 'Acceso al VIP.'].filter(Boolean).join(' ')}
+        </p>
+      )}
       <div className="mt-auto flex items-end justify-between gap-4 pt-5">
         <div>
           <p className="num text-[30px] leading-none font-bold [font-stretch:112%]">{b ? (b.free ? 'Gratis' : money(unitPrice(b))) : '—'}</p>
@@ -185,10 +153,10 @@ function TableCard({ line, closed, onChange }: { line: Line; closed: boolean; on
   return (
     <li className={`card flex flex-col gap-2 p-4 ${q ? 'border-chrome/70 bg-surface-2' : ''} ${!b ? 'opacity-55' : ''}`}>
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-lg font-bold [font-stretch:110%]">{t.name}</h4>
+        <h4 className="story-strong text-[26px]">{t.name}</h4>
         {!b ? <Badge tone="bad">Vendida</Badge> : <Badge tone="ok">Disponible</Badge>}
       </div>
-      <p className="text-[14px] text-muted">{t.peoplePerUnit} ingresos VIP{credit > 0 ? ` · ${money(credit)} de consumo` : ''}{t.detail ? ` · ${t.detail}` : ''}</p>
+      <p className="text-[14px] text-muted">Entran {t.peoplePerUnit} personas al VIP{credit > 0 ? `, con ${money(credit)} de consumo` : ''}.{t.detail ? ` ${t.detail}.` : ''}</p>
       <div className="mt-auto flex items-center justify-between gap-3 pt-2">
         <p className="num text-[22px] font-bold">{b ? money(unitPrice(b)) : '—'}</p>
         {b && !closed && (q ? <Button variant="primary" size="sm" onClick={() => onChange(t.id, -1)} aria-label={`Quitar ${t.name}`}>✓ Elegida</Button>

@@ -25,11 +25,13 @@ export const EVENT_CONTENT = {
   /** Mail de contacto del proyecto (ayuda y botón de arrepentimiento). Vacío = a definir (plan maestro §11). */
   contactEmail: '',
   faq: [
-    { q: '¿Cómo recibo mi entrada?', a: 'Queda en tu cuenta, en “Mis entradas”, y te llega por mail. El día de la fiesta el QR cambia cada 30 segundos, así que una captura de pantalla no sirve para entrar: abrí la entrada desde la web.' },
+    { q: '¿Cómo pago?', a: 'Con Mercado Pago o por transferencia, al mismo precio. Si elegís transferencia, te guardamos el lugar 2 horas: transferí al alias que te mostramos con el código de tu compra en el concepto, y cuando la confirmamos te llega la entrada. En la fiesta, la barra acepta efectivo y transferencia.' },
+    { q: '¿Cómo recibo mi entrada?', a: 'Queda en tu cuenta, en “Mis entradas”, y te llega por mail. El QR cambia cada 30 segundos, así que una captura de pantalla no sirve para entrar: abrí la entrada desde la web.' },
+    { q: '¿Hasta qué hora vale el QR gratis?', a: 'Hasta las 02:30. Después de esa hora no se puede entrar con el QR gratis. Es uno por persona y a tu nombre.' },
+    { q: '¿Qué es la entrada con consumición?', a: 'Tu entrada con saldo para gastar en la barra. Mostrás el mismo QR y te lo descuentan. El saldo vale solo durante la fiesta y no se devuelve.' },
+    { q: 'Compré para varios, ¿cómo entramos?', a: 'Las mesas y vouchers son un solo QR para todo el grupo: en la puerta decís cuántos entran. Si prefieren llegar por separado, desde “Mis entradas” podés repartir los lugares entre tus amigos.' },
     { q: '¿Puedo pasarle mi entrada a otra persona?', a: 'Sí, desde “Mis entradas”, con el nombre, DNI y mail de la otra persona, hasta 24 horas antes. La entrada pasa a su cuenta y tu QR deja de valer.' },
-    { q: '¿Qué es “Entrada + Barra”?', a: 'Tu entrada con saldo para consumir. En la barra muestran el mismo QR y te descuentan del saldo. El saldo vale solo durante la fiesta y no se reintegra.' },
-    { q: '¿Puedo pagar en efectivo?', a: 'Sí, a través de las públicas. Te cargan la entrada en el momento y te llega por mail.' },
     { q: '¿Qué necesito para entrar?', a: 'Ser mayor de 18, tu DNI físico y tu entrada. El nombre de la entrada tiene que coincidir con tu DNI.' },
-    { q: '¿Hay reembolsos?', a: 'Política a definir por la producción. Si el evento se suspende, se reintegra el total.' },
+    { q: '¿Hay reembolsos?', a: 'Podés arrepentirte de la compra hasta 10 días después de recibir la entrada (avisando al menos 24 horas antes de la fiesta) con el botón de arrepentimiento, al pie de la página. Si el evento se suspende, se devuelve el total.' },
   ],
 } as const;
