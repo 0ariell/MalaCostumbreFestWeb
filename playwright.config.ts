@@ -1,0 +1,24 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Pruebas de punta a punta (plan 13 · B.10).
+ * Corren contra el build real (`astro preview`) con Supabase simulado (e2e/mock.cjs):
+ * no tocan la base ni Mercado Pago. `npm run e2e` (hace falta `npm run build` antes).
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 30_000,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  use: {
+    baseURL: 'http://localhost:4399',
+    ...devices['Pixel 7'],
+    trace: 'retain-on-failure',
+  },
+  webServer: {
+    command: 'npx astro preview --port 4399',
+    url: 'http://localhost:4399',
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+});

@@ -1,0 +1,85 @@
+import { test, expect } from '@playwright/test';
+import { createRequire } from 'node:module';
+import { install } from './mock';
+
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+test.describe('web pública', () => {
+  test('la portada carga el catálogo con un solo pedido y sin errores', async ({ page }) => {
+    const log: string[] = [];
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await install(page, { persona: 'cliente', latency: 50, log });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Agregar/ }).first()).toBeVisible();
+    expect(log.filter((l) => l.startsWith('OPTIONS'))).toHaveLength(0);
+    expect(log.filter((l) => l.includes('/rest/v1/events'))).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('la portada respeta el presupuesto de peso (plan 13 §7)', async ({ page }) => {
+    await install(page, { persona: 'cliente', latency: 20 });
+    const sizes: Record<string, number> = { script: 0, total: 0 };
+    page.on('response', async (r) => {
+      if (!r.url().startsWith('http://localhost')) return;
+      const n = (await r.body().catch(() => Buffer.alloc(0))).length;
+      sizes.total += n;
+      if (r.request().resourceType() === 'script') sizes.script += n;
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    console.log('peso portada (bytes sin comprimir):', sizes);
+    expect(sizes.script, 'JS de la portada').toBeLessThan(350_000);
+    expect(sizes.total, 'peso total de la portada').toBeLessThan(700_000);
+  });
+
+  test('la barra de compra queda a mano en el celular', async ({ page }) => {
+    await install(page, { persona: 'cliente', latency: 20 });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Agregar/ }).first().click();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.getByRole('button', { name: /Continuar/ })).toBeInViewport();
+  });
+
+  test('sin saltos de diseño en login, registro y checkout', async ({ page }) => {
+    await install(page, { persona: 'cliente', latency: 300 });
+    for (const path of ['/login', '/registro', '/checkout']) {
+      await page.addInitScript(() => {
+        (window as any).__cls = 0;
+        new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value; })
+          .observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.goto(path);
+      await page.waitForTimeout(1200);
+      const cls = await page.evaluate(() => (window as any).__cls as number);
+      expect(cls, `CLS en ${path}`).toBeLessThan(0.1);
+    }
+  });
+
+  test('botones y links con tamaño cómodo para el dedo', async ({ page }) => {
+    await install(page, { persona: 'cliente', latency: 20 });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Agregar/ }).first()).toBeVisible();
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('button, a[href]')]
+        .filter((el) => el.offsetParent && !el.closest('p, li, footer') && el.getAttribute('href') !== '#contenido')
+        .map((el) => ({ t: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: el.getBoundingClientRect().height }))
+        .filter((x) => x.h > 0 && x.h < 40));
+    expect(small).toEqual([]);
+  });
+
+  for (const path of ['/', '/login', '/registro', '/legales/terminos']) {
+    test(`accesibilidad sin problemas graves: ${path}`, async ({ page }) => {
+      await install(page, { persona: 'cliente', latency: 20 });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await page.addScriptTag({ path: AXE });
+      const violations = await page.evaluate(async () => {
+        const r = await (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] });
+        return r.violations as { id: string; impact: string; nodes: unknown[] }[];
+      });
+      const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    });
+  }
+});

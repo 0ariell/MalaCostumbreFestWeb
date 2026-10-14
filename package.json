@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "test": "vitest run",
     "check": "astro check",
-    "test:db": "scripts/test-db.sh"
+    "test:db": "scripts/test-db.sh",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/react": "7.0.0",
@@ -22,10 +23,12 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@playwright/test": "^1.56.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.1.12",
     "@types/react-dom": "^19.1.9",
+    "axe-core": "^4.10.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.8.3",
     "vitest": "^4.1.11"
