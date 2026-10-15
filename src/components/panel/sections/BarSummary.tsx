@@ -12,7 +12,7 @@ export function BarSummary() {
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
   }, []);
-  if (!s || !s.sales) return null;
+  if (!s) return null;
   return (
     <div className="mb-6 flex flex-col gap-4">
       <StatGrid>
@@ -28,9 +28,10 @@ export function BarSummary() {
             <ListRow key={st.station}>
               <span className="min-w-0"><b>{st.station}</b> <span className="text-xs text-muted">· {st.sales} ventas · {money(st.total)}</span></span>
               <span className="num text-right text-sm">
-                Efectivo {money(st.cash)}
-                {st.closed_cash !== null && st.closed_cash !== undefined
-                  ? <span className={`block text-xs ${st.closed_cash - st.cash === 0 ? 'text-ok-ink' : 'text-bad-ink'}`}>Contado {money(st.closed_cash)} ({st.closed_cash - st.cash >= 0 ? '+' : ''}{money(st.closed_cash - st.cash)})</span>
+                Efectivo total {money(st.cash)}
+                <span className="block text-xs text-muted">Desde el último cierre {money(st.open_cash)}</span>
+                {st.last_close
+                  ? <span className={`block text-xs ${st.last_close.difference === 0 ? 'text-ok-ink' : 'text-bad-ink'}`}>Último cierre: sistema {money(st.last_close.system_cash)} · contado {money(st.last_close.counted_cash)} · diferencia {st.last_close.difference > 0 ? '+' : ''}{money(st.last_close.difference)}</span>
                   : <span className="block text-xs text-faint">Sin cierre</span>}
               </span>
             </ListRow>

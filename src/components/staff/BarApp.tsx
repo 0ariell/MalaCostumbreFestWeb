@@ -238,7 +238,7 @@ function CloseModal({ open, station, onClose }: { open: boolean; station: string
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted">Contá el efectivo de esta barra y cargalo. Se compara con lo que se registró en efectivo.</p>
+          <p className="text-sm text-muted">Contá el efectivo de esta barra y cargalo. Se compara con las ventas en efectivo registradas desde el último cierre. Las ventas sin señal que se suban después entran en el próximo cierre.</p>
           <Field label="Efectivo contado"><MoneyInput id="close-cash" className="input num" value={counted} onChange={(e) => setCounted(Number(e.target.value))} /></Field>
           <Button variant="primary" loading={busy} onClick={close}>Cerrar caja</Button>
         </>
