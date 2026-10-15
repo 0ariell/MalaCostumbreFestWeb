@@ -131,7 +131,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
-          <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} solo={batches.length === 1} />)}</ul>
+          <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
           </div>
 
@@ -153,7 +153,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
               </select>
             </Field>
             <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" clear={() => setF({ ...f, detail: '' })} className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
-            <Field label="Saldo de barra incluido" hint="Cada tanda puede tener el suyo"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
+            <Field label="Saldo de barra por defecto" hint="Se usa en las tandas que lo heredan"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
             <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
             <Field label="Personas por unidad" hint={nothingSold ? 'Mesa de 10 = 10' : 'No se cambia con ventas hechas'}><input id={`tt-ppu-${type.id}`} className="input num" type="number" min={1} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(e) => setF({ ...f, peoplePerUnit: Math.max(1, Number(e.target.value) || 1) })} /></Field>
             <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10.">
@@ -291,7 +291,7 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
 
 void LegacyBatchRow;
 
-function BatchRow({ batch, state, position, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; solo?: boolean }) {
+function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; defaultBarCredit: number; solo?: boolean }) {
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
@@ -303,6 +303,8 @@ function BatchRow({ batch, state, position, solo = false }: { batch: Batch; stat
   const dirty = d.dirty;
   const tone = state === 'activa' ? 'ok' : state === 'agotada' ? 'bad' : 'neutral';
   const label = state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada';
+  const barMode = x.barCredit === null ? 'inherit' : x.barCredit === 0 ? 'none' : 'custom';
+  const effectiveBarCredit = x.barCredit === null ? defaultBarCredit : x.barCredit;
 
   async function save() {
     if (!x.name.trim()) { report({ ok: false, error: 'El nombre de la tanda es obligatorio.' }, ''); return; }
@@ -331,7 +333,7 @@ function BatchRow({ batch, state, position, solo = false }: { batch: Batch; stat
             <Badge tone={tone}>{label}</Badge>
             {dirty && <Badge tone="warn">Sin guardar</Badge>}
           </div>
-          <p className="mt-1 text-[13px] text-muted">{x.free ? 'Gratis' : money(x.price)} · quedan {left}</p>
+          <p className="mt-1 text-[13px] text-muted">{x.free ? 'Gratis' : money(x.price)} · quedan {left} · {effectiveBarCredit > 0 ? `${money(effectiveBarCredit)} de consumo` : 'sin consumo'}</p>
         </div>
         <div className="flex items-center gap-2">
           {!solo && <span className="text-[12px] text-muted">Tanda {position}</span>}
@@ -364,7 +366,17 @@ function BatchRow({ batch, state, position, solo = false }: { batch: Batch; stat
           <details className="mt-3 rounded-[var(--radius-ctl)] border border-line">
             <summary className="cursor-pointer list-none px-3 py-2.5 text-[13px] font-semibold text-muted hover:text-ink">Opciones avanzadas</summary>
             <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Saldo de barra incluido"><MoneyInput className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+              <Field label="Consumo de esta tanda">
+                <select className="input" value={barMode} onChange={(e) => {
+                  const mode = e.target.value;
+                  d.set({ barCredit: mode === 'inherit' ? null : mode === 'none' ? 0 : (x.barCredit && x.barCredit > 0 ? x.barCredit : defaultBarCredit || 0) });
+                }}>
+                  <option value="inherit">Usar saldo de la entrada</option>
+                  <option value="none">Sin consumo</option>
+                  <option value="custom">Consumo propio</option>
+                </select>
+                {barMode === 'custom' && <MoneyInput className="input num mt-2" value={x.barCredit && x.barCredit > 0 ? x.barCredit : defaultBarCredit || ''} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} />}
+              </Field>
               <Field label="Hora límite de ingreso" clear={() => d.set({ entryUntil: '' })}><input className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
               <Field label="Tope por persona (DNI)"><input className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
               {!x.free && <Field label="Costo de servicio" hint="0 = lo absorben ustedes"><MoneyInput className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
