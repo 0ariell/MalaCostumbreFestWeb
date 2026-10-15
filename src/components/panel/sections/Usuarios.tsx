@@ -72,7 +72,7 @@ export default function Usuarios() {
             <Field label="Mail" hint="El mismo con el que se registra (o se va a registrar) en la web." error={emailError} errorId="us-email-err">
               <input id="us-email" className="input" type="email" inputMode="email" autoCapitalize="none" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} onBlur={() => setTouched(true)} aria-invalid={emailError ? true : undefined} aria-describedby={emailError ? 'us-email-err' : undefined} />
             </Field>
-            <Field label="Nombre (opcional)" hint="Para reconocerlo en la lista hasta que se registre.">
+            <Field label="Nombre (opcional)" hint="Para reconocerlo en la lista hasta que se registre." clear={() => setF({ ...f, name: '' })}>
               <input id="us-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             </Field>
           </div>

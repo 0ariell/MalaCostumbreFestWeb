@@ -78,7 +78,7 @@ function EventoForm() {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <Field label="Alias"><input id="st-alias" className="input" value={s.transferAlias ?? ''} onChange={(x) => st.set({ transferAlias: x.target.value.trim() })} placeholder="mala.costumbre.mp" /></Field>
             <Field label="Titular de la cuenta"><input id="st-holder" className="input" value={s.transferHolder ?? ''} onChange={(x) => st.set({ transferHolder: x.target.value })} /></Field>
-            <Field label="CBU / CVU (opcional)"><input id="st-cbu" className="input num" inputMode="numeric" value={s.transferCbu ?? ''} onChange={(x) => st.set({ transferCbu: x.target.value.replace(/\D/g, '') })} /></Field>
+            <Field label="CBU / CVU (opcional)" clear={() => st.set({ transferCbu: '' })}><input id="st-cbu" className="input num" inputMode="numeric" value={s.transferCbu ?? ''} onChange={(x) => st.set({ transferCbu: x.target.value.replace(/\D/g, '') })} /></Field>
             <Field label="Reserva mientras transfieren (min)" hint="Por defecto 120 (2 horas)"><input id="st-tres" className="input num" type="number" min={15} value={s.transferReservationMinutes ?? 120} onChange={(x) => st.set({ transferReservationMinutes: Number(x.target.value) })} /></Field>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">

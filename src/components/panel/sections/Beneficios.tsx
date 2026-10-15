@@ -110,7 +110,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
           </>
         )}
         <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} /></Field>
-        <Field label="Se puede reclamar hasta (opcional)"><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
+        <Field label="Se puede reclamar hasta (opcional)" clear={() => setF({ ...f, claimUntil: '' })}><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
       </div>
       <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} onClick={create}>Crear y copiar links</Button>
       <p className="mt-2 text-[13px] text-muted">Las entradas regaladas usan el cupo de la entrada elegida (las de "QR de premio" tienen su cupo de 15). No suman a ningún pública.</p>

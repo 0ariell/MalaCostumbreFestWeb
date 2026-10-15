@@ -191,7 +191,7 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
             <p className="text-sm text-warn-ink">Alguien ya entró con esta compra: no se puede anular.</p>
           ) : (
             <>
-              <Field label="Motivo (opcional)" hint="Queda en el historial. Ej. compra de prueba."><input id="void-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              <Field label="Motivo (opcional)" hint="Queda en el historial. Ej. compra de prueba." clear={() => setNote('')}><input id="void-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
               <div className="flex flex-wrap gap-2">
                 {o.status === 'pendiente' && method === 'transferencia' && <>
                   {act('confirm', 'Confirmar: llegó la plata', '¿Seguro? Se emiten las entradas', () => sales.confirmTransfer(o.id) as never, `Confirmada: ${o.buyerName} ya tiene sus entradas.`, 'primary')}

@@ -149,7 +149,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
                 <option value="comun">Sala comÃºn</option><option value="vip">VIP</option>
               </select>
             </Field>
-            <Field label="DescripciÃ³n en la web" className="sm:col-span-2"
+            <Field label="DescripciÃ³n en la web" clear={() => setF({ ...f, description: '' })} className="sm:col-span-2"
               hint={f.description.trim() ? 'En la web se lee exactamente este texto debajo de cada tanda.' : 'VacÃ­a: no se muestra ningÃºn texto debajo del nombre.'}>
               <input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </Field>
@@ -274,7 +274,7 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
           {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumiciÃ³n ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` Â· ${t}`).join('') || ' Â· ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
-          <Field label="DescripciÃ³n en la web" hint="Texto que aparece debajo de esta tanda. VacÃ­o = usa la descripciÃ³n del Ã­tem." className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
+          <Field label="DescripciÃ³n en la web" hint="Texto que aparece debajo de esta tanda. VacÃ­o = usa la descripciÃ³n del Ã­tem." clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           <Field label="ConsumiciÃ³n por unidad" hint="VacÃ­o = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
           <Field label="Entra hasta (hora)" hint="Ej. 02:30 Â· vacÃ­o = sin lÃ­mite" clear={() => d.set({ entryUntil: '' })}><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
           <Field label="Tope por persona (DNI)" hint="VacÃ­o = sin tope"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
@@ -343,9 +343,9 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
         {kind === 'mesa' && <Field label="Personas por mesa"><input id="nt-people" className="input num" type="number" inputMode="numeric" min={2} value={f.peoplePerUnit} onChange={num('peoplePerUnit')} /></Field>}
         {(kind === 'barra' || kind === 'mesa') && <Field label={kind === 'mesa' ? 'Saldo de barra de la mesa ($)' : 'Saldo de barra incluido ($)'}><MoneyInput id="nt-credit" className="input num" value={f.barCredit} onChange={num('barCredit')} /></Field>}
       </div>
-      <Field label="DescripciÃ³n (opcional)" hint="Una lÃ­nea que se ve en la web, por ejemplo quÃ© incluye." className="mt-3"><input id="nt-desc" className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+      <Field label="DescripciÃ³n (opcional)" hint="Una lÃ­nea que se ve en la web, por ejemplo quÃ© incluye." clear={() => setF({ ...f, description: '' })} className="mt-3"><input id="nt-desc" className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
 
-      <Field label="Texto de esta tanda en la web (opcional)" hint="Aparece debajo del nombre de esta primera tanda." className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
+      <Field label="Texto de esta tanda en la web (opcional)" hint="Aparece debajo del nombre de esta primera tanda." clear={() => setF({ ...f, batchDescription: '' })} className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
 
       <h3 className="mt-6 text-[15px] font-semibold">Precio y cupo</h3>
       <p className="text-[13px] text-muted">Sin tandas. Si despuÃ©s querÃ©s que el precio suba por tandas, lo dividÃ­s desde la tarjeta.</p>
