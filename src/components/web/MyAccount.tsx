@@ -17,7 +17,6 @@ function MyAccount() {
   const load = useLoadState();
   const [transfer, setTransfer] = useState<{ ticket: Ticket; size: number } | null>(null);
   const [split, setSplit] = useState<{ lead: Ticket; left: number } | null>(null);
-  const [staticQr, setStaticQr] = useState<Record<string, boolean>>({});
   const [mailBusy, setMailBusy] = useState<string | null>(null);
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
   const [secrets, setSecrets] = useState<Record<string, string>>({});
@@ -100,10 +99,10 @@ function MyAccount() {
               <div className="flex justify-center px-5 pt-4 pb-3">
                 {t.status === 'usada'
                   ? <div className="grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-center text-[15px]"><span><b className="flyer block text-[30px]">Ya entraste</b><span className="muted">{t.usedAt && dateTime(t.usedAt)}</span></span></div>
-                  : secret ? <TicketQR ticketId={t.id} secret={secret} size={240} mode={staticQr[t.id] ? 'static' : 'dynamic'} />
+                  : secret ? <TicketQR ticketId={t.id} secret={secret} size={240} />
                   : <div className="muted grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-sm" role="status">Cargando QR…</div>}
               </div>
-              {t.status === 'valida' && secret && <p className="muted px-5 pb-4 text-center text-[13px]">Subí el brillo y mostrá esta pantalla en la puerta.</p>}
+              {t.status === 'valida' && secret && <p className="muted px-5 pb-4 text-center text-[13px]">Es el mismo QR que te llegó por mail. Subí el brillo y mostrá esta pantalla en la puerta.</p>}
               <div className="relative h-0 border-t-2 border-dashed border-black/15" aria-hidden>
                 <span className="absolute -top-3 -left-3 size-6 rounded-full bg-black" />
                 <span className="absolute -top-3 -right-3 size-6 rounded-full bg-black" />
@@ -134,7 +133,6 @@ function MyAccount() {
                   <div className="flex flex-wrap gap-2">
                     {canMove && splittable > 0 && <Pill size="md" onClick={() => setSplit({ lead, left: splittable })}>Repartir lugares</Pill>}
                     {canMove && <Pill size="md" tone="outline" onClick={() => setTransfer({ ticket: lead, size: remaining })}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}
-                    <Pill size="md" tone="outline" onClick={() => setStaticQr({ ...staticQr, [t.id]: !staticQr[t.id] })}>{staticQr[t.id] ? 'Volver al QR que cambia' : 'Usar el QR del mail'}</Pill>
                     <Pill size="md" tone="outline" loading={mailBusy === t.id} disabled={!!mailBusy} onClick={async () => {
                       setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
                       report(r, r.ok ? `Pedimos el envío a ${r.value}. Revisá también Spam o Promociones.` : '');
