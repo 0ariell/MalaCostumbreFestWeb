@@ -82,6 +82,9 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const dirty = d.dirty;
   const enabled = type.active !== false;
   async function save() {
+    if (!f.name.trim()) { report({ ok: false, error: 'El nombre de la entrada es obligatorio.' }, ''); return; }
+    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por compra debe ser al menos 1.' }, ''); return; }
+    if (!Number.isInteger(f.peoplePerUnit) || f.peoplePerUnit < 1) { report({ ok: false, error: 'Las personas por unidad deben ser al menos 1.' }, ''); return; }
     setBusy(true);
     const ok = report(await api.updateTicketType(type.id, d.changes()), `${f.name} guardada`);
     setBusy(false);
@@ -147,12 +150,11 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
                 <option value="comun">Sala común</option><option value="vip">VIP</option>
               </select>
             </Field>
-            <p className="sm:col-span-2 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2 text-[13px] text-muted">El texto que aparece debajo de cada entrada se configura dentro de su tanda. Si queda vacío, no se muestra.</p>
             <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" clear={() => setF({ ...f, detail: '' })} className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
             <Field label="Saldo de barra incluido" hint="Cada tanda puede tener el suyo"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
             <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
             <Field label="Personas por unidad" hint={nothingSold ? 'Mesa de 10 = 10' : 'No se cambia con ventas hechas'}><input id={`tt-ppu-${type.id}`} className="input num" type="number" min={1} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(e) => setF({ ...f, peoplePerUnit: Math.max(1, Number(e.target.value) || 1) })} /></Field>
-            <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10. Vacío = cuenta para los objetivos.">
+            <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10.">
               <input id={`tt-pct-${type.id}`} className="input num" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => setF({ ...f, commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
             </Field>
           </div>
@@ -225,6 +227,9 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
   const x = d.draft;
   const dirty = d.dirty;
   async function save() {
+    if (!x.name.trim()) { report({ ok: false, error: 'El nombre de la tanda es obligatorio.' }, ''); return; }
+    if (!x.free && (!Number.isFinite(x.price) || x.price <= 0)) { report({ ok: false, error: 'Ingresá un precio mayor a 0 o activá Gratis.' }, ''); return; }
+    if (!Number.isInteger(x.quota) || x.quota < batch.sold + batch.reserved) { report({ ok: false, error: `El cupo debe ser al menos ${batch.sold + batch.reserved}.` }, ''); return; }
     setBusy(true);
     const ch = d.changes() as Record<string, unknown>;
     if ('entryUntil' in ch) ch.entryUntil = ch.entryUntil || null;
@@ -271,10 +276,10 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
           {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
-          <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = no se muestra." clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
-          <Field label="Consumición por unidad" hint="Vacío = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
-          <Field label="Entra hasta (hora)" hint="Ej. 02:30 · vacío = sin límite" clear={() => d.set({ entryUntil: '' })}><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
-          <Field label="Tope por persona (DNI)" hint="Vacío = sin tope"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
+          <Field label="Descripción en la web" clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
+          <Field label="Consumición por unidad"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+          <Field label="Entra hasta (hora)" clear={() => d.set({ entryUntil: '' })}><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
+          <Field label="Tope por persona (DNI)"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
           {!x.free && <Field label="Costo de servicio (lo paga el cliente)" hint="0 = lo absorben ustedes"><MoneyInput id={`bf-${batch.id}`} className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
         </div>
       </details>
@@ -298,6 +303,9 @@ function BatchRow({ batch, state, position, solo = false }: { batch: Batch; stat
   const label = state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada';
 
   async function save() {
+    if (!x.name.trim()) { report({ ok: false, error: 'El nombre de la tanda es obligatorio.' }, ''); return; }
+    if (!x.free && (!Number.isFinite(x.price) || x.price <= 0)) { report({ ok: false, error: 'Ingresá un precio mayor a 0 o activá Gratis.' }, ''); return; }
+    if (!Number.isInteger(x.quota) || x.quota < batch.sold + batch.reserved) { report({ ok: false, error: `El cupo debe ser al menos ${batch.sold + batch.reserved}.` }, ''); return; }
     setBusy(true);
     const ch = d.changes() as Record<string, unknown>;
     if ('entryUntil' in ch) ch.entryUntil = ch.entryUntil || null;
@@ -348,15 +356,15 @@ function BatchRow({ batch, state, position, solo = false }: { batch: Batch; stat
               </div>
             </Field>
             <Field label="Cupo total"><input className="input num" type="number" min={batch.sold + batch.reserved} value={x.quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></Field>
-            <Field label="Descripción en la web" hint="Vacío = no se muestra." clear={() => d.set({ description: '' })} className="sm:col-span-2 lg:col-span-4"><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
+          <Field label="Descripción en la web" clear={() => d.set({ description: '' })} className="sm:col-span-2 lg:col-span-4"><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           </div>
 
           <details className="mt-3 rounded-[var(--radius-ctl)] border border-line">
             <summary className="cursor-pointer list-none px-3 py-2.5 text-[13px] font-semibold text-muted hover:text-ink">Opciones avanzadas</summary>
             <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Saldo de barra incluido" hint="Vacío = usa el de la entrada"><MoneyInput className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
-              <Field label="Hora límite de ingreso" hint="Vacío = sin límite" clear={() => d.set({ entryUntil: '' })}><input className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
-              <Field label="Tope por persona (DNI)" hint="Vacío = sin tope"><input className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
+              <Field label="Saldo de barra incluido"><MoneyInput className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+              <Field label="Hora límite de ingreso" clear={() => d.set({ entryUntil: '' })}><input className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
+              <Field label="Tope por persona (DNI)"><input className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
               {!x.free && <Field label="Costo de servicio" hint="0 = lo absorben ustedes"><MoneyInput className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
             </div>
           </details>
@@ -400,6 +408,11 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
     }));
   }
   async function create() {
+    if (!f.name.trim()) { report({ ok: false, error: 'El nombre de la entrada es obligatorio.' }, ''); return; }
+    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por compra debe ser al menos 1.' }, ''); return; }
+    if (kind === 'mesa' && (!Number.isInteger(f.peoplePerUnit) || f.peoplePerUnit < 2)) { report({ ok: false, error: 'Una mesa debe tener al menos 2 personas.' }, ''); return; }
+    if (!Number.isInteger(f.quota) || f.quota < 1) { report({ ok: false, error: 'El cupo debe ser al menos 1.' }, ''); return; }
+    if (!f.free && (!Number.isFinite(f.price) || f.price <= 0)) { report({ ok: false, error: 'Ingresá un precio mayor a 0 o activá Gratis.' }, ''); return; }
     setBusy(true);
     const res = await api.createTicketType(
       { name: f.name.trim(), kind, description: '', peoplePerUnit: f.peoplePerUnit, barCredit: kind === 'barra' || kind === 'mesa' ? f.barCredit : 0, maxPerOrder: f.maxPerOrder },
@@ -430,7 +443,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
         {kind === 'mesa' && <Field label="Personas por mesa"><input id="nt-people" className="input num" type="number" inputMode="numeric" min={2} value={f.peoplePerUnit} onChange={num('peoplePerUnit')} /></Field>}
         {(kind === 'barra' || kind === 'mesa') && <Field label={kind === 'mesa' ? 'Saldo de barra de la mesa ($)' : 'Saldo de barra incluido ($)'}><MoneyInput id="nt-credit" className="input num" value={f.barCredit} onChange={num('barCredit')} /></Field>}
       </div>
-      <Field label="Descripción en la web (opcional)" hint="Aparece debajo del nombre de esta primera tanda. Vacío = no se muestra." clear={() => setF({ ...f, batchDescription: '' })} className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
+      <Field label="Descripción en la web (opcional)" clear={() => setF({ ...f, batchDescription: '' })} className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
 
       <h3 className="mt-6 text-[15px] font-semibold">Precio y cupo</h3>
       <p className="text-[13px] text-muted">Sin tandas. Si después querés que el precio suba por tandas, lo dividís desde la tarjeta.</p>
@@ -478,13 +491,18 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       }}>{label}</Button>
     );
   async function save() {
+    const batchName = (count === 0 ? type.name : f.name).trim();
+    if (!batchName) { report({ ok: false, error: 'El nombre de la tanda es obligatorio.' }, ''); return; }
+    if (count === 1 && !f.current.trim()) { report({ ok: false, error: 'El nombre de la tanda actual es obligatorio.' }, ''); return; }
+    if (!Number.isInteger(f.quota) || f.quota < 1) { report({ ok: false, error: 'El cupo debe ser al menos 1.' }, ''); return; }
+    if (!f.free && (!Number.isFinite(f.price) || f.price <= 0)) { report({ ok: false, error: 'Ingresá un precio mayor a 0 o activá Gratis.' }, ''); return; }
     setBusy(true);
     // Al dividir, la tanda que ya existía toma su propio nombre (antes llevaba el del ítem).
     if (count === 1 && f.current.trim() && f.current.trim() !== batches[0]!.name) {
       const r = await api.updateBatch(batches[0]!.id, { name: f.current.trim() });
       if (!report(r, '')) { setBusy(false); return; }
     }
-    const res = await api.createBatch(type.id, { name: f.name.trim() || (count ? `Tanda ${count + 1}` : type.name), description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
+    const res = await api.createBatch(type.id, { name: batchName, description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
     setBusy(false);
     if (report(res, count ? `${f.name} agregada a ${type.name}` : `${type.name} ya tiene precio`)) setOpen(false);
   }
@@ -494,7 +512,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       {count === 1 && <Field label="Nombre de la tanda actual" hint={`Se vende primero. Hoy en la web dice “${type.name}”.`} className="mb-3 max-w-xs"><input className="input" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></Field>}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]">
         {count > 0 && <Field label={count === 1 ? 'Nombre de la nueva' : 'Nombre'}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
-        <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = no se muestra." clear={() => setF({ ...f, description: '' })}><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <Field label="Descripción en la web" clear={() => setF({ ...f, description: '' })}><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <Field label="Precio ($)" hint={lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
           <div className="flex gap-1.5">
             {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>
