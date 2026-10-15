@@ -130,7 +130,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           <p className="mt-0.5 text-[13px] text-muted">{batches.length > 1 ? 'Se venden en orden: cuando una se agota, pasa sola a la siguiente.' : batches.length ? 'Sin tandas: se vende a este precio hasta que se termine el cupo.' : 'Todavía no tiene precio: no se vende.'}</p>
           {batches.length > 0 && (
             <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
-              <span>{batches.length > 1 ? 'Tanda' : ''}</span><span>Estado</span><span>Precio</span><span>Disponibles</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
+              <span>{batches.length > 1 ? 'Tanda' : ''}</span><span>Estado</span><span>Precio</span><span>Cupo total</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
             </div>
           )}
           <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} solo={batches.length === 1} />)}</ul>
@@ -267,8 +267,10 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
             className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold transition-colors ${x.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
         </div>
       </div>
-      <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Disponibles</span>
-        <input aria-label={`Cantidad disponible ${batch.name}`} id={`bq-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={batch.sold} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} />
+      <label className="flex flex-col gap-1"><span className="text-xs text-muted md:sr-only">Cupo total</span>
+        {/* Es el cupo TOTAL de la tanda, no lo que queda. Lo que queda se muestra debajo. */}
+        <input aria-label={`Cupo total de ${batch.name}`} id={`bq-${batch.id}`} className="input num w-full py-1.5" type="number" inputMode="numeric" min={batch.sold + batch.reserved} value={quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} />
+        <span className="text-[11px] text-muted">Quedan {Math.max(0, quota - batch.sold - batch.reserved)}</span>
       </label>
       <p className="num text-sm md:text-right"><span className="text-muted md:hidden">Vendidas </span>{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</p>
       <p className="num text-right text-sm text-muted"><span className="md:hidden">Recaudado </span>{batch.free ? '—' : money(batch.sold * batch.price)}</p>
