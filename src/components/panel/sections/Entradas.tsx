@@ -325,7 +325,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
   }
 
   return (
-    <li className="rounded-[var(--radius-ctl)] border border-line-strong bg-surface-2/40 p-3 sm:p-4">
+    <li className="rounded-[var(--radius-ctl)] border border-line-strong bg-surface-3 shadow-sm p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
