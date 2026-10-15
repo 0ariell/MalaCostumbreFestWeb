@@ -314,7 +314,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
-      {canScroll && <button type="button" aria-label="Ver más opciones VIP" onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: 'smooth' })} className="vip-scroll-nudge absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white/55 bg-black/75 text-white shadow-lg backdrop-blur-sm hover:border-white hover:bg-black"><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>}
+      {canScroll && <button type="button" aria-label="Ver más opciones VIP" onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: 'smooth' })} className="absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg hover:bg-chrome"><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>}
       </div>
     </>
   );
