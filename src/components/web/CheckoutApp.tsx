@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, batchesOf, isSellable, purchaseLimit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, available, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -8,7 +8,7 @@ import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/vali
 import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
-import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage, pillClass } from './ui';
+import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
@@ -45,8 +45,7 @@ function CheckoutSkeleton() {
 function CheckoutForm() {
   const db = useDB();
   const load = useLoadState();
-  const { user, ready, roles } = useSession();
-  const owner = roles.includes('owner');
+  const { user, ready } = useSession();
   const [cart, setCartState] = useState<Cart>({});
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
   const [method, setMethod] = useState<'mp' | 'transferencia'>('mp');
@@ -75,8 +74,8 @@ function CheckoutForm() {
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
-  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, owner)));
-  const saleClosed = !owner && ['pausada', 'finalizado'].includes(db.event.status);
+  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(i.b.free ? i.b.maxPerDni ?? 1 : i.t.maxPerOrder, available(i.b))));
+  const saleClosed = ['pausada', 'finalizado'].includes(db.event.status);
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
   const anyGroup = items.some((i) => groupOf(i) > 1);
@@ -153,7 +152,7 @@ function CheckoutForm() {
       <ul className="px-5 pt-3">
         {items.map((i) => (
           <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-            <span className="min-w-0"><b className="num">{i.q}×</b> {i.t.name}{batchesOf(db, i.t.id).filter((x) => x.quota > 0).length > 1 ? <span className="muted">, {i.b.name}</span> : null}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
+            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
             <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
           </li>
         ))}
@@ -204,17 +203,10 @@ function CheckoutForm() {
                   </Field>
                 </div>
                 {lockedRef ? (
-                  // La pública viene fija del link (no se puede cambiar), pero igual se puede sumar un cupón.
-                  <div>
-                    <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
-                    <details className="group mt-3" open={!!f.coupon}>
-                      <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés un cupón?</summary>
-                      <div className="mt-3"><Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field></div>
-                    </details>
-                  </div>
+                  <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
-                    <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés cupón o link de una pública?</summary>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
                     <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
                       <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
@@ -271,11 +263,7 @@ const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_K
 function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
   const { user, ready } = useSession();
   // Si esta compra ya se confirmó en esta pestaña (por ejemplo, volvés con atrás), no se repite la espera.
-  // La URL con la que Mercado Pago te devuelve (estado=rechazado/aprobado) no decide nada: puede estar
-  // desactualizada. El que manda es el estado real de la compra (lo confirma el webhook). Por eso siempre
-  // verificamos contra el servidor antes de afirmar "pagaste" o "no se te cobró".
-  const rejected = reported === 'rechazado';
-  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>(() => (wasConfirmed(orderId) ? 'pagada' : 'esperando'));
+  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>(() => (wasConfirmed(orderId) ? 'pagada' : reported === 'rechazado' ? 'fallo' : 'esperando'));
   const [email, setEmail] = useState('');
   const [info, setInfo] = useState<OrderStatusInfo | null>(null);
   const free = reported === 'gratis' || info?.payMethod === 'gratis';
@@ -295,9 +283,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
         // Transferencia: espera a que un dueño la confirme (puede tardar), sin límite de intentos.
         if (res.value.payMethod === 'transferencia') { setState('transferencia'); setTimeout(poll, 10000); return; }
       }
-      // Si MP te devolvió como rechazado, verificamos un rato corto (no te dejamos esperando de gusto);
-      // si el servidor todavía no lo marca revertido, mostramos un aviso prudente, sin afirmar que no hubo cobro.
-      if (tries >= (rejected ? 6 : 45)) { setState(rejected ? 'fallo' : 'demora'); return; }
+      if (tries >= 45) { setState('demora'); return; }
       setTimeout(poll, 2000);
     }
     void poll();
@@ -330,22 +316,14 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
     </>);
-  if (state === 'fallo') {
-    // "No se te cobró nada" solo cuando el servidor confirma que la compra se revirtió (venció/anuló/devolvió).
-    const reversed = !!info && ['expirada', 'anulada', 'reembolsada'].includes(info.status);
+  if (state === 'fallo')
     return frame(1, <>
       <Flyer size="md">El pago no se completó</Flyer>
       <p className="text-muted">{info?.payMethod === 'transferencia'
         ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
-        : reversed
-          ? 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'
-          : 'Mercado Pago marcó el pago como rechazado. Revisá Mis entradas por las dudas; si ves un cargo y no tenés tus entradas, escribinos con tu código y lo resolvemos.'}</p>
-      <div className="flex w-full flex-col gap-2">
-        <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
-        {!reversed && <PillLink href="/mi-cuenta" tone="outline" className="w-full">Ver mis entradas</PillLink>}
-      </div>
+        : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
+      <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
     </>);
-  }
   if (state === 'demora')
     return frame(1, <>
       <Flyer size="md">Esperando a Mercado Pago</Flyer>
@@ -376,7 +354,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
   const row = (label: string, value: string, copyable?: string) => (
     <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
       <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
-      {copyable && <button type="button" onClick={() => copy(copyable, label)} className={pillClass('dark', 'sm', 'shrink-0')}>Copiar</button>}
+      {copyable && <button type="button" onClick={() => copy(copyable, label)} className="h-10 shrink-0 cursor-pointer rounded-full bg-black px-4 text-[14px] font-bold text-white">Copiar</button>}
     </div>
   );
   return (
@@ -387,7 +365,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
         <p className="text-[17px] text-white/85">
           {info.transferReportedAt
             ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
-            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
+            : <>Tu lugar está reservado{until ? <> hasta las <b className="text-white">{until.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
         </p>
         <Plate>
           {row('Alias', s.transferAlias ?? '', s.transferAlias)}

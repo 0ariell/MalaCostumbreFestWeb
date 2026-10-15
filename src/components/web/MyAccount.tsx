@@ -63,7 +63,7 @@ function MyAccount() {
     <WebPage wide className="flex flex-col gap-12">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <Flyer size="lg">Tus entradas</Flyer>
-        <p className="text-[15px] text-muted">{user.email}{user.dni && `, DNI ${user.dni}`} <button type="button" className="ml-3 inline-flex min-h-11 cursor-pointer items-center font-semibold text-white underline underline-offset-4" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</button></p>
+        <p className="text-[15px] text-muted">{user.email}{user.dni && `, DNI ${user.dni}`} <button type="button" className="ml-3 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/35 px-4 text-sm font-semibold text-white hover:bg-white/10" onClick={async () => { await api.logout(); location.href = '/'; }}>Salir</button></p>
       </header>
 
       <MyBenefits />

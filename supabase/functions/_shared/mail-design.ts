@@ -21,8 +21,8 @@ export function mailParagraph(text: string, paper = false, small = false) {
   return `<p style="margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0;font-family:${MAIL_FONT};font-size:${small ? 13 : 16}px;line-height:${small ? 21 : 25}px;color:${paper ? MAIL_COLORS.paperMuted : MAIL_COLORS.muted};">${escapeHtml(text)}</p>`;
 }
 
-interface Frame { subject: string; preheader: string; title: string; intro: string; content: string; footer: string; siteUrl: string; help?: boolean }
-export function mailFrame({ subject, preheader, title, intro, content, footer, siteUrl, help = false }: Frame) {
+interface Frame { subject: string; preheader: string; title: string; intro: string; content: string; footer: string; siteUrl: string }
+export function mailFrame({ subject, preheader, title, intro, content, footer, siteUrl }: Frame) {
   const origin = mailOrigin(siteUrl);
   const logo = `${origin}/brand/logo-mala-costumbre.jpg`;
   return `<!DOCTYPE html><html lang="es-AR" dir="ltr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(subject)}</title>
@@ -40,9 +40,7 @@ export function mailFrame({ subject, preheader, title, intro, content, footer, s
     ${content}
     <tr><td class="mail-pad" style="padding-top:26px;padding-right:36px;padding-bottom:22px;padding-left:36px;">
       ${mailParagraph(footer, false, true)}
-      ${help ? mailParagraph('¿Dudas? Respondé este mail y te contestamos.', false, true) : ''}
-      <p style="margin-top:24px;margin-right:0;margin-bottom:0;margin-left:0;border-top:1px solid #30263d;padding-top:18px;font-family:${MAIL_FONT};font-size:13px;line-height:21px;color:#b7aec7;"><a href="${origin}" style="font-family:${MAIL_FONT};font-size:13px;line-height:21px;color:#d6ccff;text-decoration:underline;">Mala Costumbre by TTF</a> · Mayores de 18, con DNI físico.<br>
-      <a href="${origin}/terminos" style="color:#b7aec7;text-decoration:underline;">Términos</a> · <a href="${origin}/privacidad" style="color:#b7aec7;text-decoration:underline;">Privacidad</a> · <a href="${origin}/arrepentimiento" style="color:#b7aec7;text-decoration:underline;">Botón de arrepentimiento</a></p>
+      <p style="margin-top:24px;margin-right:0;margin-bottom:0;margin-left:0;border-top:1px solid #30263d;padding-top:18px;font-family:${MAIL_FONT};font-size:13px;line-height:21px;color:#b7aec7;"><a href="${origin}" style="font-family:${MAIL_FONT};font-size:13px;line-height:21px;color:#d6ccff;text-decoration:underline;">Mala Costumbre by TTF</a><br>La noche se nos hizo mala costumbre.</p>
     </td></tr>
   </table><!--[if mso]></td></tr></table><![endif]-->
   </td></tr></table></body></html>`;
@@ -51,17 +49,3 @@ export function mailFrame({ subject, preheader, title, intro, content, footer, s
 export function mailPaper(content: string) {
   return `<tr><td class="mail-pad mail-paper" bgcolor="#ffffff" style="background-color:#ffffff;padding-top:30px;padding-right:32px;padding-bottom:30px;padding-left:32px;border-radius:18px;">${content}</td></tr>`;
 }
-
-/** Ficha de datos sobre negro (cuándo, dónde, código…): etiqueta chica arriba, dato grande abajo. */
-export function mailFacts(rows: [string, string][]) {
-  const cells = rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:12px 0;border-top:1px solid ${MAIL_COLORS.line};font-family:${MAIL_FONT};"><p style="margin:0;font-size:12px;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:${MAIL_COLORS.muted};">${escapeHtml(k)}</p><p style="margin:2px 0 0;font-size:17px;line-height:25px;font-weight:700;color:${MAIL_COLORS.ink};">${escapeHtml(v)}</p></td></tr>`).join('');
-  return `<tr><td class="mail-pad" style="padding:0 36px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${cells}</table></td></tr>`;
-}
-
-/** Dato que hay que copiar o no perderse (alias, código): grande, en la placa blanca. */
-export function mailBig(label: string, value: string) {
-  return `<p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:12px;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:${MAIL_COLORS.paperMuted};">${escapeHtml(label)}</p><p class="mail-paper-text" style="margin:2px 0 16px;font-family:${MAIL_FONT};font-size:26px;line-height:32px;font-weight:800;color:${MAIL_COLORS.paperInk};word-break:break-all;">${escapeHtml(value)}</p>`;
-}
-
-/** Plata como en la web: $30.000 (sin espacio ni decimales). */
-export const mailMoney = (n: number) => `$${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.round(n))}`;

@@ -92,6 +92,7 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
 
 **Marcas del board**
 - `.board-frame`: cuatro esquinas finas, solo para momentos clave (compra lista, beneficio, 404, estados vacíos); ocultas por debajo de 1024 px. La portada usa su propia composición responsive.
+- `.board-mark`: reservado a composiciones del board en compu; la portada responsive no lleva rótulos de esquina. Nunca como etiqueta arriba de un título.
 
 **Componentes**
 - **Botones** (`Pill`/`PillLink`):

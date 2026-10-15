@@ -15,7 +15,7 @@ import { describeAudit } from '@/lib/domain/auditText';
 import { ReadinessSummary, useReadiness } from './Estado';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
-import { GoalTrack, RankingCard, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
+import { RankingCard, useBoard } from './Ranking';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -35,7 +35,6 @@ function ownerTodos(db: DB): Todo[] {
   const transfers = db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia');
   if (transfers.length) todos.push({ icon: 'wallet', tone: 'warn', title: `${transfers.length} ${transfers.length === 1 ? 'transferencia' : 'transferencias'} por confirmar`, detail: 'Revisá el banco y confirmá en Ventas', href: '/panel/ventas' });
   for (const t of db.ticketTypes) {
-    if (t.active === false) continue; // apagadas o eliminadas: no se venden, no hay nada que avisar
     const b = activeBatch(db, t.id);
     if (b && available(b) <= 10) todos.push({ icon: 'receipt', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
   }
@@ -204,7 +203,6 @@ function OrganizerOverview() {
 function PromoterOverview({ team }: { team?: ReactNode }) {
   const { user } = useSession();
   const { board, error, reload } = useBoard();
-  const { goals } = useGoals();
   const rows = board?.rows ?? [];
   const pos = rows.findIndex((r) => r.me);
   const me = rows[pos];
@@ -217,32 +215,17 @@ function PromoterOverview({ team }: { team?: ReactNode }) {
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={desc} />
       <ShareCard />
       {team}
-      {me && (() => {
-        const ms = milestonesFor(goals, me);
-        return ms.length > 0 && (
-          <section aria-labelledby="recorrido" className="mt-8">
-            <SectionLabel id="recorrido">Tus objetivos</SectionLabel>
-            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-4 pt-4 pb-3 sm:px-5">
-              <p className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="num text-[28px] leading-none font-extrabold [font-stretch:110%]">{me.entries}<span className="ml-1.5 text-[15px] font-semibold text-muted">{me.entries === 1 ? 'entrada' : 'entradas'}</span></span>
-                <span className={`text-[15px] ${ms.find((m) => m.count > me.entries && m.count - me.entries <= 2) ? 'font-semibold text-warn-ink' : 'text-muted'}`}>{goalLine(me.entries, ms, 'vos')}</span>
-              </p>
-              <div className="mt-4"><GoalTrack entries={me.entries} milestones={ms} labels name="Vos" /></div>
-            </div>
-          </section>
-        );
-      })()}
       {me && (
         <div className="mt-6">
           <StatGrid>
-            <Stat label="Entradas vendidas" value={me.entries} sub={`${me.checkedIn} ya ingresaron`} href="/panel/ventas" />
+            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - me.entries} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/ventas" />
             <Stat label="Mesas y vouchers" value={me.vipUnits} sub={me.vipCommission ? `${money(me.vipCommission)} de comisión` : 'Ganás un % de cada uno'} />
             <Stat label="Llevás ganado" value={money(me.earned ?? 0)} sub={`Objetivos ${money(me.goalReward ?? 0)} + mesas/vouchers ${money(me.vipCommission ?? 0)}`} tone="ok" />
             <Stat label="Te deben" value={money(me.owed ?? 0)} sub={me.paid ? `Ya te pagaron ${money(me.paid)}` : 'Se liquida con los dueños'} />
           </StatGrid>
         </div>
       )}
-      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney="own" /></div>
+      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney /></div>
     </>
   );
 }
@@ -278,13 +261,10 @@ function ShareCard() {
         <p className="code mt-0.5 truncate text-muted">{url.replace(/^https?:\/\//, '')}</p>
         <p className="mt-1 text-sm text-muted">Código para el checkout: <b className="code text-ink">{promoter.code}</b></p>
       </div>
-      {/* Una sola acción principal: compartir el link. Armar una compra puntual y verla como cliente quedan en segundo plano. */}
-      <div className="flex flex-col gap-2 sm:w-60">
-        <Button variant="primary" onClick={share}><Icon name="share" size={18} />{canShare ? 'Compartir mi link' : 'Copiar mi link'}</Button>
-        <div className="grid grid-cols-2 gap-2">
-          <LinkButton href="/panel/links">Armar compra</LinkButton>
-          {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/r/${promoter.slug}`} target="_blank">Ver la web</LinkButton>}
-        </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
+        <LinkButton href="/panel/links" variant="primary">Armar compra por link</LinkButton>
+        <Button variant="primary" onClick={share}><Icon name="share" size={18} />{canShare ? 'Compartir' : 'Copiar link'}</Button>
+        {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/r/${promoter.slug}`} target="_blank">Ver como cliente</LinkButton>}
       </div>
     </Card>
   );

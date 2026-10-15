@@ -20,9 +20,8 @@ const pillTone: Record<PillTone, string> = {
   chrome: 'bg-chrome text-black hover:bg-white',
   dark: 'bg-black text-white hover:bg-[#1b1424]',
 };
-/** lg la acción principal de la pantalla, md las secundarias, sm dentro de una fila; head, el del encabezado (liviano, no compite con la página). */
-const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-11 px-4 text-[15px]', head: 'h-10 px-4 text-[14px]' };
-export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
+const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-10 px-4 text-[15px]' };
+const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
 
 export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -42,22 +41,26 @@ export function Plate({ className = '', children, as: Tag = 'div' }: { className
 }
 
 /**
- * Tira de capítulos: los nombres solo indican dónde estás (no se tocan) y una línea cromo avanza hasta el actual.
- * La usan la historia de la portada (que pasa de capítulo con flechas al costado) y la compra (Datos → Pago → Listo).
+ * Tira de capítulos: los nombres se tocan para ir, y una sola línea cromo avanza hasta el actual.
+ * La usan la historia de la portada y la compra (Datos → Pago → Listo).
  */
-export function ChapterRail({ items, current, label }: { items: string[]; current: number; label: string }) {
+export function ChapterRail({ items, current, onPick, label }: { items: string[]; current: number; onPick?: (i: number) => void; label: string }) {
   const pct = items.length > 1 ? (current / (items.length - 1)) * 100 : 100;
   return (
     <nav aria-label={label} className="w-full">
       <ol className="flex items-center justify-between gap-2">
-        {items.map((it, i) => (
-          <li key={it} aria-current={i === current ? 'step' : undefined}
-            className={`min-w-0 text-[14px] whitespace-nowrap transition-colors ${i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}`}>
-            {it}
-          </li>
-        ))}
+        {items.map((it, i) => {
+          const cls = `text-[13px] font-semibold whitespace-nowrap transition-colors ${i === current ? (onPick ? 'text-black' : 'text-white') : i < current ? 'text-white/80' : 'text-white/60'}`;
+          return (
+            <li key={it} className="min-w-0">
+              {onPick
+                ? <button type="button" onClick={() => onPick(i)} aria-current={i === current ? 'step' : undefined} className={`${cls} min-h-11 cursor-pointer rounded-full border px-3 ${i === current ? 'border-chrome bg-chrome text-black hover:text-black' : 'border-white/25 hover:border-white'}`}>{it}</button>
+                : <span aria-current={i === current ? 'step' : undefined} className={cls}>{it}</span>}
+            </li>
+          );
+        })}
       </ol>
-      <div className="relative mt-2 h-[3px] rounded-full bg-white/15" aria-hidden>
+      <div className="relative mt-1 h-[2px] rounded-full bg-white/15" aria-hidden>
         <span className="absolute inset-y-0 left-0 rounded-full bg-chrome transition-[width] duration-300 ease-out" style={{ width: `${Math.max(pct, 4)}%` }} />
       </div>
     </nav>
