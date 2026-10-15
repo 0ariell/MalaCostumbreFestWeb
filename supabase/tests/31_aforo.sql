@@ -27,7 +27,7 @@ select pg_temp.check((select status from orders where id = :'o') = 'anulada', 'c
 update events set capacity = 400 where id = :'ev';
 
 \echo '44. Contracargo anula el saldo de barra'
-select o.id as paid, t.wallet_id as w from orders o join tickets t on t.order_id = o.id where o.status = 'pagada' and o.mp_payment_id is not null and t.wallet_id is not null limit 1 \gset
+select o.id as paid, t.wallet_id as w from orders o join tickets t on t.order_id = o.id where o.status = 'pagada' and o.mp_payment_id is not null and t.wallet_id is not null and not private.order_has_consumed_value(o.id) limit 1 \gset
 \if :{?w}
 select pg_temp.check(confirm_mp_payment(:'paid', (select mp_payment_id from orders where id = :'paid'), 'charged_back', 0, 'ARS') = 'devuelto', 'contracargo');
 select pg_temp.check((select balance from wallets where id = :'w') = 0, 'saldo de barra en 0');

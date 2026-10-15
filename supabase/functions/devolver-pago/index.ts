@@ -78,6 +78,10 @@ Deno.serve(async (req) => {
   const done = await rpc('mark_order_refunded', { p_order: input.orderId, p_actor: user.id, p_payment_id: paymentId });
   if (!done.ok) {
     console.error('mark_order_refunded', done.data);
+    const reason = (done.data as { message?: string })?.message;
+    if (reason?.includes('liquidación ajustada o manual')) {
+      return json({ error: `La plata se devolvió, pero ${reason}` }, 409, origin);
+    }
     return json({ error: 'La plata se devolvió, pero no se pudo anotar. Avisanos: el aviso de Mercado Pago lo va a corregir solo.' }, 500, origin);
   }
   return json({ ok: true }, 200, origin);
