@@ -126,14 +126,16 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
       </div>
 
       {open && (
-        <div id={bodyId} className="border-t border-line px-4 pb-4 sm:px-5">
+        <div id={bodyId} className="flex flex-col border-t border-line px-4 pb-4 sm:px-5">
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
+          <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
           <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
+          </div>
 
-          <details className="group mt-6 rounded-[var(--radius-ctl)] border border-line-strong">
+          <details className="group order-1 mt-4 rounded-[var(--radius-ctl)] border border-line-strong">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 text-[13px] font-semibold uppercase tracking-wide text-muted hover:text-ink">
               Configuración de la entrada <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />
             </summary>
