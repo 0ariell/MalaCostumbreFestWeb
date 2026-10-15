@@ -1,71 +1,5 @@
--- Todos los mails que la gente necesita, por la misma bandeja (mail_outbox) y el mismo trabajador.
---   transferencia            al elegir transferencia: alias, monto, código y hasta cuándo.
---   vencida                  la reserva por transferencia venció o no se confirmó: el lugar se liberó.
---   devolucion               se devolvió la plata: las entradas de esa compra ya no sirven.
---   arrepentimiento          pedido de arrepentimiento recibido, con su código.
---   arrepentimiento_resuelto el pedido se resolvió (aceptado o rechazado), con la nota del dueño.
---   equipo                   te sumaron al equipo: qué rol y cómo entrar.
--- Y la casilla para respuestas (reply_to): el dueño la configura desde el panel.
-
--- Si otra tarea tiene tomada una tabla, mejor fallar rápido y reintentar que quedar esperando.
-set local lock_timeout = '15s';
-
-alter table public.mail_outbox drop constraint if exists mail_outbox_kind_check;
-alter table public.mail_outbox add constraint mail_outbox_kind_check check (kind in (
-  'compra', 'recibida', 'reenvio', 'prueba',
-  'transferencia', 'vencida', 'devolucion', 'arrepentimiento', 'arrepentimiento_resuelto', 'equipo'));
-alter table public.mail_outbox add column if not exists ref_id uuid;
-alter table private.mail_state add column if not exists reply_to text;
-
--- Órdenes: además de la compra pagada, la transferencia pendiente, la reserva vencida y la devolución.
-create or replace function private.trg_mail_order() returns trigger
-language plpgsql security definer set search_path = public, extensions as $$
-declare v_changed boolean := tg_op = 'INSERT' or old.status is distinct from new.status;
-begin
-  if new.status = 'pagada' and v_changed then
-    perform private.mail_enqueue(new.event_id, 'compra', new.buyer_email, new.id, null, 'compra:' || new.id);
-  elsif new.status = 'pendiente' and new.pay_method = 'transferencia'
-        and (tg_op = 'INSERT' or old.pay_method is distinct from new.pay_method) then
-    perform private.mail_enqueue(new.event_id, 'transferencia', new.buyer_email, new.id, null, 'transferencia:' || new.id);
-  elsif new.status = 'expirada' and v_changed and new.pay_method = 'transferencia' then
-    perform private.mail_enqueue(new.event_id, 'vencida', new.buyer_email, new.id, null, 'vencida:' || new.id);
-  elsif new.status = 'reembolsada' and v_changed then
-    perform private.mail_enqueue(new.event_id, 'devolucion', new.buyer_email, new.id, null, 'devolucion:' || new.id);
-  end if;
-  return null;
-end $$;
-drop trigger if exists mail_on_paid on public.orders;
-create trigger mail_on_paid after insert or update of status, pay_method on public.orders
-  for each row execute function private.trg_mail_order();
-
--- Arrepentimiento: recibido y resuelto.
-create or replace function private.trg_mail_regret() returns trigger
-language plpgsql security definer set search_path = public, extensions as $$
-begin
-  if tg_op = 'INSERT' then
-    perform private.mail_enqueue(new.event_id, 'arrepentimiento', new.email, new.order_id, null, 'arrepentimiento:' || new.id);
-  elsif new.status <> 'pendiente' and old.status is distinct from new.status then
-    perform private.mail_enqueue(new.event_id, 'arrepentimiento_resuelto', new.email, new.order_id, null,
-      'arrepentimiento_resuelto:' || new.id || ':' || new.status);
-  end if;
-  update mail_outbox set ref_id = new.id where dedupe in ('arrepentimiento:' || new.id, 'arrepentimiento_resuelto:' || new.id || ':' || new.status) and ref_id is null;
-  return null;
-end $$;
-drop trigger if exists mail_on_regret on public.regret_requests;
-create trigger mail_on_regret after insert or update of status on public.regret_requests
-  for each row execute function private.trg_mail_regret();
-
--- Equipo: aviso a quien sumaron (con o sin cuenta).
-create or replace function private.trg_mail_invitation() returns trigger
-language plpgsql security definer set search_path = public, extensions as $$
-begin
-  perform private.mail_enqueue(new.event_id, 'equipo', new.email, null, null, 'equipo:' || new.id);
-  update mail_outbox set ref_id = new.id where dedupe = 'equipo:' || new.id and ref_id is null;
-  return null;
-end $$;
-drop trigger if exists mail_on_invitation on public.event_invitations;
-create trigger mail_on_invitation after insert on public.event_invitations
-  for each row execute function private.trg_mail_invitation();
+-- APLICADA en Supabase el 14/10 (versión 20261014232952) con el conector.
+-- Mails completos, parte 2: qué datos lleva cada tipo de mail y la casilla de respuestas.
 
 -- Lo que cada mail necesita, calculado en el momento de mandarlo (si cambió, se omite).
 create or replace function public.mail_prepare(p_id uuid, p_lease uuid) returns jsonb
@@ -168,4 +102,3 @@ begin
       where event_id = p_event and status = 'error' order by created_at desc limit 1)) from private.mail_state where id = 1);
 end $$;
 
-revoke all on function private.trg_mail_order(), private.trg_mail_regret(), private.trg_mail_invitation() from public, anon, authenticated;
