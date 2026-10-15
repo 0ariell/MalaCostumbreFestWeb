@@ -1,6 +1,6 @@
--- PENDIENTE: disparadores de los mails de transferencia, arrepentimiento y equipo.
--- Las funciones ya están aplicadas (20261014233313). Al crearlos desde el conector la operación se corta por tiempo
--- (60 s) sin aplicar nada; probar desde el SQL Editor de Supabase o en un momento sin tráfico.
+-- APLICADA en Supabase el 15/10 desde el SQL Editor (el conector cortaba a los 60 s).
+-- Disparadores de los mails de transferencia, reserva vencida, devolución, arrepentimiento y equipo.
+-- Las funciones van en 20261014233313; acá solo los CREATE TRIGGER.
 
 set local lock_timeout = '10s';
 drop trigger if exists mail_on_paid on public.orders;
