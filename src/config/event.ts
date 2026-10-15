@@ -20,7 +20,7 @@ export const EVENT_CONTENT = {
     { name: 'TBA', role: 'DJ residente' },
     { name: 'TBA', role: 'Warm-up' },
   ],
-  instagram: 'malacostumbre.ttf',
+  instagram: 'malacostumbre.fest',
   /** Mail de contacto del proyecto (ayuda y botón de arrepentimiento). Vacío = a definir (plan maestro §11). */
   contactEmail: '',
   faq: [
