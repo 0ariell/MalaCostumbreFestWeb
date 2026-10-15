@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Ticket } from '@/lib/domain/types';
@@ -11,6 +11,9 @@ import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { sales } from '@/lib/data/supabase/sales';
 import { MyBenefits } from './MyBenefits';
 
+type QrSecretsState = { userId: string | null; values: Record<string, string> };
+type QrLoadState = { userId: string | null; status: 'idle' | 'loading' | 'ready' | 'error' };
+
 function MyAccount() {
   const { user, ready } = useSession();
   const db = useDB();
@@ -19,12 +22,58 @@ function MyAccount() {
   const [split, setSplit] = useState<{ lead: Ticket; left: number } | null>(null);
   const [mailBusy, setMailBusy] = useState<string | null>(null);
   // Las claves del QR no viajan con los datos: se piden aparte y solo llegan las de tus entradas.
-  const [secrets, setSecrets] = useState<Record<string, string>>({});
-  const ticketCount = db.tickets.filter((t) => t.ownerId === user?.id && t.status === 'valida').length;
+  const [secrets, setSecrets] = useState<QrSecretsState>({ userId: null, values: {} });
+  const secretsRef = useRef(secrets);
+  const [qrLoad, setQrLoad] = useState<QrLoadState>({ userId: null, status: 'idle' });
+  const [qrAttempt, setQrAttempt] = useState(0);
+  const ownedForQr = user ? db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada') : [];
+  const qrTicketIds = ownedForQr
+    .filter((lead) => ((lead.passId ?? lead.id) === lead.id || !ownedForQr.some((x) => x.id === lead.passId))
+      && ownedForQr.some((x) => (x.passId ?? x.id) === lead.id && x.status === 'valida'))
+    .map((t) => t.id)
+    .sort();
+  const qrTicketIdsKey = qrTicketIds.join(',');
   useEffect(() => {
-    if (!user || !ticketCount) return;
-    void api.ticketSecrets().then((r) => { if (r.ok) setSecrets(r.value); });
-  }, [user?.id, ticketCount]);
+    const userId = user?.id ?? null;
+    if (!userId) {
+      const empty = { userId: null, values: {} };
+      secretsRef.current = empty;
+      setSecrets(empty);
+      setQrLoad({ userId: null, status: 'idle' });
+      return;
+    }
+
+    const current = secretsRef.current.userId === userId ? secretsRef.current.values : {};
+    if (secretsRef.current.userId !== userId) {
+      const empty = { userId, values: {} };
+      secretsRef.current = empty;
+      setSecrets(empty);
+    }
+    if (!qrTicketIdsKey) {
+      setQrLoad({ userId, status: 'idle' });
+      return;
+    }
+    if (qrTicketIds.every((id) => current[id])) {
+      setQrLoad({ userId, status: 'ready' });
+      return;
+    }
+
+    let active = true;
+    setQrLoad({ userId, status: 'loading' });
+    void api.ticketSecrets().then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setQrLoad({ userId, status: 'error' });
+        return;
+      }
+      const previous = secretsRef.current.userId === userId ? secretsRef.current.values : {};
+      const next = { userId, values: { ...previous, ...result.value } };
+      secretsRef.current = next;
+      setSecrets(next);
+      setQrLoad({ userId, status: qrTicketIds.every((id) => next.values[id]) ? 'ready' : 'error' });
+    });
+    return () => { active = false; };
+  }, [user?.id, qrTicketIdsKey, qrAttempt]);
 
   if (!ready) return <AccountSkeleton />;
 
@@ -48,7 +97,7 @@ function MyAccount() {
     ) : <AccountSkeleton />;
 
   // Plan 14: un QR por grupo. Se muestra la entrada del titular; las demás del grupo se cuentan.
-  const owned = db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada');
+  const owned = ownedForQr;
   const groupOf = (lead: Ticket) => owned.filter((x) => (x.passId ?? x.id) === lead.id);
   const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
@@ -87,7 +136,8 @@ function MyAccount() {
         const batch = db.batches.find((x) => x.id === t.batchId)!;
         const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
         const consumos = wallet ? db.barSales.filter((s) => s.walletId === wallet.id) : [];
-        const secret = secrets[t.id] || t.qrSecret;
+        const secret = (secrets.userId === user.id ? secrets.values[t.id] : undefined) || t.qrSecret;
+        const qrStatus = qrLoad.userId === user.id ? qrLoad.status : 'loading';
         return (
           <article key={t.id} className="grid items-start gap-6 md:grid-cols-[360px_minmax(0,1fr)] md:gap-10">
             {/* El pase: lo que se muestra en la puerta. Blanco, porque el QR se lee mejor sobre blanco. */}
@@ -100,7 +150,14 @@ function MyAccount() {
                 {t.status === 'usada'
                   ? <div className="grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-center text-[15px]"><span><b className="flyer block text-[30px]">Ya entraste</b><span className="muted">{t.usedAt && dateTime(t.usedAt)}</span></span></div>
                   : secret ? <TicketQR ticketId={t.id} secret={secret} size={240} />
-                  : <div className="muted grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-sm" role="status">Cargando QR…</div>}
+                  : qrStatus === 'error'
+                    ? <div className="grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] px-5 text-center" role="alert">
+                        <span className="flex flex-col items-center gap-3 text-sm text-muted">
+                          No pudimos cargar este QR.
+                          <Pill type="button" tone="dark" size="sm" onClick={() => setQrAttempt((n) => n + 1)} aria-label={`Reintentar cargar el QR de ${t.holderName}`}>Reintentar</Pill>
+                        </span>
+                      </div>
+                    : <div className="muted grid size-[240px] place-items-center rounded-[14px] bg-black/[.04] text-sm" role="status">Cargando QR…</div>}
               </div>
               {t.status === 'valida' && secret && <p className="muted px-5 pb-4 text-center text-[13px]">Es el mismo QR que te llegó por mail. Subí el brillo y mostrá esta pantalla en la puerta.</p>}
               <div className="relative h-0 border-t-2 border-dashed border-black/15" aria-hidden>
