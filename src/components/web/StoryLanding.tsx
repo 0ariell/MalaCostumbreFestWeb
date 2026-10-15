@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { available, unitCredit, unitPrice } from '@/lib/domain/batches';
+import { available, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { EVENT_CONTENT as E } from '@/config/event';
@@ -163,8 +163,9 @@ function urgency(common: Line[]): string | null {
 const isLow = (b: Batch) => available(b) <= Math.max(15, Math.round(b.quota * 0.2));
 
 function Cover({ tk, common, next }: { tk: Tk; common: Line[]; next: () => void }) {
-  const from = common.map((l) => l.b).filter((b): b is Batch => !!b && !b.free).map(unitPrice).sort((a, b) => a - b)[0];
-  const freeOpen = common.some((l) => l.b?.free);
+  const active = [...common, ...vip].map((l) => l.b).filter((b): b is Batch => !!b);
+  const from = active.filter((b) => !b.free).map((b) => unitPrice(b) + unitFee(b)).sort((a, b) => a - b)[0];
+  const freeOpen = active.some((b) => b.free);
   const alert = tk.load.ready ? urgency(common) : null;
   return (
     <>
@@ -182,7 +183,7 @@ function Cover({ tk, common, next }: { tk: Tk; common: Line[]; next: () => void 
         </div>
       </div>
       <Pill onClick={next} className="relative mt-4 w-full">
-        {tk.load.ready && !tk.lines.length ? 'Cuándo abre la venta' : freeOpen ? 'Sacar mi QR gratis' : from ? `Entradas desde ${money(from)}` : 'Ver entradas'}
+        {tk.load.ready && !tk.lines.length ? 'Cuándo abre la venta' : freeOpen ? 'Sacar mi QR GRATIS' : from ? `Sacá tu entrada a partir de ${money(from)}` : 'Ver entradas'}
         <Icon name="chevron" size={18} />
       </Pill>
     </>
