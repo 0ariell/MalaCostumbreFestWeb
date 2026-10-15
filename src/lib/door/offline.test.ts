@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicToken, signToken, staticToken, windowAt } from '@/lib/domain/qr';
-import { checkOffline, groupInfo, shouldRecordOffline, type DoorEntry } from './offline';
+import { applyConfirmedGroupAdmissions, checkOffline, groupInfo, shouldRecordOffline, type DoorEntry } from './offline';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const base: DoorEntry = { ticketId: 't1', holderName: 'Ana', holderDni: '40111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: K, usedAt: null };
@@ -34,6 +34,24 @@ describe('puerta sin señal', () => {
     expect(verdict).toMatchObject({ ok: true, vip: true, group: { size: 3, used: 1, remaining: 2, pending: true } });
     expect(shouldRecordOffline(verdict)).toBe(false);
     expect(groupInfo(g.values(), 't1')).toEqual({ passId: 't1', size: 3, used: 1, remaining: 2 });
+  });
+  it('actualiza solo el miembro que el servidor admitió cuando la lista local está atrasada', () => {
+    const entries: DoorEntry[] = [
+      { ...base, passId: 't1' },
+      { ...base, ticketId: 't2', passId: 't1' },
+      { ...base, ticketId: 't3', passId: 't1' },
+      { ...base, ticketId: 'otro', passId: 'otro' },
+    ];
+    const at = '2026-10-15T03:00:00.123Z';
+    const updated = applyConfirmedGroupAdmissions(entries, 't1', [
+      { ticketId: 't3', at }, { ticketId: 'otro', at },
+    ]);
+    expect(updated.map(({ ticketId, status, usedAt }) => ({ ticketId, status, usedAt }))).toEqual([
+      { ticketId: 't1', status: 'valida', usedAt: null },
+      { ticketId: 't2', status: 'valida', usedAt: null },
+      { ticketId: 't3', status: 'usada', usedAt: at },
+      { ticketId: 'otro', status: 'valida', usedAt: null },
+    ]);
   });
   it('QR gratis después de la hora límite no pasa', async () => {
     const late = list({ deadline: new Date(now - 60_000).toISOString() });

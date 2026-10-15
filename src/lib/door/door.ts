@@ -9,7 +9,7 @@
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
-import { admitOffline, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
+import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
 const ONLINE_TIMEOUT = 4000;
@@ -74,8 +74,12 @@ function markUsed(ticketId: string, at: string) {
 function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
   const e = ticketId ? index.get(ticketId) : undefined;
   if (r.ok && r.group) {
+    const admissions = Array.isArray(r.admissions)
+      ? r.admissions.filter((a: any) => typeof a?.ticket_id === 'string' && typeof a?.at === 'string')
+          .map((a: any) => ({ ticketId: a.ticket_id as string, at: a.at as string }))
+      : undefined;
     return { ok: true, ticketId: r.pass_id ?? ticketId ?? '', name: r.name, dni: r.dni, typeName: r.type ?? e?.typeName, vip: !!r.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual,
-      group: { passId: r.pass_id, size: r.size, used: r.used, remaining: r.remaining, pending: !!r.pending, admitted: r.admitted } };
+      group: { passId: r.pass_id, size: r.size, used: r.used, remaining: r.remaining, pending: !!r.pending, admitted: r.admitted, admissions } };
   }
   if (r.ok) return { ok: true, ticketId: ticketId ?? '', name: r.name, dni: r.dni, typeName: e?.typeName, vip: !!r.vip || !!e?.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual };
   return { ok: false, reason: (r.reason as DoorReason) || 'error', ticketId, name: r.name ?? e?.holderName, dni: e?.holderDni, usedAt: r.used_at, offline: false };
@@ -148,9 +152,13 @@ export const door = {
         const r = await rpc<Record<string, any>>('pass_admit', { p_pass: passId, p_count: count, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
         const v = fromServer(r, passId);
         if (v.ok && v.group?.admitted) {
-          const at = new Date().toISOString();
-          for (const m of groupMembers(state.entries, passId).filter((e) => e.status === 'valida').slice(0, v.group.admitted)) markUsed(m.ticketId, at);
-          save();
+          if (v.group.admissions?.length === v.group.admitted) {
+            state.entries = applyConfirmedGroupAdmissions(state.entries, passId, v.group.admissions);
+            save();
+          } else {
+            // Contrato viejo o respuesta incompleta: bajar la verdad de la base.
+            void this.download();
+          }
         }
         return v;
       } catch (e) {
