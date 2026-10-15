@@ -131,3 +131,19 @@ test('pago: rechazo confirmado por el servidor (compra expirada) sí dice que no
   await page.goto('/checkout?orden=cccccccc-0000-0000-0000-0000000000fa&estado=rechazado');
   await expect(page.getByText(/No se te cobró nada/)).toBeVisible();
 });
+
+test('checkout con link de pública: la pública queda fija pero se puede sumar un cupón', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await context.addInitScript(([id]) => {
+    sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 }));
+    localStorage.setItem('mc-ref', JSON.stringify({ slug: 'juana', at: Date.now() }));
+  }, [ENTRADA]);
+  await install(page, { persona: 'cliente', latency: 20 });
+  await catalog(page);
+  await page.goto('/checkout');
+  await expect(page.getByText('Código de pública:')).toBeVisible();
+  // No hay campo para cambiar la pública, pero sí uno para el cupón.
+  await expect(page.locator('#co-code')).toHaveCount(0);
+  await page.getByText('¿Tenés un cupón?').click();
+  await expect(page.locator('#co-coupon')).toBeVisible();
+});

@@ -204,7 +204,14 @@ function CheckoutForm() {
                   </Field>
                 </div>
                 {lockedRef ? (
-                  <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
+                  // La pública viene fija del link (no se puede cambiar), pero igual se puede sumar un cupón.
+                  <div>
+                    <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
+                    <details className="group mt-3" open={!!f.coupon}>
+                      <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés un cupón?</summary>
+                      <div className="mt-3"><Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field></div>
+                    </details>
+                  </div>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
                     <summary className={`${pillClass('outline', 'md', 'w-full justify-start')} list-none`}>¿Tenés cupón o link de una pública?</summary>
