@@ -35,11 +35,12 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
  * y el error en texto al lado del campo, no solo en color (WCAG 3.3.1). Si hay
  * error, se muestra en lugar de la ayuda. `errorId` se usa en aria-describedby.
  */
-export function Field({ label, hint, error, errorId, children, className = '' }: { label: string; hint?: ReactNode; error?: string; errorId?: string; children: ReactNode; className?: string }) {
+export function Field({ label, hint, error, errorId, clear, children, className = '' }: { label: string; hint?: ReactNode; error?: string; errorId?: string; clear?: () => void; children: ReactNode; className?: string }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
       {label}
       {children}
+      {clear && <button type="button" className="self-start cursor-pointer text-[12px] font-normal text-muted underline decoration-dotted hover:text-ink" onClick={clear}>Vaciar</button>}
       {error ? (
         <span id={errorId} className="flex items-start gap-1.5 text-[13px] font-normal text-bad-ink">
           <span aria-hidden className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-bad text-[11px] font-bold text-white">!</span>
