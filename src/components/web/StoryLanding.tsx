@@ -143,9 +143,10 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
 }
 
 function GenreMarquee() {
+  const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
   return <div className="overflow-hidden border-y border-line bg-chrome py-1.5 text-black">
-    <p className="sr-only">{E.genres.join(', ')}</p>
-    <div aria-hidden className="genre-marquee flyer flex w-max text-[26px]">{Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-4 pr-4">{E.genres.map((g) => <span key={g} className="flex items-center gap-4">{g}<span className="text-[16px]">✦</span></span>)}</span>)}</div>
+    <p className="sr-only">{marqueeGenres.join(', ')}</p>
+    <div aria-hidden className="genre-marquee flyer flex w-max text-[26px]">{Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-4 pr-4">{marqueeGenres.map((g) => <span key={g} className="flex items-center gap-4">{g}<span className="text-[16px]">✦</span></span>)}</span>)}</div>
   </div>;
 }
 
