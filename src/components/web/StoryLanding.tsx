@@ -276,11 +276,23 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
 }
 
 function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const check = () => setCanScroll(el.scrollHeight > el.clientHeight + 2);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [vip.length]);
   return (
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
       <p className="mt-2 text-[16px] text-white/75">Acceso al VIP y consumo incluido. Un QR para todo el grupo.</p>
-      <ul className="mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
+      <div className="relative min-h-0 flex-1">
+      <ul ref={list} className="vip-list mt-4 flex h-full min-h-0 flex-col overflow-y-auto pb-2">
         {vip.map((l) => {
           const credit = unitCredit(l.t, l.b);
           const sold = !l.b;
@@ -301,6 +313,8 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
+      {canScroll && <span aria-hidden className="vip-scroll-nudge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-white/80"><Icon name="chevron" size={22} /></span>}
+      </div>
     </>
   );
 }
