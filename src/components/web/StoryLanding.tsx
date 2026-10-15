@@ -68,7 +68,7 @@ function StoryLanding() {
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
-          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onPick={(i) => go(i)} label="Capítulos" />
+          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onStep={step} label="Capítulos" />
         </div>
 
         <div ref={track} className="story-track flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain">
