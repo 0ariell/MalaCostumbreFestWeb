@@ -77,7 +77,7 @@ export interface Batch {
   id: ID;
   ticketTypeId: ID;
   name: string;
-  /** Texto visible debajo del nombre en la web; vacío = usa la descripción del ítem. */
+  /** Texto visible debajo del nombre en la web; vacío = no se muestra. */
   description?: string;
   sortOrder: number;
   price: number;

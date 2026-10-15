@@ -68,7 +68,7 @@ function SectorSummary() {
 function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const db = useDB();
   const d = useDraft({
-    name: type.name, kind: type.kind, description: type.description, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
+    name: type.name, kind: type.kind, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
     sector: type.sector ?? 'comun', vip: !!type.vip, sellable: type.sellable !== false,
     groupPass: type.groupPass !== false, detail: type.detail ?? '', peoplePerUnit: type.peoplePerUnit, commissionPct: type.commissionPct ?? null as number | null,
   });
@@ -149,10 +149,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
                 <option value="comun">Sala común</option><option value="vip">VIP</option>
               </select>
             </Field>
-            <Field label="Descripción en la web" clear={() => setF({ ...f, description: '' })} className="sm:col-span-2"
-              hint={f.description.trim() ? 'En la web se lee exactamente este texto debajo de cada tanda.' : 'Vacía: no se muestra ningún texto debajo del nombre.'}>
-              <input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-            </Field>
+            <p className="sm:col-span-2 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2 text-[13px] text-muted">El texto que aparece debajo de cada entrada se configura dentro de su tanda. Si queda vacío, no se muestra.</p>
             <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" clear={() => setF({ ...f, detail: '' })} className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
             <Field label="Saldo de barra incluido" hint="Cada tanda puede tener el suyo"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
             <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
@@ -274,7 +271,7 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
           {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
-          <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = usa la descripción del ítem." clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
+          <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = no se muestra." clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           <Field label="Consumición por unidad" hint="Vacío = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
           <Field label="Entra hasta (hora)" hint="Ej. 02:30 · vacío = sin límite" clear={() => d.set({ entryUntil: '' })}><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
           <Field label="Tope por persona (DNI)" hint="Vacío = sin tope"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
@@ -298,7 +295,7 @@ const DEFAULT_NAMES = KINDS.map((k) => defaultName(k.value));
 /** Alta de un tipo de entrada con su primera tanda: sin tanda no se puede vender. */
 function NewTypeForm({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<TicketKind>('general');
-  const [f, setF] = useState({ name: 'General', description: '', batchDescription: '', peoplePerUnit: 1, barCredit: 0, maxPerOrder: 10, price: 0, quota: 100, serviceFee: 0, free: false });
+  const [f, setF] = useState({ name: 'General', batchDescription: '', peoplePerUnit: 1, barCredit: 0, maxPerOrder: 10, price: 0, quota: 100, serviceFee: 0, free: false });
   const [busy, setBusy] = useState(false);
   const num = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: Number(e.target.value) });
   function pick(k: TicketKind) {
@@ -315,7 +312,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
   async function create() {
     setBusy(true);
     const res = await api.createTicketType(
-      { name: f.name.trim(), kind, description: f.description.trim(), peoplePerUnit: f.peoplePerUnit, barCredit: kind === 'barra' || kind === 'mesa' ? f.barCredit : 0, maxPerOrder: f.maxPerOrder },
+      { name: f.name.trim(), kind, description: '', peoplePerUnit: f.peoplePerUnit, barCredit: kind === 'barra' || kind === 'mesa' ? f.barCredit : 0, maxPerOrder: f.maxPerOrder },
       // Sin tandas: la única lleva el nombre del ítem. Si después dividen en tandas, la nombran ahí.
       { name: f.name.trim(), description: f.batchDescription.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined },
     );
@@ -343,9 +340,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
         {kind === 'mesa' && <Field label="Personas por mesa"><input id="nt-people" className="input num" type="number" inputMode="numeric" min={2} value={f.peoplePerUnit} onChange={num('peoplePerUnit')} /></Field>}
         {(kind === 'barra' || kind === 'mesa') && <Field label={kind === 'mesa' ? 'Saldo de barra de la mesa ($)' : 'Saldo de barra incluido ($)'}><MoneyInput id="nt-credit" className="input num" value={f.barCredit} onChange={num('barCredit')} /></Field>}
       </div>
-      <Field label="Descripción (opcional)" hint="Una línea que se ve en la web, por ejemplo qué incluye." clear={() => setF({ ...f, description: '' })} className="mt-3"><input id="nt-desc" className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-
-      <Field label="Texto de esta tanda en la web (opcional)" hint="Aparece debajo del nombre de esta primera tanda." clear={() => setF({ ...f, batchDescription: '' })} className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
+      <Field label="Descripción en la web (opcional)" hint="Aparece debajo del nombre de esta primera tanda. Vacío = no se muestra." clear={() => setF({ ...f, batchDescription: '' })} className="mt-3"><input id="nt-batch-desc" className="input" value={f.batchDescription} onChange={(e) => setF({ ...f, batchDescription: e.target.value })} /></Field>
 
       <h3 className="mt-6 text-[15px] font-semibold">Precio y cupo</h3>
       <p className="text-[13px] text-muted">Sin tandas. Si después querés que el precio suba por tandas, lo dividís desde la tarjeta.</p>
@@ -409,7 +404,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       {count === 1 && <Field label="Nombre de la tanda actual" hint={`Se vende primero. Hoy en la web dice “${type.name}”.`} className="mb-3 max-w-xs"><input className="input" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></Field>}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]">
         {count > 0 && <Field label={count === 1 ? 'Nombre de la nueva' : 'Nombre'}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
-        <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda."><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = no se muestra." clear={() => setF({ ...f, description: '' })}><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <Field label="Precio ($)" hint={lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
           <div className="flex gap-1.5">
             {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>

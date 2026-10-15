@@ -1,6 +1,6 @@
 -- Texto editable propio de cada tanda para la tarjeta pública.
 alter table public.batches add column if not exists description text not null default '';
-comment on column public.batches.description is 'Texto visible debajo del nombre de la tanda en la web; vacío = usa la descripción del tipo.';
+comment on column public.batches.description is 'Texto visible debajo del nombre de la tanda en la web; vacío = no se muestra.';
 
 create or replace function public.create_ticket_type_with_batch(
   p_event uuid, p_name text, p_kind public.ticket_kind, p_description text,

@@ -54,10 +54,7 @@ export const unitFee = (b: Batch) => (b.free ? 0 : b.serviceFee);
 /** Consumición incluida por unidad (la de la tanda, o la del tipo de entrada). */
 export const unitCredit = (t: TicketType, b?: Batch) => (b?.barCredit ?? null) ?? t.barCredit;
 
-/**
- * Línea automática de la web con las reglas de la tanda (consumo, hora límite, tope por persona).
- * Solo se muestra si el ítem no tiene descripción: si los dueños escriben una, se lee solo su texto.
- */
+/** Línea automática con las reglas de la tanda (consumo, hora límite, tope por persona). */
 export function batchRules(t: TicketType, b: Batch, fmt: (n: number) => string): string {
   const credit = unitCredit(t, b);
   return [
