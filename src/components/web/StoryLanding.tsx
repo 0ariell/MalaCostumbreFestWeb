@@ -33,7 +33,7 @@ function StoryLanding() {
   }, []);
 
   const chapters: { name: string; node: ReactNode }[] = [
-    { name: 'Fecha', node: <Cover tk={tk} common={common} next={() => go(1)} /> },
+    { name: 'Fecha', node: <Cover tk={tk} common={common} vip={vip} next={() => go(1)} /> },
     { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
     { name: 'La noche', node: <Night /> },
@@ -162,7 +162,7 @@ function urgency(common: Line[]): string | null {
 }
 const isLow = (b: Batch) => available(b) <= Math.max(15, Math.round(b.quota * 0.2));
 
-function Cover({ tk, common, next }: { tk: Tk; common: Line[]; next: () => void }) {
+function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[]; next: () => void }) {
   const active = [...common, ...vip].map((l) => l.b).filter((b): b is Batch => !!b);
   const from = active.filter((b) => !b.free).map((b) => unitPrice(b) + unitFee(b)).sort((a, b) => a - b)[0];
   const freeOpen = active.some((b) => b.free);

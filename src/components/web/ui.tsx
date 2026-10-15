@@ -1,5 +1,4 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
-import { Icon } from '@/components/ui/Icon';
 
 /**
  * Piezas de la web pública ("El board", DESIGN.md). Toda pantalla pública se arma con esto:
