@@ -258,9 +258,15 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                 </Plate>
               );
               return (
-                <li key={b.id} className="flex min-h-12 items-baseline justify-between gap-3 border-b border-line py-2.5 last:border-0">
-                  <span className={`flyer text-[22px] ${st === 'gone' ? 'text-white/40 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l.t.name, c)}</span>
-                  <span className={`text-[15px] ${st === 'gone' ? 'text-white/55' : 'text-white/75'}`}>{st === 'gone' ? 'Agotada' : `Después, ${b.free ? 'gratis' : money(unitPrice(b))}`}</span>
+                <li key={b.id} className={`my-2 rounded-[14px] border px-4 py-3 ${st === 'gone' ? 'border-line bg-white/[0.02] opacity-60' : 'border-line-strong bg-white/[0.04]'}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span>
+                      <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-chrome">{st === 'gone' ? 'Tanda agotada' : 'Próxima tanda'}</span>
+                      <span className={`flyer mt-1 block text-[22px] ${st === 'gone' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l.t.name, c)}</span>
+                    </span>
+                    <span className={`num shrink-0 text-[20px] font-extrabold ${st === 'gone' ? 'text-white/55' : 'text-white'}`}>{st === 'gone' ? 'Agotada' : money(unitPrice(b))}</span>
+                  </div>
+                  {st !== 'gone' && <p className="mt-1 text-[13px] text-white/60">Después de la tanda actual</p>}
                 </li>
               );
             })}
