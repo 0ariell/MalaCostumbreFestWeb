@@ -17,6 +17,7 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select pg_temp.check(jsonb_array_length(backup_export(:ev) -> 'orders') = (select count(*) from orders where event_id = :ev), 'el dueño descarga todas las órdenes');
 select pg_temp.check(not (backup_export(:ev) ? 'ticket_secrets'), 'la descarga no incluye claves de QR');
+select pg_temp.check(backup_export(:ev) ?& array['payment_attempts','bar_closings','promoter_goals','promoter_payouts','benefits','benefit_links','event_invitations','regret_requests','mail_outbox'], 'incluye todos los módulos del evento');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 do $$ begin
   perform backup_export('e0000000-0000-0000-0000-000000000001');
@@ -25,6 +26,10 @@ exception when insufficient_privilege then null; end $$;
 do $$ begin
   perform * from private.backups;
   raise exception 'FALLÓ: se pudo leer la tabla de respaldos';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  perform private.event_snapshot('e0000000-0000-0000-0000-000000000001');
+  raise exception 'FALLÓ: se pudo saltear el control de owner del respaldo';
 exception when insufficient_privilege then null; end $$;
 reset role;
 \echo 'OK: respaldos diarios y descarga del dueño'
