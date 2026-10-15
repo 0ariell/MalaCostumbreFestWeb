@@ -37,7 +37,7 @@ export default function DoorApp() {
   const [busy, setBusy] = useState(false);
   const [groupCount, setGroupCount] = useState(1);
 
-  useEffect(() => { if (session.user) door.bindUser(session.user.id); }, [session.user]);
+  useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   // Primera vez en este celular: baja la lista sola.
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
 

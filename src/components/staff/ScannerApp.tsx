@@ -43,7 +43,7 @@ export default function ScannerApp() {
     on(); window.addEventListener('online', on); window.addEventListener('offline', on);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
   }, []);
-  useEffect(() => { if (session.user) door.bindUser(session.user.id); }, [session.user]);
+  useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
 
   function show(v: DoorVerdict) {

@@ -8,24 +8,80 @@
  * Todo queda guardado en el celular: recargar la página o quedarse sin batería no pierde ingresos.
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { auth, authStore } from '@/lib/data/auth';
 import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
+const DEVICE_KEY = 'mc-staff-device-v1';
+const MIGRATION_KEY = `${KEY}:migration`;
 const ONLINE_TIMEOUT = 4000;
 
 interface Queued { ticket_id: string; at: string; gate: string }
 interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
 interface Saved { eventId: string; userId?: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string }
 
-function load(): Saved {
+function newDevice(): string {
+  const created = `cel-${Math.random().toString(36).slice(2, 8)}`;
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || 'null') as Saved | null;
-    if (v && v.eventId === activeEventId) return { ...v, conflicts: v.conflicts ?? [] };
+    const saved = localStorage.getItem(DEVICE_KEY);
+    if (saved) return saved;
+    localStorage.setItem(DEVICE_KEY, created);
   } catch { /* sin almacenamiento */ }
-  return { eventId: activeEventId, savedAt: 0, entries: [], queue: [], conflicts: [], device: `cel-${Math.random().toString(36).slice(2, 8)}`, gate: 'Puerta 1' };
+  return created;
 }
-let state = load();
+function fresh(userId?: string): Saved {
+  return { eventId: activeEventId, userId, savedAt: 0, entries: [], queue: [], conflicts: [], device: newDevice(), gate: 'Puerta 1' };
+}
+function userKey(userId: string) { return `${KEY}:${activeEventId}:${userId}`; }
+function parseSaved(raw: string | null, userId?: string): Saved | null {
+  try {
+    const value = JSON.parse(raw || 'null') as Saved | null;
+    if (!value || value.eventId !== activeEventId || (userId && value.userId && value.userId !== userId)) return null;
+    return { ...value, userId: userId ?? value.userId, conflicts: value.conflicts ?? [], device: value.device || newDevice() };
+  } catch { return null; }
+}
+function readSaved(key: string, userId?: string): Saved | null {
+  try { return parseSaved(localStorage.getItem(key), userId); } catch { return null; }
+}
+function mergeSaved(target: Saved, legacy: Saved, userId: string): Saved {
+  const queue = [...target.queue];
+  const queued = new Set(queue.map((item) => `${item.ticket_id}|${item.at}`));
+  for (const item of legacy.queue) {
+    const id = `${item.ticket_id}|${item.at}`;
+    if (!queued.has(id)) { queued.add(id); queue.push(item); }
+  }
+  const conflicts = [...target.conflicts];
+  const conflicted = new Set(conflicts.map((item) => `${item.ticketId}|${item.reason}|${item.usedAt ?? ''}`));
+  for (const item of legacy.conflicts) {
+    const id = `${item.ticketId}|${item.reason}|${item.usedAt ?? ''}`;
+    if (!conflicted.has(id)) { conflicted.add(id); conflicts.push(item); }
+  }
+  const pending = new Map(queue.map((item) => [item.ticket_id, item.at]));
+  const entries = (target.savedAt >= legacy.savedAt ? target.entries : legacy.entries).map((entry) => {
+    const at = pending.get(entry.ticketId);
+    return at ? { ...entry, status: 'usada' as const, usedAt: at } : entry;
+  });
+  return { ...target, userId, savedAt: Math.max(target.savedAt, legacy.savedAt), entries, queue, conflicts: conflicts.slice(0, 50) };
+}
+function migrateLegacy(userId: string, targetKey: string): Saved | null {
+  const target = readSaved(targetKey, userId);
+  const legacy = readSaved(KEY);
+  if (!legacy || (legacy.userId && legacy.userId !== userId)) return target;
+  try {
+    const claimedBy = localStorage.getItem(MIGRATION_KEY);
+    if (claimedBy && claimedBy !== targetKey) return target;
+    if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
+    const migrated = target ? mergeSaved(target, legacy, userId) : { ...legacy, userId };
+    localStorage.setItem(targetKey, JSON.stringify(migrated));
+    try {
+      localStorage.removeItem(KEY);
+      if (legacy.device) localStorage.setItem(DEVICE_KEY, legacy.device);
+    } catch { /* se vuelve a fusionar sin duplicar al próximo inicio */ }
+    return migrated;
+  } catch { return null; }
+}
+let scopeKey: string | null = null;
+let state = fresh();
 let index = new Map(state.entries.map((e) => [e.ticketId, e]));
 const listeners = new Set<() => void>();
 function publish() {
@@ -33,10 +89,11 @@ function publish() {
   snapshot = { ...state };
   listeners.forEach((fn) => fn());
 }
-function save(): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save(saved = state, key = scopeKey, notify = true): boolean {
+  if (!key || !saved.userId) { if (notify) publish(); return false; }
+  try { localStorage.setItem(key, JSON.stringify(saved)); }
   catch { publish(); return false; }
-  publish();
+  if (notify) publish();
   return true;
 }
 function cloneState(): Saved {
@@ -46,9 +103,10 @@ function restore(previous: Saved) { state = previous; publish(); }
 let snapshot: Saved = { ...state };
 let syncing = false;
 
-async function rpc<T>(fn: string, body: unknown, timeout = 15000): Promise<T> {
+async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId = state.userId): Promise<T> {
+  if (!expectedUserId || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
   const token = await auth.accessToken();
-  if (!token) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
+  if (!token || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
   const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -88,11 +146,18 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
 export const door = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   get: () => snapshot,
-  bindUser(userId: string) {
-    if (state.userId && state.userId !== userId) {
-      state = { eventId: activeEventId, userId, savedAt: 0, entries: [], queue: [], conflicts: [], device: `cel-${Math.random().toString(36).slice(2, 8)}`, gate: 'Puerta 1' };
-      save();
-    } else if (!state.userId) { state.userId = userId; save(); }
+  bindUser(userId: string | null) {
+    if (!userId) {
+      scopeKey = null;
+      state = fresh();
+      publish();
+      return;
+    }
+    if (state.userId === userId && scopeKey === userKey(userId)) return;
+    const nextKey = userKey(userId);
+    scopeKey = nextKey;
+    state = migrateLegacy(userId, nextKey) ?? readSaved(nextKey, userId) ?? fresh(userId);
+    save();
   },
   setGate(gate: string) {
     const previous = state.gate;
@@ -218,6 +283,7 @@ export const door = {
 
   /** Sube los ingresos hechos sin señal. Devuelve cuántos subió. */
   async sync(): Promise<number> {
+    if (!state.userId || !scopeKey) return 0;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     if (!state.queue.length) return 0;
     if (syncing) return 0;
@@ -225,18 +291,26 @@ export const door = {
     try { return await this.syncNow(); } finally { syncing = false; }
   },
   async syncNow(): Promise<number> {
-    const gate = state.queue[0]?.gate;
+    const expectedUserId = state.userId;
+    const expectedScope = scopeKey;
+    if (!expectedUserId || !expectedScope || authStore.snapshot()?.id !== expectedUserId) return 0;
+    const scopedState = state;
+    const scopedIndex = new Map(scopedState.entries.map((e) => [e.ticketId, e]));
+    const gate = scopedState.queue[0]?.gate;
     if (!gate) return 0;
-    const batch = state.queue.filter((q) => q.gate === gate).slice(0, 200);
+    const batch = scopedState.queue.filter((q) => q.gate === gate).slice(0, 200);
     try {
       const r = await rpc<{ ok: number; conflicts: { ticket_id: string; reason: string; name?: string; used_at?: string }[] }>(
-        'door_sync', { p_items: batch.map(({ ticket_id, at }) => ({ ticket_id, at })), p_gate: gate, p_device: state.device }, 20000);
+        'door_sync', { p_items: batch.map(({ ticket_id, at }) => ({ ticket_id, at })), p_gate: gate, p_device: scopedState.device }, 20000, expectedUserId);
       const sent = new Set(batch.map((q) => `${q.ticket_id}|${q.at}`));
-      state.queue = state.queue.filter((q) => !sent.has(`${q.ticket_id}|${q.at}`));
+      const latest = scopeKey === expectedScope ? state : readSaved(expectedScope, expectedUserId);
+      if (!latest) return 0;
+      latest.queue = latest.queue.filter((q) => !sent.has(`${q.ticket_id}|${q.at}`));
       if (r.conflicts?.length) {
-        state.conflicts = [...r.conflicts.map((c) => ({ ticketId: c.ticket_id, name: c.name || index.get(c.ticket_id)?.holderName || 'Entrada', reason: c.reason, usedAt: c.used_at })), ...state.conflicts].slice(0, 50);
+        latest.conflicts = [...r.conflicts.map((c) => ({ ticketId: c.ticket_id, name: c.name || scopedIndex.get(c.ticket_id)?.holderName || 'Entrada', reason: c.reason, usedAt: c.used_at })), ...latest.conflicts].slice(0, 50);
       }
-      save();
+      if (scopeKey === expectedScope) { state = latest; save(); }
+      else save(latest, expectedScope, false);
       return batch.length;
     } catch { return 0; }
   },
