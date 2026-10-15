@@ -69,6 +69,8 @@ export interface TicketType {
   detail?: string;
   /** Plan 14: % de comisión del pública (mesas y vouchers). Sin %: cuenta para objetivos. */
   commissionPct?: number | null;
+  /** Fecha de archivado. Conserva ventas y entradas, y permite reutilizar el nombre. */
+  archivedAt?: ISODate | null;
 }
 
 export interface Batch {
@@ -239,7 +241,7 @@ export interface Settings {
   transferBank?: string;
   transferCbu?: string;
   transferReservationMinutes?: number;
-  /** Ítems eliminados que tenían ventas: no se borran (las entradas vendidas siguen valiendo), se ocultan. */
+  /** Compatibilidad con el archivado anterior; los nuevos usan TicketType.archivedAt. */
   archivedTypes?: string[];
   /** Apertura programada de la venta (ISO). */
   saleOpensAt?: string;

@@ -95,8 +95,8 @@ export function teamRows(db: DB, organizerId: string): PromoterRow[] {
 }
 
 export function batchProgress(db: DB) {
-  const archived = new Set(db.settings.archivedTypes ?? []);
-  return db.ticketTypes.filter((t) => !archived.has(t.id))
+  const legacyArchived = new Set(db.settings.archivedTypes ?? []);
+  return db.ticketTypes.filter((t) => !t.archivedAt && !legacyArchived.has(t.id))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((t) => ({ type: t, batches: batchesOf(db, t.id) }));
 }

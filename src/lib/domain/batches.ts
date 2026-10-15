@@ -44,7 +44,7 @@ export function peopleSold(db: DB): number {
 }
 
 /** Plan 14: lo que se vende en la web (ni oculto ni "solo para regalar"). */
-export const isSellable = (t: TicketType) => t.active !== false && t.sellable !== false;
+export const isSellable = (t: TicketType) => !t.archivedAt && t.active !== false && t.sellable !== false;
 export function sellableTypes(db: DB): TicketType[] {
   return typesSorted(db).filter(isSellable);
 }

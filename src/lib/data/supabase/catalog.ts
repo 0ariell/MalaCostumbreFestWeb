@@ -83,7 +83,7 @@ const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours'
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct'] as const;
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct', 'archivedAt'] as const;
 const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
 type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
@@ -128,6 +128,14 @@ export const catalog = {
     if (patch.maxPerOrder !== undefined && !positive(patch.maxPerOrder)) return fail('El máximo por compra tiene que ser al menos 1.');
     if (patch.barCredit !== undefined && !nonNegative(patch.barCredit)) return fail('El saldo de barra no puede ser negativo.');
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, toRow(patch, TYPE_COLS)));
+  },
+
+  async archiveTicketType(id: string): Promise<Result> {
+    return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
+  },
+
+  async restoreTicketType(id: string): Promise<Result> {
+    return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { archived_at: null }));
   },
 
   async createBatch(ticketTypeId: string, input: NewBatch): Promise<Result> {
