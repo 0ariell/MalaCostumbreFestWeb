@@ -7,7 +7,7 @@
  *    Cada venta lleva una referencia única: reintentar nunca registra dos veces.
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
@@ -18,6 +18,7 @@ export type BarMethod = 'efectivo' | 'qr_mp';
 interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
 
 const QUEUE_KEY = 'mc-bar-queue';
+const MIGRATION_KEY = `${QUEUE_KEY}:migration`;
 const REASONS: Record<string, string> = {
   formato: 'Eso no es un QR de Mala Costumbre.',
   no_existe: 'La entrada no existe.',
@@ -26,9 +27,14 @@ const REASONS: Record<string, string> = {
   anulada: 'Entrada anulada: no tiene saldo.',
 };
 
-async function rpc(fn: string, body: unknown, timeout = 10000) {
+let boundUserId: string | null = null;
+let boundQueueKey: string | null = null;
+const queueKey = (userId: string) => `${QUEUE_KEY}:${activeEventId}:${userId}`;
+
+async function rpc(fn: string, body: unknown, timeout = 10000, expectedUserId = boundUserId) {
+  if (!expectedUserId || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
   const token = await auth.accessToken();
-  if (!token) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
+  if (!token || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
   const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
@@ -39,47 +45,66 @@ async function rpc(fn: string, body: unknown, timeout = 10000) {
 }
 const isNetwork = (e: unknown) => e instanceof TypeError || (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
 
-function readQueue(): Queued[] { try { const value = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } }
-function writeQueue(q: Queued[]): boolean {
-  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+function readQueue(key = boundQueueKey): Queued[] {
+  if (!key) return [];
+  try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+}
+function writeQueue(q: Queued[], key = boundQueueKey, notify = true): boolean {
+  if (!key) return false;
+  try { localStorage.setItem(key, JSON.stringify(q)); }
   catch { listeners.forEach((fn) => fn()); return false; }
-  listeners.forEach((fn) => fn());
+  if (notify && key === boundQueueKey) listeners.forEach((fn) => fn());
   return true;
+}
+function migrateLegacy(targetKey: string) {
+  try {
+    const legacyRaw = localStorage.getItem(QUEUE_KEY);
+    if (!legacyRaw) return;
+    const legacy = JSON.parse(legacyRaw);
+    if (!Array.isArray(legacy)) return;
+    const claimedBy = localStorage.getItem(MIGRATION_KEY);
+    if (claimedBy && claimedBy !== targetKey) return;
+    if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
+    if (!localStorage.getItem(targetKey)) localStorage.setItem(targetKey, JSON.stringify(legacy));
+    localStorage.removeItem(QUEUE_KEY);
+  } catch { /* se reintenta al volver a vincular la cuenta */ }
 }
 const listeners = new Set<() => void>();
 let syncing = false;
 type UploadOutcome = { started: boolean; uploaded: boolean; storageOk: boolean; stop: boolean };
 const uploads = new Map<string, Promise<UploadOutcome>>();
 
-function removeQueued(ref: string): boolean {
-  return writeQueue(readQueue().filter((x) => x.ref !== ref));
+function removeQueued(ref: string, key = boundQueueKey): boolean {
+  return writeQueue(readQueue(key).filter((x) => x.ref !== ref), key);
 }
 
-function upload(q: Queued): Promise<UploadOutcome> {
-  const running = uploads.get(q.ref);
+function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> {
+  const uploadKey = `${key}:${q.ref}`;
+  const running = uploads.get(uploadKey);
   if (running) return running;
 
   // El microtask permite publicar la operación en `uploads` antes del primer await.
   // Así un "deshacer" simultáneo siempre puede esperarla y decidir con su resultado.
   const job = Promise.resolve().then(async (): Promise<UploadOutcome> => {
+    if (boundUserId !== userId || boundQueueKey !== key) return { started: false, uploaded: false, storageOk: true, stop: true };
     // Se persiste antes del pedido: si se pierde la respuesta o la app se recarga, no podemos
     // asegurar que la venta no llegó y "deshacer" deberá consultar al servidor.
-    const marked = writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, uploadStarted: true } : x));
+    const marked = writeQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, uploadStarted: true } : x), key);
     if (!marked) return { started: false, uploaded: false, storageOk: false, stop: true };
     try {
-      await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at });
-      const storageOk = removeQueued(q.ref);
+      await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at }, 10000, userId);
+      const storageOk = removeQueued(q.ref, key);
       return { started: true, uploaded: true, storageOk, stop: !storageOk };
     } catch (e) {
       if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
       const attempts = (q.attempts ?? 0) + 1;
       const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
-      const storageOk = writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x));
+      const storageOk = writeQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x), key);
       return { started: true, uploaded: false, storageOk, stop: !storageOk || (e as { kind?: string }).kind === 'auth' };
     }
   });
-  uploads.set(q.ref, job);
-  void job.finally(() => { if (uploads.get(q.ref) === job) uploads.delete(q.ref); });
+  uploads.set(uploadKey, job);
+  void job.finally(() => { if (uploads.get(uploadKey) === job) uploads.delete(uploadKey); });
   return job;
 }
 
@@ -90,6 +115,18 @@ function toResult(r: Record<string, any>): BarResult {
 export const bar = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   pending: () => readQueue().length,
+  bindUser(userId: string | null) {
+    if (!userId) {
+      boundUserId = null;
+      boundQueueKey = null;
+    } else {
+      const nextKey = queueKey(userId);
+      migrateLegacy(nextKey);
+      boundUserId = userId;
+      boundQueueKey = nextKey;
+    }
+    listeners.forEach((fn) => fn());
+  },
 
   async lookup(raw: string): Promise<Result<BarClient>> {
     try {
@@ -124,6 +161,7 @@ export const bar = {
   },
 
   enqueue(q: Queued): Result<BarResult> {
+    if (!boundUserId || !boundQueueKey) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
     const current = readQueue();
     if (current.some((x) => x.ref === q.ref)) return ok({ saleId: q.ref, total: 0, discount: 0, fromWallet: 0, extra: 0, balance: null, repeated: true, queued: true });
     if (!writeQueue([...current, q])) return fail('El celular no pudo guardar la venta. Liberá espacio del navegador y volvé a cobrarla.');
@@ -132,28 +170,33 @@ export const bar = {
 
   /** Sube las ventas hechas sin señal. Devuelve cuántas subió. */
   async sync(): Promise<number> {
+    if (!boundUserId || !boundQueueKey) return 0;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     if (syncing) return 0;   // una subida a la vez
     syncing = true;
     try { return await this.syncNow(); } finally { syncing = false; }
   },
   async syncNow(): Promise<number> {
+    const expectedUserId = boundUserId;
+    const expectedQueueKey = boundQueueKey;
+    if (!expectedUserId || !expectedQueueKey || authStore.snapshot()?.id !== expectedUserId) return 0;
     let n = 0;
-    for (const q of readQueue()) {
+    for (const q of readQueue(expectedQueueKey)) {
+      if (boundUserId !== expectedUserId || boundQueueKey !== expectedQueueKey) break;
       // La cola pudo cambiar mientras se subía una venta anterior. Una venta que el
       // operador ya deshizo no debe revivir desde esta copia vieja del recorrido.
-      const current = readQueue().find((candidate) => candidate.ref === q.ref);
+      const current = readQueue(expectedQueueKey).find((candidate) => candidate.ref === q.ref);
       if (!current) continue;
       if (current.undoRequested) {
         try {
-          await rpc('bar_void', { p_ref: current.ref });
-          if (!removeQueued(current.ref)) break;
+          await rpc('bar_void', { p_ref: current.ref }, 10000, expectedUserId);
+          if (!removeQueued(current.ref, expectedQueueKey)) break;
           void remoteStore.sync();
         } catch { break; }
         continue;
       }
       if ((current.nextTryAt ?? 0) > Date.now()) continue;
-      const outcome = await upload(current);
+      const outcome = await upload(current, expectedQueueKey, expectedUserId);
       if (outcome.uploaded && outcome.storageOk) n++;
       if (outcome.stop) break;
     }
@@ -163,7 +206,10 @@ export const bar = {
 
   /** Deshacer la última venta (si todavía estaba en cola, se saca de la cola). */
   async undo(ref: string): Promise<Result> {
-    const inFlight = uploads.get(ref);
+    const currentQueueKey = boundQueueKey;
+    const currentUserId = boundUserId;
+    if (!currentQueueKey || !currentUserId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
+    const inFlight = uploads.get(`${currentQueueKey}:${ref}`);
     const outcome = inFlight ? await inFlight : null;
     const queued = readQueue().find((x) => x.ref === ref);
     const mayHaveReachedServer = !!outcome?.started || !!queued?.uploadStarted;
@@ -184,7 +230,7 @@ export const bar = {
     // Si la subida estaba en curso, esperamos su resultado. Si llegó al servidor (o ya no
     // estaba en la cola), anulamos por referencia; bar_void es idempotente.
     try {
-      await rpc('bar_void', { p_ref: ref });
+      await rpc('bar_void', { p_ref: ref }, 10000, currentUserId);
       if (readQueue().some((x) => x.ref === ref) && !removeQueued(ref)) {
         return fail('La venta se deshizo, pero el celular no pudo limpiar el pendiente. Liberá espacio y volvé a intentarlo.');
       }

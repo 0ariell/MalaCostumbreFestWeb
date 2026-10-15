@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auth } from '@/lib/data/auth';
+import { activeEventId } from '@/config/supabase';
+import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
 import { bar } from './bar';
 
@@ -7,21 +8,26 @@ const sale = { ref: 'venta-1', items: [{ product_id: 'producto-1', quantity: 1 }
 
 describe('cola de barra sin señal', () => {
   afterEach(() => {
+    bar.bindUser(null);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
   function storage(initial: unknown[] = [sale]) {
-    let stored = JSON.stringify(initial);
+    const key = `mc-bar-queue:${activeEventId}:user-a`;
+    const values = new Map<string, string>([[key, JSON.stringify(initial)]]);
     const localStorage = {
-      getItem: () => stored,
-      setItem: (_key: string, value: string) => { stored = value; },
+      getItem: (itemKey: string) => values.get(itemKey) ?? null,
+      setItem: (itemKey: string, value: string) => { values.set(itemKey, value); },
+      removeItem: (itemKey: string) => { values.delete(itemKey); },
     };
     vi.stubGlobal('localStorage', localStorage);
-    return { read: () => JSON.parse(stored) as unknown[] };
+    bar.bindUser('user-a');
+    return { read: (itemKey = key) => JSON.parse(values.get(itemKey) || '[]') as unknown[], values };
   }
 
   function authenticated() {
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-a', name: 'A', email: '', dni: '' });
     vi.spyOn(auth, 'accessToken').mockResolvedValue('token');
     vi.spyOn(remoteStore, 'sync').mockResolvedValue(false);
   }
@@ -31,17 +37,14 @@ describe('cola de barra sin señal', () => {
       getItem: () => '[]',
       setItem: () => { throw new DOMException('lleno', 'QuotaExceededError'); },
     });
+    bar.bindUser('user-a');
     expect(bar.enqueue(sale)).toMatchObject({ ok: false });
   });
 
   it('repetir la misma referencia no agrega otra venta', () => {
-    let stored = JSON.stringify([sale]);
-    vi.stubGlobal('localStorage', {
-      getItem: () => stored,
-      setItem: (_key: string, value: string) => { stored = value; },
-    });
+    const saved = storage();
     expect(bar.enqueue(sale)).toMatchObject({ ok: true, value: { repeated: true, queued: true } });
-    expect(JSON.parse(stored)).toHaveLength(1);
+    expect(saved.read()).toHaveLength(1);
   });
 
   it('espera una subida en curso y anula en el servidor antes de confirmar el deshacer', async () => {
@@ -133,10 +136,14 @@ describe('cola de barra sin señal', () => {
   });
 
   it('no confirma el deshacer si no puede guardar la eliminación de la cola', async () => {
+    let allowWrites = true;
     vi.stubGlobal('localStorage', {
       getItem: () => JSON.stringify([sale]),
-      setItem: () => { throw new DOMException('lleno', 'QuotaExceededError'); },
+      setItem: () => { if (!allowWrites) throw new DOMException('lleno', 'QuotaExceededError'); },
+      removeItem: () => undefined,
     });
+    bar.bindUser('user-a');
+    allowWrites = false;
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
 
@@ -163,5 +170,46 @@ describe('cola de barra sin señal', () => {
     expect(await bar.undo(sale.ref)).toMatchObject({ ok: true });
     expect(fetcher).toHaveBeenCalledOnce();
     expect(String(fetcher.mock.calls[0]?.[0])).toContain('/bar_void');
+  });
+
+  it('conserva colas separadas al cambiar A → B → A', () => {
+    storage([]);
+    expect(bar.enqueue(sale)).toMatchObject({ ok: true });
+    bar.bindUser('user-b');
+    expect(bar.pending()).toBe(0);
+    expect(bar.enqueue({ ...sale, ref: 'venta-b' })).toMatchObject({ ok: true });
+    expect(bar.pending()).toBe(1);
+    bar.bindUser('user-a');
+    expect(bar.pending()).toBe(1);
+  });
+
+  it('nunca sincroniza la cola de otra cuenta', async () => {
+    storage([sale]);
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-b', name: 'B', email: '', dni: '' });
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('token-b');
+    vi.spyOn(remoteStore, 'sync').mockResolvedValue(false);
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    bar.bindUser('user-b');
+    expect(await bar.syncNow()).toBe(0);
+    expect(fetcher).not.toHaveBeenCalled();
+    bar.bindUser('user-a');
+    expect(bar.pending()).toBe(1);
+  });
+
+  it('migra una sola vez la cola antigua al primer usuario vinculado', () => {
+    const values = new Map<string, string>([['mc-bar-queue', JSON.stringify([sale])]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+    });
+    bar.bindUser('user-a');
+    expect(bar.pending()).toBe(1);
+    expect(values.has('mc-bar-queue')).toBe(false);
+    bar.bindUser('user-b');
+    expect(bar.pending()).toBe(0);
+    bar.bindUser('user-a');
+    expect(bar.pending()).toBe(1);
   });
 });

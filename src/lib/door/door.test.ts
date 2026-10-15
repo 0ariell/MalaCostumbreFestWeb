@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { activeEventId } from '@/config/supabase';
+import { auth, authStore } from '@/lib/data/auth';
+import { door } from './door';
+
+const queued = (ticket: string) => ({ ticket_id: ticket, at: '2026-10-15T03:00:00.000Z', gate: 'Puerta 1' });
+const saved = (userId: string | undefined, ticket: string, gate: string) => ({
+  eventId: activeEventId,
+  userId,
+  savedAt: 1,
+  entries: [],
+  queue: [queued(ticket)],
+  conflicts: [],
+  device: 'cel-prueba',
+  gate,
+});
+
+function storage(values: Map<string, string>) {
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+  });
+}
+
+describe('estado offline de puerta por cuenta', () => {
+  afterEach(() => {
+    door.bindUser(null);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('conserva cada cola al cambiar A → B → A', () => {
+    const values = new Map<string, string>([
+      [`mc-door-v1:${activeEventId}:user-a`, JSON.stringify(saved('user-a', 'ticket-a', 'Puerta A'))],
+      [`mc-door-v1:${activeEventId}:user-b`, JSON.stringify(saved('user-b', 'ticket-b', 'Puerta B'))],
+    ]);
+    storage(values);
+
+    door.bindUser('user-a');
+    expect(door.get()).toMatchObject({ userId: 'user-a', gate: 'Puerta A', queue: [{ ticket_id: 'ticket-a' }] });
+    door.bindUser('user-b');
+    expect(door.get()).toMatchObject({ userId: 'user-b', gate: 'Puerta B', queue: [{ ticket_id: 'ticket-b' }] });
+    door.bindUser('user-a');
+    expect(door.get()).toMatchObject({ userId: 'user-a', gate: 'Puerta A', queue: [{ ticket_id: 'ticket-a' }] });
+  });
+
+  it('sin usuario vinculado no intenta sincronizar', async () => {
+    storage(new Map());
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    door.bindUser(null);
+    expect(await door.syncNow()).toBe(0);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('una cuenta no sincroniza pendientes de otra', async () => {
+    const values = new Map<string, string>([
+      [`mc-door-v1:${activeEventId}:user-a`, JSON.stringify(saved('user-a', 'ticket-a', 'Puerta A'))],
+    ]);
+    storage(values);
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-b', name: 'B', email: '', dni: '' });
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('token-b');
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+
+    door.bindUser('user-b');
+    expect(await door.syncNow()).toBe(0);
+    expect(fetcher).not.toHaveBeenCalled();
+    door.bindUser('user-a');
+    expect(door.get().queue).toEqual([queued('ticket-a')]);
+  });
+
+  it('migra una sola vez el estado antiguo sin dueño al primer usuario', () => {
+    const values = new Map<string, string>([['mc-door-v1', JSON.stringify(saved(undefined, 'ticket-viejo', 'Puerta vieja'))]]);
+    storage(values);
+
+    door.bindUser('user-a');
+    expect(door.get()).toMatchObject({ userId: 'user-a', gate: 'Puerta vieja', queue: [{ ticket_id: 'ticket-viejo' }] });
+    expect(values.has('mc-door-v1')).toBe(false);
+    door.bindUser('user-b');
+    expect(door.get().queue).toEqual([]);
+    door.bindUser('user-a');
+    expect(door.get().queue).toEqual([queued('ticket-viejo')]);
+  });
+});

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useDB } from '@/lib/data';
+import { useDB, useSession } from '@/lib/data';
 import { bar, perkDiscount, type BarClient, type BarMethod, type BarPerk } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel } from '@/lib/domain/types';
@@ -23,6 +23,7 @@ const METHOD_LABEL: Record<BarMethod, string> = { efectivo: 'Efectivo', qr_mp: '
 
 export default function BarApp() {
   const db = useDB();
+  const session = useSession();
   const products = useMemo(() => db.products.filter((p) => p.active), [db.products]);
   const [station, setStation] = useState(() => { try { return localStorage.getItem(STATION_KEY) || 'Barra 1'; } catch { return 'Barra 1'; } });
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -36,6 +37,7 @@ export default function BarApp() {
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
   const [online, setOnline] = useState(true);
   useWakeLock(true);
+  useEffect(() => { bar.bindUser(session.user?.id ?? null); }, [session.user]);
   useEffect(() => {
     const on = () => setOnline(navigator.onLine);
     on(); window.addEventListener('online', on); window.addEventListener('offline', on);
