@@ -15,7 +15,7 @@ export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title
 export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[] }
 interface BarResult { saleId: string; total: number; discount: number; fromWallet: number; extra: number; balance: number | null; repeated: boolean; queued?: boolean }
 export type BarMethod = 'efectivo' | 'qr_mp';
-interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string }
+interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
 
 const QUEUE_KEY = 'mc-bar-queue';
 const REASONS: Record<string, string> = {
@@ -48,6 +48,40 @@ function writeQueue(q: Queued[]): boolean {
 }
 const listeners = new Set<() => void>();
 let syncing = false;
+type UploadOutcome = { started: boolean; uploaded: boolean; storageOk: boolean; stop: boolean };
+const uploads = new Map<string, Promise<UploadOutcome>>();
+
+function removeQueued(ref: string): boolean {
+  return writeQueue(readQueue().filter((x) => x.ref !== ref));
+}
+
+function upload(q: Queued): Promise<UploadOutcome> {
+  const running = uploads.get(q.ref);
+  if (running) return running;
+
+  // El microtask permite publicar la operación en `uploads` antes del primer await.
+  // Así un "deshacer" simultáneo siempre puede esperarla y decidir con su resultado.
+  const job = Promise.resolve().then(async (): Promise<UploadOutcome> => {
+    // Se persiste antes del pedido: si se pierde la respuesta o la app se recarga, no podemos
+    // asegurar que la venta no llegó y "deshacer" deberá consultar al servidor.
+    const marked = writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, uploadStarted: true } : x));
+    if (!marked) return { started: false, uploaded: false, storageOk: false, stop: true };
+    try {
+      await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at });
+      const storageOk = removeQueued(q.ref);
+      return { started: true, uploaded: true, storageOk, stop: !storageOk };
+    } catch (e) {
+      if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
+      const attempts = (q.attempts ?? 0) + 1;
+      const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
+      const storageOk = writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x));
+      return { started: true, uploaded: false, storageOk, stop: !storageOk || (e as { kind?: string }).kind === 'auth' };
+    }
+  });
+  uploads.set(q.ref, job);
+  void job.finally(() => { if (uploads.get(q.ref) === job) uploads.delete(q.ref); });
+  return job;
+}
 
 function toResult(r: Record<string, any>): BarResult {
   return { saleId: r.sale_id, total: r.total, discount: r.discount ?? 0, fromWallet: r.from_wallet, extra: r.extra, balance: r.balance ?? null, repeated: !!r.repetido };
@@ -106,18 +140,22 @@ export const bar = {
   async syncNow(): Promise<number> {
     let n = 0;
     for (const q of readQueue()) {
-      if ((q.nextTryAt ?? 0) > Date.now()) continue;
-      try {
-        await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at });
-        writeQueue(readQueue().filter((x) => x.ref !== q.ref));
-        n++;
-      } catch (e) {
-        if (isNetwork(e)) break;
-        const attempts = (q.attempts ?? 0) + 1;
-        const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
-        writeQueue(readQueue().map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x));
-        if ((e as { kind?: string }).kind === 'auth') break;
+      // La cola pudo cambiar mientras se subía una venta anterior. Una venta que el
+      // operador ya deshizo no debe revivir desde esta copia vieja del recorrido.
+      const current = readQueue().find((candidate) => candidate.ref === q.ref);
+      if (!current) continue;
+      if (current.undoRequested) {
+        try {
+          await rpc('bar_void', { p_ref: current.ref });
+          if (!removeQueued(current.ref)) break;
+          void remoteStore.sync();
+        } catch { break; }
+        continue;
       }
+      if ((current.nextTryAt ?? 0) > Date.now()) continue;
+      const outcome = await upload(current);
+      if (outcome.uploaded && outcome.storageOk) n++;
+      if (outcome.stop) break;
     }
     if (n) void remoteStore.sync();
     return n;
@@ -125,9 +163,34 @@ export const bar = {
 
   /** Deshacer la última venta (si todavía estaba en cola, se saca de la cola). */
   async undo(ref: string): Promise<Result> {
-    const q = readQueue();
-    if (q.some((x) => x.ref === ref)) { writeQueue(q.filter((x) => x.ref !== ref)); return ok(undefined); }
-    try { await rpc('bar_void', { p_ref: ref }); void remoteStore.sync(); return ok(undefined); }
+    const inFlight = uploads.get(ref);
+    const outcome = inFlight ? await inFlight : null;
+    const queued = readQueue().find((x) => x.ref === ref);
+    const mayHaveReachedServer = !!outcome?.started || !!queued?.uploadStarted;
+
+    // Sin subida en curso ni confirmación del servidor, alcanza con quitarla del teléfono.
+    if (queued && !mayHaveReachedServer) {
+      if (!removeQueued(ref)) return fail('El celular no pudo quitar la venta pendiente. Liberá espacio del navegador y volvé a deshacerla.');
+      return ok(undefined);
+    }
+
+    // La intención también queda guardada. Si se corta la conexión o se recarga la app,
+    // la sincronización reintentará bar_void y jamás volverá a subir esta referencia.
+    if (queued && !queued.undoRequested) {
+      const marked = writeQueue(readQueue().map((x) => x.ref === ref ? { ...x, undoRequested: true } : x));
+      if (!marked) return fail('El celular no pudo preparar el deshacer. Liberá espacio del navegador y volvé a intentarlo.');
+    }
+
+    // Si la subida estaba en curso, esperamos su resultado. Si llegó al servidor (o ya no
+    // estaba en la cola), anulamos por referencia; bar_void es idempotente.
+    try {
+      await rpc('bar_void', { p_ref: ref });
+      if (readQueue().some((x) => x.ref === ref) && !removeQueued(ref)) {
+        return fail('La venta se deshizo, pero el celular no pudo limpiar el pendiente. Liberá espacio y volvé a intentarlo.');
+      }
+      void remoteStore.sync();
+      return ok(undefined);
+    }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo en un rato.' : (e as Error).message); }
   },
 
