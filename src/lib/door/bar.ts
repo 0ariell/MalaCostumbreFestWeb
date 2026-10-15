@@ -60,13 +60,20 @@ function migrateLegacy(targetKey: string) {
   try {
     const legacyRaw = localStorage.getItem(QUEUE_KEY);
     if (!legacyRaw) return;
-    const legacy = JSON.parse(legacyRaw);
+    const legacy = JSON.parse(legacyRaw) as Queued[];
     if (!Array.isArray(legacy)) return;
     const claimedBy = localStorage.getItem(MIGRATION_KEY);
     if (claimedBy && claimedBy !== targetKey) return;
     if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
-    if (!localStorage.getItem(targetKey)) localStorage.setItem(targetKey, JSON.stringify(legacy));
-    localStorage.removeItem(QUEUE_KEY);
+    const targetRaw = localStorage.getItem(targetKey);
+    const target = targetRaw ? JSON.parse(targetRaw) as Queued[] : [];
+    if (!Array.isArray(target)) return;
+    const merged = [...target];
+    const refs = new Set(target.map((item) => item.ref));
+    for (const item of legacy) if (!refs.has(item.ref)) { refs.add(item.ref); merged.push(item); }
+    localStorage.setItem(targetKey, JSON.stringify(merged));
+    try { localStorage.removeItem(QUEUE_KEY); }
+    catch { /* se vuelve a fusionar por referencia al próximo inicio */ }
   } catch { /* se reintenta al volver a vincular la cuenta */ }
 }
 const listeners = new Set<() => void>();

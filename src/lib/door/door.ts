@@ -43,21 +43,42 @@ function parseSaved(raw: string | null, userId?: string): Saved | null {
 function readSaved(key: string, userId?: string): Saved | null {
   try { return parseSaved(localStorage.getItem(key), userId); } catch { return null; }
 }
+function mergeSaved(target: Saved, legacy: Saved, userId: string): Saved {
+  const queue = [...target.queue];
+  const queued = new Set(queue.map((item) => `${item.ticket_id}|${item.at}`));
+  for (const item of legacy.queue) {
+    const id = `${item.ticket_id}|${item.at}`;
+    if (!queued.has(id)) { queued.add(id); queue.push(item); }
+  }
+  const conflicts = [...target.conflicts];
+  const conflicted = new Set(conflicts.map((item) => `${item.ticketId}|${item.reason}|${item.usedAt ?? ''}`));
+  for (const item of legacy.conflicts) {
+    const id = `${item.ticketId}|${item.reason}|${item.usedAt ?? ''}`;
+    if (!conflicted.has(id)) { conflicted.add(id); conflicts.push(item); }
+  }
+  const pending = new Map(queue.map((item) => [item.ticket_id, item.at]));
+  const entries = (target.savedAt >= legacy.savedAt ? target.entries : legacy.entries).map((entry) => {
+    const at = pending.get(entry.ticketId);
+    return at ? { ...entry, status: 'usada' as const, usedAt: at } : entry;
+  });
+  return { ...target, userId, savedAt: Math.max(target.savedAt, legacy.savedAt), entries, queue, conflicts: conflicts.slice(0, 50) };
+}
 function migrateLegacy(userId: string, targetKey: string): Saved | null {
+  const target = readSaved(targetKey, userId);
   const legacy = readSaved(KEY);
-  if (!legacy || (legacy.userId && legacy.userId !== userId)) return null;
-  const migrated = { ...legacy, userId };
+  if (!legacy || (legacy.userId && legacy.userId !== userId)) return target;
   try {
     const claimedBy = localStorage.getItem(MIGRATION_KEY);
-    if (claimedBy && claimedBy !== targetKey) return null;
+    if (claimedBy && claimedBy !== targetKey) return target;
     if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
+    const migrated = target ? mergeSaved(target, legacy, userId) : { ...legacy, userId };
     localStorage.setItem(targetKey, JSON.stringify(migrated));
+    try {
+      localStorage.removeItem(KEY);
+      if (legacy.device) localStorage.setItem(DEVICE_KEY, legacy.device);
+    } catch { /* se vuelve a fusionar sin duplicar al próximo inicio */ }
+    return migrated;
   } catch { return null; }
-  try {
-    localStorage.removeItem(KEY);
-    if (legacy.device) localStorage.setItem(DEVICE_KEY, legacy.device);
-  } catch { /* la copia atribuida ya quedó guardada */ }
-  return migrated;
 }
 let scopeKey: string | null = null;
 let state = fresh();
@@ -135,7 +156,7 @@ export const door = {
     if (state.userId === userId && scopeKey === userKey(userId)) return;
     const nextKey = userKey(userId);
     scopeKey = nextKey;
-    state = readSaved(nextKey, userId) ?? migrateLegacy(userId, nextKey) ?? fresh(userId);
+    state = migrateLegacy(userId, nextKey) ?? readSaved(nextKey, userId) ?? fresh(userId);
     save();
   },
   setGate(gate: string) {

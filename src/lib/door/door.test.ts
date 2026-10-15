@@ -83,4 +83,26 @@ describe('estado offline de puerta por cuenta', () => {
     door.bindUser('user-a');
     expect(door.get().queue).toEqual([queued('ticket-viejo')]);
   });
+
+  it('si no puede borrar el legado, fusiona pendientes nuevos sin perderlos ni duplicar', () => {
+    const scopedKey = `mc-door-v1:${activeEventId}:user-a`;
+    const values = new Map<string, string>([['mc-door-v1', JSON.stringify(saved(undefined, 'ticket-viejo', 'Puerta vieja'))]]);
+    storage(values);
+    vi.spyOn(localStorage, 'removeItem').mockImplementation((key: string) => {
+      if (key === 'mc-door-v1') throw new DOMException('bloqueado', 'SecurityError');
+      values.delete(key);
+    });
+
+    door.bindUser('user-a');
+    const current = JSON.parse(values.get(scopedKey)!) as ReturnType<typeof saved>;
+    current.queue.push(queued('ticket-nuevo'));
+    values.set(scopedKey, JSON.stringify(current));
+    door.bindUser(null);
+    door.bindUser('user-a');
+
+    expect(door.get().queue.map((item) => item.ticket_id)).toEqual(['ticket-viejo', 'ticket-nuevo']);
+    door.bindUser(null);
+    door.bindUser('user-a');
+    expect(door.get().queue.map((item) => item.ticket_id)).toEqual(['ticket-viejo', 'ticket-nuevo']);
+  });
 });

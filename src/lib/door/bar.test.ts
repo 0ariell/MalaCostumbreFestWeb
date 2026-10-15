@@ -212,4 +212,23 @@ describe('cola de barra sin señal', () => {
     bar.bindUser('user-a');
     expect(bar.pending()).toBe(1);
   });
+
+  it('si no puede borrar el legado, fusiona ventas nuevas por referencia sin perderlas', () => {
+    const scopedKey = `mc-bar-queue:${activeEventId}:user-a`;
+    const values = new Map<string, string>([['mc-bar-queue', JSON.stringify([sale])]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { if (key === 'mc-bar-queue') throw new DOMException('bloqueado', 'SecurityError'); values.delete(key); },
+    });
+
+    bar.bindUser('user-a');
+    expect(bar.enqueue({ ...sale, ref: 'venta-nueva' })).toMatchObject({ ok: true });
+    bar.bindUser(null);
+    bar.bindUser('user-a');
+    expect((JSON.parse(values.get(scopedKey)!) as typeof sale[]).map((item) => item.ref)).toEqual(['venta-1', 'venta-nueva']);
+    bar.bindUser(null);
+    bar.bindUser('user-a');
+    expect(bar.pending()).toBe(2);
+  });
 });
