@@ -23,20 +23,17 @@ describe('escrituras del catálogo', () => {
     expect((await catalog.updateEvent({ capacity: 0 })).ok).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
   });
-  it('si la tanda falla, deshace el tipo de entrada para no dejarlo a medias', async () => {
+  it('crea el tipo y la primera tanda con una sola operación atómica', async () => {
     vi.spyOn(auth, 'accessToken').mockResolvedValue('owner-jwt');
     vi.spyOn(remoteStore, 'refresh').mockResolvedValue();
     const calls: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-      const table = new URL(url).pathname.split('/').pop();
-      calls.push(`${init.method} ${table}`);
-      if (init.method === 'POST' && table === 'ticket_types') return res([{ id: 'tt-1' }], 201);
-      if (init.method === 'POST' && table === 'batches') return res({ code: '23514', message: 'price' }, 400);
-      return res([{ id: 'tt-1' }]);
+      calls.push(`${init.method} ${new URL(url).pathname}`);
+      return res('tt-1');
     }));
     const r = await catalog.createTicketType({ name: 'General', kind: 'general', description: '', peoplePerUnit: 1, barCredit: 0, maxPerOrder: 10 }, { name: 'P1', price: 1000, quota: 100, serviceFee: 0 });
-    expect(r.ok).toBe(false);
-    expect(calls).toEqual(['POST ticket_types', 'POST batches', 'DELETE ticket_types']);
+    expect(r.ok).toBe(true);
+    expect(calls.filter((call) => call.includes('create_ticket_type_with_batch'))).toEqual(['POST /rest/v1/rpc/create_ticket_type_with_batch']);
   });
   it('un cambio que RLS filtra (0 filas) se informa como error, no como éxito', async () => {
     vi.spyOn(auth, 'accessToken').mockResolvedValue('no-owner-jwt');

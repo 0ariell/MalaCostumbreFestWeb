@@ -75,6 +75,25 @@ async function done(r: Result<unknown[]>): Promise<Result> {
   return ok(undefined);
 }
 
+async function rpc(fn: string, body: Record<string, unknown>, table = ''): Promise<Result> {
+  const token = await auth.accessToken();
+  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(humanDbError(response.status, data, table));
+    await remoteStore.sync();
+    return ok(undefined);
+  } catch {
+    return fail(humanDbError(0, {}));
+  }
+}
+
 const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
@@ -112,16 +131,21 @@ export const catalog = {
     if (!positive(first.quota)) return fail('El cupo tiene que ser mayor a 0.');
     // Gratis: la base pide un precio, pero no se cobra (unitPrice da 0).
     if (first.free) first = { ...first, price: first.price || 1 };
-    const created = await rest('POST', 'ticket_types', { select: 'id' }, { event_id: activeEventId, ...toRow({ ...input, name: input.name.trim() }, TYPE_COLS) });
-    if (!created.ok) return created;
-    const typeId = (created.value[0] as { id: string }).id;
-    const batch = await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: typeId, ...toRow({ ...first, name: first.name.trim() }, BATCH_COLS) });
-    if (!batch.ok) {
-      // Sin tanda no se puede vender: se deshace el tipo para no dejarlo a medias.
-      await rest('DELETE', 'ticket_types', { id: `eq.${typeId}` });
-      return batch;
-    }
-    return done(batch);
+    return rpc('create_ticket_type_with_batch', {
+      p_event: activeEventId,
+      p_name: input.name.trim(),
+      p_kind: input.kind,
+      p_description: input.description,
+      p_people_per_unit: input.peoplePerUnit,
+      p_bar_credit: input.barCredit,
+      p_max_per_order: input.maxPerOrder,
+      p_batch_name: first.name.trim(),
+      p_price: first.price,
+      p_quota: first.quota,
+      p_service_fee: first.serviceFee,
+      p_free: !!first.free,
+      p_max_per_dni: first.maxPerDni ?? null,
+    }, 'ticket_types');
   },
 
   async updateTicketType(id: string, patch: Partial<TicketType>): Promise<Result> {
