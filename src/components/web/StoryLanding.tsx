@@ -251,8 +251,8 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                   <p className="muted mt-1.5 text-[15px]">
                     {b.free ? `Para entrar hasta las ${b.entryUntil ?? '02:30'}. Una por persona.` : c > 0 ? `Incluye ${money(c)} para gastar en la barra.` : l.t.description}
                   </p>
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <span className={`text-[15px] font-semibold ${isLow(b) ? 'text-[#b4232f]' : 'muted'}`}>{isLow(b) ? `Quedan ${left}` : `${Math.round(((b.quota - left) * 100) / b.quota)}% vendido`}</span>
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
                   </div>
                 </Plate>
