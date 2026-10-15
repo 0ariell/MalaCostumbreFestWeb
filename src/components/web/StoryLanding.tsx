@@ -282,11 +282,12 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
   useEffect(() => {
     const el = list.current;
     if (!el) return;
-    const check = () => setCanScroll(el.scrollHeight > el.clientHeight + 2);
+    const check = () => setCanScroll(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    return () => ro.disconnect();
+    el.addEventListener('scroll', check, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', check); };
   }, [vip.length]);
   return (
     <>
