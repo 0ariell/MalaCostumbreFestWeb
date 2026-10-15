@@ -1,6 +1,6 @@
 /**
  * devolver-pago: el dueño devuelve un pago desde el panel.
- *  1. Verifica la sesión y que sea dueño del evento (refund_info en la base).
+ *  1. Verifica la sesión y reserva la compra contra nuevos consumos de barra.
  *  2. Pide la devolución total a Mercado Pago (idempotente: repetir no devuelve dos veces).
  *  3. mark_order_refunded: anula las entradas, libera el cupo y anota quién lo hizo.
  */
@@ -50,10 +50,16 @@ Deno.serve(async (req) => {
   try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }
   if (!input.orderId || !UUID_RE.test(input.orderId)) return json({ error: 'Pedido inválido.' }, 400, origin);
 
-  const info = await rpc('refund_info', { p_order: input.orderId, p_actor: user.id, p_payment_id: input.paymentId ?? null });
+  const info = await rpc('reserve_order_refund', { p_order: input.orderId, p_actor: user.id, p_payment_id: input.paymentId ?? null });
   if (!info.ok) return json({ error: (info.data as { message?: string })?.message || 'No se puede devolver.' }, 400, origin);
-  const paymentId = String((info.data as { payment_id: string }).payment_id);
-  if (!/^\d+$/.test(paymentId)) return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin);
+  const { payment_id: paymentId, reservation_token: reservationToken } = info.data as { payment_id: string; reservation_token: string | null };
+  const release = () => reservationToken
+    ? rpc('release_order_refund', { p_order: input.orderId, p_payment_id: paymentId, p_token: reservationToken })
+    : Promise.resolve({ ok: true, data: true });
+  if (!/^\d+$/.test(paymentId)) {
+    await release();
+    return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin);
+  }
 
   const mp = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}/refunds`, {
     method: 'POST',
@@ -68,6 +74,13 @@ Deno.serve(async (req) => {
     if (payment?.status !== 'refunded') {
       const detail = mp ? await mp.text().catch(() => '') : 'sin respuesta';
       console.error('devolución rechazada', paymentId, mp?.status, detail);
+      // Un timeout, un 5xx o un 409 pueden esconder una devolución aceptada.
+      // Solo liberamos cuando MP confirmó que el pago sigue aprobado y rechazó el POST.
+      const rejected = mp && mp.status >= 400 && mp.status < 500 && mp.status !== 409 && payment?.status === 'approved';
+      const unlocked = rejected ? await release() : null;
+      if (reservationToken && (!unlocked?.ok || unlocked.data !== true)) {
+        return json({ error: 'No se pudo confirmar el resultado de Mercado Pago. La compra quedó reservada para revisión manual; verificá el pago antes de intentar otra devolución.' }, 502, origin);
+      }
       const msg = /insufficient|balance|saldo/i.test(detail)
         ? 'Mercado Pago no tiene saldo disponible para devolver. Esperá a que se acredite o cargá saldo.'
         : 'Mercado Pago no aceptó la devolución. Probá de nuevo en unos minutos o hacela desde la app de Mercado Pago.';
@@ -82,7 +95,7 @@ Deno.serve(async (req) => {
     if (reason?.includes('liquidación ajustada o manual')) {
       return json({ error: `La plata se devolvió, pero ${reason}` }, 409, origin);
     }
-    return json({ error: 'La plata se devolvió, pero no se pudo anotar. Avisanos: el aviso de Mercado Pago lo va a corregir solo.' }, 500, origin);
+    return json({ error: 'La plata se devolvió, pero no se pudo anotar. La compra quedó reservada para revisión manual; verificá el pago de Mercado Pago.' }, 500, origin);
   }
   return json({ ok: true }, 200, origin);
 });

@@ -86,8 +86,11 @@ select pg_temp.check(confirm_mp_payment(:'perk_order', '995202', 'refunded', 0, 
 set role authenticated;
 select pg_temp.as_user(:'owner');
 select bar_void('a0000000-0000-0000-0000-000000000063');
-select pg_temp.check(void_order(:'perk_order', true) = 'reembolsada',
-  'beneficio de venta deshecha ya no bloquea');
+reset role;
+select pg_temp.check(mark_order_refunded(:'perk_order', :'owner', '995202') = 'devuelto',
+  'beneficio de venta deshecha permite reconciliar la devolución');
+set role authenticated;
+select pg_temp.as_user(:'owner');
 reset role;
 
 \echo 'OK: devoluciones con consumo'
