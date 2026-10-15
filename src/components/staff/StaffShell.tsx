@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { ErrorBoundary } from '@/lib/monitoring';
 import { Icon } from '@/components/ui/Icon';
+import { InstallApp, useAppInstall } from './InstallApp';
 
 export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-left text-[15px] text-ink hover:bg-surface-3';
 
@@ -16,6 +17,7 @@ export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2
  */
 export function StaffShell({ title, perm, right, status, menu, children }: { title: string; perm: Permission; right?: ReactNode; status?: ReactNode; menu?: ReactNode; children: ReactNode }) {
   const session = useSession();
+  const installation = useAppInstall();
   // Modo sin señal: la pantalla de puerta/barra queda guardada en el celular (public/staff/sw.js).
   useEffect(() => {
     if ('serviceWorker' in navigator && location.pathname.startsWith('/staff/')) {
@@ -68,7 +70,7 @@ export function StaffShell({ title, perm, right, status, menu, children }: { tit
           </details>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pt-4 pb-24"><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
+      <main id="contenido" className="mx-auto max-w-6xl px-4 pt-4 pb-24"><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
       <Toaster />
     </div>
   );

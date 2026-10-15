@@ -26,6 +26,13 @@ const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toStr
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href={manifest} />
+    {manifest.startsWith('/staff/') && <>
+      <link rel="apple-touch-icon" href="/staff/icons/app-192.png" />
+      <script is:inline>
+        window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); window.__mcInstallPrompt = e; });
+        window.addEventListener('appinstalled', function() { window.__mcAppInstalled = true; delete window.__mcInstallPrompt; });
+      </script>
+    </>}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
