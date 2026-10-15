@@ -34,6 +34,7 @@ export default function BarApp() {
   const [last, setLast] = useState<{ ref: string; text: string; at: number } | null>(null);
   const [closing, setClosing] = useState(false);
   const saleRef = useRef(newRef());
+  const scannerDialog = useRef<HTMLDialogElement>(null);
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
   const [online, setOnline] = useState(true);
   useWakeLock(true);
@@ -45,6 +46,12 @@ export default function BarApp() {
   }, []);
   // "Deshacer" disponible 60 s.
   useEffect(() => { if (!last) return; const id = setTimeout(() => setLast(null), 60_000); return () => clearTimeout(id); }, [last]);
+  useEffect(() => {
+    const dialog = scannerDialog.current;
+    if (!dialog) return;
+    if (scanning && !dialog.open) dialog.showModal();
+    if (!scanning && dialog.open) dialog.close();
+  }, [scanning]);
 
   const categories = useMemo(() => {
     const ids = [...new Set(products.map((p) => p.category))];
@@ -101,7 +108,7 @@ export default function BarApp() {
     <StaffShell
       title={station}
       perm="bar.charge"
-      status={<span className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</span>}
+      status={<span role="status" className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</span>}
       menu={<>
         <FullscreenItem />
         <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cierre de caja</button>
@@ -202,13 +209,18 @@ export default function BarApp() {
         </aside>
       </div>
 
-      {scanning && (
-        <div role="dialog" aria-modal="true" aria-label="Escanear QR del cliente" className="fixed inset-0 z-50 flex flex-col bg-bg p-4">
+      <dialog
+        ref={scannerDialog}
+        aria-label="Escanear QR del cliente"
+        onClose={() => setScanning(false)}
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-ink backdrop:bg-black/70 open:flex open:flex-col"
+      >
+        {scanning && <div className="flex min-h-0 flex-1 flex-col p-4">
           <p className="mb-3 text-center text-lg font-semibold">Escaneá el QR de la entrada o del beneficio</p>
           <div className="min-h-0 flex-1"><Scanner onScan={identify} fill /></div>
           <Button variant="secondary" size="lg" className="mt-3" onClick={() => setScanning(false)}>Cancelar</Button>
-        </div>
-      )}
+        </div>}
+      </dialog>
       <CloseModal open={closing} station={station} onClose={() => setClosing(false)} />
     </StaffShell>
   );

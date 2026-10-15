@@ -37,17 +37,17 @@ La revisión de seguridad confirmó que los RPC del trabajador no son ejecutable
 
 ### Ya preparado
 
-La Edge Function `send-auth-email` está desplegada en Supabase. Incluye correos en español para confirmar registro, recuperar contraseña y aceptar invitaciones. El envío requiere firma Standard Webhooks del servidor Auth; no acepta solicitudes del navegador. Usa idempotencia y rechaza errores del proveedor sin declarar el correo enviado.
+La Edge Function `send-auth-email` está desplegada en Supabase. Incluye correos en español para confirmar registro, recuperar contraseña, aceptar invitaciones e ingresar por magic link. El envío requiere firma Standard Webhooks del servidor Auth; no acepta solicitudes del navegador. Usa idempotencia, admite dos secretos durante una rotación y rechaza errores del proveedor sin declarar el correo enviado.
 
-Está inactiva por defecto y responde HTTP 503 mientras falte configuración. **No activar el Send Email Hook todavía**: si Auth apunta a esta función sin secretos/remitente, bloqueará sus correos.
+El hook de Auth sigue inactivo. La función reutiliza el remitente, sitio y casilla de respuestas ya configurados para entradas, y responde HTTP 503 mientras falte la clave de Resend o el secreto del hook. **No activar el Send Email Hook antes de cargar su secreto**: una función incompleta bloquea los correos de Auth.
 
 ### Activación con el dominio verificado
 
 1. El dominio `malacostumbrefest.com.ar` ya está verificado. El dominio de prueba resend.dev no habilita correo real a todos los clientes.
-2. Crear una [clave Resend](https://resend.com/api-keys) de sending_access limitada a ese dominio.
+2. La clave `RESEND_API_KEY` ya está cargada para los mails de entradas; Auth puede compartirla. Si se rota, usar una clave Resend de sending_access limitada a ese dominio.
 3. En [Supabase Auth Hooks](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/hooks), preparar un Send Email Hook HTTPS con URL `https://tdjcdjnonufvieicazxz.supabase.co/functions/v1/send-auth-email` y generar su secreto.
-4. Cargar en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets): `RESEND_API_KEY`, `SEND_EMAIL_HOOK_SECRET`, `MAIL_FROM`, `AUTH_SITE_URL` y `AUTH_EMAIL_ENABLED=true`. Ningún secreto va en Git ni en variables PUBLIC_.
-5. Remitente elegido: `Mala Costumbre <entradas@malacostumbrefest.com.ar>`; URL del sitio: `https://malacostumbrefest.com.ar`.
+4. Cargar solo el secreto nuevo como `SEND_EMAIL_HOOK_SECRET` en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets). Para rotarlo sin corte, aceptar temporalmente `nuevo|anterior`. Ningún secreto va en Git ni en variables PUBLIC_.
+5. Remitente y sitio salen de `private.mail_state`: `Mala Costumbre <entradas@malacostumbrefest.com.ar>` y `https://malacostumbrefest.com.ar`. `MAIL_FROM`, `MAIL_REPLY_TO` y `AUTH_SITE_URL` solo sirven como overrides. `AUTH_EMAIL_ENABLED=false` es el apagado de emergencia.
 6. Configurar [Auth URLs](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/url-configuration): Site URL real y redirecciones exactas `/login` y `/restablecer`.
 7. Activar el hook solo después de completar los pasos previos. Probar confirmación, recuperación y enlace vencido con una cuenta propia autorizada.
 
@@ -56,7 +56,7 @@ La integración actual no expone escritura de secretos ni ajustes Auth. Esos pas
 ### Alcance y límites
 
 - No configura SMTP: este enfoque usa el Send Email Hook con API Resend.
-- Acciones soportadas: signup, recovery e invite. Cambio de correo, magic link y reautenticación están pendientes; el hook devuelve error para esas acciones.
+- Acciones soportadas: signup, recovery, invite y magiclink. Cambio de correo y reautenticación están pendientes; el hook devuelve error para esas acciones.
 - Revisar el límite contratado en Resend antes de abrir la venta: entradas y autenticación comparten cuota del proveedor.
 - No se generó cuenta owner ni se implementó asignación automática de rol.
 - La función está desplegada; el flujo de Auth NO está conectado a ella hasta que se active el hook.

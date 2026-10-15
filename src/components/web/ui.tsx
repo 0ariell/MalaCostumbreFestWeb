@@ -20,7 +20,7 @@ const pillTone: Record<PillTone, string> = {
   chrome: 'bg-chrome text-black hover:bg-white',
   dark: 'bg-black text-white hover:bg-[#1b1424]',
 };
-const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-10 px-4 text-[15px]' };
+const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-10 px-4 text-[15px]', head: 'h-11 px-4 text-[14px]' };
 export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
 
 export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {

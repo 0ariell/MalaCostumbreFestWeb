@@ -26,6 +26,7 @@ const HELP: Record<string, string> = {
   usuarios: 'Invitá personas y elegí sus permisos.',
   blacklist: 'Gestioná las personas que no pueden ingresar.',
   auditoria: 'Revisá quién hizo cada cambio y cuándo.',
+  operacion: 'Incidentes, recordatorios previos y cierre seguro del evento, en un solo lugar.',
 };
 
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
@@ -34,6 +35,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   publicas: () => import('./sections/Publicas'), beneficios: () => import('./sections/Beneficios'), compradores: () => import('./sections/Compradores'),
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
+  operacion: () => import('./sections/Operacion'),
   estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));

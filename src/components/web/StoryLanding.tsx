@@ -88,7 +88,7 @@ function StoryLanding() {
                 step(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
               }}
             >
-              <div className={`relative flex h-full cursor-pointer flex-col px-5 pt-16 ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
+              <div className={`relative flex h-full cursor-pointer flex-col px-5 pt-[84px] ${tk.count ? 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]' : 'pb-6'}`}>{c.node}</div>
             </article>
           ))}
         </div>
@@ -109,16 +109,16 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
   return (
     <section aria-label="Fecha y entradas de Mala Costumbre" className="relative hidden overflow-hidden lg:block">
       <div aria-hidden className="smoke pointer-events-none absolute inset-0 opacity-70" />
-      <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-14 xl:gap-20 xl:px-16">
+      <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-10 xl:gap-20 xl:px-16">
         <div className="flex min-w-0 flex-col pt-6">
           <picture>
             <source type="image/webp" srcSet="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width:1280px) 600px, 50vw" />
-            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[650px]" fetchPriority="high" />
+            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[540px]" fetchPriority="high" />
           </picture>
-          <h1 className="flyer mt-4 text-[clamp(76px,7.5vw,116px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
-          <p className="mt-6 max-w-[26ch] text-[24px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
-          <div className="mt-8 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
-          <PillLink href="#preguntas" size="sm" tone="outline" className="mt-8 min-h-11 self-start">Preguntas frecuentes</PillLink>
+          <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
+          <p className="mt-5 max-w-[26ch] text-[22px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
+          <div className="mt-6 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
+          <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
         <div className="flex min-h-[590px] max-h-[800px] flex-col rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
           {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
@@ -139,12 +139,11 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
 function GenreMarquee() {
   const [paused, setPaused] = useState(false);
   return <div className="flex items-center gap-4 overflow-hidden border-y border-line bg-chrome py-1 pl-4 text-black">
-    <p className="sr-only">Reggaeton Perreo Bellakeo</p>
-    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>Reggaeton · Perreo · Bellakeo <span className="ml-8">✦</span></span>)}</div></div>
+    <p className="sr-only">{E.genres.join(', ')}</p>
+    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{E.genres.join(' · ')} <span className="ml-8">✦</span></span>)}</div></div>
     <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)} className="mr-4 min-h-11 shrink-0 cursor-pointer rounded-full border border-black/35 px-4 text-xs font-semibold">{paused ? 'Reanudar' : 'Pausar'}</button>
   </div>;
 }
-
 
 /** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
 function urgency(common: Line[]): string | null {
@@ -293,7 +292,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1.5">
                 <span className={`num text-[18px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
-                {!sold && !tk.closed && (l.t.kind === 'mesa'
+                {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}
               </span>
@@ -337,7 +336,7 @@ function Night() {
           </div>
         ))}
       </dl>
-      <div className="mt-auto flex flex-col gap-4 pt-4">
+      <div className="mt-10 flex flex-col gap-4">
         {lineupReady
           ? <ul>{E.lineup.map((a) => <li key={a.name} className="flyer text-[34px] text-white">{a.name}</li>)}</ul>
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}

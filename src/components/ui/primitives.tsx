@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 /** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
@@ -143,6 +143,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
 /** Modal: en el celular sube desde abajo (hoja), en la compu queda centrado. */
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -152,6 +153,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className="mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
@@ -160,8 +162,8 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
         <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
           <div className="mx-auto -mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">{title}</h2>
-            <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
+            <h2 id={titleId} className="text-lg font-bold">{title}</h2>
+            <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
           </div>
           {children}
         </div>

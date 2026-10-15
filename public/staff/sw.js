@@ -6,16 +6,30 @@
  *  - Supabase: nunca se guarda (los datos los maneja la app, con su propia lista y cola).
  * Interruptor de apagado: si existe /staff/sw-off.txt, se desinstala solo y borra lo guardado.
  */
-const CACHE = 'mc-staff-v3';
+const CACHE_PREFIX = 'mc-staff-';
+const CACHE = `${CACHE_PREFIX}v4`;
 const PAGES = ['/staff/puerta', '/staff/barra', '/staff/escaner'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PAGES)).catch(() => undefined).then(() => self.skipWaiting()));
+  // Si la precarga falla, se conserva el worker anterior en vez de activar una version incompleta.
+  e.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(PAGES);
+      await self.skipWaiting();
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    // Este worker comparte el origen con la web publica: solo limpia sus propias versiones.
+    for (const key of await caches.keys()) {
+      if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key);
+    }
     await self.clients.claim();
     await killSwitch();
   })());
@@ -25,7 +39,9 @@ async function killSwitch() {
   try {
     const r = await fetch('/staff/sw-off.txt', { cache: 'no-store' });
     if (r.ok) {
-      for (const key of await caches.keys()) await caches.delete(key);
+      for (const key of await caches.keys()) {
+        if (key.startsWith(CACHE_PREFIX)) await caches.delete(key);
+      }
       await self.registration.unregister();
       return true;
     }
@@ -57,10 +73,16 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/brand/')) {
+    const fresh = (async () => {
+      const res = await fetch(req);
+      const cache = await caches.open(CACHE);
+      if (res.ok) await cache.put(req, res.clone());
+      return res;
+    })().catch(() => undefined);
+    e.waitUntil(fresh.then(() => undefined));
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(req);
-      const fresh = fetch(req).then((res) => { if (res.ok) void cache.put(req, res.clone()); return res; }).catch(() => undefined);
       return hit || (await fresh) || Response.error();
     })());
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildTicketEmail, ticketLink, retryMinutes, type TicketMail } from '../../../../supabase/functions/enviar-mails/email';
 import { deliverMails, type Rpc } from '../../../../supabase/functions/enviar-mails/worker';
+import { decodeRpcResponse } from '../../../../supabase/functions/enviar-mails/rpc';
 
 const token = 'MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc';
 const message: TicketMail = { id: 'mail-1', kind: 'recibida', to: 'juan@example.org', name: 'Juan', passes: [{ holder: 'Juan <script>', type: 'Grupo', vip: true, people: 2, until: '02:30', credit: 0, token }], event: { name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', address: 'Castelar', doors_open: '23:00' } };
@@ -14,6 +15,10 @@ function database(mail: TicketMail | null = message) {
   });
 }
 describe('correo de entradas', () => {
+  it('acepta respuestas vacías de RPC void sin convertir un envío correcto en 503', async () => {
+    await expect(decodeRpcResponse<void>(new Response(null, { status: 204 }))).resolves.toBeNull();
+    await expect(decodeRpcResponse<{ ok: boolean }>(new Response('{"ok":true}'))).resolves.toEqual({ ok: true });
+  });
   it('manda instrucciones sin cuenta, grupos, horario argentino y HTML escapado', () => {
     const email = buildTicketEmail(message, config.siteUrl);
     expect(email.text).toContain('No necesitás registrarte');
@@ -28,6 +33,12 @@ describe('correo de entradas', () => {
   it('la prueba no inventa un QR', () => {
     const email = buildTicketEmail({ ...message, kind: 'prueba', passes: [] }, config.siteUrl);
     expect(email.text).toContain('no es una entrada');
+    expect(email.html).not.toContain('cid:');
+  });
+  it('el recordatorio usa su tarea y no inventa un QR', () => {
+    const email = buildTicketEmail({ ...message, kind: 'recordatorio', passes: [], reminder: { title: 'Confirmar seguridad', detail: 'Llamar al encargado antes de las 18.', remind_at: '2026-11-20T18:00:00Z' } }, config.siteUrl);
+    expect(email.subject).toBe('Recordatorio: Confirmar seguridad');
+    expect(email.text).toContain('Llamar al encargado');
     expect(email.html).not.toContain('cid:');
   });
   it('cada pase tiene su propio QR, link y datos del grupo, con el logo real', () => {

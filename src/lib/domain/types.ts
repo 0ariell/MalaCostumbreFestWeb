@@ -109,6 +109,8 @@ export interface EventInvitation {
   createdAt: ISODate;
   acceptedAt?: ISODate | null;
   acceptedUser?: ID | null;
+  /** Se retiró antes de ser aceptada (por ejemplo, al finalizar el evento). */
+  revokedAt?: ISODate | null;
 }
 
 export interface Promoter {

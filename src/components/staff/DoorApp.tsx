@@ -133,7 +133,7 @@ export default function DoorApp() {
           <Scanner onScan={scan} label="Escanear con la cámara" />
           <section aria-labelledby="door-q-label" className="mt-2">
             <SectionLabel id="door-q-label">Buscar por DNI o nombre</SectionLabel>
-            <input id="door-q" className="input" inputMode="search" placeholder="Ej. 43218 o Martina" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="door-q" aria-labelledby="door-q-label" className="input" inputMode="search" placeholder="Ej. 43218 o Martina" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="mt-2">
               {results.map((e) => (
                 <ListRow key={e.ticketId}>

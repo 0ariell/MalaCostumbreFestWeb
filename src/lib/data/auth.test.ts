@@ -46,12 +46,26 @@ describe('session races',()=>{
     expect(authStore.snapshot()?.id).toBe('user');
     expect(localStorage.getItem('mc-auth-session')).not.toBeNull();
   });
+  it('clears a server-rejected session when GoTrue responds with 403',async()=>{
+    let rejectSession=false;
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}});
+      if(url.includes('/auth/v1/user') && rejectSession) return response({message:'Session not found',code:'session_not_found'},403);
+      return response([]);
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    rejectSession=true;
+    await auth.bootstrap(true);
+    expect(authStore.snapshot()).toBeNull();
+    expect(localStorage.getItem('mc-auth-session')).toBeNull();
+  });
 });
 describe('verified callbacks and event permissions',()=>{
-  it('verifies a signup callback with the server and clears tokens from the URL',async()=>{
+  it.each(['signup','magiclink'])('verifies a %s callback with the server and clears tokens from the URL',async(type)=>{
     vi.stubGlobal('window',{addEventListener:vi.fn(),setInterval:vi.fn()});
     vi.stubGlobal('document',{visibilityState:'visible'});
-    const location={origin:'https://site.example.org',pathname:'/login',search:'',hash:'#type=signup&access_token=confirmed&refresh_token=refresh&expires_in=3600'};
+    const location={origin:'https://site.example.org',pathname:'/login',search:'',hash:`#type=${type}&access_token=confirmed&refresh_token=refresh&expires_in=3600`};
     vi.stubGlobal('location',location);
     const replaceState=vi.fn(()=>{location.hash='';});
     vi.stubGlobal('history',{replaceState});

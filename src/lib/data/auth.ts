@@ -135,7 +135,7 @@ const redirectOrigin = () => typeof location !== 'undefined' ? location.origin :
 async function consumeConfirmation() {
   if (typeof location === 'undefined') return;
   const params = new URLSearchParams(location.hash.slice(1));
-  if (params.get('type') !== 'signup') return;
+  if (!['signup', 'magiclink'].includes(params.get('type') || '')) return;
   const token = params.get('access_token');
   const refreshToken = params.get('refresh_token');
   if (!token || !refreshToken) return;
@@ -144,6 +144,7 @@ async function consumeConfirmation() {
     const user = await request('user',undefined,token,'GET');
     if (!saveSession({access_token:token,refresh_token:refreshToken,expires_in:Number(params.get('expires_in') || 3600),user},attempt)) throw new Error('No se pudo confirmar la sesión.');
   } finally {
+    // El fragmento contiene credenciales: quitarlo aun si la verificación falla.
     history.replaceState(null,'',location.pathname + location.search);
   }
 }
@@ -169,7 +170,7 @@ export const auth = {
   async bootstrap(force = false): Promise<void> {
     if (bootstrapPending) return bootstrapPending;
     load();
-    const hasConfirmation = typeof location !== 'undefined' && location.hash.includes('type=signup');
+    const hasConfirmation = typeof location !== 'undefined' && /(?:^|&)type=(?:signup|magiclink)(?:&|$)/.test(location.hash.slice(1));
     const fresh = !!session && session.expires_at > Date.now()/1000 + 60;
     if (!force && !hasConfirmation && status.ready && (!session || (fresh && Date.now() - verifiedAt < VERIFY_EVERY_MS))) return;
     bootstrapPending = (async () => {
@@ -190,7 +191,9 @@ export const auth = {
       } catch (error) {
         if (attempt !== epoch) return;
         verifiedRoles = EMPTY_ROLES;
-        if (error instanceof AuthError && error.status === 401) { epoch++; persist(null); }
+        // GoTrue devuelve tanto 401 como 403 para sesiones inválidas o revocadas.
+        // Conservar una sesión rechazada provoca redirecciones y reintentos infinitos.
+        if (error instanceof AuthError && [401,403].includes(error.status)) { epoch++; persist(null); }
         setStatus(error instanceof Error ? error.message : 'No se pudo verificar la sesión.');
       } finally { bootstrapPending = null; }
     })();

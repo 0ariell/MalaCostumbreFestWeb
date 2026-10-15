@@ -73,7 +73,14 @@ test('escáner solo: abre a pantalla completa con lo justo', async ({ page, cont
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rpc\/door_list_v2/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   await page.goto('/staff/escaner');
+  await expect(page.getByRole('heading', { name: 'Preparar escáner' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lista para trabajar sin señal' })).toBeVisible();
+  await page.getByRole('button', { name: /Abrir (en pantalla completa|escáner)/ }).click();
   await expect(page.getByText(/Adentro:/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Mantené para buscar por DNI/ })).toBeVisible();
+  const exit = page.getByRole('button', { name: /Mantené para buscar por DNI/ });
+  await expect(exit).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/staff/escaner.webmanifest');
+  await exit.focus();
+  await exit.press('Enter');
+  await expect(page).toHaveURL(/\/staff\/puerta$/);
 });

@@ -3,9 +3,10 @@ import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';
 import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { time } from '@/lib/domain/money';
-import { LinkButton } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Scanner } from './Scanner';
 import { HoldButton, useFullscreen, useWakeLock } from './appMode';
+import { InstallApp, useAppInstall } from './InstallApp';
 
 /**
  * Escáner solo (plan 14 · §7): toda la pantalla es la cámara. Resultado gigante 1,5 s y sigue
@@ -33,8 +34,12 @@ export default function ScannerApp() {
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(true);
   const [groupCount, setGroupCount] = useState(1);
+  const [started, setStarted] = useState(false);
+  const [downloadFeedback, setDownloadFeedback] = useState('');
   const timer = useRef<number | null>(null);
+  const groupSelect = useRef<HTMLSelectElement>(null);
   const fs = useFullscreen();
+  const installation = useAppInstall();
   useWakeLock(true);
 
   useEffect(() => {
@@ -45,6 +50,9 @@ export default function ScannerApp() {
   }, []);
   useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
+  useEffect(() => {
+    if (shown?.ok && shown.group?.pending) groupSelect.current?.focus();
+  }, [shown]);
 
   function show(v: DoorVerdict) {
     if (timer.current) clearTimeout(timer.current);
@@ -69,6 +77,46 @@ export default function ScannerApp() {
   const inside = state.entries.filter((e) => e.status === 'usada').length;
   const pending = state.queue.length;
   const g = shown?.ok ? shown.group : undefined;
+  const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
+
+  if (!fs.full && !started) {
+    return (
+      <main className="min-h-dvh bg-bg px-4 py-8 text-ink">
+        <div className="mx-auto flex max-w-lg flex-col gap-6">
+          <div>
+            <p className="text-sm font-semibold text-muted">{state.gate}</p>
+            <h1 className="display mt-1 text-4xl">Preparar escáner</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Instalalo y actualizá la lista con internet antes de abrir la puerta.</p>
+          </div>
+
+          <InstallApp appName="Puerta" state={installation} />
+
+          <section aria-labelledby="scanner-list-title" className="rounded-[var(--radius-box)] border border-line bg-surface p-5">
+            <h2 id="scanner-list-title" className="font-semibold">Lista para trabajar sin señal</h2>
+            <p role="status" className={`mt-2 text-sm ${listAge === null ? 'text-warn-ink' : 'text-muted'}`}>
+              {listAge === null
+                ? 'Todavía no hay una lista guardada en este celular.'
+                : `${state.entries.length} entradas guardadas, actualizadas ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
+            </p>
+            <Button className="mt-4" loading={busy} onClick={async () => {
+              setBusy(true);
+              const result = await door.download();
+              setBusy(false);
+              setDownloadFeedback(result.ok ? `Lista actualizada: ${result.count} entradas.` : result.error);
+            }}>
+              {listAge === null ? 'Bajar lista' : 'Actualizar lista'}
+            </Button>
+            {downloadFeedback && <p role="status" className="mt-3 text-sm text-muted">{downloadFeedback}</p>}
+          </section>
+
+          <Button variant="primary" size="lg" onClick={async () => { if (fs.can) await fs.enter(); setStarted(true); }}>
+            {fs.can ? 'Abrir en pantalla completa' : 'Abrir escáner'}
+          </Button>
+          <LinkButton href="/staff/puerta" variant="ghost">Volver a Puerta</LinkButton>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black text-white select-none">
@@ -83,15 +131,22 @@ export default function ScannerApp() {
 
       {/* Resultado gigante */}
       {shown && (
-        <div aria-live="assertive" className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center ${!shown.ok ? 'bg-bad' : g?.pending ? 'bg-black/90' : 'bg-ok'}`}>
+        <div
+          aria-live={shown.ok && g?.pending ? undefined : 'assertive'}
+          role={shown.ok && g?.pending ? 'dialog' : 'status'}
+          aria-modal={shown.ok && g?.pending ? true : undefined}
+          aria-labelledby={shown.ok && g?.pending ? 'scanner-group-title' : undefined}
+          onKeyDown={(e) => { if (e.key === 'Escape' && shown.ok && g?.pending) setShown(null); }}
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center ${!shown.ok ? 'bg-bad' : g?.pending ? 'bg-black/90' : 'bg-ok'}`}
+        >
           {shown.ok && g?.pending ? (
             <>
-              <p className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</p>
+              <h2 id="scanner-group-title" className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</h2>
               <p className="text-2xl font-bold">{shown.name}{shown.vip ? ' · VIP' : ''}</p>
               <p className="text-lg opacity-80">{g.used ? `Ya entraron ${g.used}. ` : ''}¿Cuántos entran ahora?</p>
               <div className="mt-2 flex w-full max-w-sm gap-3">
                 <label className="sr-only" htmlFor="scanner-group-count">Cantidad que entra</label>
-                <select id="scanner-group-count" className="min-h-20 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-center text-3xl font-extrabold" value={Math.min(groupCount, g.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
+                <select ref={groupSelect} id="scanner-group-count" className="min-h-20 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-center text-3xl font-extrabold" value={Math.min(groupCount, g.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
                   {Array.from({ length: g.remaining }, (_, i) => i + 1).map((n) => <option className="text-black" key={n} value={n}>{n}</option>)}
                 </select>
                 <button type="button" disabled={busy} onClick={() => enter(g.passId, Math.min(groupCount, g.remaining))}

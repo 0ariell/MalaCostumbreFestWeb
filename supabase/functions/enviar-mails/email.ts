@@ -1,11 +1,12 @@
 import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, MAIL_FONT } from '../_shared/mail-design.ts';
 export interface TicketMail {
   id: string;
-  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba';
+  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio';
   to: string;
   name: string | null;
   passes: { holder: string; type: string; vip: boolean; people: number; until: string | null; credit: number; token: string }[];
   event: { name: string; starts_at: string; venue: string; address: string; doors_open: string };
+  reminder?: { title: string; detail: string; remind_at: string };
 }
 
 export const STATIC_TOKEN = /^MC1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.S\.[0-9a-f]{12}$/i;
@@ -19,12 +20,14 @@ export function ticketLink(siteUrl: string, token: string) {
 
 export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const test = mail.kind === 'prueba';
-  if (!test && !mail.passes.length) throw new Error('El correo no tiene entradas.');
+  const reminder = mail.kind === 'recordatorio';
+  if (!test && !reminder && !mail.passes.length) throw new Error('El correo no tiene entradas.');
   const variants = {
     compra: { subject: 'Tus entradas para Mala Costumbre', title: 'Estás adentro.', intro: 'Tu compra está confirmada. Acá están tus QR para entrar.' },
     recibida: { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
     reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: 'Guardalo en tu celular para tenerlo a mano en la puerta.' },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
+    recordatorio: { subject: `Recordatorio: ${mail.reminder?.title ?? mail.event.name}`, title: mail.reminder?.title ?? 'Recordatorio del evento', intro: 'Este aviso fue programado desde el centro de operación.' },
   };
   const { subject, title, intro } = variants[mail.kind];
   const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(mail.event.starts_at));
@@ -32,7 +35,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
   const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
   const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;"><p style="margin:0 0 6px;font-size:18px;line-height:26px;font-weight:700;">${escape(mail.event.name)}</p><p style="margin:0;font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p></td></tr>`;
-  const rows = (test ? [] : mail.passes).map((p, i) => {
+  const rows = (test || reminder ? [] : mail.passes).map((p, i) => {
     const link = ticketLink(siteUrl, p.token);
     const people = `${p.people} ${p.people === 1 ? 'lugar' : 'lugares'}`;
     const until = p.until ? `Ingreso hasta las ${p.until} (hora argentina).` : '';
@@ -47,11 +50,12 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
         <div style="padding-top:16px;">${mailParagraph(group || 'También tenés el QR adjunto como imagen para guardarlo sin conexión.', true, true)}</div>`)+`<tr><td height="16" style="height:16px;line-height:16px;font-size:1px;">&nbsp;</td></tr>`,
     };
   });
+  const reminderDetail = reminder ? (mail.reminder?.detail?.trim() || 'Revisá esta tarea antes del evento.') : '';
   return { subject,
-    text: `${subject}\n\n${eventText}\n\n${intro}\n${test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test ? '' : notes}`,
-    html: mailFrame({ subject, title, preheader: test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.', intro, siteUrl,
-      content: event + rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : ''),
-      footer: test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}` }),
+    text: `${subject}\n\n${eventText}\n\n${intro}\n${reminder ? reminderDetail : test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test || reminder ? '' : notes}`,
+    html: mailFrame({ subject, title, preheader: reminder ? reminderDetail : test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.', intro, siteUrl,
+      content: event + rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : reminder ? mailPaper(mailParagraph(reminderDetail, true)) : ''),
+      footer: reminder ? 'Recordatorio programado por el equipo de Mala Costumbre.' : test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}` }),
   };
 }
 

@@ -37,13 +37,29 @@ export function useFullscreen() {
 export function HoldButton({ ms = 1500, onHold, children, className = '' }: { ms?: number; onHold: () => void; children: React.ReactNode; className?: string }) {
   const timer = useRef<number | null>(null);
   const [holding, setHolding] = useState(false);
-  const start = () => { setHolding(true); timer.current = window.setTimeout(() => { setHolding(false); onHold(); }, ms); };
-  const stop = () => { setHolding(false); if (timer.current) clearTimeout(timer.current); };
+  const stop = () => {
+    setHolding(false);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const start = () => {
+    stop();
+    setHolding(true);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      setHolding(false);
+      onHold();
+    }, ms);
+  };
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
   return (
     <button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => { if (e.detail === 0) onHold(); }}
       className={`relative min-h-11 cursor-pointer select-none overflow-hidden rounded-[var(--radius-ctl)] px-3 text-sm text-muted ${className}`}>
       <span aria-hidden className="absolute inset-y-0 left-0 bg-white/15" style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${ms}ms linear` : 'none' }} />
-      <span className="relative">{children}</span>
+      <span className="relative">{children}<span className="sr-only">. Con teclado, presiona Enter o Espacio una vez.</span></span>
     </button>
   );
 }

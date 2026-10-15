@@ -36,7 +36,7 @@ export default function Usuarios() {
   const [last, setLast] = useState<{ email: string; applied: boolean } | null>(null);
   const staff = db.profiles.filter((p) => db.roles.some((r) => r.userId === p.id && r.role !== 'cliente'));
   const organizers = db.roles.filter((r) => r.role === 'organizador' && r.active).map((r) => db.profiles.find((p) => p.id === r.userId)).filter((p): p is NonNullable<typeof p> => !!p);
-  const pending = (db.invitations ?? []).filter((i) => !i.acceptedAt);
+  const pending = (db.invitations ?? []).filter((i) => !i.acceptedAt && !i.revokedAt);
   const emailError = touched ? emailIssue(f.email) : '';
 
   async function submit(e: SyntheticEvent) {

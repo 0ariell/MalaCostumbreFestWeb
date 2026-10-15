@@ -1,5 +1,6 @@
 import QRCode from 'npm:qrcode@1.5.4';
 import { deliverMails, type Rpc, type WorkerConfig } from './worker.ts';
+import { decodeRpcResponse } from './rpc.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 Deno.serve(async req => {
@@ -9,7 +10,7 @@ Deno.serve(async req => {
   const rpc: Rpc = async (name, body) => {
     const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`RPC ${name}: ${res.status}`);
-    return await res.json();
+    return await decodeRpcResponse(res);
   };
   try {
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');

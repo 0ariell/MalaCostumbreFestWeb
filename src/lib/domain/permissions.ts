@@ -17,6 +17,7 @@ export const PERMISSIONS = {
   'config.edit': 'Configurar evento, entradas, precios y objetivos',
   'users.manage': 'Invitar usuarios y asignar roles',
   'audit.view': 'Ver la auditoría',
+  'operations.manage': 'Resolver incidentes, recordatorios y cierre',
   'door.scan': 'Controlar el ingreso',
   'bar.charge': 'Cobrar en la barra',
   'tickets.own': 'Ver y transferir sus entradas',
