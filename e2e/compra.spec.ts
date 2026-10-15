@@ -112,3 +112,22 @@ test('transferencia: alias, monto y código; el comprador avisa y queda en revis
   await page.getByRole('button', { name: 'Ya transferí' }).click();
   await expect(page.getByText('Estamos revisando tu transferencia')).toBeVisible();
 });
+
+test('pago: una URL de rechazo no afirma "no se te cobró" si el servidor dice que está pagada', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await install(page, { persona: 'cliente', latency: 20 });
+  // MP devolvió con estado=rechazado, pero el webhook ya confirmó la compra: manda el servidor.
+  await catalog(page, () => ({ status: 'pagada', total: 39000, buyer_email: 'lucia@example.com', pay_method: 'mp', short_code: 'MC-00009', reserved_until: null, transfer_reported_at: null }));
+  await page.route(/rpc\/my_ticket_secrets/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' }));
+  await page.goto('/checkout?orden=cccccccc-0000-0000-0000-0000000000f9&estado=rechazado');
+  await expect(page.getByRole('heading', { name: /Estás\s*adentro/ })).toBeVisible();
+  await expect(page.getByText(/No se te cobró nada/)).toHaveCount(0);
+});
+
+test('pago: rechazo confirmado por el servidor (compra expirada) sí dice que no hubo cobro', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await install(page, { persona: 'cliente', latency: 20 });
+  await catalog(page, () => ({ status: 'expirada', total: 39000, buyer_email: 'lucia@example.com', pay_method: 'mp', short_code: 'MC-00010', reserved_until: null, transfer_reported_at: null }));
+  await page.goto('/checkout?orden=cccccccc-0000-0000-0000-0000000000fa&estado=rechazado');
+  await expect(page.getByText(/No se te cobró nada/)).toBeVisible();
+});

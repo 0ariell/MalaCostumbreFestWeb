@@ -264,7 +264,11 @@ const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_K
 function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
   const { user, ready } = useSession();
   // Si esta compra ya se confirmó en esta pestaña (por ejemplo, volvés con atrás), no se repite la espera.
-  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>(() => (wasConfirmed(orderId) ? 'pagada' : reported === 'rechazado' ? 'fallo' : 'esperando'));
+  // La URL con la que Mercado Pago te devuelve (estado=rechazado/aprobado) no decide nada: puede estar
+  // desactualizada. El que manda es el estado real de la compra (lo confirma el webhook). Por eso siempre
+  // verificamos contra el servidor antes de afirmar "pagaste" o "no se te cobró".
+  const rejected = reported === 'rechazado';
+  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>(() => (wasConfirmed(orderId) ? 'pagada' : 'esperando'));
   const [email, setEmail] = useState('');
   const [info, setInfo] = useState<OrderStatusInfo | null>(null);
   const free = reported === 'gratis' || info?.payMethod === 'gratis';
@@ -284,7 +288,9 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
         // Transferencia: espera a que un dueño la confirme (puede tardar), sin límite de intentos.
         if (res.value.payMethod === 'transferencia') { setState('transferencia'); setTimeout(poll, 10000); return; }
       }
-      if (tries >= 45) { setState('demora'); return; }
+      // Si MP te devolvió como rechazado, verificamos un rato corto (no te dejamos esperando de gusto);
+      // si el servidor todavía no lo marca revertido, mostramos un aviso prudente, sin afirmar que no hubo cobro.
+      if (tries >= (rejected ? 6 : 45)) { setState(rejected ? 'fallo' : 'demora'); return; }
       setTimeout(poll, 2000);
     }
     void poll();
@@ -317,14 +323,22 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
     </>);
-  if (state === 'fallo')
+  if (state === 'fallo') {
+    // "No se te cobró nada" solo cuando el servidor confirma que la compra se revirtió (venció/anuló/devolvió).
+    const reversed = !!info && ['expirada', 'anulada', 'reembolsada'].includes(info.status);
     return frame(1, <>
       <Flyer size="md">El pago no se completó</Flyer>
       <p className="text-muted">{info?.payMethod === 'transferencia'
         ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
-        : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
-      <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
+        : reversed
+          ? 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'
+          : 'Mercado Pago marcó el pago como rechazado. Revisá Mis entradas por las dudas; si ves un cargo y no tenés tus entradas, escribinos con tu código y lo resolvemos.'}</p>
+      <div className="flex w-full flex-col gap-2">
+        <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
+        {!reversed && <PillLink href="/mi-cuenta" tone="outline" className="w-full">Ver mis entradas</PillLink>}
+      </div>
     </>);
+  }
   if (state === 'demora')
     return frame(1, <>
       <Flyer size="md">Esperando a Mercado Pago</Flyer>
