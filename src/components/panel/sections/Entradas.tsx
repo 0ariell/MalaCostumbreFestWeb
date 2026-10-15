@@ -127,13 +127,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
-          <p className="mt-0.5 text-[13px] text-muted">{batches.length > 1 ? 'Se venden en orden: cuando una se agota, pasa automáticamente a la siguiente.' : batches.length ? 'Esta tanda define el precio y el cupo que se vende.' : 'Todavía no tiene precio: no se vende.'}</p>
-          {batches.length > 0 && (
-            <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
-              <span>{batches.length > 1 ? 'Tanda' : ''}</span><span>Estado</span><span>Precio</span><span>Cupo total</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
-            </div>
-          )}
-          <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} solo={batches.length === 1} />)}</ul>
+          <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
 
           <details className="group mt-6 rounded-[var(--radius-ctl)] border border-line-strong">
@@ -141,7 +135,6 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
               Configuración de la entrada <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />
             </summary>
             <div className="border-t border-line px-3 pb-4 pt-3">
-              <p className="mb-3 text-[13px] text-muted">Estos datos aplican a todas las tandas de esta entrada.</p>
           <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Tipo" hint="Mesa: se reserva entera; las demás se eligen por cantidad.">
@@ -291,7 +284,7 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
 
 void LegacyBatchRow;
 
-function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
+function BatchRow({ batch, state, position, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; solo?: boolean }) {
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
@@ -331,7 +324,7 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
           <p className="mt-1 text-[13px] text-muted">{x.free ? 'Gratis' : money(x.price)} · quedan {left}</p>
         </div>
         <div className="flex items-center gap-2">
-          {!solo && <span className="text-[12px] text-muted">Tanda {batch.sortOrder + 1}</span>}
+          {!solo && <span className="text-[12px] text-muted">Tanda {position}</span>}
           <Button size="sm" variant={editing ? 'ghost' : 'primary'} onClick={() => setEditing(!editing)}>{editing ? 'Cerrar edición' : 'Editar tanda'}</Button>
         </div>
       </div>
@@ -345,6 +338,7 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
 
       {editing && (
         <div className="mt-4 border-t border-line pt-4">
+          <h5 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Editar tanda {position}</h5>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {!solo && <Field label="Nombre de la tanda"><input className="input" value={x.name} onChange={(e) => d.set({ name: e.target.value })} /></Field>}
             <Field label="Precio ($)">
