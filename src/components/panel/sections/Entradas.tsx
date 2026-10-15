@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
-import { available, batchesOf, batchRules, batchState, typesSorted } from '@/lib/domain/batches';
+import { available, batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
@@ -93,7 +93,6 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
     setToggling(false);
   }
   const live = batches.find((b) => batchState(db, b) === 'activa');
-  const rules = live ? batchRules(type, live, money) : '';
   const sold = batches.reduce((a, b) => a + b.sold, 0);
   const quota = batches.reduce((a, b) => a + b.quota, 0);
   const status = !batches.length ? 'Sin tandas: no se puede vender'
@@ -151,7 +150,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
               </select>
             </Field>
             <Field label="Descripción en la web" className="sm:col-span-2"
-              hint={f.description.trim() ? 'En la web se lee solo este texto debajo del nombre.' : rules ? `Vacía: la web muestra las reglas de la tanda: “${rules}”. Se cambian en Reglas de cada tanda.` : 'Vacía: no se muestra nada debajo del nombre.'}>
+              hint={f.description.trim() ? 'En la web se lee exactamente este texto debajo de cada tanda.' : 'Vacía: no se muestra ningún texto debajo del nombre.'}>
               <input id={`tt-desc-${type.id}`} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </Field>
             <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>

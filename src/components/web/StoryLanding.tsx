@@ -213,11 +213,6 @@ function batchState(b: Batch, active: Batch | undefined): 'gone' | 'now' | 'next
   if (available(b) <= 0) return 'gone';
   return active && b.sortOrder < active.sortOrder ? 'gone' : 'next';
 }
-function batchTitle(b: Batch, typeName: string, credit: number) {
-  if (b.free) return 'QR gratis';
-  return credit > 0 ? 'Con consumición' : typeName.toLowerCase() === 'entrada' ? 'Entrada sola' : typeName;
-}
-
 function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presale: boolean; toVip?: () => void }) {
   if (!tk.load.ready) return <Loading error={tk.load.error} />;
   if (presale) {
@@ -240,17 +235,14 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
           <ol key={l.t.id} aria-label={l.t.name} className="flex flex-col">
             {l.all.map((b) => {
               const st = batchState(b, l.b);
-              const c = unitCredit(l.t, b);
               const left = available(b);
               if (st === 'now') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="flyer text-[28px]">{batchTitle(b, l.t.name, c)}</p>
+                    <p className="flyer text-[28px]">{b.name}</p>
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
                   </div>
-                  <p className="muted mt-1.5 text-[15px]">
-                    {b.free ? `Para entrar hasta las ${b.entryUntil ?? '02:30'}. Una por persona.` : c > 0 ? `Incluye ${money(c)} para gastar en la barra.` : l.t.description}
-                  </p>
+                  {l.t.description.trim() && <p className="muted mt-1.5 text-[15px]">{l.t.description}</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
                       {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
@@ -261,12 +253,11 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                 <li key={b.id} className={`my-2 rounded-[14px] border px-4 py-3 ${st === 'gone' ? 'border-line bg-white/[0.02] opacity-60' : 'border-line-strong bg-white/[0.04]'}`}>
                   <div className="flex items-center justify-between gap-3">
                     <span>
-                      <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-chrome">{st === 'gone' ? 'Tanda agotada' : 'Próxima tanda'}</span>
-                      <span className={`flyer mt-1 block text-[22px] ${st === 'gone' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{batchTitle(b, l.t.name, c)}</span>
+                      <span className={`flyer block text-[22px] ${st === 'gone' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{b.name}</span>
                     </span>
                     <span className={`num shrink-0 text-[20px] font-extrabold ${st === 'gone' ? 'text-white/55' : 'text-white'}`}>{st === 'gone' ? 'Agotada' : money(unitPrice(b))}</span>
                   </div>
-                  {st !== 'gone' && <p className="mt-1 text-[13px] text-white/60">Después de la tanda actual</p>}
+                  {l.t.description.trim() && <p className="mt-1 text-[13px] text-white/60">{l.t.description}</p>}
                 </li>
               );
             })}
