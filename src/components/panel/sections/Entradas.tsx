@@ -126,8 +126,8 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
         <div id={bodyId} className="border-t border-line px-4 pb-4 sm:px-5">
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
-          <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">{batches.length > 1 ? `Tandas de ${type.name}` : 'Precio y cupo'}</h3>
-          <p className="mt-0.5 text-[13px] text-muted">{batches.length > 1 ? 'Se venden en orden: cuando una se agota, pasa sola a la siguiente.' : batches.length ? 'Sin tandas: se vende a este precio hasta que se termine el cupo.' : 'Todavía no tiene precio: no se vende.'}</p>
+          <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
+          <p className="mt-0.5 text-[13px] text-muted">{batches.length > 1 ? 'Se venden en orden: cuando una se agota, pasa automáticamente a la siguiente.' : batches.length ? 'Esta tanda define el precio y el cupo que se vende.' : 'Todavía no tiene precio: no se vende.'}</p>
           {batches.length > 0 && (
             <div aria-hidden className={`${BATCH_GRID} hidden border-b border-line pt-3 pb-2 text-xs font-medium text-muted md:grid`}>
               <span>{batches.length > 1 ? 'Tanda' : ''}</span><span>Estado</span><span>Precio</span><span>Cupo total</span><span className="text-right">Vendidas</span><span className="text-right">Recaudado</span><span />
@@ -136,8 +136,13 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           <ul>{batches.map((b) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
 
-          <h3 className="mt-6 text-[13px] font-semibold tracking-wide text-muted uppercase">Datos del ítem</h3>
-          <div className="mt-3 grid max-w-3xl gap-4 sm:grid-cols-2">
+          <details className="group mt-6 rounded-[var(--radius-ctl)] border border-line-strong">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 text-[13px] font-semibold uppercase tracking-wide text-muted hover:text-ink">
+              Configuración de la entrada <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />
+            </summary>
+            <div className="border-t border-line px-3 pb-4 pt-3">
+              <p className="mb-3 text-[13px] text-muted">Estos datos aplican a todas las tandas de esta entrada.</p>
+          <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field label="Nombre"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Tipo" hint="Mesa: se reserva entera; las demás se eligen por cantidad.">
               <select id={`tt-kind-${type.id}`} className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as TicketKind })}>
@@ -171,6 +176,8 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
             <span className="ml-auto"><DeleteType type={type} sold={sold + batches.reduce((a, b) => a + b.reserved, 0)} /></span>
           </div>
           {last && <p className="mt-2 text-[13px] text-muted">Último cambio: {last.who} · {dateTime(last.at)}</p>}
+            </div>
+          </details>
         </div>
       )}
     </section>
@@ -214,7 +221,7 @@ function Archived({ types }: { types: TicketType[] }) {
 
 const BATCH_GRID = 'md:grid-cols-[minmax(10rem,1.6fr)_6.5rem_12rem_6.5rem_5.5rem_7rem_6.5rem] md:gap-x-3';
 
-function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
+function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
@@ -278,6 +285,95 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
           {!x.free && <Field label="Costo de servicio (lo paga el cliente)" hint="0 = lo absorben ustedes"><MoneyInput id={`bf-${batch.id}`} className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
         </div>
       </details>
+    </li>
+  );
+}
+
+void LegacyBatchRow;
+
+function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
+  const d = useDraft({
+    name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
+    barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
+  });
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const x = d.draft;
+  const left = Math.max(0, x.quota - batch.sold - batch.reserved);
+  const dirty = d.dirty;
+  const tone = state === 'activa' ? 'ok' : state === 'agotada' ? 'bad' : 'neutral';
+  const label = state === 'activa' ? 'Activa' : state === 'agotada' ? 'Agotada' : state === 'proxima' ? 'Próxima' : 'Cerrada';
+
+  async function save() {
+    setBusy(true);
+    const ch = d.changes() as Record<string, unknown>;
+    if ('entryUntil' in ch) ch.entryUntil = ch.entryUntil || null;
+    if ('name' in ch) ch.name = String(ch.name).trim();
+    if (ch.entryUntil && !/^[0-2]\d:[0-5]\d$/.test(String(ch.entryUntil))) {
+      report({ ok: false, error: 'La hora límite va como 02:30.' }, '');
+      setBusy(false);
+      return;
+    }
+    const ok = report(await api.updateBatch(batch.id, ch as Partial<Batch>), `${x.name.trim() || batch.name} guardada`);
+    setBusy(false);
+    if (ok) d.saved();
+  }
+
+  return (
+    <li className="rounded-[var(--radius-ctl)] border border-line-strong bg-surface-2/40 p-3 sm:p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-[15px] font-semibold">{x.name || batch.name}</h4>
+            <Badge tone={tone}>{label}</Badge>
+            {dirty && <Badge tone="warn">Sin guardar</Badge>}
+          </div>
+          <p className="mt-1 text-[13px] text-muted">{x.free ? 'Gratis' : money(x.price)} · quedan {left}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {!solo && <span className="text-[12px] text-muted">Tanda {batch.sortOrder + 1}</span>}
+          <Button size="sm" variant={editing ? 'ghost' : 'primary'} onClick={() => setEditing(!editing)}>{editing ? 'Cerrar edición' : 'Editar tanda'}</Button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 sm:grid-cols-4">
+        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Cupo total</span><b className="num text-[15px]">{x.quota}</b></div>
+        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Vendidas</span><b className="num text-[15px]">{batch.sold}</b></div>
+        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Recaudado</span><b className="num text-[15px]">{x.free ? '—' : money(batch.sold * x.price)}</b></div>
+        <div className="col-span-3 sm:col-span-1"><Progress value={batch.sold} max={x.quota} label={`${batch.sold} de ${x.quota} vendidas`} /></div>
+      </div>
+
+      {editing && (
+        <div className="mt-4 border-t border-line pt-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {!solo && <Field label="Nombre de la tanda"><input className="input" value={x.name} onChange={(e) => d.set({ name: e.target.value })} /></Field>}
+            <Field label="Precio ($)">
+              <div className="flex gap-1.5">
+                {x.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span> : <MoneyInput className="input num min-w-0 flex-1" value={x.price || ''} onChange={(e) => d.set({ price: Number(e.target.value) })} />}
+                <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free, maxPerDni: !x.free ? x.maxPerDni ?? 1 : x.maxPerDni })} className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${x.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
+              </div>
+            </Field>
+            <Field label="Cupo total"><input className="input num" type="number" min={batch.sold + batch.reserved} value={x.quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></Field>
+            <Field label="Descripción en la web" hint="Vacío = no se muestra." clear={() => d.set({ description: '' })} className="sm:col-span-2 lg:col-span-4"><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
+          </div>
+
+          <details className="mt-3 rounded-[var(--radius-ctl)] border border-line">
+            <summary className="cursor-pointer list-none px-3 py-2.5 text-[13px] font-semibold text-muted hover:text-ink">Opciones avanzadas</summary>
+            <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="Saldo de barra incluido" hint="Vacío = usa el de la entrada"><MoneyInput className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+              <Field label="Hora límite de ingreso" hint="Vacío = sin límite" clear={() => d.set({ entryUntil: '' })}><input className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
+              <Field label="Tope por persona (DNI)" hint="Vacío = sin tope"><input className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
+              {!x.free && <Field label="Costo de servicio" hint="0 = lo absorben ustedes"><MoneyInput className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
+            </div>
+          </details>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="primary" loading={busy} disabled={!dirty} onClick={save}>Guardar cambios</Button>
+            {dirty && <Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button>}
+            {!solo && batch.sold + batch.reserved === 0 && <span className="ml-auto"><ConfirmButton label="Borrar tanda" confirm="¿Borrar la tanda?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} /></span>}
+          </div>
+        </div>
+      )}
     </li>
   );
 }
