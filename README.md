@@ -48,6 +48,4 @@ Antes de tocar una pantalla: [PRODUCT.md](PRODUCT.md) (qué necesita el negocio)
 
 ## Correos
 
-Las entradas tienen envío transaccional con QR fijo, reintentos y acceso sin cuenta para quien las recibe. La base y `enviar-mails` están desplegadas y el envío real está configurado y probado. El frontend se publica automáticamente al incorporar los cambios a `main`. La configuración de los correos de autenticación es independiente. Ver [docs/10-correo.md](docs/10-correo.md).
-
-Los links preparados de públicas se arman en **Panel → Links de venta**. Ver [docs/11-links-de-venta.md](docs/11-links-de-venta.md).
+Las entradas tienen envío transaccional con QR fijo, reintentos y acceso sin cuenta para quien las recibe. La base y `enviar-mails` están desplegadas; falta cargar `RESEND_API_KEY` para enviar. El frontend se publica automáticamente al incorporar los cambios a `main`. La configuración de los correos de autenticación es independiente. Ver [docs/10-correo.md](docs/10-correo.md).

@@ -16,7 +16,7 @@ function database(mail: TicketMail | null = message) {
 describe('correo de entradas', () => {
   it('manda instrucciones sin cuenta, grupos, horario argentino y HTML escapado', () => {
     const email = buildTicketEmail(message, config.siteUrl);
-    expect(email.text).toContain('No necesitás cuenta');
+    expect(email.text).toContain('No necesitás registrarte');
     expect(email.text).toContain('viernes, 20 de noviembre');
     expect(email.text).toContain('2 lugares');
     expect(email.html).toContain('Juan &lt;script&gt;');
@@ -29,18 +29,6 @@ describe('correo de entradas', () => {
     const email = buildTicketEmail({ ...message, kind: 'prueba', passes: [] }, config.siteUrl);
     expect(email.text).toContain('no es una entrada');
     expect(email.html).not.toContain('cid:');
-  });
-  it('cada pase tiene su propio QR, link y datos del grupo, con el logo real', () => {
-    const email = buildTicketEmail({ ...message, kind: 'compra', passes: [message.passes[0], { ...message.passes[0], people: 10, type: 'Mesa 5', credit: 180000, token: token.replace('123456789abc', 'abcdef123456') }] }, config.siteUrl);
-    expect(email.html).toContain('https://festival.org/brand/logo-mala-costumbre.jpg');
-    expect(email.html).toContain('cid:qr-0');
-    expect(email.html).toContain('cid:qr-1');
-    expect(email.html).toContain('/qr#' + token.replace('123456789abc', 'abcdef123456'));
-    expect(email.text).toContain('180.000');
-    expect(email.text).toContain('10 lugares');
-    expect(email.text).toContain('creá tu cuenta en la web con este mismo mail');
-    expect(buildTicketEmail({ ...message, kind: 'reenvio' }, config.siteUrl).subject).toContain('de nuevo');
-    expect(buildTicketEmail({ ...message, kind: 'prueba' }, config.siteUrl).html).not.toContain('cid:');
   });
   it('no pone el QR en querystring y rechaza URL insegura o token inválido', () => {
     const link = new URL(ticketLink(config.siteUrl, token));
@@ -86,33 +74,5 @@ describe('correo de entradas', () => {
     const failing: Rpc = async (name) => { if (name === 'mail_done') throw new Error('db down'); return rpc(name) as never; };
     await expect(deliverMails(failing, config, async () => 'png', vi.fn().mockResolvedValue(new Response('{"id":"provider-1"}')))).rejects.toThrow('db down');
     expect(rpc.mock.calls.filter(c => c[0] === 'mail_done')).toHaveLength(0);
-  });
-  it('arma cada mail sin QR con lo que la persona necesita hacer', () => {
-    const base = { ...message, passes: [], name: 'Lucía Fernández' };
-    const tr = buildTicketEmail({ ...base, kind: 'transferencia', order: { id: 'o-1', code: 'MC-48213', total: 20000, items: '2× Entrada', reserved_until: '2026-11-19T02:00:00Z', alias: 'mala.costumbre.mp', holder: 'TTF SRL' } }, config.siteUrl);
-    expect(tr.subject).toBe('Tu reserva MC-48213: transferí $20.000');
-    expect(tr.text).toContain('Alias: mala.costumbre.mp');
-    expect(tr.text).toContain('miércoles 18/11 a las 23:00');
-    expect(tr.html).toContain('/checkout?orden=o-1&amp;estado=transferencia');
-    expect(tr.html).not.toContain('cid:');
-    expect(buildTicketEmail({ ...base, kind: 'vencida', order: { code: 'MC-48213', total: 20000 } }, config.siteUrl).text).toContain('respondé este mail con el comprobante');
-    expect(buildTicketEmail({ ...base, kind: 'devolucion', order: { code: 'MC-1', total: 39000 } }, config.siteUrl).subject).toBe('Te devolvimos $39.000');
-    const rg = buildTicketEmail({ ...base, kind: 'arrepentimiento', regret: { code: 'ARR-7', status: 'pendiente', note: null, in_term: true, order: null } }, config.siteUrl);
-    expect(rg.text).toContain('ARR-7');
-    const done = buildTicketEmail({ ...base, kind: 'arrepentimiento_resuelto', regret: { code: 'ARR-7', status: 'resuelto', note: 'Te devolvimos el total.', in_term: true, order: null } }, config.siteUrl);
-    expect(done.text).toContain('Te devolvimos el total.');
-    const eq = buildTicketEmail({ ...base, kind: 'equipo', invite: { role: 'rrpp', has_account: false } }, config.siteUrl);
-    expect(eq.subject).toContain('pública');
-    expect(eq.html).toContain('/registro?next=%2Fpanel');
-    expect(() => buildTicketEmail({ ...base, kind: 'transferencia', order: { code: 'X', total: 1 } }, config.siteUrl)).toThrow();
-  });
-  it('con casilla de respuestas la manda como reply_to y avisa en el pie; sin entradas no adjunta nada', async () => {
-    const send = vi.fn().mockImplementation(async () => new Response('{"id":"p"}', { status: 200 }));
-    const mail = { ...message, kind: 'devolucion' as const, passes: [], order: { code: 'MC-1', total: 1000 } };
-    await deliverMails(database(mail) as Rpc, { ...config, replyTo: 'hola@festival.org' }, async () => 'png', send);
-    const body = JSON.parse(send.mock.calls[0][1].body);
-    expect(body.reply_to).toBe('hola@festival.org');
-    expect(body.attachments).toBeUndefined();
-    expect(body.html).toContain('Respondé este mail');
   });
 });

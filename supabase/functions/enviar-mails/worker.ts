@@ -1,7 +1,7 @@
 import { buildTicketEmail, retryMinutes, type TicketMail } from './email.ts';
 
 export type Rpc = <T>(name: string, body: Record<string, unknown>) => Promise<T>;
-export interface WorkerConfig { apiKey?: string; sender?: string; siteUrl?: string; replyTo?: string | null; enabled: boolean }
+export interface WorkerConfig { apiKey?: string; sender?: string; siteUrl?: string; enabled: boolean }
 export interface Claim { id: string; lease: string; attempts: number }
 export interface Attachment { filename: string; content: string; content_type: string; content_id: string }
 
@@ -29,10 +29,10 @@ export async function deliverMails(rpc: Rpc, config: WorkerConfig, qr: (token: s
     try {
       const mail = await rpc<TicketMail | null>('mail_prepare', { p_id: job.id, p_lease: job.lease });
       if (!mail) continue;
-      const email = buildTicketEmail(mail, config.siteUrl!, { help: !!config.replyTo });
+      const email = buildTicketEmail(mail, config.siteUrl!);
       const attachments: Attachment[] = [];
       for (const [i, p] of mail.passes.entries()) attachments.push({ filename: `entrada-${i + 1}.png`, content: await qr(p.token), content_type: 'image/png', content_id: `qr-${i}` });
-      const body = JSON.stringify({ from: config.sender, to: [mail.to], ...(config.replyTo ? { reply_to: config.replyTo } : {}), ...email, ...(attachments.length ? { attachments } : {}) });
+      const body = JSON.stringify({ from: config.sender, to: [mail.to], ...email, attachments });
       // El contenido actual puede cambiar tras repartir. Misma versión => misma clave.
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
       const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
