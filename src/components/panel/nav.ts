@@ -10,7 +10,12 @@ export interface NavItem {
   /** Alcanza con tener uno de estos permisos. */
   perms: Permission[];
   group: 'Día a día' | 'Configuración' | 'Control';
+  /** Se oculta a quien tiene este permiso porque ya ve una sección más completa. */
+  hideIf?: Permission;
 }
+
+export const visibleFor = (item: NavItem, can: (permission: Permission) => boolean) =>
+  item.perms.some(can) && !(item.hideIf && can(item.hideIf));
 
 /**
  * Navegación del panel. Cada ítem se muestra solo a quien tiene permiso.
@@ -20,8 +25,8 @@ export const NAV: NavItem[] = [
   { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access'], group: 'Día a día' },
   { section: 'ventas', label: 'Ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
   { section: 'links', label: 'Links de venta', short: 'Links', icon: 'share', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
-  { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], group: 'Día a día' },
-  { section: 'publicas', label: 'Públicas', short: 'Equipo', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
+  { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], hideIf: 'sales.view_all', group: 'Día a día' },
+  { section: 'publicas', label: 'Públicas', short: 'Públicas', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'beneficios', label: 'Beneficios y premios', icon: 'star', perms: ['config.edit'], group: 'Día a día' },
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
