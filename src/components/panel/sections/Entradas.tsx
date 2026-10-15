@@ -219,7 +219,7 @@ const BATCH_GRID = 'md:grid-cols-[minmax(10rem,1.6fr)_6.5rem_12rem_6.5rem_5.5rem
 
 function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
   const d = useDraft({
-    name: batch.name, price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
+    name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
   });
   const last = useLastChange(batch.id);
@@ -274,6 +274,7 @@ function BatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnT
           {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
+          <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda. Vacío = usa la descripción del ítem." className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           <Field label="Consumición por unidad" hint="Vacío = la del tipo de entrada"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
           <Field label="Entra hasta (hora)" hint="Ej. 02:30 · vacío = sin límite"><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
           <Field label="Tope por persona (DNI)" hint="Vacío = sin tope"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
@@ -378,13 +379,13 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const last = batches.at(-1);
   const lastPrice = last && !last.free ? last.price : 0;
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: '', current: '', price: 0, quota: 100, serviceFee: 0, free: false });
+  const [f, setF] = useState({ name: '', description: '', current: '', price: 0, quota: 100, serviceFee: 0, free: false });
   const [busy, setBusy] = useState(false);
   const label = count === 0 ? 'Ponerle precio' : count === 1 ? 'Dividir en tandas' : 'Agregar tanda';
   if (!open)
     return (
       <Button size="sm" className="mt-3" onClick={() => {
-        setF({ name: count === 0 ? type.name : `Tanda ${count + 1}`, current: count === 1 && batches[0]!.name !== type.name ? batches[0]!.name : 'Tanda 1',
+        setF({ name: count === 0 ? type.name : `Tanda ${count + 1}`, description: '', current: count === 1 && batches[0]!.name !== type.name ? batches[0]!.name : 'Tanda 1',
           price: lastPrice ? Math.round((lastPrice * 1.2) / 500) * 500 : 0, quota: 100, serviceFee: 0, free: false });
         setOpen(true);
       }}>{label}</Button>
@@ -396,7 +397,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       const r = await api.updateBatch(batches[0]!.id, { name: f.current.trim() });
       if (!report(r, '')) { setBusy(false); return; }
     }
-    const res = await api.createBatch(type.id, { name: f.name.trim() || (count ? `Tanda ${count + 1}` : type.name), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
+    const res = await api.createBatch(type.id, { name: f.name.trim() || (count ? `Tanda ${count + 1}` : type.name), description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
     setBusy(false);
     if (report(res, count ? `${f.name} agregada a ${type.name}` : `${type.name} ya tiene precio`)) setOpen(false);
   }
@@ -406,6 +407,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       {count === 1 && <Field label="Nombre de la tanda actual" hint={`Se vende primero. Hoy en la web dice “${type.name}”.`} className="mb-3 max-w-xs"><input className="input" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} /></Field>}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]">
         {count > 0 && <Field label={count === 1 ? 'Nombre de la nueva' : 'Nombre'}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
+        <Field label="Descripción en la web" hint="Texto que aparece debajo de esta tanda."><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <Field label="Precio ($)" hint={lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
           <div className="flex gap-1.5">
             {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>

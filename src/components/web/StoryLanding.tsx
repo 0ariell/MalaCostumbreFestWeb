@@ -242,7 +242,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                     <p className="flyer text-[28px]">{b.name}</p>
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
                   </div>
-                  {l.t.description.trim() && <p className="muted mt-1.5 text-[15px]">{l.t.description}</p>}
+                  {(b.description?.trim() || l.t.description.trim()) && <p className="muted mt-1.5 text-[15px]">{b.description?.trim() || l.t.description}</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
                       {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
@@ -257,7 +257,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                     </span>
                     <span className={`num shrink-0 text-[20px] font-extrabold ${st === 'gone' ? 'text-white/55' : 'text-white'}`}>{st === 'gone' ? 'Agotada' : money(unitPrice(b))}</span>
                   </div>
-                  {l.t.description.trim() && <p className="mt-1 text-[13px] text-white/60">{l.t.description}</p>}
+                  {(b.description?.trim() || l.t.description.trim()) && <p className="mt-1 text-[13px] text-white/60">{b.description?.trim() || l.t.description}</p>}
                 </li>
               );
             })}

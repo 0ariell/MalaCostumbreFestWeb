@@ -103,10 +103,10 @@ const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct', 'archivedAt'] as const;
-const BATCH_COLS = ['name', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
+const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
 type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
-type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'free' | 'maxPerDni'>>;
+type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'description' | 'free' | 'maxPerDni'>>;
 
 export const catalog = {
   async updateEvent(patch: Partial<EventInfo>): Promise<Result> {
@@ -145,6 +145,7 @@ export const catalog = {
       p_service_fee: first.serviceFee,
       p_free: !!first.free,
       p_max_per_dni: first.maxPerDni ?? null,
+      p_batch_description: first.description ?? '',
     }, 'ticket_types');
   },
 

@@ -77,6 +77,8 @@ export interface Batch {
   id: ID;
   ticketTypeId: ID;
   name: string;
+  /** Texto visible debajo del nombre en la web; vacío = usa la descripción del ítem. */
+  description?: string;
   sortOrder: number;
   price: number;
   /** Cargo por servicio por unidad (configurable; 0 = lo absorbe la producción). */
