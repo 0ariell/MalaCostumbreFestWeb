@@ -143,11 +143,9 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
 }
 
 function GenreMarquee() {
-  const [paused, setPaused] = useState(false);
-  return <div className="flex items-center gap-4 overflow-hidden border-y border-line bg-chrome py-1 pl-4 text-black">
+  return <div className="overflow-hidden border-y border-line bg-chrome py-1.5 text-black">
     <p className="sr-only">{E.genres.join(', ')}</p>
-    <div aria-hidden className="min-w-0 flex-1 overflow-hidden"><div className={`genre-marquee flyer flex w-max gap-8 text-[32px] ${paused ? '[animation-play-state:paused]' : ''}`}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{E.genres.join(' · ')} <span className="ml-8">✦</span></span>)}</div></div>
-    <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)} className="mr-4 min-h-11 shrink-0 cursor-pointer rounded-full border border-black/35 px-4 text-xs font-semibold">{paused ? 'Reanudar' : 'Pausar'}</button>
+    <div aria-hidden className="genre-marquee flyer flex w-max text-[26px]">{Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-4 pr-4">{E.genres.map((g) => <span key={g} className="flex items-center gap-4">{g}<span className="text-[16px]">✦</span></span>)}</span>)}</div>
   </div>;
 }
 
@@ -291,13 +289,13 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           const sold = !l.b;
           const chosen = l.q > 0;
           return (
-            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-3.5 ${chosen ? 'plate -mx-1 my-1 px-4' : 'border-b border-line last:border-0'}`}>
+            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-2.5 ${chosen ? 'plate my-1 px-3' : 'border-b border-line last:border-0'}`}>
               <span className="min-w-0">
-                <span className={`flyer block text-[24px] ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`block text-[14px] ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
+                <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
+                <span className={`num mt-1 block text-[16px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+                <span className={`block text-[13px] leading-snug ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
               </span>
-              <span className="flex shrink-0 flex-col items-end gap-1.5">
-                <span className={`num text-[18px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+                <span className="flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}
