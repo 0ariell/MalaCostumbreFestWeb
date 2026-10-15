@@ -45,22 +45,17 @@ export function Plate({ className = '', children, as: Tag = 'div' }: { className
  * Tira de capítulos: los nombres se tocan para ir, y una sola línea cromo avanza hasta el actual.
  * La usan la historia de la portada y la compra (Datos → Pago → Listo).
  */
-export function ChapterRail({ items, current, onStep, label }: { items: string[]; current: number; onStep?: (d: -1 | 1) => void; label: string }) {
+export function ChapterRail({ items, current, label }: { items: string[]; current: number; label: string }) {
   const pct = items.length > 1 ? (current / (items.length - 1)) * 100 : 100;
-  const arrow = (d: -1 | 1) => {
-    const off = d < 0 ? current === 0 : current === items.length - 1;
-    return <button type="button" onClick={() => onStep?.(d)} aria-label={d < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={off ? -1 : undefined} aria-hidden={off || undefined} className={`grid size-11 shrink-0 cursor-pointer place-items-center text-white transition-opacity ${off ? 'pointer-events-none opacity-0' : ''}`}><span className={d < 0 ? 'rail-nudge-l rotate-180' : 'rail-nudge-r'}><Icon name="chevron" size={22} /></span></button>;
-  };
   return (
-    <nav aria-label={label} className="flex w-full items-center gap-1">
-      {onStep && arrow(-1)}
-      <div className="min-w-0 flex-1"><ol className="flex items-center justify-between gap-2">
+    <nav aria-label={label} className="w-full">
+      <ol className="flex items-center justify-between gap-2">
         {items.map((it, i) => {
           return <li key={it} aria-current={i === current ? 'step' : undefined} className={`min-w-0 text-[13px] whitespace-nowrap transition-colors ${i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}`}>{it}</li>;
         })}
       </ol><div className="relative mt-2 h-[2px] rounded-full bg-white/15" aria-hidden>
         <span className="absolute inset-y-0 left-0 rounded-full bg-chrome transition-[width] duration-300 ease-out" style={{ width: `${Math.max(pct, 4)}%` }} />
-      </div></div>{onStep && arrow(1)}
+      </div>
     </nav>
   );
 }

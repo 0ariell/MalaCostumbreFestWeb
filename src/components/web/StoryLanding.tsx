@@ -68,7 +68,7 @@ function StoryLanding() {
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
-          <ChapterRail items={chapters.map((c) => c.name)} current={cur} onStep={step} label="Capítulos" />
+          <ChapterRail items={chapters.map((c) => c.name)} current={cur} label="Capítulos" />
         </div>
         <SideArrow dir={-1} hidden={cur === 0} onClick={() => step(-1)} />
         <SideArrow dir={1} hidden={cur === chapters.length - 1} onClick={() => step(1)} />
