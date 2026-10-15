@@ -22,12 +22,13 @@ export interface DoorEntry {
 
 /** Grupo a la espera de "¿cuántos entran?". */
 export interface GroupInfo { passId: string; size: number; used: number; remaining: number }
+export interface GroupAdmission { ticketId: string; at: string }
 
 export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario';
 export type DoorVerdict =
   | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean;
       /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
-      group?: GroupInfo & { pending: boolean; admitted?: number } }
+      group?: GroupInfo & { pending: boolean; admitted?: number; admissions?: GroupAdmission[] } }
   | { ok: false; reason: DoorReason; ticketId?: string; name?: string; dni?: string; usedAt?: string | null; offline: boolean };
 
 /** Elegir cuántos entran en un grupo todavía no es un ingreso. */
@@ -45,6 +46,16 @@ export function groupInfo(entries: Iterable<DoorEntry>, passId: string): GroupIn
   const m = groupMembers(entries, passId);
   const used = m.filter((e) => e.status === 'usada').length;
   return { passId, size: m.length, used, remaining: m.length - used };
+}
+/** Refleja exactamente las admisiones confirmadas por la base, aunque la lista local esté desactualizada. */
+export function applyConfirmedGroupAdmissions(entries: DoorEntry[], passId: string, admissions: GroupAdmission[]): DoorEntry[] {
+  const confirmed = new Map(admissions.map(({ ticketId, at }) => [ticketId, at]));
+  return entries.map((entry) => {
+    const at = confirmed.get(entry.ticketId);
+    return at && (entry.passId ?? entry.ticketId) === passId
+      ? { ...entry, status: 'usada' as const, usedAt: at }
+      : entry;
+  });
 }
 const pastDeadline = (e: DoorEntry, now: number) => !!e.deadline && now > new Date(e.deadline).getTime();
 

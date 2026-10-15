@@ -66,8 +66,29 @@ select pass_check(pg_temp.token(:'lead'), 'P1', 'cel-1') as r \gset
 select pg_temp.check((:'r'::jsonb->>'pending')::boolean and (:'r'::jsonb->>'remaining')::int = 3, 'muestra el grupo sin hacer entrar a nadie');
 select pass_check(pg_temp.token(:'lead'), 'P1', 'cel-1', 2) as r \gset
 select pg_temp.check((:'r'::jsonb->>'admitted')::int = 2 and (:'r'::jsonb->>'remaining')::int = 1, 'entran 2, queda 1');
-select pass_check(pg_temp.token(:'lead'), 'P1', 'cel-1', 5) as r \gset
+reset role;
+select pg_temp.check(jsonb_array_length(:'r'::jsonb->'admissions') = 2 and
+  (select count(*) = 2 from jsonb_array_elements(:'r'::jsonb->'admissions') a
+    join tickets t on t.id = (a->>'ticket_id')::uuid
+    join checkins c on c.ticket_id = t.id and c.at = (a->>'at')::timestamptz
+    where t.pass_id = :'lead' and t.used_at = (a->>'at')::timestamptz),
+  'la respuesta identifica las dos entradas y sus horarios confirmados');
+\set first_admissions :r
+set role authenticated;
+select pg_temp.as_user(:'door');
+select pass_admit(:'lead', 5, 'P1', 'cel-2') as r \gset
 select pg_temp.check((:'r'::jsonb->>'admitted')::int = 1 and (:'r'::jsonb->>'remaining')::int = 0, 'entra el último (aunque pidan más)');
+reset role;
+select pg_temp.check(jsonb_array_length(:'r'::jsonb->'admissions') = 1 and
+  (select count(*) = 1 from jsonb_array_elements(:'r'::jsonb->'admissions') a
+    join tickets t on t.id = (a->>'ticket_id')::uuid
+    where t.pass_id = :'lead' and t.used_at = (a->>'at')::timestamptz)
+  and not exists (select 1 from jsonb_array_elements(:'r'::jsonb->'admissions') a
+    join jsonb_array_elements(:'first_admissions'::jsonb->'admissions') b
+      on a->>'ticket_id' = b->>'ticket_id'),
+  'el segundo puesto recibe solo el ID restante y nunca duplica uno anterior');
+set role authenticated;
+select pg_temp.as_user(:'door');
 select pass_check(pg_temp.token(:'lead'), 'P1', 'cel-1') as r \gset
 select pg_temp.check(:'r'::jsonb->>'reason' = 'usada', 'grupo completo: ya ingresó');
 select pg_temp.check((select pass_id = ticket_id and vip = false from door_list_v2(:'ev') where ticket_id = :'lead'), 'la lista sin señal trae el grupo');
