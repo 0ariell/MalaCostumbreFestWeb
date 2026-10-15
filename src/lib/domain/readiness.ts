@@ -25,12 +25,13 @@ interface ReadyFlags { onlinePayments: boolean; ownEmail: boolean; legalReviewed
 const pending = (s: string) => !s.trim() || /confirmar/i.test(s);
 
 export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done: number; total: number; canPublish: boolean } {
+  const currentTypes = db.ticketTypes.filter((t) => !t.archivedAt);
   const roles = db.roles.filter((r) => r.active);
   const sellers = roles.filter((r) => r.role === 'rrpp' || r.role === 'organizador').length;
   const door = roles.filter((r) => r.role === 'puerta').length;
   const invited = (db.invitations ?? []).filter((i) => !i.acceptedAt).length;
-  const typesWithoutPrice = db.ticketTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && b.price > 0 && b.quota > 0));
-  const seats = db.ticketTypes.reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
+  const typesWithoutPrice = currentTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && b.price > 0 && b.quota > 0));
+  const seats = currentTypes.reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
   const ev = db.event;
 
   const items: ReadyItem[] = [
@@ -43,7 +44,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
     },
     {
       id: 'entradas', title: 'Entradas, tandas y precios', why: 'Es lo que la gente compra. Cada tipo necesita al menos una tanda con precio y cupo.', href: '/panel/entradas', required: true,
-      ...(db.ticketTypes.length === 0
+      ...(currentTypes.length === 0
         ? { state: 'todo', detail: 'No hay entradas cargadas' }
         : typesWithoutPrice.length
           ? { state: 'todo', detail: `Sin precio o cupo: ${typesWithoutPrice.map((t) => t.name).join(', ')}` }
@@ -57,7 +58,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
     },
     {
       id: 'barra', title: 'Carta de la barra', why: 'Necesaria si venden entradas con saldo de barra o cobran la barra con el sistema.', href: '/panel/barra',
-      required: db.ticketTypes.some((t) => t.barCredit > 0),
+      required: currentTypes.some((t) => t.barCredit > 0),
       ...(db.products.some((p) => p.active) ? { state: 'ok' } : { state: 'warn', detail: 'Sin productos cargados' }),
     },
     { id: 'pagos', title: 'Cobro online con Mercado Pago', why: 'Las entradas se pagan por Mercado Pago o transferencia: sin esto no hay cobro con tarjeta.', plan: 'Etapa 3', required: true, state: flags.onlinePayments ? 'ok' : 'external', detail: flags.onlinePayments ? undefined : 'Cuenta de MP del proyecto + credenciales + prueba completa' },

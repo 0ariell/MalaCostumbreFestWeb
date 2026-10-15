@@ -15,22 +15,23 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 export default function Entradas() {
   const db = useDB();
   const [adding, setAdding] = useState(false);
-  const archived = new Set(db.settings.archivedTypes ?? []);
+  const current = db.ticketTypes.filter((t) => !t.archivedAt);
+  const archived = db.ticketTypes.filter((t) => !!t.archivedAt);
   return (
     <>
       <PageHeader title="Precios y entradas" description="Cada ítem tiene sus propias tandas y se habilita aparte. Los cambios de precio valen para las compras nuevas.">
-        {!adding && db.ticketTypes.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}>Agregar ítem</Button>}
+        {!adding && current.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}>Agregar ítem</Button>}
       </PageHeader>
       <SectorSummary />
       <div className="flex flex-col gap-3">
         {adding && <NewTypeForm onDone={() => setAdding(false)} />}
-        {db.ticketTypes.length === 0 && !adding && (
+        {current.length === 0 && !adding && (
           <EmptyState title="Todavía no hay entradas cargadas" action={<Button variant="primary" onClick={() => setAdding(true)}>Cargar la primera entrada</Button>}>
             Empezá por la General con su primera tanda. Después sumás Entrada + Barra, VIP o Mesa, y más tandas con precios que suben.
           </EmptyState>
         )}
-        {typesSorted(db).filter((t) => !archived.has(t.id)).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
-        <Archived ids={[...archived].filter((id) => db.ticketTypes.some((t) => t.id === id))} />
+        {typesSorted(db).filter((t) => !t.archivedAt).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
+        <Archived types={archived} />
       </div>
     </>
   );
@@ -180,40 +181,31 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   );
 }
 
-/**
- * Eliminar un ítem. Sin ventas se borra del todo. Con ventas no se puede borrar sin perder esas entradas:
- * se apaga, deja de venderse y pasa a "Eliminadas" (las entradas vendidas siguen valiendo en la puerta).
- */
+/** Archivar saca una entrada de venta y libera su nombre sin borrar su historial. */
 function DeleteType({ type, sold }: { type: TicketType; sold: number }) {
-  const db = useDB();
-  if (!sold) return <ConfirmButton label="Eliminar ítem" confirm={`¿Eliminar ${type.name} y sus tandas?`} onConfirm={async () => report(await api.deleteTicketType(type.id), `${type.name} eliminada`)} />;
-  return (
-    <ConfirmButton label="Eliminar ítem" confirm={`Tiene ${sold} vendidas: ¿sacarla igual?`} onConfirm={async () => {
-      const off = await api.updateTicketType(type.id, { active: false, sellable: false });
-      if (!off.ok) return report(off, '');
-      return report(await api.updateSettings({ archivedTypes: [...new Set([...(db.settings.archivedTypes ?? []), type.id])] }), `${type.name} eliminada. Sus ${sold} entradas vendidas siguen valiendo.`);
-    }} />
-  );
+  const detail = sold ? ` Tiene ${sold} vendidas, que seguirán valiendo.` : '';
+  return <ConfirmButton label="Archivar entrada" confirm={`¿Archivar ${type.name}?${detail}`} onConfirm={async () =>
+    report(await api.archiveTicketType(type.id), sold ? `${type.name} archivada. Sus ${sold} entradas siguen valiendo.` : `${type.name} archivada.`)
+  } />;
 }
 
-/** Ítems eliminados que tenían ventas: plegados al final, por si hay que recuperar uno. */
-function Archived({ ids }: { ids: string[] }) {
+/** Ítems archivados: plegados al final, con historial intacto y nombre liberado. */
+function Archived({ types }: { types: TicketType[] }) {
   const db = useDB();
-  if (!ids.length) return null;
+  if (!types.length) return null;
   async function restore(t: TicketType) {
-    report(await api.updateSettings({ archivedTypes: (db.settings.archivedTypes ?? []).filter((x) => x !== t.id) }), `${t.name} recuperada. Queda apagada: habilitala cuando quieras.`);
+    report(await api.restoreTicketType(t.id), `${t.name} recuperada. Queda apagada: habilitala cuando quieras.`);
   }
   return (
     <details className="group mt-3">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
-        <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Eliminadas con ventas ({ids.length})
+        <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Archivadas ({types.length})
       </summary>
       <div className="mt-1 rounded-[var(--radius-box)] border border-dashed border-line-strong px-4">
-        {ids.map((id) => {
-          const t = db.ticketTypes.find((x) => x.id === id)!;
-          const sold = batchesOf(db, id).reduce((a, b) => a + b.sold, 0);
+        {types.map((t) => {
+          const sold = batchesOf(db, t.id).reduce((a, b) => a + b.sold, 0);
           return (
-            <div key={id} className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-2 last:border-b-0">
+            <div key={t.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-2 last:border-b-0">
               <span className="min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="num text-[13px] text-muted">{sold} vendidas · siguen valiendo</span></span>
               <Button size="sm" variant="ghost" onClick={() => restore(t)}>Recuperar</Button>
             </div>
