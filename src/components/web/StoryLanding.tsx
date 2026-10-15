@@ -314,7 +314,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
-      {canScroll && <span aria-hidden className="vip-scroll-nudge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-white/80"><Icon name="chevron" size={22} /></span>}
+      {canScroll && <span aria-hidden className="vip-scroll-nudge pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-white/80"><span className="block rotate-90"><Icon name="chevron" size={22} /></span></span>}
       </div>
     </>
   );
