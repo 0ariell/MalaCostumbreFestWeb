@@ -238,4 +238,8 @@
 @media (max-width: 1023px) { .board-frame::before { display: none; } }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
+.rail-nudge-r, .rail-nudge-l { display: block; animation: nudge 1.4s ease-in-out infinite; }
+.rail-nudge-l { --dir: -1; }
+@keyframes nudge { 0%, 100% { translate: 0; opacity: .65; } 50% { translate: calc(var(--dir, 1) * 4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .genre-marquee, .rail-nudge-r, .rail-nudge-l { animation: none; } .story-track { scroll-behavior: auto; } }
 @media (prefers-reduced-motion: reduce) { .genre-marquee { animation: none; } .story-track { scroll-behavior: auto; } }

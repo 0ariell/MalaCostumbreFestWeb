@@ -70,6 +70,8 @@ function StoryLanding() {
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
           <ChapterRail items={chapters.map((c) => c.name)} current={cur} onStep={step} label="Capítulos" />
         </div>
+        <SideArrow dir={-1} hidden={cur === 0} onClick={() => step(-1)} />
+        <SideArrow dir={1} hidden={cur === chapters.length - 1} onClick={() => step(1)} />
 
         <div ref={track} className="story-track flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain">
           {chapters.map((c, i) => (
@@ -100,6 +102,10 @@ function StoryLanding() {
     <CartBar tk={tk} />
     </div>
   );
+}
+
+function SideArrow({ dir, hidden, onClick }: { dir: -1 | 1; hidden: boolean; onClick: () => void }) {
+  return <button type="button" onClick={onClick} aria-label={dir < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined} className={`absolute top-1/2 z-30 grid h-20 w-8 -translate-y-1/2 cursor-pointer place-items-center text-white transition-opacity ${dir < 0 ? 'left-0' : 'right-0'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}><span className={dir < 0 ? 'rail-nudge-l' : 'rail-nudge-r'}><span className={`block ${dir < 0 ? 'rotate-180' : ''}`}><Icon name="chevron" size={30} /></span></span></button>;
 }
 
 type Tk = ReturnType<typeof useTickets>;
