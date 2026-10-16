@@ -42,6 +42,7 @@ export function humanDbError(status: number, body: { code?: string; message?: st
     ? 'No se puede borrar: ya hay entradas vendidas o reservadas. Si no querés venderla más, poné el cupo igual a lo vendido.'
     : 'No se puede borrar: hay ventas o datos que dependen de esto.';
   if (code === '22P02' || code === '23502') return 'Falta completar un dato o tiene un formato inválido.';
+  if (code === '22023' && body.message) return body.message;
   if (status === 0) return 'No hay conexión. Revisá tu internet y probá de nuevo.';
   return 'No se pudo guardar. Probá de nuevo en un momento.';
 }
@@ -218,6 +219,25 @@ export const catalog = {
 
   async cancelInvitation(id: string): Promise<Result> {
     return done(await rest('DELETE', 'event_invitations', { id: `eq.${id}`, select: 'id' }));
+  },
+
+  async resendInvitation(invitationId: string): Promise<Result<{ email: string; role?: string }>> {
+    const token = await auth.accessToken();
+    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+    try {
+      const response = await fetch(`${supabaseUrl}/rest/v1/rpc/owner_resend_team_invitation`, {
+        method: 'POST',
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_invitation: invitationId }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return fail(humanDbError(response.status, data));
+      await remoteStore.sync();
+      return ok({ email: data?.email || '', role: data?.role });
+    } catch {
+      return fail(humanDbError(0, {}));
+    }
   },
 
   async setUserActive(userId: string, active: boolean): Promise<Result> {

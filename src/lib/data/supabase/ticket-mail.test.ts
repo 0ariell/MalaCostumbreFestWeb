@@ -41,6 +41,69 @@ describe('correo de entradas', () => {
     expect(email.text).toContain('Llamar al encargado');
     expect(email.html).not.toContain('cid:');
   });
+  it('invitación de equipo sin cuenta: asunto, rol, link a registro, seguridad y sin QR', () => {
+    const email = buildTicketEmail({
+      ...message,
+      kind: 'equipo',
+      name: 'Lucía <script>&"Fernández"',
+      passes: [],
+      invite: { role: 'rrpp', has_account: false },
+    }, config.siteUrl);
+    expect(email.subject).toBe('Te sumaron al equipo de Mala Costumbre');
+    expect(email.text).toContain('Pública');
+    expect(email.text).toContain('creá una cuenta utilizando este mismo correo electrónico');
+    expect(email.text).toContain('Crear mi cuenta: https://festival.org/registro?next=%2Fpanel');
+    expect(email.text).toContain('Por seguridad, nunca te vamos a pedir tu contraseña por correo.');
+    expect(email.html).toContain('Crear mi cuenta');
+    expect(email.html).toContain('https://festival.org/registro?next=%2Fpanel');
+    expect(email.html).toContain('Lucía &lt;script&gt;&amp;&quot;Fernández&quot;');
+    expect(email.html).not.toContain('<script>');
+    expect(email.html).not.toContain('cid:');
+  });
+  it('invitación de equipo con cuenta existente: login directo y aviso de rol activo', () => {
+    const email = buildTicketEmail({
+      ...message,
+      kind: 'equipo',
+      name: 'Martín',
+      passes: [],
+      invite: { role: 'organizador', has_account: true },
+    }, config.siteUrl);
+    expect(email.subject).toBe('Ya tenés acceso al equipo de Mala Costumbre');
+    expect(email.text).toContain('Organizador');
+    expect(email.text).toContain('Ingresar al panel: https://festival.org/login?next=%2Fpanel');
+    expect(email.html).toContain('Ingresar al panel');
+    expect(email.html).toContain('https://festival.org/login?next=%2Fpanel');
+    expect(email.html).not.toContain('cid:');
+  });
+  it('soporta todos los roles del equipo: puerta, barra y owner', () => {
+    for (const [role, label] of [['puerta', 'Puerta'], ['barra', 'Barra'], ['owner', 'Owner']] as const) {
+      const email = buildTicketEmail({
+        ...message,
+        kind: 'equipo',
+        name: 'Staff',
+        passes: [],
+        invite: { role, has_account: false },
+      }, config.siteUrl);
+      expect(email.text).toContain(label);
+      expect(email.html).toContain(label);
+    }
+  });
+  it('worker entrega correo de equipo sin adjuntos de imagen QR', async () => {
+    const teamMail: TicketMail = {
+      ...message,
+      kind: 'equipo',
+      name: 'Juana',
+      passes: [],
+      invite: { role: 'rrpp', has_account: false },
+    };
+    const send = vi.fn().mockImplementation(async () => new Response('{"id":"resend-team-1"}', { status: 200 }));
+    const rpc = database(teamMail);
+    const result = await deliverMails(rpc as Rpc, config, async () => 'png-base64', send);
+    expect(result.sent).toBe(1);
+    const call = send.mock.calls[0][1];
+    expect(JSON.parse(call.body).attachments).toBeUndefined();
+    expect(rpc).toHaveBeenCalledWith('mail_done', expect.objectContaining({ p_ok: true, p_provider_id: 'resend-team-1' }));
+  });
   it('cada pase tiene su propio QR, link y datos del grupo, con el logo real', () => {
     const email = buildTicketEmail({ ...message, kind: 'compra', passes: [message.passes[0], { ...message.passes[0], people: 10, type: 'Mesa 5', credit: 180000, token: token.replace('123456789abc', 'abcdef123456') }] }, config.siteUrl);
     expect(email.html).toContain('https://festival.org/brand/logo-mala-costumbre.jpg');

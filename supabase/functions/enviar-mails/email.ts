@@ -1,15 +1,25 @@
-import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, MAIL_FONT } from '../_shared/mail-design.ts';
+import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, mailOrigin, MAIL_FONT } from '../_shared/mail-design.ts';
 export interface TicketMail {
   id: string;
-  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio';
+  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo';
   to: string;
   name: string | null;
   passes: { holder: string; type: string; vip: boolean; people: number; until: string | null; credit: number; token: string }[];
   event: { name: string; starts_at: string; venue: string; address: string; doors_open: string };
   reminder?: { title: string; detail: string; remind_at: string };
+  invite?: { role: string; has_account: boolean };
 }
 
 export const STATIC_TOKEN = /^MC1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.S\.[0-9a-f]{12}$/i;
+
+const ROLE_LABELS: Record<string, string> = {
+  rrpp: 'Pública',
+  organizador: 'Organizador',
+  puerta: 'Puerta',
+  barra: 'Barra',
+  owner: 'Owner',
+};
+export const roleName = (r?: string) => (r && ROLE_LABELS[r]) || r || 'Equipo';
 
 export function ticketLink(siteUrl: string, token: string) {
   const site = new URL(siteUrl);
@@ -21,13 +31,24 @@ export function ticketLink(siteUrl: string, token: string) {
 export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const test = mail.kind === 'prueba';
   const reminder = mail.kind === 'recordatorio';
-  if (!test && !reminder && !mail.passes.length) throw new Error('El correo no tiene entradas.');
+  const team = mail.kind === 'equipo';
+  if (!test && !reminder && !team && !mail.passes.length) throw new Error('El correo no tiene entradas.');
+
+  const hasAccount = !!mail.invite?.has_account;
+  const role = roleName(mail.invite?.role);
   const variants = {
     compra: { subject: 'Tus entradas para Mala Costumbre', title: 'Estás adentro.', intro: 'Tu compra está confirmada. Acá están tus QR para entrar.' },
     recibida: { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
     reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: 'Guardalo en tu celular para tenerlo a mano en la puerta.' },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
     recordatorio: { subject: `Recordatorio: ${mail.reminder?.title ?? mail.event.name}`, title: mail.reminder?.title ?? 'Recordatorio del evento', intro: 'Este aviso fue programado desde el centro de operación.' },
+    equipo: {
+      subject: hasAccount ? 'Ya tenés acceso al equipo de Mala Costumbre' : 'Te sumaron al equipo de Mala Costumbre',
+      title: hasAccount ? 'Ya tenés acceso.' : 'Te sumaron al equipo.',
+      intro: hasAccount
+        ? `Te asignaron el rol de ${role}. Ya podés ingresar al panel con tu cuenta habitual.`
+        : `Te invitamos a formar parte del equipo de Mala Costumbre como ${role}.`,
+    },
   };
   const { subject, title, intro } = variants[mail.kind];
   const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(mail.event.starts_at));
@@ -35,7 +56,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
   const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
   const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;"><p style="margin:0 0 6px;font-size:18px;line-height:26px;font-weight:700;">${escape(mail.event.name)}</p><p style="margin:0;font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p></td></tr>`;
-  const rows = (test || reminder ? [] : mail.passes).map((p, i) => {
+
+  const rows = (test || reminder || team ? [] : mail.passes).map((p, i) => {
     const link = ticketLink(siteUrl, p.token);
     const people = `${p.people} ${p.people === 1 ? 'lugar' : 'lugares'}`;
     const until = p.until ? `Ingreso hasta las ${p.until} (hora argentina).` : '';
@@ -50,12 +72,58 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
         <div style="padding-top:16px;">${mailParagraph(group || 'También tenés el QR adjunto como imagen para guardarlo sin conexión.', true, true)}</div>`)+`<tr><td height="16" style="height:16px;line-height:16px;font-size:1px;">&nbsp;</td></tr>`,
     };
   });
+
+  const origin = mailOrigin(siteUrl);
+  const actionUrl = hasAccount
+    ? `${origin}/login?next=%2Fpanel`
+    : `${origin}/registro?next=%2Fpanel`;
+  const actionLabel = hasAccount ? 'Ingresar al panel' : 'Crear mi cuenta';
+
+  const teamHtml = team ? mailPaper(`
+    <p class="mail-paper-text" style="margin:0 0 12px;font-family:${MAIL_FONT};font-size:16px;line-height:24px;font-weight:700;color:#15111c;">${escape(mail.name ? `Hola ${mail.name}:` : '¡Hola!')}</p>
+    ${mailParagraph(hasAccount
+      ? `Te asignaron el rol de ${role}. Tu acceso al panel ya está habilitado para ingresar con tu cuenta habitual.`
+      : `Te invitamos a formar parte del equipo de Mala Costumbre como ${role}. Para activar tu acceso, creá una cuenta utilizando este mismo correo electrónico.`, true)}
+    ${!hasAccount ? mailParagraph('El registro utiliza email y una contraseña personal. Cuando te registres con este correo, tu rol y herramientas del panel quedan habilitados automáticamente.', true) : ''}
+    <div style="padding:16px 0 20px;">
+      ${mailButton(actionUrl, actionLabel)}
+    </div>
+    <p class="mail-paper-text" style="margin:0 0 16px;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;word-break:break-all;">
+      Enlace directo:<br>
+      <a href="${escape(actionUrl)}" style="color:#15111c;text-decoration:underline;">${escape(actionUrl)}</a>
+    </p>
+    ${mailParagraph('Por seguridad, nunca te vamos a pedir tu contraseña por correo.', true, true)}
+  `) : '';
+
+  const teamText = team ? [
+    subject,
+    '',
+    eventText,
+    '',
+    intro,
+    '',
+    hasAccount
+      ? `Te asignaron el rol de ${role}. Ya podés ingresar al panel con tu cuenta habitual.`
+      : `Para activar tu acceso, creá una cuenta utilizando este mismo correo electrónico. El registro utiliza email y contraseña, y tu acceso se activa automáticamente.`,
+    '',
+    `${actionLabel}: ${actionUrl}`,
+    '',
+    'Por seguridad, nunca te vamos a pedir tu contraseña por correo.',
+  ].join('\n') : '';
+
   const reminderDetail = reminder ? (mail.reminder?.detail?.trim() || 'Revisá esta tarea antes del evento.') : '';
+  const preheader = team
+    ? (hasAccount ? `Acceso activado como ${role} en Mala Costumbre.` : `Te sumaron al equipo como ${role}. Creá tu cuenta para ingresar.`)
+    : reminder ? reminderDetail : test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.';
+  const footer = team
+    ? 'Invitación enviada por el equipo de Mala Costumbre. Por seguridad, nunca te pediremos contraseñas por correo.'
+    : reminder ? 'Recordatorio programado por el equipo de Mala Costumbre.' : test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}`;
+
+  const content = event + (team ? teamHtml : rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : reminder ? mailPaper(mailParagraph(reminderDetail, true)) : ''));
+
   return { subject,
-    text: `${subject}\n\n${eventText}\n\n${intro}\n${reminder ? reminderDetail : test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test || reminder ? '' : notes}`,
-    html: mailFrame({ subject, title, preheader: reminder ? reminderDetail : test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.', intro, siteUrl,
-      content: event + rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : reminder ? mailPaper(mailParagraph(reminderDetail, true)) : ''),
-      footer: reminder ? 'Recordatorio programado por el equipo de Mala Costumbre.' : test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}` }),
+    text: team ? teamText : `${subject}\n\n${eventText}\n\n${intro}\n${reminder ? reminderDetail : test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test || reminder ? '' : notes}`,
+    html: mailFrame({ subject, title, preheader, intro, siteUrl, content, footer }),
   };
 }
 

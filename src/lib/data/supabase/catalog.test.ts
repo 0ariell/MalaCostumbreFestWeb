@@ -41,4 +41,17 @@ describe('escrituras del catálogo', () => {
     const r = await catalog.updateProduct('p1', { price: 5000 });
     expect(r).toMatchObject({ ok: false });
   });
+  it('reenvía una invitación llamando a owner_resend_team_invitation y devuelve el email', async () => {
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('owner-jwt');
+    vi.spyOn(remoteStore, 'sync').mockResolvedValue(true);
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      expect(JSON.parse(init.body as string)).toEqual({ p_invitation: 'inv-123' });
+      return res({ ok: true, email: 'promoter@fest.com', role: 'rrpp' });
+    }));
+    const r = await catalog.resendInvitation('inv-123');
+    expect(r).toEqual({ ok: true, value: { email: 'promoter@fest.com', role: 'rrpp' } });
+  });
+  it('humanDbError preserva los mensajes descriptivos de la base con código 22023', () => {
+    expect(humanDbError(400, { code: '22023', message: 'Esperá un momento antes de reenviar la invitación.' })).toBe('Esperá un momento antes de reenviar la invitación.');
+  });
 });

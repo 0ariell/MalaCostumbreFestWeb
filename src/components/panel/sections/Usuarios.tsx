@@ -27,12 +27,16 @@ const SIGNUP_URL = typeof location !== 'undefined' ? `${location.origin}/registr
  * si ya tiene cuenta, entra al instante; si no, el acceso se activa solo cuando
  * se registra con ese mail. No depende de que llegue un mail.
  */
+const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+
 export default function Usuarios() {
   const db = useDB();
   const { user } = useSession();
   const [f, setF] = useState({ name: '', email: '', role: 'rrpp' as Role, parentId: '' });
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
+  const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [last, setLast] = useState<{ email: string; applied: boolean } | null>(null);
   const staff = db.profiles.filter((p) => db.roles.some((r) => r.userId === p.id && r.role !== 'cliente'));
   const organizers = db.roles.filter((r) => r.role === 'organizador' && r.active).map((r) => db.profiles.find((p) => p.id === r.userId)).filter((p): p is NonNullable<typeof p> => !!p);
@@ -44,20 +48,44 @@ export default function Usuarios() {
     setTouched(true);
     if (emailIssue(f.email)) return document.getElementById('us-email')?.focus();
     setBusy(true);
-    const res = await api.inviteUser({ ...f, parentId: f.role === 'rrpp' ? f.parentId || undefined : undefined });
+    const emailNorm = f.email.trim().toLowerCase();
+    const res = await api.inviteUser({ ...f, email: emailNorm, parentId: f.role === 'rrpp' ? f.parentId || undefined : undefined });
     setBusy(false);
     if (!res.ok) return void report(res, '');
-    setLast({ email: f.email.trim().toLowerCase(), applied: res.value.applied });
-    toast(res.value.applied ? `Listo: ${f.email} ya tiene acceso` : `Anotado: cuando ${f.email} se registre, va a tener acceso`);
+    setLast({ email: emailNorm, applied: res.value.applied });
+    if (res.value.applied) {
+      toast(`Acceso asignado. Se encoló el aviso por correo para ${emailNorm}.`);
+    } else {
+      toast(`Invitación creada. Se encoló el correo para ${emailNorm}.`);
+    }
     setF({ ...f, name: '', email: '' });
     setTouched(false);
   }
 
-  async function shareSignup() {
-    const text = `Registrate en Mala Costumbre con tu mail para tener acceso al panel: ${SIGNUP_URL}`;
+  async function handleResend(inv: (typeof pending)[number]) {
+    const now = Date.now();
+    const cd = cooldowns[inv.id];
+    if (cd && now < cd) {
+      const waitSeconds = Math.ceil((cd - now) / 1000);
+      toast(`Esperá ${waitSeconds} s antes de volver a reenviar.`);
+      return;
+    }
+    setResendingId(inv.id);
+    const res = await api.resendInvitation(inv.id);
+    setResendingId(null);
+    if (!res.ok) {
+      return void report(res, '');
+    }
+    setCooldowns((prev) => ({ ...prev, [inv.id]: Date.now() + 120_000 }));
+    toast(`Reenvío encolado para ${inv.email}.`);
+  }
+
+  async function shareSignup(emailTarget?: string) {
+    const target = emailTarget ? ` con ${emailTarget}` : ' con tu mismo mail';
+    const text = `Registrate en Mala Costumbre${target} para activar tu acceso al panel: ${SIGNUP_URL}`;
     try {
       if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast('Link copiado'); }
+      else { await navigator.clipboard.writeText(text); toast('Link copiado al portapapeles'); }
     } catch { /* cancelado */ }
   }
 
@@ -97,13 +125,19 @@ export default function Usuarios() {
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="primary" loading={busy}>Dar acceso</Button>
-            <span className="text-[13px] text-muted">No se manda ningún mail: el acceso queda anotado.</span>
+            <span className="text-[13px] text-muted">Encolaremos una invitación por correo. Si la persona ya tiene cuenta, recibirá un aviso de acceso; si no la tiene, se le indicará que debe registrarse con este mismo email.</span>
           </div>
         </form>
-        {last && !last.applied && (
+        {last && (
           <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">
-            <span><b>{last.email}</b> todavía no tiene cuenta. Mandale el link para registrarse: apenas lo haga, entra con este rol.</span>
-            <Button size="sm" onClick={shareSignup}><Icon name="share" size={16} />Mandar link</Button>
+            {last.applied ? (
+              <span><b>{last.email}</b> ya tenía una cuenta creada: rol asignado inmediatamente y correo de aviso encolado.</span>
+            ) : (
+              <>
+                <span>Invitación creada y correo encolado para <b>{last.email}</b>. Su acceso se activará apenas se registre con este mismo correo. Si querés, también podés mandarle el link directo:</span>
+                <Button size="sm" onClick={() => shareSignup(last.email)}><Icon name="share" size={16} />Mandar link</Button>
+              </>
+            )}
           </div>
         )}
       </Card>
@@ -112,18 +146,51 @@ export default function Usuarios() {
         <Card as="section" className="mt-4">
           <CardTitle>Esperando que se registren</CardTitle>
           <ul className="flex flex-col">
-            {pending.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3 last:border-0">
-                <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-medium">{i.name || i.email}</span>
-                  <span className="block truncate text-[13px] text-muted">{i.name ? `${i.email} · ` : ''}{ROLE_LABEL[i.role]}</span>
-                </span>
-                <span className="flex gap-2">
-                  <Button size="sm" variant="ghost" onClick={shareSignup}>Mandar link</Button>
-                  <ConfirmButton label="Cancelar" confirm="¿Cancelar?" onConfirm={async () => report(await api.cancelInvitation(i.id), 'Invitación cancelada')} />
-                </span>
-              </li>
-            ))}
+            {pending.map((i) => {
+              const inCooldown = !!(cooldowns[i.id] && Date.now() < cooldowns[i.id]);
+              const hasAccount = db.profiles.some((p) => p.email.toLowerCase() === i.email.toLowerCase());
+              const inviteDate = i.createdAt ? dateFormat.format(new Date(i.createdAt)) : '';
+              return (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3.5 last:border-0">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[15px] font-medium">{i.name || i.email}</span>
+                      {hasAccount ? (
+                        <Badge tone="vio">Pendiente de primer ingreso</Badge>
+                      ) : (
+                        <Badge tone="warn">Pendiente de registro</Badge>
+                      )}
+                      <Badge tone="neutral">{ROLE_LABEL[i.role]}</Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-[13px] text-muted">
+                      {i.name ? `${i.email} · ` : ''}
+                      {inviteDate ? `Invitado el ${inviteDate} · ` : ''}
+                      {hasAccount
+                        ? 'La cuenta ya existe. Cuando ingrese al panel, verá sus funciones habilitadas.'
+                        : 'Cuando se registre con este email, recibirá automáticamente su acceso.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={resendingId === i.id}
+                      disabled={inCooldown || resendingId === i.id}
+                      onClick={() => handleResend(i)}
+                      title={inCooldown ? 'Reenvío en espera de enfriamiento' : 'Reenviar correo de invitación'}
+                    >
+                      <Icon name="mail" size={16} />
+                      {inCooldown ? 'Reenviado' : 'Reenviar invitación'}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => shareSignup(i.email)} title="Compartir enlace de registro manualmente">
+                      <Icon name="share" size={16} />
+                      Compartir link
+                    </Button>
+                    <ConfirmButton label="Cancelar invitación" confirm="¿Cancelar invitación?" onConfirm={async () => report(await api.cancelInvitation(i.id), 'Invitación cancelada')} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
@@ -178,11 +245,20 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
         <div className="min-w-0">
           <p className="truncate text-[15px] font-medium">{p.name}{self && <span className="ml-1.5 text-[13px] font-normal text-muted">(vos)</span>}</p>
           <p className="truncate text-[13px] text-muted">{p.email}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {rs.map((r) => <Badge key={r.role} tone={r.role === 'owner' ? 'vio' : 'neutral'}>{ROLE_LABEL[r.role]}</Badge>)}
-            {!active && <Badge tone="bad">Sin acceso</Badge>}
+            {active ? (
+              <Badge tone="ok">Acceso activo</Badge>
+            ) : (
+              <Badge tone="bad">Acceso desactivado</Badge>
+            )}
             {promoter && <Badge>Código {promoter.code}</Badge>}
           </div>
+          <p className="mt-1 text-[13px] text-muted">
+            {active
+              ? 'Esta persona ya puede ingresar al panel.'
+              : 'Esta persona conserva su cuenta, pero no tiene activo este acceso.'}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {promoter && <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Cerrar' : 'Ajustes'}</Button>}
