@@ -20,7 +20,7 @@ export default function WebGateScreen({ until }: { until: string }) {
 
   const countdown = parts(target, now);
   return (
-    <main className="web-gate relative isolate flex min-h-[calc(100svh-56px)] items-center overflow-hidden px-5 py-16 sm:px-8">
+    <main className="web-gate relative isolate flex min-h-[calc(100svh-56px)] items-start overflow-hidden px-5 pt-8 pb-12 sm:px-8 sm:pt-12 lg:items-center lg:py-16">
       <div className="smoke pointer-events-none absolute inset-0 -z-10 opacity-80" aria-hidden="true" />
       <div className="mx-auto w-full max-w-5xl">
         <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(320px,.7fr)] lg:gap-20">
