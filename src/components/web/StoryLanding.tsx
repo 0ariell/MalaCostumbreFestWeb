@@ -27,8 +27,38 @@ function StoryLanding() {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [gateUntil]);
-  if (gateUntil > now) return <WebGateScreen until={db.settings.siteGateUntil!} />;
+  const gateActive = gateUntil > now;
+  useEffect(() => {
+    if (!tk.load.ready) return;
+    document.querySelectorAll<HTMLElement>('[data-public-when-open]').forEach((element) => {
+      element.toggleAttribute('hidden', gateActive);
+    });
+  }, [gateActive, tk.load.ready]);
+  if (!tk.load.ready) return <EntryLoading error={tk.load.error} />;
+  if (gateActive) return <WebGateScreen until={db.settings.siteGateUntil!} />;
   return <LandingContent tk={tk} />;
+}
+
+function EntryLoading({ error }: { error?: string }) {
+  return (
+    <main className="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden px-5 py-16">
+      <div className="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true" />
+      <div className="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
+        <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre" width="420" height="228" className="logo-blend w-full max-w-[320px]" />
+        {error ? (
+          <>
+            <p className="mt-6 text-[17px] text-chrome">No pudimos comprobar si la web está disponible.</p>
+            <button type="button" className="mt-5 min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10" onClick={() => location.reload()}>Reintentar</button>
+          </>
+        ) : (
+          <div className="mt-7 flex items-center gap-3 text-sm font-semibold tracking-[.12em] text-chrome uppercase">
+            <span className="size-2 animate-pulse rounded-full bg-chrome" aria-hidden="true" />
+            Preparando la noche
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }
 
 function LandingContent({ tk }: { tk: Tk }) {

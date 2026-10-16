@@ -10,24 +10,19 @@ const catalog = catalogUrl();
   <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
 
   <StoryLanding client:only="react">
-    <section slot="fallback" aria-label="Mala Costumbre" class="relative min-h-[620px] bg-black">
-      <div aria-hidden="true" class="smoke absolute inset-0 opacity-70"></div>
-      <div class="relative mx-auto grid max-w-[1400px] px-5 pt-16 pb-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] lg:gap-12 lg:px-10 lg:py-14 xl:gap-20 xl:px-16">
-        <div class="flex flex-col items-center lg:items-start lg:pt-6">
-          <picture class="block w-full">
-            <source type="image/webp" srcset="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width:1280px) 600px, (min-width:1024px) 50vw, 92vw" />
-            <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" class="logo-blend mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-[650px]" fetchpriority="high" />
-          </picture>
-          <h1 class="flyer mt-4 text-center text-[clamp(46px,13vw,66px)] lg:text-left lg:text-[clamp(76px,7.5vw,116px)]">Vie 20.11<br /><span class="lg:text-chrome">Sucht</span></h1>
-          <p class="mt-6 text-[15px] text-chrome lg:text-[24px] lg:text-white">La noche se nos hizo mala costumbre…</p>
-          <a href="#preguntas" class="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-white/40 px-5 text-sm font-semibold">Preguntas frecuentes</a>
+    <section slot="fallback" aria-label="Cargando Mala Costumbre" class="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden bg-black px-5 py-16">
+      <div aria-hidden="true" class="smoke absolute inset-0 opacity-75"></div>
+      <div class="relative flex max-w-md flex-col items-center text-center" role="status">
+        <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre" width="420" height="228" class="logo-blend w-full max-w-[320px]" fetchpriority="high" />
+        <div class="mt-7 flex items-center gap-3 text-sm font-semibold tracking-[.12em] text-chrome uppercase">
+          <span class="size-2 animate-pulse rounded-full bg-chrome" aria-hidden="true"></span>
+          Preparando la noche
         </div>
-        <div class="hidden min-h-[590px] rounded-[22px] border border-line-strong bg-black/85 p-8 lg:block" role="status"><h2 class="flyer text-[64px]">Entradas</h2><p class="mt-6 text-muted">Cargando entradas…</p></div>
       </div>
     </section>
   </StoryLanding>
 
-  <section id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
+  <section hidden data-public-when-open id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
     <h2 class="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (
