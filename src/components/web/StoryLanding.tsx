@@ -8,6 +8,7 @@ import { withBoundary } from '@/lib/monitoring';
 import { useTickets, type Line } from './useTickets';
 import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
 import { CartBar } from './CartBar';
+import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -63,7 +64,7 @@ function StoryLanding() {
     <section
       aria-roledescription="carrusel"
       aria-label="Mala Costumbre, la fiesta en capítulos"
-      className="relative h-[calc(100svh-56px)] min-h-[620px] bg-black lg:hidden"
+      className="relative h-[calc(100svh-56px-var(--top-marquee))] min-h-[620px] bg-black lg:hidden"
       onKeyDown={(e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }}
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
@@ -98,7 +99,6 @@ function StoryLanding() {
 
       <p className="sr-only" aria-live="polite">{chapters[cur]?.name}, capítulo {cur + 1} de {chapters.length}</p>
     </section>
-    <GenreMarquee />
     <CartBar tk={tk} />
     </div>
   );
@@ -126,7 +126,7 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
           <div className="mt-6 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
           <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
-        <div className="flex min-h-[590px] max-h-[800px] flex-col rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
+        <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
           {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
             {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : 'Mesas y VIP'}</button>)}
           </div>}
@@ -140,14 +140,6 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
       </div>
     </section>
   );
-}
-
-function GenreMarquee() {
-  const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
-  return <div className="overflow-hidden border-y border-line bg-chrome py-1.5 text-black">
-    <p className="sr-only">{marqueeGenres.join(', ')}</p>
-    <div aria-hidden className="genre-marquee flyer flex w-max text-[26px]">{Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-4 pr-4">{marqueeGenres.map((g) => <span key={g} className="flex items-center gap-4">{g}<span className="text-[16px]">✦</span></span>)}</span>)}</div>
-  </div>;
 }
 
 /** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
@@ -232,7 +224,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
       <Flyer as="h2" className="text-white">Entradas</Flyer>
       {tk.closed && <p className="mt-3 text-[16px] font-semibold text-chrome">La venta está cerrada por ahora.</p>}
       {tk.promoterName && <p className="mt-2 text-[15px] text-white/80">Te atiende <b className="text-white">{tk.promoterName}</b>.</p>}
-      <div className="mt-5 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-2">
+      <ScrollPane label="Entradas comunes" className="flex flex-col gap-6 pt-5 pb-16">
         {common.map((l) => (
           <ol key={l.t.id} aria-label={l.t.name} className="flex flex-col">
             {l.all.map((b) => {
@@ -266,7 +258,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
             {!l.b && <li className="py-2 text-[15px] font-semibold text-white/70">{l.t.name}: agotado</li>}
           </ol>
         ))}
-      </div>
+      </ScrollPane>
       {toVip && (
         <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
           <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">Mesas y vouchers VIP, con consumo incluido</span></span>
@@ -277,8 +269,8 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
   );
 }
 
-function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
-  const list = useRef<HTMLUListElement>(null);
+function ScrollPane({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
   const [canScroll, setCanScroll] = useState(false);
   useEffect(() => {
     const el = list.current;
@@ -289,25 +281,36 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
     ro.observe(el);
     el.addEventListener('scroll', check, { passive: true });
     return () => { ro.disconnect(); el.removeEventListener('scroll', check); };
-  }, [vip.length]);
+  }, []);
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={list} role="region" aria-label={label} className={`ticket-list h-full min-h-0 overflow-y-auto ${className}`}>{children}</div>
+      <button type="button" aria-label={`Ver más ${label.toLowerCase()}`} aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
+    </div>
+  );
+}
+
+function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
   return (
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
       <p className="mt-2 text-[16px] text-white/75">Acceso al VIP y consumo incluido. Un QR para todo el grupo.</p>
-      <div className="relative min-h-0 flex-1">
-      <ul ref={list} className="vip-list mt-4 flex h-full min-h-0 flex-col overflow-y-auto pb-2">
+      <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
+      <ul className="flex flex-col gap-4 px-1 pt-3 pr-6">
         {vip.map((l) => {
           const credit = unitCredit(l.t, l.b);
           const sold = !l.b;
           const chosen = l.q > 0;
+          const icon = ticketCardIcon(l.t.cardIcon);
           return (
-            <li key={l.t.id} className={`flex items-center justify-between gap-3 py-2.5 ${chosen ? 'plate my-1 px-3' : 'border-b border-line last:border-0'}`}>
-              <span className="min-w-0">
+            <li key={l.t.id} className={`relative flex min-h-[112px] flex-wrap items-end justify-between gap-x-3 gap-y-2 rounded-[18px] border-2 px-4 py-4 transition-transform ${sold ? 'border-white/10 bg-[#100d16] opacity-65' : chosen ? 'border-chrome bg-chrome text-black' : 'border-white/20 bg-[#17111f] hover:-translate-y-0.5'}`}>
+              <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
+              <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`num mt-1 block text-[16px] font-extrabold ${sold ? 'text-white/50' : ''}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
-                <span className={`block text-[13px] leading-snug ${chosen ? 'muted' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
+                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+                <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
               </span>
-                <span className="flex shrink-0 flex-col items-end">
+                <span className="ml-auto flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}
@@ -316,8 +319,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
-      <button type="button" aria-label="Ver más opciones VIP" aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
-      </div>
+      </ScrollPane>
     </>
   );
 }

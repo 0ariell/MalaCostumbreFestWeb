@@ -6,6 +6,7 @@
  *  - Antes de mandar se tachan DNIs, mails, teléfonos y tokens.
  */
 import { Component, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
+import { recordError } from './errorLog';
 
 const DSN = import.meta.env.PUBLIC_SENTRY_DSN as string | undefined;
 const RELEASE = (import.meta.env.PUBLIC_RELEASE as string | undefined) || 'web';
@@ -36,6 +37,7 @@ let sent = 0;
 /** Reporta un error (máximo 20 por página para no gastar la cuota). */
 function reportError(error: unknown, context: Record<string, string> = {}) {
   if (typeof window !== 'undefined' && import.meta.env.DEV) console.error(error, context);
+  recordError(error, context);
   if (!target || typeof window === 'undefined' || sent >= 20) return;
   sent++;
   const err = error instanceof Error ? error : new Error(String(error));
@@ -67,12 +69,15 @@ export class ErrorBoundary extends Component<{ children: ReactNode; area: string
   componentDidUpdate(prev: { resetKey?: unknown }) { if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null }); }
   render() {
     if (!this.state.error) return this.props.children;
+    const moduleLoadError = /dynamically imported module|failed to fetch.*module/i.test(this.state.error.message);
     return (
       <div role="alert" className="rounded-[var(--radius-box)] border border-bad/40 bg-bad/8 px-4 py-4">
         <p className="font-semibold">Algo falló en esta pantalla.</p>
         <p className="mt-1 text-sm text-muted">No se perdió nada de lo guardado. Probá de nuevo; si sigue, recargá la página.</p>
+        {this.props.area.startsWith('panel/') && <a href="/panel/developer" className="mt-2 inline-flex text-sm font-semibold text-chrome hover:underline">Ver registro Developer</a>}
+        {import.meta.env.DEV && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-muted">Detalle técnico (solo desarrollo)</summary><pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap rounded-[var(--radius-ctl)] bg-black/20 p-2 text-xs text-muted">{this.state.error.message}</pre></details>}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => this.setState({ error: null })} className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:bg-surface-2">Reintentar</button>
+          <button type="button" onClick={() => moduleLoadError ? location.reload() : this.setState({ error: null })} className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-ctl)] border border-line-strong px-4 text-sm font-semibold hover:bg-surface-2">Reintentar</button>
           <button type="button" onClick={() => location.reload()} className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-ctl)] px-4 text-sm font-semibold text-muted hover:bg-surface-2">Recargar la página</button>
         </div>
       </div>

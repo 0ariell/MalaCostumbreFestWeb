@@ -25,7 +25,7 @@ test('operación reúne incidentes, recordatorios y exige la frase para cerrar',
   await expect(page.getByText('Correo que no salió')).toBeVisible();
   await expect(page.getByText('Confirmar personal de puerta')).toBeVisible();
   await expect(page.getByText('6 invitaciones pendientes')).toHaveCount(0);
-  await expect(page.getByText('2 invitaciones pendientes')).toBeVisible();
+  await expect(page.getByText('2 invitaciones pendientes', { exact: true })).toBeVisible();
 
   const close = page.getByRole('button', { name: 'Finalizar evento y retirar accesos' });
   await expect(close).toBeDisabled();

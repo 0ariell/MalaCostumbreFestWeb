@@ -50,8 +50,6 @@ export default function Publicas() {
         <div className="flex flex-col gap-10">
           <StatGrid>
             <Stat label="Entradas vendidas por públicas" value={sum('entries')} sub={`${board.rows.length} ${board.rows.length === 1 ? 'pública' : 'públicas'} · ${sum('checkedIn')} ya ingresaron`} />
-            <Stat label="Mesas y vouchers" value={sum('vipUnits')} sub={`${money(sum('vipCommission'))} de comisión`} />
-            <Stat label="Ganan en total" value={money(sum('earned'))} sub={`${money(sum('goalReward'))} objetivos + ${money(sum('vipCommission'))} VIP`} />
             <Stat label="Falta pagarles" value={money(sum('owed'))} sub={`Ya se pagó ${money(sum('paid'))}`} tone={sum('owed') > 0 ? 'warn' : undefined} />
           </StatGrid>
 
@@ -156,7 +154,7 @@ function Ranking({ board, onPay }: { board: Board; onPay: (r: BoardRow) => void 
 /** Configuración de objetivos: la lista, el alta y las dos reglas. Abierta si todavía no hay ninguno. */
 function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board: Board; onChange: () => void }) {
   const db = useDB();
-  const [f, setF] = useState({ minCount: 10, reward: 20000, promoterId: '' });
+  const [f, setF] = useState({ minCount: 10, reward: 20000, promoterId: '', rewardTicketTypeId: '', rewardQuantity: 1 });
   const [busy, setBusy] = useState(false);
   const name = (id: string | null) => (id ? board.rows.find((r) => r.promoterId === id)?.name ?? db.profiles.find((p) => p.id === id)?.name ?? 'Pública' : 'Todas');
   const promoters = board.rows;
@@ -164,7 +162,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
   async function add() {
     if (f.minCount < 1 || f.reward < 0) { report({ ok: false, error: 'Revisá la cantidad y el monto.' }, ''); return; }
     setBusy(true);
-    const r = await sales.addGoal(f.minCount, f.reward, f.promoterId || null);
+    const r = await sales.addGoal(f.minCount, f.reward, f.promoterId || null, f.rewardTicketTypeId || undefined, f.rewardQuantity);
     setBusy(false);
     if (report(r, 'Objetivo agregado')) onChange();
   }
@@ -185,7 +183,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
             <div className="mt-1">
               {goals.map((g) => (
                 <ListRow key={g.id}>
-                  <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{money(g.reward)}</b> <span className="text-[13px] text-muted">· {name(g.promoterId)}</span></span>
+                  <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{g.reward>0 ? money(g.reward) : ''}{g.reward>0 && g.rewardTicketTypeId ? ' + ' : ''}{g.rewardTicketTypeId ? `${g.rewardQuantity??1} × ${db.ticketTypes.find((t) => t.id===g.rewardTicketTypeId)?.name??'Mesa o entrada'}` : ''}</b> <span className="text-[13px] text-muted">· {name(g.promoterId)}</span></span>
                   <Button size="sm" variant="ghost" onClick={() => toggle(g)}>{g.active ? 'Pausar' : 'Activar'}</Button>
                 </ListRow>
               ))}
@@ -194,29 +192,36 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
           <h3 className="mt-5 text-[15px] font-semibold">Nuevo objetivo</h3>
           <div className="mt-2 grid gap-3 sm:grid-cols-3">
             <Field label="Al vender"><input id="goal-min" className="input num" type="number" inputMode="numeric" min={1} value={f.minCount} onChange={(e) => setF({ ...f, minCount: Number(e.target.value) })} /></Field>
-            <Field label="Se le paga"><MoneyInput id="goal-reward" className="input num" value={f.reward} onChange={(e) => setF({ ...f, reward: Number(e.target.value) })} /></Field>
+            <Field label="Premio en dinero ($)"><MoneyInput id="goal-reward" className="input num" value={f.reward} onChange={(e) => setF({ ...f, reward: Number(e.target.value) })} /></Field>
             <Field label="Para">
               <select id="goal-who" className="input" value={f.promoterId} onChange={(e) => setF({ ...f, promoterId: e.target.value })}>
                 <option value="">Todas</option>
                 {promoters.map((p) => <option key={p.promoterId} value={p.promoterId}>{p.name}</option>)}
               </select>
             </Field>
+            <Field label="Entrada o mesa de premio" className="sm:col-span-2"><select className="input" value={f.rewardTicketTypeId} onChange={(e) => setF({...f,rewardTicketTypeId:e.target.value})}><option value="">Sin premio de producto</option>{db.ticketTypes.filter((t) => !t.archivedAt).map((t) => <option key={t.id} value={t.id}>{t.name}{t.active===false ? ' · Oculta en la web' : ''}</option>)}</select></Field>
+            {f.rewardTicketTypeId && <Field label="Unidades de premio"><input className="input num" type="number" min={1} max={100} value={f.rewardQuantity} onChange={(e) => setF({...f,rewardQuantity:Number(e.target.value)})} /></Field>}
           </div>
           <Button className="mt-3" variant="primary" loading={busy} onClick={add}>Agregar objetivo</Button>
         </div>
-        <div className="flex flex-col gap-4">
-          <h3 className="text-[15px] font-semibold">Cómo se cobran</h3>
-          <Field label="Con varios objetivos" hint="Ej. llegó a 25: ¿cobra solo el de 25 o el de 10 + el de 25?">
-            <select id="goal-mode" className="input" value={board.mode} onChange={(e) => setSetting({ goalMode: e.target.value })}>
-              <option value="mayor">Se paga el más alto alcanzado</option><option value="acumulado">Se suman todos los alcanzados</option>
-            </select>
-          </Field>
-          <Field label="Para cobrar cuentan" hint="Ingresadas evita compras falsas para inflar.">
-            <select id="goal-basis" className="input" value={board.basis} onChange={(e) => setSetting({ goalBasis: e.target.value })}>
-              <option value="pagadas">Las entradas pagadas</option><option value="ingresadas">Solo las que ingresaron</option>
-            </select>
-          </Field>
-        </div>
+        <details className="group rounded-[var(--radius-ctl)] border border-line-strong p-3" open={!goals?.length}>
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between font-semibold">
+            Reglas de liquidación en dinero
+            <span className="text-muted transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
+            <Field label="Con varios objetivos" hint="Ej. llegó a 25: ¿cobra solo el de 25 o el de 10 + el de 25?">
+              <select id="goal-mode" className="input" value={board.mode} onChange={(e) => setSetting({ goalMode: e.target.value })}>
+                <option value="mayor">Se paga el más alto alcanzado</option><option value="acumulado">Se suman todos los alcanzados</option>
+              </select>
+            </Field>
+            <Field label="Para cobrar cuentan" hint="Ingresadas evita compras falsas para inflar.">
+              <select id="goal-basis" className="input" value={board.basis} onChange={(e) => setSetting({ goalBasis: e.target.value })}>
+                <option value="pagadas">Las entradas pagadas</option><option value="ingresadas">Solo las que ingresaron</option>
+              </select>
+            </Field>
+          </div>
+        </details>
       </div>
     </section>
   );

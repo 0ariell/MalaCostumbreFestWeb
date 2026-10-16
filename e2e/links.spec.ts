@@ -40,7 +40,7 @@ test('el link se guarda antes del login y no reserva ni acepta productos agotado
   await page.goto(`/checkout?${query}`);
   await expect(page.getByRole('link', { name: 'Crear cuenta', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Ingresar', exact: true }).click();
-  await expect(page).toHaveURL(/login\?next=\/checkout/);
+  await expect(page).toHaveURL(/login\?next=%2Fcheckout/);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('mc-cart')!))).toEqual({ 't-ent': 2 });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mc-ref')!).slug)).toBe('juana');
   await page.goto(`/checkout?carrito=${encodeURIComponent(JSON.stringify([['t-m4', 1]]))}`);
@@ -88,5 +88,5 @@ test('si una mesa deja de venderse mientras se arma el link, se puede limpiar la
   }
   await page.getByRole('button', { name: 'Limpiar selección', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByText('Agregá entradas o elegí una mesa para generar el link.')).toBeVisible();
+  await expect(page.getByText('El cliente recibe esto')).toHaveCount(0);
 });

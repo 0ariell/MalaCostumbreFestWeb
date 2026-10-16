@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { install, login } from './mock';
+import { install, login, USERS } from './mock';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const T1 = 'dddddddd-0000-0000-0000-000000000001';
@@ -59,13 +59,13 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Esta puerta' })).toBeVisible();
-  const queued = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-door-v1') || '{}').queue.length);
+  const queued = await page.evaluate((id) => JSON.parse(localStorage.getItem(`mc-door-v1:d7138412-78d0-4091-831a-7864c674dc00:${id}`) || '{}').queue.length, USERS.owner.id);
   expect(queued).toBe(3);
 
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => calls.filter((c) => c === 'door_sync').length).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mc-door-v1') || '{}').queue.length)).toBe(0);
+  await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`mc-door-v1:d7138412-78d0-4091-831a-7864c674dc00:${id}`) || '{}').queue.length, USERS.owner.id)).toBe(0);
 });
 
 test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {

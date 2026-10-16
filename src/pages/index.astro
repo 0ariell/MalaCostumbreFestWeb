@@ -5,7 +5,7 @@ import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
 const catalog = catalogUrl();
 ---
-<WebLayout title="Mala Costumbre">
+<WebLayout title="Mala Costumbre" marquee>
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
   <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
 

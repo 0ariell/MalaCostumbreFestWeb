@@ -102,7 +102,7 @@ const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours'
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'sortOrder', 'commissionPct', 'archivedAt'] as const;
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt'] as const;
 const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
 type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;

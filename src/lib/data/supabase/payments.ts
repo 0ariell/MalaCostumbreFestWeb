@@ -21,7 +21,7 @@ export const payments = {
       const res = await fetch(`${supabaseUrl}/functions/v1/crear-pago`, {
         method: 'POST',
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: activeEventId, items: input.items, buyer: input.buyer, promoterCode: input.promoterCode, coupon: input.couponCode, method: input.method, vibe: input.vibe }),
+        body: JSON.stringify({ eventId: activeEventId, items: input.items, buyer: input.buyer, promoterCode: input.promoterCode, coupon: input.couponCode, method: input.method, vibe: input.vibe, salesLinkToken: input.salesLinkToken }),
         signal: AbortSignal.timeout(30000),
       });
       const data = await res.json().catch(() => ({}));
@@ -41,12 +41,12 @@ export const payments = {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,short_code,reserved_until,transfer_reported_at`, {
+      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid`, {
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000),
       });
       const rows = await res.json().catch(() => []);
       const o = Array.isArray(rows) ? rows[0] : null;
-      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at }) : fail('No encontramos esa compra en tu cuenta.');
+      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid }) : fail('No encontramos esa compra en tu cuenta.');
     } catch { return fail('No hay conexión.'); }
   },
 
@@ -112,11 +112,14 @@ export const payments = {
     try {
       const res = await fetch(`${supabaseUrl}/functions/v1/conciliar-mp`, {
         method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: activeEventId, days }), signal: AbortSignal.timeout(60000),
+        body: JSON.stringify({ eventId: activeEventId, days }), signal: AbortSignal.timeout(90000),
       });
       const data = await res.json().catch(() => ({}));
       return res.ok ? ok(data as Reconciliation) : fail(data.error || 'No se pudo conciliar.');
-    } catch { return fail('No hay conexión o Mercado Pago tardó demasiado.'); }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') return fail('La conciliación tardó más de 90 segundos. Revisá los logs de Developer y volvé a intentar.');
+      return fail('No se pudo conectar con la conciliación. Revisá tu conexión y volvé a intentar.');
+    }
   },
 };
 

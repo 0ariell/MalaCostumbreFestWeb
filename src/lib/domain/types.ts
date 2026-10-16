@@ -67,6 +67,8 @@ export interface TicketType {
   groupPass?: boolean;
   /** Detalle corto (mesas: "Sillón", "2 mesas y lugar privado"). */
   detail?: string;
+  /** Ícono decorativo de la card VIP; null = sin ícono. */
+  cardIcon?: string | null;
   /** Plan 14: % de comisión del pública (mesas y vouchers). Sin %: cuenta para objetivos. */
   commissionPct?: number | null;
   /** Fecha de archivado. Conserva ventas y entradas, y permite reutilizar el nombre. */
@@ -140,6 +142,10 @@ export interface Order {
   subtotal: number;
   fees: number;
   total: number;
+  /** Valor completo de una reserva con seña; total es el primer cobro. */
+  contractTotal?: number | null;
+  balancePaid?: number;
+  balancePayMethod?: 'efectivo' | 'transferencia' | null;
   createdAt: ISODate;
   paidAt?: ISODate;
   createdBy: ID;

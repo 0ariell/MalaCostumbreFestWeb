@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
-import { activeBatch, available, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, purchaseLimit, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/primitives';
 import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -45,7 +46,7 @@ function CheckoutSkeleton() {
 function CheckoutForm() {
   const db = useDB();
   const load = useLoadState();
-  const { user, ready } = useSession();
+  const { user, ready, roles } = useSession();
   const [cart, setCartState] = useState<Cart>({});
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
   const [method, setMethod] = useState<'mp' | 'transferencia'>('mp');
@@ -55,6 +56,24 @@ function CheckoutForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [reservation, setReservation] = useState<SalesLinkPreview | null>(null);
+  const [reservationLoading, setReservationLoading] = useState(() => !!new URLSearchParams(location.search).get('reserva'));
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('reserva');
+    if (!token) return;
+    let active = true;
+    void salesLinks.preview(token).then((r) => {
+      if (!active) return;
+      if (r.ok) {
+        setReservation(r.value);
+        setCartState(Object.fromEntries(r.value.items.map((i) => [i.ticketTypeId,i.quantity])));
+        setLockedRef(true);
+        setF((f) => ({ ...f, code: r.value.promoterCode.toUpperCase(), coupon: '' }));
+      } else setLinkError(r.error);
+      setReservationLoading(false);
+    });
+    return () => { active=false; };
+  }, []);
 
   // Si vino por el link de una pública, su código queda puesto y no se cambia (plan 14 · §4.1).
   useEffect(() => { const shared = importCheckoutLink(); setLinkError(shared.error ?? ''); const ref = getRef(); setCartState(getCart()); setLockedRef(!!ref); setF((x) => ({ ...x, code: (ref ?? '').toUpperCase() })); }, []);
@@ -63,18 +82,19 @@ function CheckoutForm() {
   }, [user]);
 
   const items = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([typeId, q]) => {
-    const t = db.ticketTypes.find((x) => x.id === typeId && isSellable(x));
+    const t = db.ticketTypes.find((x) => x.id === typeId && (reservation ? !x.archivedAt && x.sellable !== false : isSellable(x)));
     const b = t && activeBatch(db, t.id);
     return t && b ? { t, b, q } : null;
-  }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db]);
-  const total = items.reduce((a, i) => a + (unitPrice(i.b) + unitFee(i.b)) * i.q, 0);
+  }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db, reservation]);
+  const fullTotal = items.reduce((a, i) => a + (unitPrice(i.b) + unitFee(i.b)) * i.q, 0);
+  const total = reservation?.payNow ?? fullTotal;
   const fees = items.reduce((a, i) => a + unitFee(i.b) * i.q, 0);
   const allFree = items.length > 0 && items.every((i) => i.b.free);
   const transferOn = !!db.settings.transferAlias;
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
-  const unavailable = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(i.b.free ? i.b.maxPerDni ?? 1 : i.t.maxPerOrder, available(i.b))));
+  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, roles.includes('owner'))));
   const saleClosed = ['pausada', 'finalizado'].includes(db.event.status);
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
@@ -99,6 +119,7 @@ function CheckoutForm() {
       couponCode: f.coupon.trim() || undefined,
       method: allFree ? undefined : method,
       vibe: vibe ?? undefined,
+      salesLinkToken: reservation?.token,
     });
     if (!res.ok) { setBusy(false); setError(res.error); return; }
     const r = res.value;
@@ -114,7 +135,7 @@ function CheckoutForm() {
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  if (!ready || (!load.ready && !load.error)) return <CheckoutSkeleton />;
+  if (!ready || reservationLoading || (!load.ready && !load.error)) return <CheckoutSkeleton />;
   if (!load.ready)
     return (
       <WebPage><Moment>
@@ -158,8 +179,9 @@ function CheckoutForm() {
         ))}
         {fees > 0 && <li className="muted flex justify-between py-1.5 text-[15px]"><span>Cargo de servicio</span><span className="num">{money(fees)}</span></li>}
       </ul>
+      {reservation && reservation.balance>0 && <div className="mx-5 mt-3 rounded-xl bg-black/5 p-3 text-[14px]"><p>Valor completo: <b>{money(reservation.total)}</b></p><p>Saldo después de esta seña: <b>{money(reservation.balance)}</b></p><p className="mt-2">La seña reserva tu lugar. El QR y el consumo se habilitan al completar el saldo con el equipo.</p></div>}
       <div className="mx-5 mt-2 flex items-baseline justify-between border-t border-black/10 pt-3 pb-5">
-        <span className="text-[15px] font-semibold">Total</span>
+        <span className="text-[15px] font-semibold">{reservation?.balance ? 'Seña a pagar ahora' : 'Total'}</span>
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
       </div>
       {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
@@ -179,8 +201,8 @@ function CheckoutForm() {
             <section className="mt-8">
               <p className="text-[17px] text-white/85">{allFree ? 'Ingresá para sacar tu QR gratis.' : 'Ingresá para comprar.'} Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
               <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <PillLink href="/login?next=/checkout" className="sm:flex-1">Ingresar</PillLink>
-                <PillLink href="/registro?next=/checkout" tone="outline" className="sm:flex-1">Crear cuenta</PillLink>
+                <PillLink href={`/login?next=${encodeURIComponent(location.pathname+location.search)}`} className="sm:flex-1">Ingresar</PillLink>
+                <PillLink href={`/registro?next=${encodeURIComponent(location.pathname+location.search)}`} tone="outline" className="sm:flex-1">Crear cuenta</PillLink>
               </div>
             </section>
           ) : (
@@ -203,7 +225,10 @@ function CheckoutForm() {
                   </Field>
                 </div>
                 {lockedRef ? (
-                  <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
+                  <>
+                    <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
+                    {!reservation && <details open={!!f.coupon}><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold">¿Tenés un cupón?</summary><Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field></details>}
+                  </>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
@@ -257,13 +282,12 @@ function Perforation() {
 
 /** Vuelta de Mercado Pago: se espera la confirmación del servidor (no la de la URL). */
 const CONFIRMED_KEY = 'mc-confirmadas';
-const wasConfirmed = (id: string) => { try { return (JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[]).includes(id); } catch { return false; } };
 const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_KEY, JSON.stringify([...new Set([id, ...(JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[])])].slice(0, 10))); } catch { /* sin almacenamiento */ } };
 
 function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
   const { user, ready } = useSession();
-  // Si esta compra ya se confirmó en esta pestaña (por ejemplo, volvés con atrás), no se repite la espera.
-  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>(() => (wasConfirmed(orderId) ? 'pagada' : reported === 'rechazado' ? 'fallo' : 'esperando'));
+  // Ni la URL de MP ni el caché de la pestaña prueban el estado actual o el saldo.
+  const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>('esperando');
   const [email, setEmail] = useState('');
   const [info, setInfo] = useState<OrderStatusInfo | null>(null);
   const free = reported === 'gratis' || info?.payMethod === 'gratis';
@@ -309,9 +333,9 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
 
   if (state === 'pagada')
     return frame(2, <>
-      <Flyer size="xl">Estás<br />adentro</Flyer>
+      <Flyer size="xl">{info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Reserva<br />confirmada</> : <>Estás<br />adentro</>}</Flyer>
       <p className="text-[17px] text-white/85">
-        {free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
+        {info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Recibimos tu seña de {money(info.total)}. Quedan {money(info.contractTotal-info.total-(info.balancePaid??0))} por completar. Tu lugar está reservado; el QR y el consumo se habilitan al completar el saldo con el equipo.</> : free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
           : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email ? <> También se envían con su QR a <b className="text-white">{email}</b>. Podés entrar con el QR del mail y tu DNI.</> : ''}</>}
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>

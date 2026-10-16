@@ -2,6 +2,7 @@ import type { DB, Role } from '@/lib/domain/types';
 import { EVENT_CONTENT } from '@/config/event';
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '../auth';
+import { recordError } from '@/lib/errorLog';
 
 /**
  * Datos del panel desde Supabase, gastando lo mínimo (plan maestro §2.7).
@@ -342,6 +343,7 @@ async function load(force: boolean, full = false): Promise<void> {
       db=next; status={loading:false,error:'',ready:true}; lastLoaded=lastFull=Date.now(); markers=markersAtLoad;
       saveCache();
     } catch (error) {
+      recordError(error, { area: 'carga de datos', source: 'supabase' });
       if (current !== generation) return;
       db=empty(); status={loading:false,error:error instanceof Error ? error.message : 'No pudimos cargar los datos.',ready:false}; lastLoaded=Date.now();
     } finally { pending=null; emit(); }

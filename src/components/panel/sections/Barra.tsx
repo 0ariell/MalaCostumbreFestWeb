@@ -30,11 +30,7 @@ export default function Barra() {
         <Stat label="Cobrado aparte en barra" value={money(extra)} sub={`${db.barSales.length} ventas`} />
       </StatGrid>
       {db.products.length === 0 ? (
-        <div className="mt-4">
-          <EmptyState title="Todavía no hay carta">
-            Cargá los tragos, cervezas y botellas con su precio arriba. La necesitás si venden entradas con saldo de barra o cobran la barra con el sistema.
-          </EmptyState>
-        </div>
+        <div className="mt-4"><EmptyState title="Todavía no hay productos" /></div>
       ) : (
       <Card className="mt-4">
         <CardTitle>Carta</CardTitle>

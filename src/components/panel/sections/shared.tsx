@@ -25,10 +25,12 @@ export function PageHeader({ title, description, children }: { title: string; de
  * Owner: todas · Organizador: su equipo + él · Pública: ella misma.
  * En producción este mismo recorte lo hace RLS en la base.
  */
-export function useScope(): { all: boolean; promoterIds: Set<string> } {
+export function useScope(mode: 'default' | 'own' | 'team' = 'default'): { all: boolean; promoterIds: Set<string> } {
   const { user, can } = useSession();
   const db = useDB();
   if (!user) return { all: false, promoterIds: new Set() };
+  if (mode === 'own') return { all: false, promoterIds: new Set([user.id]) };
+  if (mode === 'team') return { all: false, promoterIds: new Set(teamOf(db, user.id)) };
   if (can('sales.view_all')) return { all: true, promoterIds: new Set(db.promoters.map((p) => p.userId)) };
   if (can('sales.view_team')) return { all: false, promoterIds: new Set([user.id, ...teamOf(db, user.id)]) };
   return { all: false, promoterIds: new Set([user.id]) };

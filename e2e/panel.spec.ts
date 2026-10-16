@@ -14,7 +14,7 @@ test('el panel cambia de sección sin recargar ni pedir datos de nuevo, y Atrás
 
   await page.locator('nav.fixed').getByText('Ventas').click();
   await expect(page).toHaveURL(/\/panel\/ventas$/);
-  await expect(page.locator('main#contenido h1')).toContainText('Ventas');
+  await expect(page.locator('main#contenido h1')).toContainText('Todas las ventas');
   expect(documents).toBe(1);
   expect(log.length - before).toBeLessThanOrEqual(1);
 
@@ -39,7 +39,8 @@ test('los campos de plata se ven con formato y guardan el número limpio', async
   await page.goto('/panel/entradas');
   // Cada ítem es una tarjeta plegada: se abre para ver sus tandas.
   await page.locator('button[aria-expanded="false"][aria-controls^="tt-body-"]').first().click();
-  const price = page.locator('input[id^="bp-"]').first();
+  await page.getByRole('button', { name: 'Editar tanda', exact: true }).first().click();
+  const price = page.getByRole('textbox', { name: /^Precio / }).first();
   await expect(price).toHaveValue('18.000');
   await price.fill('');
   await price.pressSequentially('25500');
@@ -53,12 +54,12 @@ test('todas las secciones del menú tienen ícono', async ({ page, context }) =>
   await page.getByRole('button', { name: 'Más' }).click();
   const links = page.locator('dialog[open] a');
   await expect(links.first()).toBeVisible();
-  const sinIcono = await links.evaluateAll((as) => as.filter((a) => a.querySelectorAll('svg').length < 2).map((a) => a.textContent?.trim()));
+  const sinIcono = await links.evaluateAll((as) => as.filter((a) => a.querySelectorAll('svg').length < 1).map((a) => a.textContent?.trim()));
   expect(sinIcono).toEqual([]);
   await page.screenshot({ path: 'test-results/menu-mas.png' });
 });
 
-test('eliminar un ítem con ventas: se apaga, pasa a Eliminadas y se puede recuperar', async ({ page, context }) => {
+test('archivar un ítem con ventas conserva su historial y lo saca de venta', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   const writes: { url: string; body: Record<string, any> }[] = [];
@@ -69,10 +70,11 @@ test('eliminar un ítem con ventas: se apaga, pasa a Eliminadas y se puede recup
   });
   await page.goto('/panel/entradas');
   await page.locator('button[aria-controls^="tt-body-"]').first().click();
-  await page.getByRole('button', { name: 'Eliminar ítem' }).click();
-  await page.getByRole('button', { name: /vendidas: ¿sacarla igual\?/ }).click();
+  await page.getByText('Configuración de la entrada', { exact: true }).click();
+  await page.getByRole('button', { name: 'Archivar entrada' }).click();
+  await page.getByRole('button', { name: /¿Archivar General\?/ }).click();
   await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body).toMatchObject({ active: false, sellable: false });
-  await expect.poll(() => writes.find((w) => w.url.includes('events'))?.body?.settings?.archived_types?.length).toBe(1);
+  await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body?.archived_at).toEqual(expect.any(String));
 });
 
 test('ventas: una compra confirmada se anula sin devolver (dos toques) y se filtra por estado', async ({ page, context }) => {

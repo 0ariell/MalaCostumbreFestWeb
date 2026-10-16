@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { recordError } from '@/lib/errorLog';
 
 type Toast = { id: number; text: string; tone: 'ok' | 'bad' | 'info' };
 let toasts: Toast[] = [];
@@ -16,9 +17,9 @@ export function toast(text: string, tone: Toast['tone'] = 'ok') {
 }
 
 /** Muestra el resultado de un comando: el error en rojo o el mensaje de éxito. */
-export function report(res: { ok: true } | { ok: false; error: string }, success: string) {
+export function report(res: { ok: true } | { ok: false; error: string }, success: string, area = 'acción') {
   if (res.ok) toast(success);
-  else toast(res.error, 'bad');
+  else { recordError(res.error, { area, source: 'operación' }); toast(res.error, 'bad'); }
   return res.ok;
 }
 

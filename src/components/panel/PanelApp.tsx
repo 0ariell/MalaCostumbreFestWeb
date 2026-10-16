@@ -8,7 +8,8 @@ import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
-import { href, NAV, tabsFor, visibleFor, type NavItem } from './nav';
+import { canOpenPanel, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { RoleMenus } from './RoleMenus';
 import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
@@ -27,6 +28,8 @@ const HELP: Record<string, string> = {
   blacklist: 'Gestioná las personas que no pueden ingresar.',
   auditoria: 'Revisá quién hizo cada cambio y cuándo.',
   operacion: 'Incidentes, recordatorios previos y cierre seguro del evento, en un solo lugar.',
+  developer: 'Errores técnicos capturados por la aplicación, con contexto y detalle para resolverlos.',
+  bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para el owner.',
 };
 
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
@@ -36,7 +39,12 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
   operacion: () => import('./sections/Operacion'),
+  developer: () => import('./sections/Developer'),
+  bandeja: () => import('./sections/Bandeja'),
   estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),
+  'mi-actividad': () => import('./sections/MiActividad'),
+  'mis-ventas': () => import('./sections/MisVentas'),
+  'ventas-equipo': () => import('./sections/VentasEquipo'),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 function prefetch(sections: string[]) {
@@ -64,7 +72,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const { user, roles } = session;
   const [more, setMore] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
-  const allowed = NAV.filter((n) => n.perms.some((p) => session.can(p))).map((n) => n.section).join(',');
+  const allowed = NAV.filter((n) => visibleFor(n, session.can, roles)).map((n) => n.section).join(',');
 
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
@@ -98,7 +106,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </div>
     );
 
-  if (!user || !session.can('panel.access'))
+  if (!user || !canOpenPanel(session.can))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <Card className="max-w-sm p-6 text-center">
@@ -113,10 +121,10 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </div>
     );
 
-  const items = NAV.filter((n) => visibleFor(n, session.can));
+  const items = NAV.filter((n) => visibleFor(n, session.can, roles));
   const current = items.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
-  const groups = [...new Set(items.map((i) => i.group))];
+  const groups = menusByRole(items, roles, session.can);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
   const logout = async () => { await api.logout(); location.href = '/login'; };
@@ -129,23 +137,8 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <a href="/" className="display flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
           <p className="mt-1.5 text-xs text-muted">Vie 20/11 · {event.venue}</p>
         </div>
-        <nav aria-label="Panel" className="flex flex-1 flex-col gap-5 px-3">
-          {groups.map((g) => (
-            <div key={g} className="flex flex-col gap-0.5">
-              {g !== 'Día a día' && <div className="px-3 pb-1 text-xs text-faint">{g}</div>}
-              {items.filter((i) => i.group === g).map((i) => (
-                <a
-                  key={i.section}
-                  href={href(i.section)}
-                  aria-current={i.section === section ? 'page' : undefined}
-                  className="flex min-h-10 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-2 text-[15px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-                >
-                  <Icon name={i.icon} size={17} />
-                  {i.label}
-                </a>
-              ))}
-            </div>
-          ))}
+        <nav aria-label="Panel" className="flex-1 px-3 pb-4">
+          <RoleMenus groups={groups} section={section} />
         </nav>
         <div className="border-t border-line px-5 py-4 text-sm">
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'} className="mb-4 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2">
@@ -154,8 +147,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <p className="truncate font-medium">{user.name}</p>
           <p className="truncate text-xs text-muted">{roleLabel}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-muted">
-            {session.can('door.scan') && <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/staff/puerta">Puerta</a>}
-            {session.can('bar.charge') && <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/staff/barra">Barra</a>}
+            <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/mi-cuenta">Mis entradas</a>
             <button className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" onClick={logout}>Salir</button>
           </div>
         </div>
@@ -181,7 +173,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </div>
 
       {/* Celular: barra inferior */}
-      <nav aria-label="Panel" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
+      <nav aria-label="Panel" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
         {tabs.map((t) => (
           <a key={t.section} href={href(t.section)} aria-current={t.section === section ? 'page' : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
             <Icon name={t.icon ?? 'list'} size={22} />
@@ -194,15 +186,15 @@ export default function PanelApp({ section: initialSection }: { section: string 
         </button>
       </nav>
 
-      <MoreSheet open={more} onClose={() => setMore(false)} items={items.filter((i) => !tabs.includes(i))} section={section} name={user.name} role={roleLabel} extra={{ puerta: session.can('door.scan'), barra: session.can('bar.charge') }} onLogout={logout} />
+      <MoreSheet open={more} onClose={() => setMore(false)} groups={groups} section={section} name={user.name} role={roleLabel} onLogout={logout} />
       <Toaster />
     </div>
   );
 }
 
-function MoreSheet({ open, onClose, items, section, name, role, extra, onLogout }: {
-  open: boolean; onClose: () => void; items: NavItem[]; section: string; name: string; role: string;
-  extra: { puerta: boolean; barra: boolean }; onLogout: () => void;
+function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
+  open: boolean; onClose: () => void; groups: RoleMenu[]; section: string; name: string; role: string;
+  onLogout: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useBackToClose(open, onClose);
@@ -231,16 +223,7 @@ function MoreSheet({ open, onClose, items, section, name, role, extra, onLogout 
           <button onClick={onClose} className="cursor-pointer rounded-[var(--radius-ctl)] p-2 text-muted hover:bg-surface-2" aria-label="Cerrar"><Icon name="close" /></button>
         </div>
         <nav aria-label="Más secciones" className="border-t border-line pt-2">
-          {items.map((i) => (
-            <a key={i.section} href={href(i.section)} aria-current={i.section === section ? 'page' : undefined} className={link}>
-              <span className="flex items-center gap-3"><Icon name={i.icon} size={18} className="text-muted" />{i.label}</span><Icon name="chevron" size={16} className="text-faint" />
-            </a>
-          ))}
-          {(extra.puerta || extra.barra) && <div className="my-2 border-t border-line" />}
-          {extra.puerta && <a href="/staff/puerta" className={link}>
-            <span className="flex items-center gap-3"><Icon name="scan" size={18} className="text-muted" />App de puerta</span><Icon name="chevron" size={16} className="text-faint" /></a>}
-          {extra.barra && <a href="/staff/barra" className={link}>
-            <span className="flex items-center gap-3"><Icon name="glass" size={18} className="text-muted" />App de barra</span><Icon name="chevron" size={16} className="text-faint" /></a>}
+          <RoleMenus groups={groups} section={section} mobile />
           <div className="my-2 border-t border-line" />
           <a href="/mi-cuenta" className={link}><span className="flex items-center gap-3"><Icon name="ticket" size={18} className="text-muted" />Mis entradas</span><Icon name="chevron" size={16} className="text-faint" /></a>
           <a href="/" className={link}><span className="flex items-center gap-3"><Icon name="home" size={18} className="text-muted" />Ver la web</span><Icon name="chevron" size={16} className="text-faint" /></a>

@@ -10,7 +10,7 @@ import { report } from '@/components/ui/toast';
  * Plan 14 · N1.3: transferencias por confirmar. Un dueño mira el banco, busca el código
  * (MC-12345) en el concepto y confirma: ahí se emiten las entradas.
  */
-export function PendingTransfers() {
+export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   const db = useDB();
   const { can } = useSession();
   const [busy, setBusy] = useState<string | null>(null);
@@ -19,6 +19,14 @@ export function PendingTransfers() {
     .filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia')
     .sort((a, b) => Number(!!b.transferReportedAt) - Number(!!a.transferReportedAt) || a.createdAt.localeCompare(b.createdAt));
   if (!items.length) return null;
+
+  if (compact) return (
+    <Card className="border-warn/50">
+      <CardTitle right={<Badge tone="warn">{items.length}</Badge>}>Transferencias por confirmar</CardTitle>
+      <p className="text-sm text-muted">Hay pagos pendientes de revisar en el banco.</p>
+      <a className="mt-2 inline-flex min-h-10 items-center font-semibold text-chrome underline underline-offset-4" href="/panel/ventas">Ver y gestionar</a>
+    </Card>
+  );
 
   async function act(id: string, ok: boolean, who: string) {
     if (!ok && !confirm(`¿Rechazar la transferencia de ${who}? Se libera el lugar.`)) return;

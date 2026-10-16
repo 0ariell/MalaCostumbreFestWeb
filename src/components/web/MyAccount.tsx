@@ -217,12 +217,13 @@ function MyAccount() {
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold">{o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}</span>
                   <span className="block text-[14px] text-muted">{dateTime(o.createdAt)}</span>
+                  {o.contractTotal && o.contractTotal>o.total && <span className="mt-1 block text-[14px] text-chrome">Valor completo: {money(o.contractTotal)} · Seña: {money(o.total)}{o.balancePaid ? ` · Saldo abonado: ${money(o.balancePaid)}` : ` · Saldo pendiente: ${money(o.contractTotal-o.total)}`}{o.status==='pagada' && !o.balancePaid ? '. QR y consumo disponibles al completar el saldo.' : ''}</span>}
                 </span>
                 <span className="flex items-center gap-4">
                   {o.status === 'pendiente' && o.payMethod === 'transferencia'
                     ? <PillLink size="sm" tone="outline" href={`/checkout?orden=${o.id}&estado=transferencia`}>{o.transferReportedAt ? 'En revisión' : 'Ver cómo transferir'}</PillLink>
-                    : <span className={`text-[14px] font-semibold ${o.status === 'pagada' ? 'text-ok-ink' : 'text-muted'}`}>{STATUS[o.status] ?? o.status}</span>}
-                  <span className="num text-[17px] font-bold">{money(o.total)}</span>
+                    : <span className={`text-[14px] font-semibold ${o.status === 'pagada' ? 'text-ok-ink' : 'text-muted'}`}>{o.status==='pagada' && o.contractTotal && o.contractTotal>o.total+(o.balancePaid??0) ? 'Reserva señada' : STATUS[o.status] ?? o.status}</span>}
+                  <span className="num text-[17px] font-bold">{money(o.total + (o.balancePaid ?? 0))}</span>
                 </span>
               </li>
             ))}

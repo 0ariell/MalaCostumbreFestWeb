@@ -23,7 +23,6 @@ do $do$ begin
       using ((select private.is_owner(event_id)));
   end if;
 end $do$;
-
 create table if not exists public.event_reminders (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events(id),
@@ -345,3 +344,4 @@ do $do$ begin
     perform cron.schedule('recordatorios-evento', '* * * * *', 'select private.enqueue_due_event_reminders()');
   end if;
 end $do$;
+

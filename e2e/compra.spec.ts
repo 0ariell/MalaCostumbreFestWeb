@@ -42,8 +42,9 @@ test('portada: el capítulo de entradas muestra el QR gratis y la tanda que sigu
   await page.getByRole('button', { name: 'Sacar mi QR gratis' }).click();
   const tickets = page.getByRole('article', { name: /Entradas/ });
   await expect(tickets.getByText('QR gratis', { exact: true })).toBeVisible();
-  await expect(tickets.getByText('Entrada a la fiesta.')).toBeVisible();
-  await expect(tickets.getByText(/Después, \$\s?10\.000/)).toBeVisible();
+  await expect(tickets.getByText('Entrada a la fiesta.')).toHaveCount(0);
+  await expect(tickets.getByText('Entrada + consumición', { exact: true })).toBeVisible();
+  await expect(tickets.getByText(/\$\s?10\.000/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Capítulo siguiente' }).click();
   const vip = page.getByRole('article', { name: /VIP/ });
   await expect(vip.getByText('Mesa 4', { exact: true })).toBeVisible();

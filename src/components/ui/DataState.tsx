@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { recordError } from '@/lib/errorLog';
 
 /**
  * Piezas de la regla de los cuatro estados (plan 13 · A.2): cargando → esqueleto con la forma final,
@@ -17,6 +18,7 @@ export function SkeletonGroup({ label = 'Cargando', className = '', children }: 
 
 /** Error que bloquea: queda en pantalla con Reintentar (nunca un aviso que se va solo). */
 export function ErrorState({ title = 'No pudimos cargar los datos.', message, retry, className = '' }: { title?: string; message?: string; retry?: () => void; className?: string }) {
+  useEffect(() => { if (message) recordError(message, { area: title, source: 'pantalla' }); }, [message, title]);
   return (
     <div role="alert" className={`rounded-[var(--radius-box)] border border-bad/40 bg-bad/8 px-4 py-4 ${className}`}>
       <p className="font-semibold">{title}</p>

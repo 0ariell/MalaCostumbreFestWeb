@@ -1,27 +1,38 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { useDB, useSession } from '@/lib/data';
-import { eventSummary, salesByDay, teamRows, batchProgress } from '@/lib/domain/reports';
+import { eventSummary, teamRows } from '@/lib/domain/reports';
 import { activeBatch, available } from '@/lib/domain/batches';
-import { dateTime, money, pct } from '@/lib/domain/money';
+import { money, pct } from '@/lib/domain/money';
 import type { DB } from '@/lib/domain/types';
-import { SalesChart } from '@/components/ui/BarChart';
-import { ActionCard, ActionList, SectionLabel, Card, ListRow, Progress, Stat, StatGrid } from '@/components/ui/primitives';
+import { ActionCard, ActionList, SectionLabel, Card, Progress, Stat, StatGrid } from '@/components/ui/primitives';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
-import { describeAudit } from '@/lib/domain/auditText';
-import { ReadinessSummary, useReadiness } from './Estado';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
+import { GoalRewards } from './GoalRewards';
 
 export default function Resumen() {
   const { can } = useSession();
   if (can('sales.view_all')) return <OwnerOverview />;
   if (can('sales.view_team')) return <OrganizerOverview />;
-  return <PromoterOverview />;
+  if (can('sales.view_own')) return <PromoterOverview />;
+  return <StaffOverview />;
+}
+
+function StaffOverview() {
+  const { user, can } = useSession();
+  return <>
+    <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} />
+    <div className="flex flex-wrap gap-3">
+      {can('door.scan') && <LinkButton href="/staff/puerta" variant="primary">Control de ingreso</LinkButton>}
+      {can('bar.charge') && <LinkButton href="/staff/barra" variant="primary">Cobrar en barra</LinkButton>}
+      <LinkButton href="/mi-cuenta">Mis entradas</LinkButton>
+    </div>
+  </>;
 }
 
 const daysLeft = (db: DB) => Math.max(0, Math.ceil((new Date(db.event.date).getTime() - Date.now()) / 864e5));
@@ -73,13 +84,8 @@ function OwnerOverview() {
   const db = useDB();
   const { user } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  const { s, days } = useMemo(() => ({ s: eventSummary(db), days: salesByDay(db).slice(-14) }), [db]);
-  const { board } = useBoard();
+  const s = eventSummary(db);
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
-  const promoters = board ? board.rows.reduce((a, r) => a + (r.earned ?? 0), 0) : null;
-  const net = promoters === null ? null : s.gross - s.mpFees - promoters;
-  const top = board?.rows.slice(0, 5) ?? [];
-  const ready = useReadiness();
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
   if (db.event.status === 'borrador' && db.orders.length === 0)
@@ -88,7 +94,6 @@ function OwnerOverview() {
         <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
         <div className="flex max-w-3xl flex-col gap-4">
           <SaleControl />
-          <ReadinessSummary r={ready} link />
           <p className="text-[15px] text-muted">Las ventas y el aforo aparecen acá apenas se venda la primera entrada.</p>
         </div>
       </>
@@ -98,85 +103,19 @@ function OwnerOverview() {
       <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta`} />
       <div className="flex flex-col gap-8">
         <SaleControl />
-        <PendingTransfers />
+        <PendingTransfers compact />
 
         <section aria-label="Números">
           <StatGrid>
             <SoldStat db={db} />
-            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.mp)} Mercado Pago · ${money(s.transfer)} transferencia`} href="/panel/ventas" />
-            <Stat label="Queda después de gastos" value={net === null ? '…' : money(net)} sub="Sin MP ni lo que ganan las públicas" />
+            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.mp)} Mercado Pago · ${money(s.transfer)} transferencia${s.cash ? ` · ${money(s.cash)} efectivo` : ''}`} href="/panel/ventas" />
             <Stat label="Saldo de barra vendido" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} ya consumido`} href="/panel/barra" />
           </StatGrid>
-          <details className="group mt-2">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted hover:text-ink">
-              <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Cómo se calcula lo que queda
-            </summary>
-            <div className="mt-1 rounded-[var(--radius-box)] border border-line bg-surface px-5 py-1">
-              <ListRow><span>Mercado Pago</span><span className="num">{money(s.mp)}</span></ListRow>
-              <ListRow><span>Transferencias</span><span className="num">{money(s.transfer)}</span></ListRow>
-              <ListRow><span className="text-muted">Comisión de Mercado Pago ({db.settings.mpFeePct}%)</span><span className="num text-muted">{s.mpFees ? `−${money(s.mpFees)}` : money(0)}</span></ListRow>
-              <ListRow><span className="text-muted">Lo que ganan las públicas (objetivos y mesas)</span><span className="num text-muted">{promoters === null ? '…' : `−${money(promoters)}`}</span></ListRow>
-              <ListRow><b>Queda después de gastos</b><b className="num">{net === null ? '…' : money(net)}</b></ListRow>
-            </div>
-          </details>
         </section>
 
         <TodoList todos={ownerTodos(db)} />
 
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <section aria-labelledby="tandas">
-            <SectionLabel id="tandas" right={<a href="/panel/entradas">Editar</a>}>Tandas</SectionLabel>
-            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
-              {batchProgress(db).map(({ type, batches }) => {
-                const a = activeBatch(db, type.id);
-                const sold = batches.reduce((x, b) => x + b.sold, 0), quota = batches.reduce((x, b) => x + b.quota, 0);
-                return (
-                  <div key={type.id} className="border-b border-line py-3.5 last:border-b-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 truncate font-medium">{type.name}</span>
-                      <span className="num shrink-0 text-sm text-muted">{sold} / {quota}</span>
-                    </div>
-                    <div className="mt-2"><Progress value={sold} max={quota} /></div>
-                    <p className="mt-1.5 text-[13px] text-muted">{a ? `${a.name} · ${money(a.price)} · quedan ${available(a)}` : 'Agotado'}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-          <section aria-labelledby="dias">
-            <SectionLabel id="dias" right={<a href="/panel/ventas">Ver ventas</a>}>Últimos 14 días</SectionLabel>
-            <div className="rounded-[var(--radius-box)] border border-line bg-surface p-5"><SalesChart data={days} /></div>
-          </section>
-        </div>
-
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
-          <section aria-labelledby="top">
-            <SectionLabel id="top" right={<a href="/panel/publicas">Ver todas</a>}>Públicas que más venden</SectionLabel>
-            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
-              {top.length ? top.map((r, i) => (
-                <ListRow key={r.promoterId}>
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="num w-5 shrink-0 text-sm text-faint">{i + 1}</span>
-                    <span className="min-w-0 truncate">{r.name}</span>
-                  </span>
-                  <span className="num font-semibold">{r.entries}</span>
-                </ListRow>
-              )) : <p className="py-4 text-[15px] text-muted">Todavía ninguna pública vendió.</p>}
-            </div>
-          </section>
-          <section aria-labelledby="mov">
-            <SectionLabel id="mov" right={<a href="/panel/auditoria">Ver todo</a>}>Últimos movimientos</SectionLabel>
-            <div className="rounded-[var(--radius-box)] border border-line bg-surface px-5">
-              {db.audit.length ? db.audit.slice(0, 4).map((a) => (
-                <div key={a.id} className="border-b border-line py-3 last:border-b-0">
-                  <p className="text-[15px] [overflow-wrap:anywhere]">{describeAudit(a, db)}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{a.actorName} · <span className="num">{dateTime(a.at)}</span></p>
-                </div>
-              )) : <p className="py-4 text-[15px] text-muted">Sin cambios todavía.</p>}
-            </div>
-          </section>
-          <VibeStats />
-        </div>
+        <VibeStats />
       </div>
     </>
   );
@@ -200,7 +139,7 @@ function OrganizerOverview() {
   );
 }
 
-function PromoterOverview({ team }: { team?: ReactNode }) {
+export function PromoterOverview({ team, personal = false }: { team?: ReactNode; personal?: boolean }) {
   const { user } = useSession();
   const { board, error, reload } = useBoard();
   const rows = board?.rows ?? [];
@@ -212,20 +151,21 @@ function PromoterOverview({ team }: { team?: ReactNode }) {
     : `Vas ${pos + 1}º: te faltan ${ahead!.entries - me.entries + 1} para pasar a ${ahead!.name.split(' ')[0]}.`;
   return (
     <>
-      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={desc} />
+      <PageHeader title={personal ? 'Mi actividad como pública' : `Hola, ${user!.name.split(' ')[0]}`} description={desc} />
       <ShareCard />
+      <GoalRewards board={board} />
       {team}
       {me && (
         <div className="mt-6">
           <StatGrid>
-            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - me.entries} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/ventas" />
+            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - me.entries} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/mis-ventas" />
             <Stat label="Mesas y vouchers" value={me.vipUnits} sub={me.vipCommission ? `${money(me.vipCommission)} de comisión` : 'Ganás un % de cada uno'} />
             <Stat label="Llevás ganado" value={money(me.earned ?? 0)} sub={`Objetivos ${money(me.goalReward ?? 0)} + mesas/vouchers ${money(me.vipCommission ?? 0)}`} tone="ok" />
             <Stat label="Te deben" value={money(me.owed ?? 0)} sub={me.paid ? `Ya te pagaron ${money(me.paid)}` : 'Se liquida con los dueños'} />
           </StatGrid>
         </div>
       )}
-      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney /></div>
+      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney="own" /></div>
     </>
   );
 }

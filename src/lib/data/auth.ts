@@ -1,6 +1,7 @@
 /** Supabase Auth: claves públicas en apikey; sesiones verificadas por el servidor. */
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import type { Profile, Role } from '@/lib/domain/types';
+import { recordError } from '@/lib/errorLog';
 
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: AuthUser };
@@ -190,6 +191,7 @@ export const auth = {
         if (attempt === epoch) setStatus();
       } catch (error) {
         if (attempt !== epoch) return;
+        recordError(error, { area: 'autenticación', source: 'supabase auth' });
         verifiedRoles = EMPTY_ROLES;
         // GoTrue devuelve tanto 401 como 403 para sesiones inválidas o revocadas.
         // Conservar una sesión rechazada provoca redirecciones y reintentos infinitos.

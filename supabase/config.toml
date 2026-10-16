@@ -19,6 +19,7 @@ additional_redirect_urls = [
   "https://www.malacostumbrefest.com.ar/**",
   "https://malacostumbrefestweb.arlmp135.workers.dev/**",
   "http://localhost:4321/**",
+  "http://127.0.0.1:4321/**",
 ]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
@@ -57,6 +58,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.send-auth-email]
+verify_jwt = false
+
+# Valida la firma Svix/Standard Webhooks sobre el cuerpo original de Resend.
+[functions.recibir-mail]
 verify_jwt = false
 
 [functions.conciliar-mp]

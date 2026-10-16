@@ -53,7 +53,8 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; --bottom-nav: 0px; }
+  :root { color-scheme: dark; --bottom-nav: 0px; --top-marquee: 0px; }
+  .has-top-marquee { --top-marquee: 36px; }
   /* El panel en el celular tiene barra inferior: lo flotante se acomoda arriba de ella */
   .has-bottom-nav { --bottom-nav: 64px; }
   @media (min-width: 1024px) { .has-bottom-nav { --bottom-nav: 0px; } }
@@ -238,8 +239,14 @@
 @media (max-width: 1023px) { .board-frame::before { display: none; } }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
-.vip-list { scrollbar-width: none; }
-.vip-list::-webkit-scrollbar { display: none; }
+.ticket-list { scrollbar-width: none; overscroll-behavior: contain; }
+.ticket-list::-webkit-scrollbar { display: none; }
+.ticket-card-icon { display: block; filter: none; }
+.disclosure-motion { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s ease, opacity .2s ease; }
+.disclosure-motion.is-open { grid-template-rows: 1fr; opacity: 1; }
+.content-appear { animation: content-appear .24s ease both; }
+@keyframes content-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .disclosure-motion { transition: none; } .content-appear { animation: none; } }
 .rail-nudge-r, .rail-nudge-l { display: block; animation: nudge 1.4s ease-in-out infinite; }
 .rail-nudge-l { --dir: -1; }
 @keyframes nudge { 0%, 100% { translate: 0; opacity: .65; } 50% { translate: calc(var(--dir, 1) * 4px); opacity: 1; } }

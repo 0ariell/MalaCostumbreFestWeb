@@ -16,16 +16,16 @@ import { PendingTransfers } from './Transferencias';
 
 const PAGE = 30;
 
-export default function Ventas() {
+export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default' | 'own' | 'team' }) {
   const db = useDB();
-  const scope = useScope();
+  const scope = useScope(scopeMode);
   const { can } = useSession();
   // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
   const [q, setQ] = useUrlParam('q');
   const [type, setType] = useUrlParam('entrada');
   const [status, setStatus] = useUrlParam('estado');
   const [open, setOpen] = useState<Order | null>(null);
-  const owner = can('config.edit');
+  const owner = scopeMode === 'default' && can('config.edit');
   const [promoter, setPromoter] = useUrlParam('publica');
   const term = useDeferredValue(q);
   const [showFilters, setShowFilters] = useState(() => !!(type || promoter));
@@ -50,22 +50,23 @@ export default function Ventas() {
 
   function exportCsv() {
     downloadCsv('ventas-mala-costumbre.csv', [
-      ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Medio de pago', 'Total', 'Estado'],
-      ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.payMethod ?? 'mp', o.total, o.status]),
+      ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Medio de pago', 'Primer cobro', 'Valor completo', 'Saldo cobrado', 'Saldo pendiente', 'Estado'],
+      ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.payMethod ?? 'mp', o.total, o.contractTotal??o.total, o.balancePaid??0, Math.max(0,(o.contractTotal??o.total)-o.total-(o.balancePaid??0)), o.status]),
     ]);
   }
 
   return (
     <>
-      <PageHeader title={scope.all ? 'Ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
+      <PageHeader title={scopeMode === 'own' ? 'Mis ventas' : scopeMode === 'team' ? 'Ventas de mi equipo' : scope.all ? 'Todas las ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
         <Button size="sm" onClick={exportCsv}>Exportar CSV</Button>
       </PageHeader>
-      <PendingTransfers />
+      {owner && <PendingTransfers />}
       <StatGrid>
         <Stat label="Compras" value={paid.length} />
-        <Stat label="Recaudación" value={money(paid.reduce((a, o) => a + o.total, 0))} />
+        <Stat label="Recaudación" value={money(paid.reduce((a, o) => a + o.total + (o.balancePaid??0), 0))} />
         <Stat label="Mercado Pago" value={money(paid.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
-        <Stat label="Transferencia" value={money(paid.filter((o) => o.payMethod === 'transferencia').reduce((a, o) => a + o.total, 0))} />
+        <Stat label="Transferencia" value={money(paid.reduce((a,o) => a+(o.payMethod==='transferencia' ? o.total : 0)+(o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0))} />
+        <Stat label="Saldos en efectivo" value={money(paid.filter((o) => o.balancePayMethod==='efectivo').reduce((a,o) => a+(o.balancePaid??0),0))} />
       </StatGrid>
 
       <div role="group" aria-label="Estado" className="mt-6 flex flex-wrap gap-2">
@@ -115,7 +116,7 @@ export default function Ventas() {
               <span className="order-4 min-w-0 truncate text-right text-xs text-muted md:order-none md:text-left md:text-sm">{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}</span>
               <span className="hidden min-w-0 truncate text-sm text-muted md:block">{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</span>
               <span className="num order-2 text-right md:order-none">
-                {money(o.total)}
+                {money(o.total+(o.balancePaid??0))}
                 <span className="ml-2 inline-flex"><StatusBadge o={o} /></span>
               </span>
               </button>
@@ -126,7 +127,7 @@ export default function Ventas() {
       {rows.length > limit && (
         <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
       )}
-      {can('config.edit') && <ConciliacionCard />}
+      {owner && <ConciliacionCard />}
       <OrderModal order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
     </>
   );
@@ -143,6 +144,7 @@ const STATUS_LABEL: Record<Order['status'], [string, 'ok' | 'warn' | 'bad' | 'ne
 const PAY: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', gratis: 'Gratis', beneficio: 'Beneficio', efectivo: 'Efectivo' };
 
 function StatusBadge({ o }: { o: Order }) {
+  if (o.status==='pagada' && o.contractTotal && o.contractTotal>o.total+(o.balancePaid??0)) return <Badge tone="warn">Señada · saldo pendiente</Badge>;
   const [label, tone] = STATUS_LABEL[o.status];
   return <Badge tone={tone}>{label}</Badge>;
 }
@@ -157,6 +159,7 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
   const [busy, setBusy] = useState('');
   const [armed, setArmed] = useState('');
   const [note, setNote] = useState('');
+  const [balanceMethod, setBalanceMethod] = useState<'efectivo'|'transferencia'>('transferencia');
   if (!o) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   const used = db.tickets.some((t) => t.orderId === o.id && t.status === 'usada');
   const method = o.payMethod ?? (o.total ? 'mp' : 'gratis');
@@ -180,10 +183,19 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
       <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-[15px]">
         <dt className="text-muted">Entradas</dt><dd>{o.items.map((i) => `${i.quantity}× ${typeName(i.ticketTypeId)}`).join(', ')}</dd>
         <dt className="text-muted">Total</dt><dd className="num font-bold">{paid ? money(o.total) : 'Gratis'}</dd>
+        {o.contractTotal && o.contractTotal>o.total && <><dt className="text-muted">Valor completo</dt><dd className="num">{money(o.contractTotal)}</dd><dt className="text-muted">Saldo cobrado</dt><dd className="num">{money(o.balancePaid??0)}</dd><dt className="text-muted">Falta cobrar</dt><dd className="num font-bold">{money(o.contractTotal-o.total-(o.balancePaid??0))}</dd></>}
         <dt className="text-muted">DNI · mail</dt><dd className="[overflow-wrap:anywhere]">{o.buyerDni} · {o.buyerEmail}</dd>
         <dt className="text-muted">Fecha</dt><dd className="num">{dateTime(o.createdAt)}</dd>
         <dt className="text-muted">Pública</dt><dd>{o.promoterId ? nameOf(db, o.promoterId) : 'Directo'}</dd>
       </dl>
+      {owner && o.status==='pagada' && !!o.contractTotal && o.contractTotal>o.total+(o.balancePaid??0) && <div className="content-appear flex flex-col gap-3 rounded-[var(--radius-ctl)] border border-line-strong p-4">
+        <h3 className="font-semibold">Completar saldo de la reserva</h3>
+        <p className="text-sm text-muted">Registrá este cobro cuando lo recibas. Habilita el QR y el consumo del grupo.</p>
+        <Field label="Saldo recibido"><input className="input num" value={money(o.contractTotal-o.total-(o.balancePaid??0))} readOnly /></Field>
+        <Field label="Medio de cobro"><select className="input" value={balanceMethod} onChange={(e) => setBalanceMethod(e.target.value as typeof balanceMethod)}><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select></Field>
+        <Field label="Comprobante o referencia"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        {act('balance','Registrar saldo cobrado',`Confirmar cobro de ${money(o.contractTotal-o.total-(o.balancePaid??0))}`,() => sales.settleBalance(o.id,o.contractTotal!-o.total-(o.balancePaid??0),balanceMethod,note) as never,'Saldo registrado. El QR ya está disponible.','primary')}
+      </div>}
 
       {owner && (o.status === 'pendiente' || o.status === 'pagada') && (
         <div className="flex flex-col gap-3 border-t border-line pt-4">
@@ -199,7 +211,8 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
                 </>}
                 {o.status === 'pendiente' && method !== 'transferencia' && act('cancel', 'Cancelar compra', '¿Cancelar? Se libera el lugar', () => sales.voidOrder(o.id, false, note) as never, 'Compra cancelada.', 'danger')}
                 {o.status === 'pagada' && <>
-                  {paid && method === 'mp' && act('mp', 'Devolver por Mercado Pago', `¿Devolver ${money(o.total)}?`, () => api.refundOrder(o.id) as never, 'Listo: se devolvió la plata y las entradas quedaron anuladas.', 'danger')}
+                  {paid && !o.balancePaid && method === 'mp' && act('mp', 'Devolver por Mercado Pago', `¿Devolver ${money(o.total)}?`, () => api.refundOrder(o.id) as never, 'Listo: se devolvió la plata y las entradas quedaron anuladas.', 'danger')}
+                  {!!o.balancePaid && <p className="text-sm text-warn-ink">Esta reserva tiene dos cobros. Devolvé ambos importes por sus medios originales y después registrá la anulación manual.</p>}
                   {paid && act('manual', method === 'mp' ? 'Anular: ya devolví a mano' : 'Anular: ya devolví la plata', '¿Anular y marcar devuelta?', () => sales.voidOrder(o.id, true, note) as never, 'Anulada y marcada como devuelta.')}
                   {act('void', paid ? 'Anular sin devolver' : 'Anular', '¿Anular? Las entradas dejan de valer', () => sales.voidOrder(o.id, false, note) as never, 'Compra anulada: las entradas ya no sirven.', 'danger')}
                 </>}

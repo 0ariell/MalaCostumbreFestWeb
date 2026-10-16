@@ -3,6 +3,7 @@ import { payments, type Reconciliation } from '@/lib/data/supabase/payments';
 import { money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, ListRow } from '@/components/ui/primitives';
+import { recordError } from '@/lib/errorLog';
 
 const KIND: Record<Reconciliation['issues'][number]['kind'], string> = {
   pago_sin_entrada: 'Pago sin entrada', entrada_sin_pago: 'Entrada sin pago', devuelto_en_mp: 'Devuelto en MP', monto_distinto: 'Monto distinto',
@@ -17,7 +18,7 @@ export function ConciliacionCard() {
     setBusy(true); setError('');
     const res = await payments.reconcileMp();
     setBusy(false);
-    if (res.ok) setR(res.value); else setError(res.error);
+    if (res.ok) setR(res.value); else { recordError(res.error, { area: 'Conciliación online', source: 'Mercado Pago' }); setError(res.error); }
   }
   return (
     <Card className="mt-6">

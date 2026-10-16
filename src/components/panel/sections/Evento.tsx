@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
-import type { EventInfo } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
-import { useReadiness } from './Estado';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { dateTime } from '@/lib/domain/money';
+
+const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'En venta', agotado: 'Agotado', finalizado: 'Finalizado' } as const;
 
 export default function Evento() {
   const db = useDB();
@@ -17,10 +17,7 @@ export default function Evento() {
 
 function EventoForm() {
   const db = useDB();
-  const ready = useReadiness();
-  // No se puede salir de borrador hasta completar la puesta en marcha.
-  const locked = !ready.canPublish && db.event.status === 'borrador';
-  const ev = useDraft({ name: db.event.name, venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, status: db.event.status });
+  const ev = useDraft({ name: db.event.name, venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity });
   const st = useDraft({ ...db.settings });
   const last = useLastChange(db.event.id);
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
@@ -52,11 +49,10 @@ function EventoForm() {
             <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>
             <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" inputMode="numeric" min={1} value={e.capacity} onChange={(x) => ev.set({ capacity: Number(x.target.value) })} /></Field>
-            <Field label="Estado" hint={locked ? 'Para abrir la venta, completá la puesta en marcha.' : undefined}>
-              <select id="ev-status" className="input" value={e.status} onChange={(x) => ev.set({ status: x.target.value as EventInfo['status'] })}>
-                <option value="borrador">Borrador (no se vende)</option><option value="pausada">Venta cerrada</option><option value="en_venta" disabled={locked}>En venta{locked ? ' (falta completar la puesta en marcha)' : ''}</option><option value="agotado" disabled={locked}>Agotado</option><option value="finalizado" disabled={locked}>Finalizado</option>
-              </select>
-            </Field>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2.5 text-sm">
+            <span><span className="text-muted">Estado de la venta: </span><b>{STATUS_LABEL[db.event.status]}</b></span>
+            <a className="font-medium text-chrome underline underline-offset-4" href="/panel">Gestionar desde Inicio</a>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="primary" disabled={!ev.dirty} loading={busy === 'ev'} onClick={saveEvent}>Guardar evento</Button>

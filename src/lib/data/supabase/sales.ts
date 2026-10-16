@@ -3,7 +3,7 @@
  * "¿cornudo o infiel?". Todo por funciones seguras de la base, que validan permisos.
  */
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { auth, authStore } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
@@ -32,7 +32,7 @@ export interface BoardRow {
   vipAmount?: number; vipCommission?: number; goalReward?: number; earned?: number; paid?: number; owed?: number;
 }
 export interface Board { mode: 'mayor' | 'acumulado'; basis: 'pagadas' | 'ingresadas'; rows: BoardRow[] }
-export interface Goal { id: string; minCount: number; reward: number; promoterId: string | null; active: boolean }
+export interface Goal { id: string; minCount: number; reward: number; promoterId: string | null; active: boolean; rewardTicketTypeId?: string | null; rewardQuantity?: number }
 
 async function rest<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
   const token = await auth.accessToken();
@@ -61,11 +61,12 @@ export const sales = {
   },
   async goals(): Promise<Result<Goal[]>> {
     const r = await rest<Record<string, any>[]>('GET', `promoter_goals?event_id=eq.${activeEventId}&order=min_count`);
-    return r.ok ? ok(r.value.map((g) => ({ id: g.id, minCount: g.min_count, reward: g.reward, promoterId: g.promoter_id, active: g.active }))) : r;
+    return r.ok ? ok(r.value.map((g) => ({ id: g.id, minCount: g.min_count, reward: g.reward, promoterId: g.promoter_id, active: g.active, rewardTicketTypeId: g.reward_ticket_type_id, rewardQuantity: g.reward_quantity }))) : r;
   },
-  async addGoal(minCount: number, reward: number, promoterId: string | null): Promise<Result> {
+  async addGoal(minCount: number, reward: number, promoterId: string | null, rewardTicketTypeId?: string, rewardQuantity = 1): Promise<Result> {
     if (!(minCount > 0) || !(reward >= 0)) return fail('Poné una cantidad mayor a 0 y un premio.');
-    const r = await rest('POST', 'promoter_goals', { event_id: activeEventId, min_count: minCount, reward, promoter_id: promoterId });
+    if (!reward && !rewardTicketTypeId) return fail('Elegí dinero, una entrada o una mesa como premio.');
+    const r = await rest('POST', 'promoter_goals', { event_id: activeEventId, min_count: minCount, reward, promoter_id: promoterId, reward_ticket_type_id: rewardTicketTypeId || null, reward_quantity: rewardQuantity });
     return r.ok ? ok(undefined) : r;
   },
   async setGoalActive(id: string, active: boolean): Promise<Result> {
@@ -92,6 +93,16 @@ export const sales = {
     return r;
   },
   rejectTransfer(orderId: string) { return rpc('reject_transfer', { p_order: orderId }); },
+  settleBalance(orderId: string, amount: number, method: 'efectivo' | 'transferencia', reference: string) {
+    return rpc('settle_order_balance', { p_order: orderId, p_amount: amount, p_method: method, p_reference: reference });
+  },
+  claimGoalReward(goalId: string) { return rpc<string>('claim_goal_reward', { p_goal: goalId }); },
+  async myGoalAwards(): Promise<Result<string[]>> {
+    const uid = authStore.snapshot()?.id;
+    if (!uid) return fail('Ingresá con tu cuenta.');
+    const r = await rest<{ goal_id: string }[]>('GET',`goal_awards?select=goal_id&promoter_id=eq.${uid}`);
+    return r.ok ? ok(r.value.map((a) => a.goal_id)) : r;
+  },
   /** Anular una compra (dueños): pendiente se cancela; pagada deja sin efecto las entradas. `refunded` = ya se devolvió la plata a mano. */
   voidOrder(orderId: string, refunded: boolean, note?: string) {
     return rpc<string>('void_order', { p_order: orderId, p_refunded: refunded, p_note: note || null });

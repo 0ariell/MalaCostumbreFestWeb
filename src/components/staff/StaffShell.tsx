@@ -64,7 +64,10 @@ export function StaffShell({ title, perm, right, status, menu, children }: { tit
             </summary>
             <div className="absolute top-12 right-0 z-30 flex w-64 flex-col rounded-[var(--radius-box)] border border-line-strong bg-surface-2 p-1.5 shadow-[var(--shadow-float)]" onClick={(e) => { if ((e.target as HTMLElement).closest('button,a')) (e.currentTarget.parentElement as HTMLDetailsElement).open = false; }}>
               {menu}
-              {session.can('panel.access') && <a href="/panel" className={MENU_ITEM}>Ir al panel</a>}
+              <a href="/panel" className={MENU_ITEM}>Menú del equipo</a>
+              {perm !== 'door.scan' && session.can('door.scan') && <a href="/staff/puerta" className={MENU_ITEM}>Ir a Puerta</a>}
+              {perm !== 'bar.charge' && session.can('bar.charge') && <a href="/staff/barra" className={MENU_ITEM}>Ir a Barra</a>}
+              <a href="/mi-cuenta" className={MENU_ITEM}>Mis entradas</a>
               <button type="button" className={MENU_ITEM} onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir <span className="ml-auto text-faint">{session.user.name.split(' ')[0]}</span></button>
             </div>
           </details>

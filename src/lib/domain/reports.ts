@@ -16,6 +16,7 @@ interface EventSummary {
   /** Lo que entró por Mercado Pago (sobre eso se cobra la comisión de MP). */
   mp: number;
   transfer: number;
+  cash: number;
   mpFees: number;
   barCreditSold: number;
   barCreditUsed: number;
@@ -23,13 +24,14 @@ interface EventSummary {
 
 export function eventSummary(db: DB): EventSummary {
   const os = paid(db);
-  const gross = os.reduce((a, o) => a + o.total, 0);
-  const transfer = os.filter((o) => o.payMethod === 'transferencia').reduce((a, o) => a + o.total, 0);
+  const gross = os.reduce((a, o) => a + o.total + (o.balancePaid??0), 0);
+  const transfer = os.reduce((a,o) => a + (o.payMethod==='transferencia' ? o.total : 0) + (o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0);
   const mp = os.filter((o) => !isFree(o) && o.payMethod !== 'transferencia').reduce((a, o) => a + o.total, 0);
+  const cash = os.reduce((a, o) => a + (o.balancePayMethod === 'efectivo' ? o.balancePaid ?? 0 : 0), 0);
   return {
     people: peopleSold(db),
     capacity: db.event.capacity,
-    gross, mp, transfer,
+    gross, mp, transfer, cash,
     mpFees: Math.round((mp * db.settings.mpFeePct) / 100),
     barCreditSold: db.wallets.reduce((a, w) => a + w.initial, 0),
     barCreditUsed: db.wallets.reduce((a, w) => a + (w.initial - w.balance), 0),
@@ -76,7 +78,7 @@ export function promoterRows(db: DB): PromoterRow[] {
         name: db.profiles.find((x) => x.id === p.userId)?.name ?? '—',
         slug: p.slug,
         people: tks.length,
-        revenue: paid(db).filter((o) => o.promoterId === p.userId).reduce((a, o) => a + o.subtotal, 0),
+        revenue: paid(db).filter((o) => o.promoterId === p.userId).reduce((a, o) => a + o.subtotal + (o.balancePaid ?? 0), 0),
         checkedIn: tks.filter((t) => t.status === 'usada').length,
         active: role?.active ?? false,
       };

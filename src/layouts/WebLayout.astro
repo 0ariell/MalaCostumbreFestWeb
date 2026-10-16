@@ -3,10 +3,19 @@ import BaseLayout from './BaseLayout.astro';
 import AccountLink from '@/components/web/AccountLink';
 import Star from '@/components/ui/Star.astro';
 
-interface Props { title: string; description?: string; noindex?: boolean }
+interface Props { title: string; description?: string; noindex?: boolean; marquee?: boolean }
 const props = Astro.props;
+const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
 ---
-<BaseLayout {...props} bodyClass="web">
+<BaseLayout {...props} bodyClass={props.marquee ? 'web has-top-marquee' : 'web'}>
+  {props.marquee && <div class="flex h-9 items-center overflow-hidden border-y border-line bg-chrome text-black">
+    <p class="sr-only">{marqueeGenres.join(', ')}</p>
+    <div aria-hidden="true" class="genre-marquee flyer flex w-max text-[26px]">
+      {Array.from({ length: 8 }, () => <span class="flex shrink-0 items-center gap-4 pr-4">
+        {marqueeGenres.map((genre) => <span class="flex items-center gap-4">{genre}<span class="text-[16px]">✦</span></span>)}
+      </span>)}
+    </div>
+  </div>}
   <header class="sticky top-0 z-30 border-b border-line bg-black/85 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md">
     <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
       <a href="/" class="display flex min-h-11 items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">

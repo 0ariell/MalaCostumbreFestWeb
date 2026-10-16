@@ -1,0 +1,25 @@
+# Señas y premios de públicas
+
+## Link de reserva
+
+En Links de venta, elegir una mesa o voucher y activar **Cobrar una seña**. El importe es por unidad e incluye el cargo de servicio. Generar el link antes de compartirlo. Cambiar la selección o el importe exige generar otro link.
+
+El servidor guarda y valida el precio completo, el importe inicial y el saldo; el comprador no puede alterarlos desde la URL. El link vence a los siete días y admite una sola compra. Generarlo no ocupa cupo: iniciar la compra reserva según el plazo habitual y confirmar el pago ocupa el inventario. Si cambia el precio, se necesita otro link.
+
+## Completar el saldo
+
+Owner → Todas las ventas → abrir la compra → Registrar saldo. Se registra el saldo completo por efectivo o transferencia, con referencia obligatoria. No cobra automáticamente una segunda operación de Mercado Pago.
+
+El QR y el consumo se habilitan únicamente cuando está pagado el valor completo. Repetir la confirmación no duplica entradas ni saldo de barra. Las comisiones VIP se calculan sobre lo efectivamente cobrado. Los reportes incluyen ambos cobros y distinguen sus medios de pago.
+
+Después de registrar un segundo cobro manual, no se ofrece devolución automática por Mercado Pago: hay que devolver cada cobro por su medio original y registrar la anulación.
+
+## Mesas ocultas y premios
+
+Mostrar u ocultar una entrada solo cambia su exposición en la web. Las entradas ocultas siguen disponibles en links internos, beneficios y objetivos. Archivar sí las retira de estas selecciones.
+
+En Públicas → Objetivos se puede asignar una entrada, voucher o mesa, su cantidad y, opcionalmente, un premio en dinero. La pública con rol explícito puede canjear el producto desde Mi actividad al alcanzar el objetivo. El canje usa inventario real y solo puede realizarse una vez por objetivo y pública; el QR queda en Mis entradas. El producto no se vuelve visible en la web por ser asignado o canjeado.
+
+## Pruebas
+
+`supabase/tests/55_senas_y_premios.sql` comprueba importes, permisos, cupo, emisión diferida y canje idempotente dentro de una transacción revertida. `e2e/senas.spec.ts` cubre la selección, el link validado por el servidor, el checkout y los menús animados.

@@ -1,5 +1,6 @@
 import type { Permission } from '@/lib/domain/permissions';
 import type { IconName } from '@/components/ui/Icon';
+import type { Role } from '@/lib/domain/types';
 
 export interface NavItem {
   section: string;
@@ -9,23 +10,29 @@ export interface NavItem {
   icon: IconName;
   /** Alcanza con tener uno de estos permisos. */
   perms: Permission[];
-  group: 'Día a día' | 'Configuración' | 'Control';
-  /** Se oculta a quien tiene este permiso porque ya ve una sección más completa. */
-  hideIf?: Permission;
+  group: 'Día a día' | 'Mi actividad' | 'Configuración' | 'Control';
+  /** Vistas personales: requieren un rol asignado, además del permiso. */
+  roles?: Role[];
 }
 
-export const visibleFor = (item: NavItem, can: (permission: Permission) => boolean) =>
-  item.perms.some(can) && !(item.hideIf && can(item.hideIf));
+export const visibleFor = (item: NavItem, can: (permission: Permission) => boolean, roles: readonly Role[]) =>
+  item.perms.some(can) && (!item.roles || item.roles.some((role) => roles.includes(role)));
+
+export const canOpenPanel = (can: (permission: Permission) => boolean) =>
+  can('panel.access') || can('door.scan') || can('bar.charge');
 
 /**
  * Navegación del panel. Cada ítem se muestra solo a quien tiene permiso.
  * Plan 14: sin venta en efectivo, listas ni caja de públicas (se vende por link; los regalos van por Beneficios).
  */
 export const NAV: NavItem[] = [
-  { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access'], group: 'Día a día' },
-  { section: 'ventas', label: 'Ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
+  { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access', 'door.scan', 'bar.charge'], group: 'Día a día' },
+  { section: 'ventas', label: 'Todas las ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'links', label: 'Links de venta', short: 'Links', icon: 'share', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
-  { section: 'equipo', label: 'Mi equipo', short: 'Equipo', icon: 'users', perms: ['team.manage'], hideIf: 'sales.view_all', group: 'Día a día' },
+  { section: 'mi-actividad', label: 'Mi actividad como pública', short: 'Mi actividad', icon: 'star', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
+  { section: 'mis-ventas', label: 'Mis ventas', icon: 'receipt', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
+  { section: 'equipo', label: 'Mi equipo de públicas', short: 'Mi equipo', icon: 'users', perms: ['team.manage'], roles: ['organizador'], group: 'Mi actividad' },
+  { section: 'ventas-equipo', label: 'Ventas de mi equipo', icon: 'receipt', perms: ['sales.view_team'], roles: ['organizador'], group: 'Mi actividad' },
   { section: 'publicas', label: 'Públicas', short: 'Públicas', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'beneficios', label: 'Beneficios y premios', icon: 'star', perms: ['config.edit'], group: 'Día a día' },
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
@@ -37,6 +44,8 @@ export const NAV: NavItem[] = [
   { section: 'operacion', label: 'Operación', icon: 'alert', perms: ['operations.manage'], group: 'Control' },
   { section: 'blacklist', label: 'Personas bloqueadas', icon: 'ban', perms: ['blacklist.manage'], group: 'Control' },
   { section: 'auditoria', label: 'Historial de cambios', icon: 'history', perms: ['audit.view'], group: 'Control' },
+  { section: 'developer', label: 'Developer', icon: 'history', perms: ['developer.view'], group: 'Control' },
+  { section: 'bandeja', label: 'Bandeja de entrada', short: 'Bandeja', icon: 'mail', perms: ['inbox.view'], group: 'Control' },
 ];
 
 /**
@@ -45,9 +54,46 @@ export const NAV: NavItem[] = [
  */
 export function tabsFor(can: (p: Permission) => boolean): string[] {
   if (can('sales.view_all')) return ['', 'ventas', 'entradas'];
-  if (can('team.manage')) return ['', 'equipo', 'ventas'];
-  return ['', 'links', 'ventas'];
+  if (can('team.manage')) return ['', 'equipo', 'mis-ventas'];
+  if (can('sales.view_own')) return ['', 'links', 'mis-ventas'];
+  return [''];
 }
 
 export const SECTIONS = NAV.map((n) => n.section);
 export const href = (section: string) => (section ? `/panel/${section}` : '/panel');
+
+export interface RoleMenuLink {
+  href: string;
+  label: string;
+  icon: IconName;
+  section?: string;
+}
+
+export interface RoleMenu {
+  id: Role;
+  label: string;
+  icon: IconName;
+  links: RoleMenuLink[];
+}
+
+/** Cada función se muestra una sola vez, en el rol más específico disponible. */
+export function menusByRole(items: NavItem[], roles: readonly Role[], can: (permission: Permission) => boolean): RoleMenu[] {
+  const groups: RoleMenu[] = [
+    { id: 'rrpp', label: 'Pública', icon: 'share', links: [] },
+    { id: 'organizador', label: 'Organizador', icon: 'users', links: [] },
+    { id: 'owner', label: 'Owner', icon: 'key', links: [] },
+    { id: 'puerta', label: 'Puerta', icon: 'scan', links: [] },
+    { id: 'barra', label: 'Barra', icon: 'glass', links: [] },
+  ];
+  const personal: Role = roles.includes('rrpp') ? 'rrpp' : roles.includes('organizador') ? 'organizador' : 'owner';
+  const add = (role: Role, link: RoleMenuLink) => groups.find((g) => g.id === role)!.links.push(link);
+  for (const item of items) {
+    if (!item.section) continue;
+    const role = ['links', 'mi-actividad', 'mis-ventas'].includes(item.section) ? personal
+      : ['equipo', 'ventas-equipo'].includes(item.section) ? 'organizador' : 'owner';
+    add(role, { href: href(item.section), label: item.label, icon: item.icon, section: item.section });
+  }
+  if (can('door.scan')) add(roles.includes('puerta') ? 'puerta' : 'owner', { href: '/staff/puerta', label: 'Control de ingreso', icon: 'scan' });
+  if (can('bar.charge')) add(roles.includes('barra') ? 'barra' : 'owner', { href: '/staff/barra', label: 'Cobrar en barra', icon: 'glass' });
+  return groups.filter((g) => g.links.length > 0);
+}

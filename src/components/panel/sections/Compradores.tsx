@@ -4,9 +4,8 @@ import { api, useDB, useSession } from '@/lib/data';
 import type { RefundPending } from '@/lib/data/api';
 import { isBlacklisted } from '@/lib/domain/access';
 import { dateTime, money } from '@/lib/domain/money';
-import type { Order } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, Empty, Modal } from '@/components/ui/primitives';
+import { Badge, Card, Empty } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
 import { PageHeader, nameOf } from './shared';
@@ -15,8 +14,6 @@ export default function Compradores() {
   const db = useDB();
   const { can } = useSession();
   const [q, setQ] = useUrlParam('q');
-  const [refund, setRefund] = useState<Order | null>(null);
-  const [busy, setBusy] = useState(false);
   const [mailBusy, setMailBusy] = useState<string | null>(null);
   // La búsqueda no traba el teclado: filtra con el valor diferido.
   const term = useDeferredValue(q).trim().toLowerCase();
@@ -33,10 +30,10 @@ export default function Compradores() {
       {can('buyers.manage') && <RegretRequests />}
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
+        <p className="mb-3 text-xs text-faint">Los reembolsos y anulaciones se gestionan desde Ventas.</p>
         {tickets.length ? (
           <ul className="border-t border-line">
             {tickets.map((t) => {
-              const order = db.orders.find((o) => o.id === t.orderId);
               const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
               const blocked = isBlacklisted(db, t.holderDni);
               return (
@@ -54,7 +51,6 @@ export default function Compradores() {
                       setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
                       report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
                     }}>Reenviar QR</Button>}
-                    {can('buyers.manage') && order?.status === 'pagada' && t.status === 'valida' && <Button size="sm" variant="ghost" onClick={() => setRefund(order)}>Reembolsar</Button>}
                     {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
                   </div>
                 </li>
@@ -65,25 +61,6 @@ export default function Compradores() {
         <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {db.tickets.length} entradas emitidas.</p>
       </Card>
 
-      <Modal open={!!refund} onClose={() => setRefund(null)} title="Reembolsar compra">
-        {refund && (
-          <>
-            <p className="text-sm text-muted">
-              {refund.buyerName} · {refund.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')} · <b className="num text-ink">{money(refund.total)}</b>
-            </p>
-            <p className="text-sm text-muted">
-              Mercado Pago le devuelve el total al comprador por el mismo medio con el que pagó (en tarjeta puede tardar uno o dos resúmenes).
-              Se anulan todas las entradas de la compra y se libera el cupo. Queda registrado en la auditoría.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setRefund(null)}>Cancelar</Button>
-              <Button variant="danger" loading={busy} onClick={async () => { setBusy(true); const r = await api.refundOrder(refund.id); setBusy(false); if (report(r, 'Listo. Las entradas quedaron anuladas.')) setRefund(null); }}>
-                Confirmar reembolso
-              </Button>
-            </div>
-          </>
-        )}
-      </Modal>
     </>
   );
 }

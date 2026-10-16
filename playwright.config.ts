@@ -13,6 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     baseURL: 'http://localhost:4399',
     ...devices['Pixel 7'],
     trace: 'retain-on-failure',

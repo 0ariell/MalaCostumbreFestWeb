@@ -2,6 +2,7 @@ import { useDB, useSession } from '@/lib/data';
 import { teamRows } from '@/lib/domain/reports';
 import { Badge, Card, CardTitle, Empty } from '@/components/ui/primitives';
 import { PageHeader } from './shared';
+import { LinkButton } from '@/components/ui/Button';
 
 /** Organizador: cuánto vendió cada pública de su equipo. Las sumas al equipo las hacen los dueños. */
 export default function Equipo() {
@@ -10,9 +11,9 @@ export default function Equipo() {
   const team = teamRows(db, user!.id);
   return (
     <>
-      <PageHeader title="Mi equipo" />
+      <PageHeader title="Mi equipo de públicas"><LinkButton href="/panel/ventas-equipo">Ver ventas del equipo</LinkButton></PageHeader>
       <Card>
-        <CardTitle>Públicas de tu equipo</CardTitle>
+        <CardTitle>Rendimiento de las públicas</CardTitle>
         {team.length ? (
           <ul>
             {team.map((r) => (

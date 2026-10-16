@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+import { install, login, USERS } from './mock';
+import { realCatalog, EVENT_ID } from './fixtures/catalog';
+
+const headers = { 'access-control-allow-origin': '*' };
+const json = (body: unknown) => ({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
+const token = '99999999-1111-4111-8111-111111111111';
+const preview = { token, total: 500000, payNow: 200000, balance: 300000, promoterCode: 'ariel', items: [{ ticketTypeId: 't-cor', quantity: 1, name: 'Corral', fullAmount: 500000 }] };
+
+test('el resumen aparece al elegir y la seña se guarda en el servidor antes de compartir', async ({page,context}) => {
+  await login(context,'rrpp');
+  await install(page,{persona:'rrpp',latency:0});
+  await realCatalog(page);
+  let input: any;
+  await page.route(/rpc\/create_sales_link/,async (route) => { input=route.request().postDataJSON(); await route.fulfill(json(token)); });
+  await page.goto('/panel/links');
+  await expect(page.getByText('El cliente recibe esto')).toHaveCount(0);
+  await page.getByRole('button',{name:'Mesas y VIP',exact:true}).click();
+  await page.getByRole('button',{name:'Agregar Corral',exact:true}).click();
+  await expect(page.getByText('El cliente recibe esto')).toBeVisible();
+  await page.getByLabel('Cobrar una seña').check();
+  await expect(page.getByLabel(/A cobrar ahora por unidad/)).toHaveValue('200.000');
+  await page.getByRole('button',{name:'Generar link de reserva',exact:true}).click();
+  await expect(page.getByLabel('Link de compra')).toHaveValue(new RegExp(`reserva=${token}`));
+  expect(input.p_promoter).toBe(USERS.rrpp.id);
+  expect(input.p_items).toEqual([{ticketTypeId:'t-cor',quantity:1,deposit:200000}]);
+  if (process.env.REVIEW_CAPTURE) {
+    for (const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
+      await page.setViewportSize(viewport);
+      await page.screenshot({path:`.impeccable/review/senas-${viewport.width}.png`,fullPage:true});
+    }
+  }
+  await page.getByRole('button',{name:'Limpiar selección',exact:true}).click();
+  await expect(page.getByText('El cliente recibe esto')).toHaveCount(0);
+});
+
+test('el comprador paga la seña validada y conserva el token al ingresar', async ({page,context}) => {
+  await install(page,{persona:'cliente',latency:0}); await realCatalog(page);
+  await page.route(/rpc\/sales_link_preview/,r=>r.fulfill(json(preview)));
+  await page.goto(`/checkout?reserva=${token}`);
+  await expect(page.getByText('Seña a pagar ahora').first()).toBeVisible();
+  const next=await page.getByRole('link',{name:'Ingresar',exact:true}).getAttribute('href');
+  expect(new URL(next!,'https://test.local').searchParams.get('next')).toBe(`/checkout?reserva=${token}`);
+  await login(context,'cliente');
+  await page.reload();
+  let input: any;
+  await page.route(/functions\/v1\/crear-pago/,async r=>{input=r.request().postDataJSON(); await r.fulfill({...json({error:'Prueba finalizada'}),status:400});});
+  await page.check('#co-terms');
+  await page.getByRole('button',{name:/Pagar.*200.000.*Mercado Pago/}).click();
+  await expect.poll(()=>input?.salesLinkToken).toBe(token);
+  expect(input).not.toHaveProperty('payNow');
+  expect(input.eventId).toBe(EVENT_ID);
+});
+
+test('los menús se despliegan sin permitir foco en las opciones cerradas', async ({page,context})=>{
+  await login(context,'owner'); await install(page,{persona:'owner',latency:0});
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/panel/ventas');
+  const menu=page.locator('aside');
+  const button=menu.getByRole('button',{name:'Owner',exact:true});
+  await expect(button).toHaveAttribute('aria-expanded','true');
+  await button.click();
+  await expect(menu.locator('#role-menu-desktop-owner')).toHaveAttribute('inert','');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded','true');
+  await expect(menu.getByRole('link',{name:'Todas las ventas',exact:true})).toBeVisible();
+});

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MailStatus } from '@/lib/data/supabase/mail';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
+import { recordError } from '@/lib/errorLog';
 
 export function useReadiness() {
   const db = useDB();
@@ -53,7 +54,7 @@ function MailCard() {
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     setLoading(true); const r = await api.mailStatus(); setLoading(false);
-    if (r.ok) { setState(r.value); setError(''); } else setError(r.error);
+    if (r.ok) { setState(r.value); setError(''); } else { recordError(r.error, { area: 'estado de mails', source: 'proveedor de correo' }); setError(r.error); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   return <Card as="section">

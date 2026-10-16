@@ -45,7 +45,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
   const db = useDB();
   const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: 5, ticketTypeId: '', quantity: 1, amount: 0, productId: '', pct: 0, category: '', claimUntil: '' });
   const [busy, setBusy] = useState(false);
-  const types = db.ticketTypes.filter((t) => !t.archivedAt && t.active !== false);
+  const types = db.ticketTypes.filter((t) => !t.archivedAt);
   const products = db.products.filter((p) => p.active);
   const categories = [...new Set(products.map((p) => p.category))];
   async function create() {
@@ -81,7 +81,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
           <Field label="Entrada">
             <select id="bn-type" className="input" value={f.ticketTypeId} onChange={(e) => setF({ ...f, ticketTypeId: e.target.value })}>
               <option value="">Elegí…</option>
-              {types.map((t) => <option key={t.id} value={t.id}>{t.name}{t.sellable === false ? ' (para regalar)' : ''}</option>)}
+              {types.map((t) => <option key={t.id} value={t.id}>{t.name}{t.active === false ? ' (oculta en la web)' : ''}{t.sellable === false ? ' (para regalar)' : ''}</option>)}
             </select>
           </Field>
         )}

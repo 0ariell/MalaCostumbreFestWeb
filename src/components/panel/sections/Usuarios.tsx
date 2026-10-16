@@ -129,7 +129,7 @@ export default function Usuarios() {
       )}
 
       <Card as="section" className="mt-4">
-        <CardTitle>Equipo</CardTitle>
+        <CardTitle>Personas con acceso</CardTitle>
         {staff.length === 0 ? (
           <EmptyState title="Todavía no hay nadie más">Sumá a tus públicas, a quien controla la puerta y a la barra con el formulario de arriba.</EmptyState>
         ) : (

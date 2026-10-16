@@ -33,33 +33,33 @@ Linux: `scripts/test-db.sh`. Windows: `powershell -File scripts/test-db.ps1 -PgB
 
 La revisión de seguridad confirmó que los RPC del trabajador no son ejecutables por `anon` ni `authenticated`, y la bandeja no es legible por esos roles. RLS sin políticas es intencional en las tablas internas. El asesor informa [pg_net en public](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public): la extensión instalada no es reubicable. Su cola es administrada por Supabase; por eso el aviso firmado de corta duración evita incluir allí claves permanentes.
 
-## Correo de autenticación — activación aparte
+## Correo de autenticación
 
 ### Ya preparado
 
-La Edge Function `send-auth-email` está desplegada en Supabase. Incluye correos en español para confirmar registro, recuperar contraseña, aceptar invitaciones e ingresar por magic link. El envío requiere firma Standard Webhooks del servidor Auth; no acepta solicitudes del navegador. Usa idempotencia, admite dos secretos durante una rotación y rechaza errores del proveedor sin declarar el correo enviado.
+La Edge Function `send-auth-email` está desplegada en Supabase. Incluye correos en español para confirmar registro, recuperar contraseña, aceptar invitaciones, ingresar por magic link, cambiar el mail, reautenticar y recibir avisos de seguridad. El envío requiere firma Standard Webhooks del servidor Auth; no acepta solicitudes del navegador. Usa idempotencia, admite dos secretos durante una rotación y rechaza errores del proveedor sin declarar el correo enviado.
 
-El hook de Auth sigue inactivo. La función reutiliza el remitente, sitio y casilla de respuestas ya configurados para entradas, y responde HTTP 503 mientras falte la clave de Resend o el secreto del hook. **No activar el Send Email Hook antes de cargar su secreto**: una función incompleta bloquea los correos de Auth.
+El hook de Auth está creado y apunta a la función. La función reutiliza el remitente, sitio y casilla de respuestas ya configurados para entradas, y responde HTTP 503 mientras falte la clave de Resend o el secreto del hook. **`SEND_EMAIL_HOOK_SECRET` es el secreto generado en Supabase Auth Hooks y es distinto de `RESEND_WEBHOOK_SECRET`, que solo sirve para recibir mails entrantes.**
 
 ### Activación con el dominio verificado
 
 1. El dominio `malacostumbrefest.com.ar` ya está verificado. El dominio de prueba resend.dev no habilita correo real a todos los clientes.
 2. La clave `RESEND_API_KEY` ya está cargada para los mails de entradas; Auth puede compartirla. Si se rota, usar una clave Resend de sending_access limitada a ese dominio.
-3. En [Supabase Auth Hooks](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/hooks), preparar un Send Email Hook HTTPS con URL `https://tdjcdjnonufvieicazxz.supabase.co/functions/v1/send-auth-email` y generar su secreto.
-4. Cargar solo el secreto nuevo como `SEND_EMAIL_HOOK_SECRET` en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets). Para rotarlo sin corte, aceptar temporalmente `nuevo|anterior`. Ningún secreto va en Git ni en variables PUBLIC_.
+3. En [Supabase Auth Hooks](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/hooks), verificar que el Send Email Hook HTTPS apunte a `https://tdjcdjnonufvieicazxz.supabase.co/functions/v1/send-auth-email`. Copiar su secreto de firma; no usar el secreto del webhook de Resend.
+4. Cargar solo ese secreto como `SEND_EMAIL_HOOK_SECRET` en [Edge Function Secrets](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/functions/secrets). Para rotarlo sin corte, aceptar temporalmente `nuevo|anterior`. Ningún secreto va en Git ni en variables PUBLIC_.
 5. Remitente y sitio salen de `private.mail_state`: `Mala Costumbre <entradas@malacostumbrefest.com.ar>` y `https://malacostumbrefest.com.ar`. `MAIL_FROM`, `MAIL_REPLY_TO` y `AUTH_SITE_URL` solo sirven como overrides. `AUTH_EMAIL_ENABLED=false` es el apagado de emergencia.
 6. Configurar [Auth URLs](https://supabase.com/dashboard/project/tdjcdjnonufvieicazxz/auth/url-configuration): Site URL real y redirecciones exactas `/login` y `/restablecer`.
-7. Activar el hook solo después de completar los pasos previos. Probar confirmación, recuperación y enlace vencido con una cuenta propia autorizada.
+7. Con el secreto cargado, probar confirmación, recuperación, invitación y enlace vencido con una cuenta propia autorizada. Un POST sin firma a la función debe responder 401; un 503 indica secreto faltante.
 
 La integración actual no expone escritura de secretos ni ajustes Auth. Esos pasos requieren el panel o una conexión administrativa que permita dichas acciones.
 
 ### Alcance y límites
 
 - No configura SMTP: este enfoque usa el Send Email Hook con API Resend.
-- Acciones soportadas: signup, recovery, invite y magiclink. Cambio de correo y reautenticación están pendientes; el hook devuelve error para esas acciones.
+- Acciones soportadas: signup, recovery, invite, magiclink, email, email_change, reauthentication y las notificaciones de seguridad de Auth.
 - Revisar el límite contratado en Resend antes de abrir la venta: entradas y autenticación comparten cuota del proveedor.
 - No se generó cuenta owner ni se implementó asignación automática de rol.
-- La función está desplegada; el flujo de Auth NO está conectado a ella hasta que se active el hook.
+- La función está desplegada y el hook apunta a ella; el único paso externo pendiente es cargar/verificar `SEND_EMAIL_HOOK_SECRET` en Edge Function Secrets.
 
 ## Diseño de los correos
 

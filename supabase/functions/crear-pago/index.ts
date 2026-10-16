@@ -15,7 +15,7 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
 // Dominio propio (con y sin www) y la dirección anterior de Cloudflare: todos válidos.
 const KNOWN = ['https://malacostumbrefest.com.ar', 'https://www.malacostumbrefest.com.ar', 'https://malacostumbrefestweb.arlmp135.workers.dev'];
-const ALLOWED = new Set([SITE_URL, ...KNOWN, 'http://localhost:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
+const ALLOWED = new Set([SITE_URL, ...KNOWN, 'http://localhost:4321', 'http://127.0.0.1:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
 
 function cors(origin: string | null) {
   return {
@@ -51,14 +51,18 @@ Deno.serve(async (req) => {
   const user = await who.json() as { id: string };
 
   // 2. Orden
-  let input: { eventId?: string; items?: { ticketTypeId: string; quantity: number }[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel' };
+  let input: { eventId?: string; items?: { ticketTypeId: string; quantity: number }[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel'; salesLinkToken?: string };
   try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }
   if (!input.eventId || !UUID_RE.test(input.eventId) || !Array.isArray(input.items) || !input.buyer) return json({ error: 'Pedido inválido.' }, 400, origin);
-  const created = await db('rpc/create_order_for', {
+  if (input.salesLinkToken && !UUID_RE.test(input.salesLinkToken)) return json({ error: 'Link de reserva inválido.' },400,origin);
+  const buyer = { name: input.buyer.name, dni: input.buyer.dni, email: input.buyer.email, vibe: input.vibe === 'cornudo' || input.vibe === 'infiel' ? input.vibe : null };
+  const created = input.salesLinkToken ? await db('rpc/create_sales_link_order_for', {
+    p_user: user.id, p_token: input.salesLinkToken, p_buyer: buyer,
+  }) : await db('rpc/create_order_for', {
     p_user: user.id,
     p_event: input.eventId,
     p_items: input.items.slice(0, 20).map((i) => ({ ticket_type_id: i.ticketTypeId, quantity: i.quantity })),
-    p_buyer: { ...input.buyer, vibe: input.vibe === 'cornudo' || input.vibe === 'infiel' ? input.vibe : null },
+    p_buyer: buyer,
     p_promoter_code: input.promoterCode || null,
     p_coupon: input.coupon || null,
   });
