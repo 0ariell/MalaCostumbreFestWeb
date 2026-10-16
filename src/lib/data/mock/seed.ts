@@ -51,7 +51,7 @@ export function createSeed(): DB {
     role('u-puerta', 'puerta'), role('u-barra', 'barra'), role('u-martina', 'cliente'),
   ];
 
-  const promo = (userId: string, slug: string): Promoter => ({ userId, eventId: EVENT_ID, slug, code: slug.toUpperCase() });
+  const promo = (userId: string, slug: string): Promoter => ({ userId, eventId: EVENT_ID, slug, code: slug.toUpperCase(), canSell: true });
   const promoters: Promoter[] = [
     promo('u-tomi', 'tomi'), promo('u-flor', 'flor'),
     promo('u-juani', 'juani'), promo('u-cami', 'cami'), promo('u-lauti', 'lauti'),

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { sales, type Board, type BoardRow, type Goal } from '@/lib/data/supabase/sales';
+import { catalog } from '@/lib/data/supabase/catalog';
+import type { DB, Profile } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/Button';
@@ -19,6 +21,7 @@ import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Rankin
 export default function Publicas() {
   const { board, error, reload } = useBoard();
   const { goals, reload: reloadGoals } = useGoals();
+  const db = useDB();
   const [paying, setPaying] = useState<BoardRow | null>(null);
 
   function exportCsv() {
@@ -52,6 +55,8 @@ export default function Publicas() {
             <Stat label="Entradas vendidas por públicas" value={sum('entries')} sub={`${board.rows.length} ${board.rows.length === 1 ? 'pública' : 'públicas'} · ${sum('checkedIn')} ya ingresaron`} />
             <Stat label="Falta pagarles" value={money(sum('owed'))} sub={`Ya se pagó ${money(sum('paid'))}`} tone={sum('owed') > 0 ? 'warn' : undefined} />
           </StatGrid>
+
+          <SalesPermissions db={db} board={board} />
 
           <GoalsProgress board={board} goals={goals} />
           <Ranking board={board} onPay={setPaying} />
@@ -247,5 +252,78 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
       <Field label="Nota (opcional)"><input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Transferencia, efectivo…" /></Field>
       <Button variant="primary" loading={busy} onClick={save}>Registrar pago</Button>
     </Modal>
+  );
+}
+
+/** Permisos de venta: el owner habilita/deshabilita cada pública individualmente. */
+function SalesPermissions({ db, board }: { db: DB; board: Board }) {
+  const [saving, setSaving] = useState<string | null>(null);
+  const promoters = db.promoters.map((p) => ({ ...p, profile: db.profiles.find((x: Profile) => x.id === p.userId) }));
+  const [confirming, setConfirming] = useState<{ promoterId: string; name: string; enabled: boolean } | null>(null);
+
+  async function toggle(promoterId: string, enabled: boolean) {
+    const p = promoters.find((x) => x.userId === promoterId);
+    if (!p) return;
+    if (!enabled) {
+      setConfirming({ promoterId, name: p.profile?.name ?? p.code, enabled: false });
+      return;
+    }
+    setSaving(promoterId);
+    const r = await catalog.setPromoterSales(promoterId, true);
+    setSaving(null);
+    if (report(r, `Ventas habilitadas para ${p.profile?.name ?? p.code}`)) void board?.rows;
+  }
+
+  async function confirmDisable() {
+    if (!confirming) return;
+    setSaving(confirming.promoterId);
+    const r = await catalog.setPromoterSales(confirming.promoterId, false);
+    setSaving(null);
+    setConfirming(null);
+    if (report(r, `Ventas deshabilitadas para ${confirming.name}`)) void board?.rows;
+  }
+
+  return (
+    <section aria-labelledby="permisos-venta">
+      <SectionLabel id="permisos-venta">Permisos de venta</SectionLabel>
+      <p className="mt-1 mb-4 text-[13px] text-muted">Decisión individual: quién puede generar links y vender entradas, mesas y vouchers. Las públicas deshabilitadas siguen viendo su historial pero no pueden crear ventas nuevas.</p>
+      <ListBox>
+        {board.rows.map((r) => {
+          const p = promoters.find((x) => x.userId === r.promoterId);
+          const canSell = p ? p.canSell : null;
+          const busy = saving === r.promoterId;
+          return (
+            <ListRow key={r.promoterId}>
+              <span className="flex min-w-0 items-baseline gap-2">
+                <b className="block truncate">{r.name}</b>
+                {canSell === null ? (
+                  <span className="text-faint">Sin datos</span>
+                ) : (
+                  <Badge tone={canSell ? 'ok' : 'warn'}>{canSell ? 'Habilitada' : 'Deshabilitada'}</Badge>
+                )}
+              </span>
+              {canSell === null ? null : canSell ? (
+                <Button size="sm" variant="secondary" disabled={busy} loading={busy} onClick={() => toggle(r.promoterId, false)}>
+                  Deshabilitar
+                </Button>
+              ) : (
+                <Button size="sm" variant="primary" disabled={busy} loading={busy} onClick={() => toggle(r.promoterId, true)}>
+                  Habilitar
+                </Button>
+              )}
+            </ListRow>
+          );
+        })}
+      </ListBox>
+      {confirming && (
+        <Modal open onClose={() => setConfirming(null)} title={`Deshabilitar ventas de ${confirming.name}`}>
+          <p className="text-sm text-muted">Cuando deshabilites, los links que ya compartió dejarán de permitir nuevas compras atribuidas a ella. Su historial, pagos y comisiones se conservan. Al volver a habilitarla, recupera el mismo link y código.</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="ghost" onClick={() => setConfirming(null)}>Cancelar</Button>
+            <Button variant="primary" onClick={confirmDisable}>Confirmar deshabilitación</Button>
+          </div>
+        </Modal>
+      )}
+    </section>
   );
 }

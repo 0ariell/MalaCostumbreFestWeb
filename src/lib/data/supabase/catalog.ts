@@ -248,6 +248,11 @@ export const catalog = {
     return done(await rest('PATCH', 'event_roles', { user_id: `eq.${userId}`, event_id: `eq.${activeEventId}`, role: 'eq.rrpp', select: 'role' }, { parent_id: parentId }));
   },
 
+  /** Owner habilita o deshabilita la venta de una pública individualmente. */
+  async setPromoterSales(promoterId: string, enabled: boolean): Promise<Result> {
+    return rpc('owner_set_promoter_sales', { p_event: activeEventId, p_promoter: promoterId, p_enabled: enabled });
+  },
+
   // --- Borrar lo cargado por error -------------------------------------------
   async deleteTicketType(id: string): Promise<Result> {
     return done(await rest('DELETE', 'ticket_types', { id: `eq.${id}`, select: 'id' }));

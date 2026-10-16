@@ -122,6 +122,8 @@ export interface Promoter {
   eventId: ID;
   code: string;
   slug: string;
+  /** Puede vender entradas, mesas y vouchers. */
+  canSell: boolean;
 }
 
 export type Channel = 'online' | 'efectivo' | 'puerta';

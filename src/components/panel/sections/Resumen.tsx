@@ -175,22 +175,41 @@ function ShareCard() {
   const db = useDB();
   const { user } = useSession();
   const promoter = db.promoters.find((p) => p.userId === user!.id);
+
   const [qr, setQr] = useState('');
   const url = promoter ? `${location.origin}/r/${promoter.slug}` : '';
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   useEffect(() => {
-    if (url) QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#120a1f', light: '#ffffff' } }).then(setQr);
-  }, [url]);
-  if (!promoter) return null;
+    let active = true;
+    if (!promoter || !promoter.canSell) { setQr(''); return; }
+    if (url) {
+      QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#120a1f', light: '#ffffff' } }).then((svg) => { if (active) setQr(svg); });
+    }
+    return () => { active = false; };
+  }, [promoter?.userId, promoter?.canSell, promoter?.slug]);
 
   async function share() {
     try {
+      if (!promoter || !promoter.canSell) return;
       if (canShare) await navigator.share({ title: 'Mala Costumbre · 20/11', text: 'Sacá tu entrada para Mala Costumbre · Vie 20/11 en Sucht', url });
       else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
     } catch { /* el usuario canceló */ }
   }
   async function copy() {
     try { await navigator.clipboard.writeText(url); toast('Link copiado'); } catch { toast(url); }
+  }
+
+  if (!promoter) return null;
+
+  if (!promoter.canSell) {
+    return (
+      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-bad-ink">Tus ventas están deshabilitadas</p>
+          <p className="mt-0.5 text-sm text-muted">Por ahora no tenés permiso para generar o compartir links de venta. Cuando el equipo organizador habilite tus ventas, vas a poder volver a utilizarlos.</p>
+        </div>
+      </Card>
+    );
   }
 
   return (

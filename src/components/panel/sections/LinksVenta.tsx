@@ -22,6 +22,7 @@ export default function LinksVenta() {
   const [generated, setGenerated] = useState({ fingerprint: '', url: '' });
   const promoters = db.promoters.filter((p) => p.userId === session.user?.id || session.can('sales.view_all') || session.can('team.manage'));
   const promoter = promoters.find((p) => p.userId === promoterId) ?? promoters.find((p) => p.userId === session.user?.id) ?? promoters[0];
+
   const types = typesSorted(db).filter((t) => !t.archivedAt && t.sellable !== false);
   const items = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => {
     const t = types.find((x) => x.id === id);
@@ -56,6 +57,22 @@ export default function LinksVenta() {
     catch { toast('Seleccioná el link y copialo desde el campo.', 'info'); }
   }
   const message = `Mala Costumbre · ${people} ${people === 1 ? 'persona' : 'personas'}\n${items.map((i) => `${i.q}× ${i.t.name}`).join('\n')}\nTu compra está armada: ${url}`;
+
+  if (promoter && !promoter.canSell) {
+    return (
+      <>
+        <PageHeader title="Links de venta" />
+        <Card>
+          <CardTitle>Tus ventas están deshabilitadas</CardTitle>
+          <p className="text-sm text-muted">Por ahora no tenés permiso para generar links de compra, reserva o seña. Cuando el equipo organizador habilite tus ventas, vas a poder volver a utilizarlos. Tu historial y estadísticas se conservan.</p>
+        </Card>
+      </>
+    );
+  }
+
+  if (!promoter) return (
+    <Card><CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card>
+  );
   return <>
     <PageHeader title="Links de venta" />
     {!promoter ? <Card><CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card> : <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
