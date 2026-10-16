@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 
 interface Props {
   title: string;
@@ -14,9 +15,14 @@ interface Props {
 const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
 const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const gateAllowed = path === '/' || ['/login', '/registro', '/restablecer'].includes(path) || /^\/(panel|staff)(\/|$)/.test(path);
+const gateProtected = !gateAllowed;
+const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
+const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
 ---
 <!doctype html>
-<html lang="es-AR">
+<html lang="es-AR" class:list={{ 'site-gate-checking': gateProtected }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -42,8 +48,49 @@ const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toStr
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/archivo-es.woff2" as="font" type="font/woff2" crossorigin />
+    {gateProtected && <style is:inline>
+      html.site-gate-checking body > :not(#site-gate-check) { display: none !important; }
+    </style>}
   </head>
   <body class:list={["min-h-dvh", bodyClass]}>
+    {gateProtected && <main id="site-gate-check" class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-5 py-16">
+      <div class="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
+      <div class="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
+        <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre" width="420" height="228" class="logo-blend w-full max-w-[320px]" />
+        <p data-gate-status class="mt-7 flex items-center gap-3 text-sm font-semibold tracking-[.12em] text-chrome uppercase">
+          <span class="size-2 animate-pulse rounded-full bg-chrome" aria-hidden="true"></span>
+          Comprobando acceso
+        </p>
+        <button data-gate-retry hidden type="button" class="mt-5 min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">Reintentar</button>
+      </div>
+    </main>}
+    {gateProtected && <script is:inline define:vars={{ gateUrl }}>
+      (async function () {
+        const root = document.documentElement;
+        const loader = document.getElementById('site-gate-check');
+        const status = loader && loader.querySelector('[data-gate-status]');
+        const retry = loader && loader.querySelector('[data-gate-retry]');
+        try {
+          const response = await fetch(gateUrl, { signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('gate');
+          const rows = await response.json();
+          const settings = Array.isArray(rows) ? rows[0]?.settings || {} : {};
+          const until = Date.parse(settings.site_gate_until || '');
+          if (settings.site_gate_enabled === true && Number.isFinite(until) && until > Date.now()) {
+            location.replace('/');
+            return;
+          }
+          root.classList.remove('site-gate-checking');
+          loader?.remove();
+        } catch {
+          if (status) status.textContent = 'No pudimos comprobar el acceso';
+          if (retry) {
+            retry.hidden = false;
+            retry.addEventListener('click', function () { location.reload(); }, { once: true });
+          }
+        }
+      })();
+    </script>}
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-ctl)] focus:bg-chrome focus:px-4 focus:py-3 focus:font-semibold focus:text-on-chrome">Saltar al contenido</a>
     <slot />
 
