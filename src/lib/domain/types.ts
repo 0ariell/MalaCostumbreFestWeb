@@ -146,6 +146,8 @@ export interface Order {
   contractTotal?: number | null;
   balancePaid?: number;
   balancePayMethod?: 'efectivo' | 'transferencia' | null;
+  /** Límite real para completar una compra señada. */
+  balanceDueAt?: ISODate | null;
   createdAt: ISODate;
   paidAt?: ISODate;
   createdBy: ID;
@@ -243,6 +245,8 @@ export interface Settings {
   reservationMinutes: number;
   transferDeadlineHours: number;
   qrRotationSeconds: number;
+  /** Hora argentina hasta la que se mantiene una mesa señada. */
+  depositDueTime?: string;
   /** Plan 14: topes por sector. */
   sectorCapacity?: { comun?: number; vip?: number };
   /** Transferencia bancaria: sin alias, no se ofrece. */

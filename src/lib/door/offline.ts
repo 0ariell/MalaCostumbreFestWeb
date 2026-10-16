@@ -18,6 +18,8 @@ export interface DoorEntry {
   passId?: string;
   vip?: boolean;
   deadline?: string | null;
+  /** Lo que todavía falta pagar de una mesa señada. No es saldo de barra. */
+  balanceDue?: number;
 }
 
 /** Grupo a la espera de "¿cuántos entran?". */
@@ -26,7 +28,7 @@ export interface GroupAdmission { ticketId: string; at: string }
 
 export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario';
 export type DoorVerdict =
-  | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean;
+  | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean; balanceDue?: number;
       /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
       group?: GroupInfo & { pending: boolean; admitted?: number; admissions?: GroupAdmission[] } }
   | { ok: false; reason: DoorReason; ticketId?: string; name?: string; dni?: string; usedAt?: string | null; offline: boolean };
@@ -77,7 +79,7 @@ export async function checkOffline(raw: string, entries: Map<string, DoorEntry>,
       if (e.blocked) return { ok: false, reason: 'blacklist', ...who, offline: true };
       if (pastDeadline(e, now)) return { ok: false, reason: 'horario', ...who, offline: true };
       if (g.remaining === 0) return { ok: false, reason: 'usada', usedAt: e.usedAt, ...who, offline: true };
-      return { ok: true, ...who, typeName: e.typeName, vip: e.vip, fijo: check === 'valido_fijo', offline: true, group: { ...g, pending: true } };
+      return { ok: true, ...who, typeName: e.typeName, vip: e.vip, balanceDue: e.balanceDue, fijo: check === 'valido_fijo', offline: true, group: { ...g, pending: true } };
     }
   }
   return admitOffline(e, check === 'valido_fijo', now);
@@ -90,7 +92,7 @@ export function admitOffline(e: DoorEntry, fijo = false, now = Date.now()): Door
   if (e.status === 'usada') return { ok: false, reason: 'usada', usedAt: e.usedAt, ...who, offline: true };
   if (e.blocked) return { ok: false, reason: 'blacklist', ...who, offline: true };
   if (pastDeadline(e, now)) return { ok: false, reason: 'horario', ...who, offline: true };
-  return { ok: true, ...who, typeName: e.typeName, vip: e.vip, fijo, offline: true };
+  return { ok: true, ...who, typeName: e.typeName, vip: e.vip, balanceDue: e.balanceDue, fijo, offline: true };
 }
 
 export const REASON_TEXT: Record<DoorReason, string> = {

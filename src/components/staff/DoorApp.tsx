@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { door } from '@/lib/door/door';
 import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
-import { dateTime, time } from '@/lib/domain/money';
+import { dateTime, money, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/toast';
@@ -55,7 +55,7 @@ export default function DoorApp() {
     const e = state.entries.find((x) => x.ticketId === id);
     if (g.size > 1 && e) {
       if (g.remaining === 0) { show({ ok: false, reason: 'usada', name: e.holderName, dni: e.holderDni, usedAt: e.usedAt, offline: true }); setQ(''); return; }
-      show({ ok: true, ticketId: id, name: e.holderName, dni: e.holderDni, typeName: e.typeName, vip: e.vip, fijo: false, offline: !navigator.onLine, manual: true, group: { ...g, pending: true } });
+      show({ ok: true, ticketId: id, name: e.holderName, dni: e.holderDni, typeName: e.typeName, vip: e.vip, balanceDue: e.balanceDue, fijo: false, offline: !navigator.onLine, manual: true, group: { ...g, pending: true } });
       setQ('');
       return;
     }
@@ -98,6 +98,7 @@ export default function DoorApp() {
                 <div className="display text-[clamp(28px,6vw,44px)] text-ink">GRUPO DE {shown.group.size}</div>
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}{shown.vip ? ' · VIP' : ''}</div>
+                {!!shown.balanceDue && <div className="rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-base font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</div>}
                 <p className="text-muted">{shown.group.used ? `Ya entraron ${shown.group.used}. ` : ''}Quedan {shown.group.remaining}. ¿Cuántos entran ahora?</p>
                 <div className="mx-auto mt-2 flex w-full max-w-sm items-center justify-center gap-2">
                   <label className="sr-only" htmlFor="door-group-count">Cantidad que entra</label>
@@ -114,6 +115,7 @@ export default function DoorApp() {
                 <div className="display text-[clamp(34px,8vw,56px)] text-ok-ink">PASA</div>
                 {shown.vip && <div className="rounded-full bg-violet px-4 py-1 text-lg font-extrabold text-white">VIP</div>}
                 {shown.group?.admitted ? <div className="text-xl font-bold">Entran {shown.group.admitted}{shown.group.remaining ? ` · quedan ${shown.group.remaining}` : ' · grupo completo'}</div> : null}
+                {!!shown.balanceDue && <div className="rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-base font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</div>}
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}</div>
                 {shown.typeName && <div className="text-muted">{shown.typeName}</div>}

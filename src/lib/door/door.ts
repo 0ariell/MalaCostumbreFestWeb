@@ -136,10 +136,10 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
       ? r.admissions.filter((a: any) => typeof a?.ticket_id === 'string' && typeof a?.at === 'string')
           .map((a: any) => ({ ticketId: a.ticket_id as string, at: a.at as string }))
       : undefined;
-    return { ok: true, ticketId: r.pass_id ?? ticketId ?? '', name: r.name, dni: r.dni, typeName: r.type ?? e?.typeName, vip: !!r.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual,
+    return { ok: true, ticketId: r.pass_id ?? ticketId ?? '', name: r.name, dni: r.dni, typeName: r.type ?? e?.typeName, vip: !!r.vip, balanceDue: Number(r.balance_due ?? e?.balanceDue ?? 0), fijo: !!r.fijo, offline: false, manual: !!r.manual,
       group: { passId: r.pass_id, size: r.size, used: r.used, remaining: r.remaining, pending: !!r.pending, admitted: r.admitted, admissions } };
   }
-  if (r.ok) return { ok: true, ticketId: ticketId ?? '', name: r.name, dni: r.dni, typeName: e?.typeName, vip: !!r.vip || !!e?.vip, fijo: !!r.fijo, offline: false, manual: !!r.manual };
+  if (r.ok) return { ok: true, ticketId: ticketId ?? '', name: r.name, dni: r.dni, typeName: e?.typeName, vip: !!r.vip || !!e?.vip, balanceDue: Number(r.balance_due ?? e?.balanceDue ?? 0), fijo: !!r.fijo, offline: false, manual: !!r.manual };
   return { ok: false, reason: (r.reason as DoorReason) || 'error', ticketId, name: r.name ?? e?.holderName, dni: e?.holderDni, usedAt: r.used_at, offline: false };
 }
 
@@ -177,7 +177,7 @@ export const door = {
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
         status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key,
         usedAt: pending.get(r.ticket_id) ?? r.used_at,
-        passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null,
+        passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null, balanceDue: Number(r.balance_due ?? 0),
       }));
       state.savedAt = Date.now();
       if (!save()) {
@@ -245,7 +245,7 @@ export const door = {
     }
     void this.sync();
     const g = groupInfo(state.entries, passId);
-    return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
+    return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, balanceDue: lead.balanceDue, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
   },
 
   /** Ingreso manual desde la búsqueda (QR ilegible o celular sin batería): controlar el DNI físico. */

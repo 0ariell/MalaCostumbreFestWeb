@@ -101,6 +101,7 @@ function MyAccount() {
   const groupOf = (lead: Ticket) => owned.filter((x) => (x.passId ?? x.id) === lead.id);
   const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().reverse();
+  const hasDepositOrder = orders.some((o) => o.status === 'pagada' && (o.contractTotal ?? 0) > (o.total + (o.balancePaid ?? 0)));
   // Transferir y repartir cierran juntos, N horas antes de la fiesta (la puerta trabaja con la lista bajada antes).
   const deadline = new Date(new Date(db.event.date).getTime() - db.settings.transferDeadlineHours * 3600e3);
   const canMove = Date.now() < deadline.getTime();
@@ -117,11 +118,18 @@ function MyAccount() {
       <MyBenefits />
 
       {mine.length === 0 && (
-        <Moment>
-          <Flyer size="md">Todavía no tenés entradas</Flyer>
-          <p className="text-muted">Cuando compres, aparecen acá con su QR para entrar.</p>
-          <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
-        </Moment>
+        hasDepositOrder ? (
+          <Moment>
+            <Flyer size="md">Mesa reservada</Flyer>
+            <p className="text-muted">Tu reserva con seña está confirmada. Si el QR no aparece de inmediato, recargá la página.</p>
+          </Moment>
+        ) : (
+          <Moment>
+            <Flyer size="md">Todavía no tenés entradas</Flyer>
+            <p className="text-muted">Cuando compres, aparecen acá con su QR para entrar.</p>
+            <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
+          </Moment>
+        )
       )}
 
       {mine.map((lead) => {
@@ -134,6 +142,12 @@ function MyAccount() {
         const splittable = group.filter((x) => x.id !== lead.id && x.status === 'valida').length;
         const type = db.ticketTypes.find((x) => x.id === t.ticketTypeId)!;
         const batch = db.batches.find((x) => x.id === t.batchId)!;
+        const order = db.orders.find((x) => x.id === t.orderId);
+        const paid = order ? order.total + (order.balancePaid ?? 0) : 0;
+        const contractTotal = order?.contractTotal ?? 0;
+        const balance = Math.max(0, contractTotal - paid);
+        const isDeposit = order?.status === 'pagada' && contractTotal > 0 && balance > 0;
+        const paidPct = contractTotal > 0 ? Math.min(100, Math.round(paid / contractTotal * 100)) : 0;
         const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
         const consumos = wallet ? db.barSales.filter((s) => s.walletId === wallet.id) : [];
         const secret = (secrets.userId === user.id ? secrets.values[t.id] : undefined) || t.qrSecret;
@@ -144,7 +158,7 @@ function MyAccount() {
             <Plate className="mx-auto w-full max-w-[380px] overflow-hidden">
               <div className="flex items-center justify-between px-5 pt-4">
                 <span className="display text-[12px]">Mala Costumbre</span>
-                <span className={`text-[13px] font-bold ${t.status === 'valida' ? 'text-[#14703f]' : 'muted'}`}>{t.status === 'valida' ? (size > 1 ? `Para ${remaining} de ${size}` : 'Válida') : 'Usada'}</span>
+                <span className={`max-w-[58%] text-right text-[13px] leading-tight font-bold ${t.status === 'valida' ? 'text-[#14703f]' : 'muted'}`}>{t.status === 'valida' ? (isDeposit ? `Válida · faltan ${money(balance)}` : size > 1 ? `Para ${remaining} de ${size}` : 'Válida') : 'Usada'}</span>
               </div>
               <div className="flex justify-center px-5 pt-4 pb-3">
                 {t.status === 'usada'
@@ -177,6 +191,23 @@ function MyAccount() {
                   <p className="flyer text-[26px]">Este QR hace entrar a {size}</p>
                   <p className="mt-1 text-[16px] text-muted">{used > 0 ? `Ya entraron ${used}, quedan ${remaining}.` : 'Pueden llegar juntos o de a partes: en la puerta se escanea cada vez.'}</p>
                 </div>
+              )}
+              {isDeposit && order && (
+                <section className="rounded-[18px] border border-white/15 bg-white/[.07] p-4" aria-label="Saldo de la reserva">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-semibold text-white">Mesa reservada</p>
+                    <p className="num text-[14px] font-bold text-chrome">Faltan {money(balance)}</p>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Pago de la mesa" aria-valuemin={0} aria-valuemax={contractTotal} aria-valuenow={paid}>
+                    <div className="h-full rounded-full bg-chrome transition-[width] duration-500" style={{ width: `${paidPct}%` }} />
+                  </div>
+                  <div className="mt-2 flex justify-between gap-3 text-[13px] text-muted">
+                    <span>{money(paid)} abonados</span>
+                    <span>{money(contractTotal)} total</span>
+                  </div>
+                  <p className="mt-4 text-[14px] leading-relaxed text-white/85">Tu mesa está reservada hasta {order.balanceDueAt ? deadlineText(order.balanceDueAt) : `las ${db.settings.depositDueTime ?? '04:00'}`}. Para mantenerla, completá el saldo antes de ese horario. Si el pago no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario.</p>
+                  <p className="mt-2 text-[13px] text-muted">Este QR ya está activo para ingresar. El consumo se habilita cuando completes el saldo.</p>
+                </section>
               )}
               {wallet && (
                 <div className="border-y border-line py-4">
@@ -217,7 +248,7 @@ function MyAccount() {
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold">{o.items.map((i) => `${i.quantity}× ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name}`).join(', ')}</span>
                   <span className="block text-[14px] text-muted">{dateTime(o.createdAt)}</span>
-                  {o.contractTotal && o.contractTotal>o.total && <span className="mt-1 block text-[14px] text-chrome">Valor completo: {money(o.contractTotal)} · Seña: {money(o.total)}{o.balancePaid ? ` · Saldo abonado: ${money(o.balancePaid)}` : ` · Saldo pendiente: ${money(o.contractTotal-o.total)}`}{o.status==='pagada' && !o.balancePaid ? '. QR y consumo disponibles al completar el saldo.' : ''}</span>}
+                  {o.contractTotal && o.contractTotal>o.total && <span className="mt-1 block text-[14px] text-chrome">Valor completo: {money(o.contractTotal)} · Abonado: {money(o.total+(o.balancePaid??0))} · Falta: {money(Math.max(0,o.contractTotal-o.total-(o.balancePaid??0)))}{o.status==='pagada' && o.contractTotal>o.total+(o.balancePaid??0) ? '. QR activo; consumo disponible al completar el saldo.' : ''}</span>}
                 </span>
                 <span className="flex items-center gap-4">
                   {o.status === 'pendiente' && o.payMethod === 'transferencia'
@@ -243,6 +274,12 @@ const UNTIL = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric'
 function untilText(d: Date) {
   const p = Object.fromEntries(UNTIL.formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.weekday} ${p.day}/${p.month} a las ${p.hour}:${p.minute}`;
+}
+
+const DEPOSIT_DEADLINE = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
+function deadlineText(value: string) {
+  const p = Object.fromEntries(DEPOSIT_DEADLINE.formatToParts(new Date(value)).map((x) => [x.type, x.value]));
+  return `el ${p.weekday} ${p.day}/${p.month} a las ${p.hour}:${p.minute}`;
 }
 
 function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size: number } | null; onClose: () => void }) {

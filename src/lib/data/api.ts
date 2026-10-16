@@ -17,7 +17,7 @@ export interface PurchaseInput {
 export interface TransferInfo { code: string; total: number; reservedUntil: string; alias: string; holder?: string; bank?: string; cbu?: string }
 
 /** Estado de una compra propia (la pantalla de resultado lo consulta). */
-export interface OrderStatusInfo { status: string; total: number; buyerEmail: string; payMethod?: string; shortCode?: string; reservedUntil?: string | null; transferReportedAt?: string | null; contractTotal?: number | null; balancePaid?: number }
+export interface OrderStatusInfo { status: string; total: number; buyerEmail: string; payMethod?: string; shortCode?: string; reservedUntil?: string | null; transferReportedAt?: string | null; contractTotal?: number | null; balancePaid?: number; balanceDueAt?: string | null }
 
 /** Resultado de iniciar la compra: link de Mercado Pago, compra gratis ya confirmada o datos de transferencia. */
 export interface CheckoutStart { orderId: ID; initPoint?: string; free?: boolean; transfer?: TransferInfo }

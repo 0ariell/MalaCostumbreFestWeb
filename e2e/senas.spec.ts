@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { install, login, USERS } from './mock';
-import { realCatalog, EVENT_ID } from './fixtures/catalog';
+import { realCatalog, EVENT_ID, EVENT_ROW, TYPES } from './fixtures/catalog';
 
 const headers = { 'access-control-allow-origin': '*' };
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -39,6 +39,7 @@ test('el comprador paga la seña validada y conserva el token al ingresar', asyn
   await page.route(/rpc\/sales_link_preview/,r=>r.fulfill(json(preview)));
   await page.goto(`/checkout?reserva=${token}`);
   await expect(page.getByText('Seña a pagar ahora').first()).toBeVisible();
+  await expect(page.getByText(/El QR se habilita al confirmar la seña/).first()).toBeVisible();
   const next=await page.getByRole('link',{name:'Ingresar',exact:true}).getAttribute('href');
   expect(new URL(next!,'https://test.local').searchParams.get('next')).toBe(`/checkout?reserva=${token}`);
   await login(context,'cliente');
@@ -50,6 +51,28 @@ test('el comprador paga la seña validada y conserva el token al ingresar', asyn
   await expect.poll(()=>input?.salesLinkToken).toBe(token);
   expect(input).not.toHaveProperty('payNow');
   expect(input.eventId).toBe(EVENT_ID);
+});
+
+test('la mesa señada muestra QR válido, avance, saldo y vencimiento', async ({page,context}) => {
+  await login(context,'cliente');
+  await install(page,{persona:'cliente',latency:0}); await realCatalog(page);
+  const orderId='88888888-1111-4111-8111-111111111111';
+  const lead='77777777-1111-4111-8111-111111111111';
+  const due='2026-11-21T07:00:00.000Z';
+  const order={id:orderId,event_id:EVENT_ID,buyer_id:USERS.cliente.id,buyer_name:'Lucía Fernández',buyer_dni:'40123456',buyer_email:USERS.cliente.email,channel:'online',status:'pagada',subtotal:200000,fees:0,total:200000,contract_total:500000,balance_paid:0,balance_due_at:due,created_at:'2026-11-20T22:00:00.000Z',paid_at:'2026-11-20T22:01:00.000Z',created_by:USERS.cliente.id,items:[{order_id:orderId,batch_id:'t-cor-b0',ticket_type_id:'t-cor',quantity:1,unit_price:500000,unit_fee:0}]};
+  const tickets=Array.from({length:25},(_,i)=>({id:i===0?lead:`77777777-1111-4111-8111-${String(i).padStart(12,'0')}`,order_id:orderId,event_id:EVENT_ID,ticket_type_id:'t-cor',batch_id:'t-cor-b0',owner_id:USERS.cliente.id,holder_name:i?'Acompañante':'Lucía Fernández',holder_dni:i?'—':'40123456',status:'valida',transfers:0,pass_id:i?lead:null,wallet_id:null,updated_at:'2026-11-20T22:01:00.000Z'}));
+  await page.route(/rpc\/my_bootstrap/,r=>r.fulfill(json({event:{...EVENT_ROW,settings:{...EVENT_ROW.settings,deposit_due_time:'04:00'}},ticket_types:TYPES.map(({batches,...t})=>t),batches:TYPES.flatMap((t)=>t.batches),orders:[order],tickets,wallets:[],secrets:{[lead]:'secret-deposito'},roles:[]})));
+  await page.goto('/mi-cuenta');
+  await expect(page.getByText('Válida · faltan $300.000')).toBeVisible();
+  await expect(page.getByRole('progressbar',{name:'Pago de la mesa'})).toHaveAttribute('aria-valuenow','200000');
+  await expect(page.getByText('$200.000 abonados')).toBeVisible();
+  await expect(page.getByText(/sábado.*21\/11.*04:00/)).toBeVisible();
+  await expect(page.getByText(/Este QR ya está activo/)).toBeVisible();
+  if (process.env.REVIEW_CAPTURE) {
+    await page.screenshot({path:'.impeccable/review/mesa-senada-mobile.png',fullPage:true});
+    await page.setViewportSize({width:1440,height:1000});
+    await page.screenshot({path:'.impeccable/review/mesa-senada-desktop.png',fullPage:true});
+  }
 });
 
 test('los menús se despliegan sin permitir foco en las opciones cerradas', async ({page,context})=>{

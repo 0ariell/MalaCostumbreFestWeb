@@ -19,9 +19,9 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
     if (fn === 'door_list_v2') return json([
       { ticket_id: T1, holder_name: 'Lucía Fernández', holder_dni: '40123456', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
       { ticket_id: T2, holder_name: 'Sofía Pérez', holder_dni: '41222333', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
-      { ticket_id: G1, pass_id: G1, holder_name: 'Mesa Martina', holder_dni: '30111222', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true },
-      { ticket_id: G2, pass_id: G1, holder_name: 'Acompañante 1 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true },
-      { ticket_id: G3, pass_id: G1, holder_name: 'Acompañante 2 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true },
+      { ticket_id: G1, pass_id: G1, holder_name: 'Mesa Martina', holder_dni: '30111222', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true, balance_due: 300000 },
+      { ticket_id: G2, pass_id: G1, holder_name: 'Acompañante 1 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true, balance_due: 300000 },
+      { ticket_id: G3, pass_id: G1, holder_name: 'Acompañante 2 de Mesa', holder_dni: '—', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true, balance_due: 300000 },
     ]);
     if (fn === 'door_sync') return json({ ok: JSON.parse(route.request().postData() || '{}').p_items.length, conflicts: [] });
     return json({ ok: true, name: 'Lucía Fernández', dni: '40123456', manual: true });
@@ -51,9 +51,11 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await page.fill('#door-q', 'Martina');
   await page.getByRole('button', { name: /Grupo · quedan 3/ }).click();
   await expect(page.getByText('GRUPO DE 3')).toBeVisible();
+  await expect(page.getByText('Faltan $300.000 para completar la mesa')).toBeVisible();
   await page.getByLabel('Cantidad que entra').selectOption('2');
   await page.getByRole('button', { name: 'Entran 2', exact: true }).click();
   await expect(page.getByText('Entran 2 · quedan 1')).toBeVisible();
+  await expect(page.getByText('Faltan $300.000 para completar la mesa')).toBeVisible();
   await expect(page.getByText('VIP', { exact: true })).toBeVisible();
   await expect(page.getByText(/3 por subir/)).toBeVisible();
 

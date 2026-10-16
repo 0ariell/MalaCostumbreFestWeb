@@ -1,7 +1,7 @@
 -- Prueba transaccional: todos los fixtures, correos y reservas se revierten.
 begin;
 do $$
-declare v_owner uuid; v_event uuid; v_type uuid; v_general uuid; v_batch uuid; v_quote uuid; v_order uuid; v_goal uuid; v_award uuid; v_repeat uuid; v_board jsonb; v_buyer jsonb; v_rejected boolean;
+declare v_owner uuid; v_event uuid; v_type uuid; v_general uuid; v_batch uuid; v_quote uuid; v_order uuid; v_expired uuid; v_ticket uuid; v_goal uuid; v_award uuid; v_repeat uuid; v_board jsonb; v_buyer jsonb; v_rejected boolean;
 begin
   select r.user_id,r.event_id into v_owner,v_event from event_roles r where r.role='owner' and r.active limit 1;
   if v_owner is null then raise exception 'El fixture necesita un Owner.'; end if;
@@ -22,12 +22,16 @@ begin
   v_quote:=create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',200000)));
   if (sales_link_preview(v_quote)->>'balance')::int<>300000 then raise exception 'Saldo de cotización incorrecto.'; end if;
   v_order:=create_sales_link_order_for(v_owner,v_quote,v_buyer);
-  if not exists(select 1 from orders where id=v_order and total=200000 and contract_total=500000) then raise exception 'Importes de orden incorrectos.'; end if;
+  if not exists(select 1 from orders where id=v_order and total=200000 and contract_total=500000 and extract(hour from balance_due_at at time zone 'America/Argentina/Buenos_Aires')=4 and extract(minute from balance_due_at at time zone 'America/Argentina/Buenos_Aires')=0) then raise exception 'Importes o vencimiento de orden incorrectos.'; end if;
   v_rejected:=false;
   begin perform create_sales_link_order_for(v_owner,v_quote,v_buyer); exception when others then v_rejected:=true; end;
   if not v_rejected then raise exception 'Se reutilizó un link ya consumido.'; end if;
   if confirm_mp_payment(v_order,'TEST-SENA-'||v_order,'approved',200000,'ARS')<>'aprobado' then raise exception 'No se confirmó la seña.'; end if;
-  if exists(select 1 from tickets where order_id=v_order) then raise exception 'La seña emitió QR antes de cobrar el saldo.'; end if;
+  if (select count(*) from tickets where order_id=v_order)<>2 then raise exception 'La seña no emitió el QR del grupo.'; end if;
+  if exists(select 1 from tickets where order_id=v_order and wallet_id is not null) then raise exception 'La seña habilitó consumo antes de cobrar el saldo.'; end if;
+  select id into v_ticket from tickets where order_id=v_order and id=pass_id;
+  v_board:=pass_admit(v_ticket,1,'PRUEBA','PRUEBA');
+  if not (v_board->>'ok')::boolean or (v_board->>'balance_due')::int<>300000 then raise exception 'Puerta no informó el saldo pendiente de la mesa.'; end if;
   if not exists(select 1 from batches where id=v_batch and sold=1 and reserved=0) then raise exception 'La seña no ocupó el cupo.'; end if;
   v_rejected:=false;
   begin perform settle_order_balance(v_order,1,'transferencia','TEST'); exception when others then v_rejected:=true; end;
@@ -37,6 +41,16 @@ begin
   if (select count(*) from tickets where order_id=v_order)<>2 then raise exception 'Emisión incorrecta o duplicada al completar el saldo.'; end if;
   if (select sum(w.balance) from wallets w where w.id in(select wallet_id from tickets where order_id=v_order))<>10000 then raise exception 'Consumo de mesa incorrecto.'; end if;
   if not private.order_has_consumed_value(v_order) then raise exception 'No se protege el segundo cobro de una devolución MP incompleta.'; end if;
+
+  -- Una seña vencida sin ingresos anula su QR y libera exactamente su cupo.
+  v_quote:=create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',200000)));
+  v_expired:=create_sales_link_order_for(v_owner,v_quote,v_buyer);
+  perform confirm_mp_payment(v_expired,'TEST-SENA-VENCE-'||v_expired,'approved',200000,'ARS');
+  update orders set balance_due_at=now()-interval '1 minute' where id=v_expired;
+  perform expire_reservations();
+  if not exists(select 1 from orders where id=v_expired and status='expirada') then raise exception 'La seña vencida siguió activa.'; end if;
+  if exists(select 1 from tickets where order_id=v_expired and status<>'anulada') then raise exception 'El QR vencido siguió válido.'; end if;
+  if not exists(select 1 from batches where id=v_batch and sold=1) then raise exception 'El vencimiento no liberó el cupo correcto.'; end if;
 
   insert into ticket_types(event_id,name,kind,description,people_per_unit,bar_credit,max_per_order,sector,active,sellable)
     values(v_event,'Test objetivo '||gen_random_uuid(),'general','',1,0,1,'comun',true,true) returning id into v_general;

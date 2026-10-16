@@ -179,7 +179,7 @@ function CheckoutForm() {
         ))}
         {fees > 0 && <li className="muted flex justify-between py-1.5 text-[15px]"><span>Cargo de servicio</span><span className="num">{money(fees)}</span></li>}
       </ul>
-      {reservation && reservation.balance>0 && <div className="mx-5 mt-3 rounded-xl bg-black/5 p-3 text-[14px]"><p>Valor completo: <b>{money(reservation.total)}</b></p><p>Saldo después de esta seña: <b>{money(reservation.balance)}</b></p><p className="mt-2">La seña reserva tu lugar. El QR y el consumo se habilitan al completar el saldo con el equipo.</p></div>}
+      {reservation && reservation.balance>0 && <div className="mx-5 mt-3 rounded-xl bg-black/5 p-3 text-[14px]"><p>Valor completo: <b>{money(reservation.total)}</b></p><p>Saldo después de esta seña: <b>{money(reservation.balance)}</b></p><p className="mt-2">El QR se habilita al confirmar la seña. La mesa queda reservada hasta las {db.settings.depositDueTime ?? '04:00'}; si el saldo no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario. El consumo se habilita al completar el pago.</p></div>}
       <div className="mx-5 mt-2 flex items-baseline justify-between border-t border-black/10 pt-3 pb-5">
         <span className="text-[15px] font-semibold">{reservation?.balance ? 'Seña a pagar ahora' : 'Total'}</span>
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
@@ -335,7 +335,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     return frame(2, <>
       <Flyer size="xl">{info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Reserva<br />confirmada</> : <>Estás<br />adentro</>}</Flyer>
       <p className="text-[17px] text-white/85">
-        {info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Recibimos tu seña de {money(info.total)}. Quedan {money(info.contractTotal-info.total-(info.balancePaid??0))} por completar. Tu lugar está reservado; el QR y el consumo se habilitan al completar el saldo con el equipo.</> : free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
+        {info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Recibimos tu seña de {money(info.total)}. Quedan {money(info.contractTotal-info.total-(info.balancePaid??0))} por completar. Tu QR ya está activo y la mesa queda reservada hasta {info.balanceDueAt ? paymentDeadlineText(info.balanceDueAt) : 'las 04:00'}. Si el saldo no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario. El consumo se habilita al completar el pago.</> : free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
           : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email ? <> También se envían con su QR a <b className="text-white">{email}</b>. Podés entrar con el QR del mail y tu DNI.</> : ''}</>}
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
@@ -360,6 +360,12 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     <p role="status" className="text-muted">Estamos esperando la confirmación de Mercado Pago. No cierres esta pantalla ni vuelvas a pagar.</p>
   </div>);
 }
+
+const PAYMENT_DEADLINE = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
+const paymentDeadlineText = (value: string) => {
+  const p = Object.fromEntries(PAYMENT_DEADLINE.formatToParts(new Date(value)).map((x) => [x.type, x.value]));
+  return `el ${p.weekday} ${p.day}/${p.month} a las ${p.hour}:${p.minute}`;
+};
 
 /** Transferencia: alias, monto exacto y código para el concepto; el comprador avisa cuando transfirió. */
 function TransferPending({ orderId, info, onReported }: { orderId: string; info: OrderStatusInfo; onReported: (at: string) => void }) {

@@ -41,12 +41,12 @@ export const payments = {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid`, {
+      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid,balance_due_at`, {
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000),
       });
       const rows = await res.json().catch(() => []);
       const o = Array.isArray(rows) ? rows[0] : null;
-      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid }) : fail('No encontramos esa compra en tu cuenta.');
+      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid, balanceDueAt: o.balance_due_at }) : fail('No encontramos esa compra en tu cuenta.');
     } catch { return fail('No hay conexión.'); }
   },
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';
 import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
-import { time } from '@/lib/domain/money';
+import { money, time } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Scanner } from './Scanner';
 import { HoldButton, useFullscreen, useWakeLock } from './appMode';
@@ -143,6 +143,7 @@ export default function ScannerApp() {
             <>
               <h2 id="scanner-group-title" className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</h2>
               <p className="text-2xl font-bold">{shown.name}{shown.vip ? ' · VIP' : ''}</p>
+              {!!shown.balanceDue && <p className="rounded-xl bg-warn/25 px-4 py-2 text-xl font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</p>}
               <p className="text-lg opacity-80">{g.used ? `Ya entraron ${g.used}. ` : ''}¿Cuántos entran ahora?</p>
               <div className="mt-2 flex w-full max-w-sm gap-3">
                 <label className="sr-only" htmlFor="scanner-group-count">Cantidad que entra</label>
@@ -160,6 +161,7 @@ export default function ScannerApp() {
             <>
               <p className="display text-[clamp(56px,18vw,120px)] leading-none">PASA</p>
               {shown.vip && <p className="rounded-full bg-black px-6 py-2 text-3xl font-extrabold">VIP</p>}
+              {!!shown.balanceDue && <p className="rounded-xl bg-warn/25 px-4 py-2 text-xl font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</p>}
               <p className="text-3xl font-bold">{shown.name}</p>
               {g?.admitted ? <p className="text-2xl font-bold">Entran {g.admitted}{g.remaining ? ` · quedan ${g.remaining}` : ''}</p> : null}
               {(shown.fijo || shown.manual) && <p className="rounded-xl bg-black/30 px-4 py-2 text-lg font-semibold">Pedí el DNI {shown.dni}</p>}

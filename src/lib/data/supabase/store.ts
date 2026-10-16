@@ -24,7 +24,7 @@ function camelRow(row: Record<string, any>): any {
 const empty = (): DB => ({
   version:1,event:{id:'',name:EVENT_CONTENT.name,date:EVENT_CONTENT.startsAt,venue:EVENT_CONTENT.venue,address:EVENT_CONTENT.address,doorsOpen:EVENT_CONTENT.doors,minAge:18,capacity:0,status:'borrador'},
   profiles:[],roles:[],ticketTypes:[],batches:[],promoters:[],orders:[],tickets:[],wallets:[],products:[],barSales:[],blacklist:[],audit:[],invitations:[],
-  settings:{mpFeePct:0,reservationMinutes:15,transferDeadlineHours:24,qrRotationSeconds:30},
+  settings:{mpFeePct:0,reservationMinutes:15,transferDeadlineHours:24,qrRotationSeconds:30,depositDueTime:'04:00'},
 });
 const tables = {profiles:'profiles',roles:'event_roles',ticketTypes:'ticket_types',batches:'batches',promoters:'promoters',orders:'orders',tickets:'tickets',wallets:'wallets',products:'bar_products',barSales:'bar_sales',blacklist:'blacklist',audit:'audit_log',invitations:'event_invitations'} as const;
 type TableKey = keyof typeof tables;

@@ -48,7 +48,7 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     if (table === 'ticket_types') return json(TT);
     if (table === 'batches') return json(BATCHES);
     if (table === 'orders') {
-      if (sel === 'status,total,buyer_email') { const s = orderStatus[Math.min(statusCalls++, orderStatus.length - 1)]; return json([{ status: s, total: 39000, buyer_email: user.email }]); }
+      if (sel?.startsWith('status,total,buyer_email')) { const s = orderStatus[Math.min(statusCalls++, orderStatus.length - 1)]; return json([{ status: s, total: 39000, buyer_email: user.email, pay_method: 'mp', short_code: 'MC-00001', reserved_until: null, transfer_reported_at: null, contract_total: null, balance_paid: 0, balance_due_at: null }]); }
       return json([ORDER]);
     }
     if (table === 'tickets') return json(persona === 'cliente' || persona === 'owner' ? TICKETS : []);
