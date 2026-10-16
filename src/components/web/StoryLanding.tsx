@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useDB } from '@/lib/data';
 import { available, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
@@ -19,8 +18,8 @@ import WebGateScreen from './WebGateScreen';
  * El capítulo actual lo decide lo que se ve (IntersectionObserver), no una animación: la tira no se desfasa.
  */
 function StoryLanding() {
-  const db = useDB();
   const tk = useTickets();
+  const db = tk.db;
   const gateUntil = db.settings.siteGateEnabled && db.settings.siteGateUntil ? new Date(db.settings.siteGateUntil).getTime() : 0;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -29,6 +28,10 @@ function StoryLanding() {
     return () => window.clearInterval(id);
   }, [gateUntil]);
   if (gateUntil > now) return <WebGateScreen until={db.settings.siteGateUntil!} />;
+  return <LandingContent tk={tk} />;
+}
+
+function LandingContent({ tk }: { tk: Tk }) {
   const { lines, load } = tk;
   const common = lines.filter((l) => l.t.sector !== 'vip');
   const vip = lines.filter((l) => l.t.sector === 'vip');
