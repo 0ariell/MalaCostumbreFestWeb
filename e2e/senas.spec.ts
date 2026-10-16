@@ -63,10 +63,11 @@ test('la mesa señada muestra QR válido, avance, saldo y vencimiento', async ({
   const tickets=Array.from({length:25},(_,i)=>({id:i===0?lead:`77777777-1111-4111-8111-${String(i).padStart(12,'0')}`,order_id:orderId,event_id:EVENT_ID,ticket_type_id:'t-cor',batch_id:'t-cor-b0',owner_id:USERS.cliente.id,holder_name:i?'Acompañante':'Lucía Fernández',holder_dni:i?'—':'40123456',status:'valida',transfers:0,pass_id:i?lead:null,wallet_id:null,updated_at:'2026-11-20T22:01:00.000Z'}));
   await page.route(/rpc\/my_bootstrap/,r=>r.fulfill(json({event:{...EVENT_ROW,settings:{...EVENT_ROW.settings,deposit_due_time:'04:00'}},ticket_types:TYPES.map(({batches,...t})=>t),batches:TYPES.flatMap((t)=>t.batches),orders:[order],tickets,wallets:[],secrets:{[lead]:'secret-deposito'},roles:[]})));
   await page.goto('/mi-cuenta');
-  await expect(page.getByText('Válida · faltan $300.000')).toBeVisible();
+  await expect(page.getByText('Lista para entrar')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Faltan $300.000' })).toBeVisible();
   await expect(page.getByRole('progressbar',{name:'Pago de la mesa'})).toHaveAttribute('aria-valuenow','200000');
   await expect(page.getByText('$200.000 abonados')).toBeVisible();
-  await expect(page.getByText(/sábado.*21\/11.*04:00/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Saldo de la reserva' }).getByText(/sábado.*21\/11.*04:00/)).toBeVisible();
   await expect(page.getByText(/Este QR ya está activo/)).toBeVisible();
   if (process.env.REVIEW_CAPTURE) {
     await page.screenshot({path:'.impeccable/review/mesa-senada-mobile.png',fullPage:true});

@@ -89,7 +89,7 @@ export default function BarApp() {
     const s = r.value;
     const text = s.queued
       ? `Registrado sin señal · ${money(total)} en ${METHOD_LABEL[method]} (se sube solo)`
-      : `✓ ${money(s.total)}${s.discount ? ` · beneficio −${money(s.discount)}` : ''}${s.fromWallet ? ` · saldo −${money(s.fromWallet)}` : ''}${s.extra ? ` · ${money(s.extra)} en ${METHOD_LABEL[method]}` : ''}${s.balance !== null && client?.walletId ? ` · le quedan ${money(s.balance)}` : ''}`;
+      : `Listo ${money(s.total)}${s.discount ? ` · beneficio −${money(s.discount)}` : ''}${s.fromWallet ? ` · saldo −${money(s.fromWallet)}` : ''}${s.extra ? ` · ${money(s.extra)} en ${METHOD_LABEL[method]}` : ''}${s.balance !== null && client?.walletId ? ` · le quedan ${money(s.balance)}` : ''}`;
     setLast({ ref, text, at: Date.now() });
     try { navigator.vibrate?.(60); } catch { /* */ }
     reset();
@@ -179,7 +179,7 @@ export default function BarApp() {
           {lines.length > 0 && (
             <ul className="mb-2 max-h-32 overflow-y-auto lg:max-h-none">
               {lines.map((l) => (
-                <li key={l.p.id} className="flex items-center justify-between gap-2 text-[15px]">
+                <li key={l.p.id} className="flex items-center justify-between gap-2 text-[16px]">
                   <span className="min-w-0 truncate"><span className="num font-semibold">{l.q}×</span> {l.p.name}</span>
                   <span className="flex shrink-0 items-center">
                     <span className="num text-muted">{money(l.p.price * l.q)}</span>

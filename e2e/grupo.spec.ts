@@ -22,6 +22,7 @@ test('antes del límite: se puede repartir o transferir el grupo, y dice hasta c
   await page.goto('/mi-cuenta');
   await expect(page.getByText('Este QR hace entrar a 3')).toBeVisible();
   await expect(page.getByText('hasta el jueves 19/11 a las 23:00')).toBeVisible();
+  await page.locator('article details > summary').first().click();
   await page.getByRole('button', { name: 'Transferir el grupo' }).click();
   await expect(page.getByText(/Pasan los 3 lugares/)).toBeVisible();
 });

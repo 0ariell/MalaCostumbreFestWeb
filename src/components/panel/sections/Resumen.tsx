@@ -61,7 +61,7 @@ function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { t
           {todos.map((t, i) => <ActionCard key={i} href={t.href} icon={t.icon} tone={t.tone} title={t.title} detail={t.detail} />)}
         </ActionList>
       ) : (
-        <p className="rounded-[var(--radius-box)] border border-dashed border-line-strong px-5 py-4 text-[15px] text-muted">{empty}</p>
+        <p className="rounded-[var(--radius-box)] border border-dashed border-line-strong px-5 py-4 text-[16px] text-muted">{empty}</p>
       )}
     </section>
   );
@@ -94,7 +94,7 @@ function OwnerOverview() {
         <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
         <div className="flex max-w-3xl flex-col gap-4">
           <SaleControl />
-          <p className="text-[15px] text-muted">Las ventas y el aforo aparecen acá apenas se venda la primera entrada.</p>
+          <p className="text-[16px] text-muted">Las ventas y el aforo aparecen acá apenas se venda la primera entrada.</p>
         </div>
       </>
     );

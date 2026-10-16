@@ -3,5 +3,10 @@ import WebLayout from '@/layouts/WebLayout.astro';
 import MyAccount from '@/components/web/MyAccount';
 ---
 <WebLayout title="Mis entradas" noindex>
-  <div class="min-h-[560px]"><MyAccount client:only="react" /></div>
+  <MyAccount client:only="react">
+    <section slot="fallback" class="mx-auto flex min-h-[560px] w-full max-w-xl flex-col gap-5 px-5 pt-8 sm:pt-12" aria-label="Cargando tus entradas">
+      <div class="h-14 w-64 animate-pulse rounded-[12px] bg-surface-2" />
+      <div class="h-[420px] w-full animate-pulse rounded-[18px] bg-surface-2" />
+    </section>
+  </MyAccount>
 </WebLayout>

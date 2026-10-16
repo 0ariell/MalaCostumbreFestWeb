@@ -50,6 +50,14 @@
   --radius-ctl: 10px;
   --radius-box: 16px;
   --shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5);
+  /* v4 escala de espacios: juntos dentro de un grupo, aire entre grupos */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 }
 
 @layer base {
@@ -244,6 +252,13 @@
 .ticket-card-icon { display: block; filter: none; }
 .disclosure-motion { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s ease, opacity .2s ease; }
 .disclosure-motion.is-open { grid-template-rows: 1fr; opacity: 1; }
+
+@keyframes account-menu-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.account-menu { transform-origin: top right; }
+details[open] > .account-menu { animation: account-menu-in .18s cubic-bezier(.2,.8,.2,1) both; }
 .content-appear { animation: content-appear .24s ease both; }
 @keyframes content-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .disclosure-motion { transition: none; } .content-appear { animation: none; } }

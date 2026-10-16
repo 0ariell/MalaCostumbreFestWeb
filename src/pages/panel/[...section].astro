@@ -9,7 +9,7 @@ export function getStaticPaths() {
 const section = Astro.params.section ?? '';
 const { label } = Astro.props;
 ---
-<BaseLayout title={`${label} · Panel`} noindex bodyClass="">
+<BaseLayout title={`${label} · Panel`} noindex bodyClass="panel">
   <!-- Tema guardado aplicado antes de pintar (sin destello blanco en modo oscuro). -->
   <script is:inline>try{if(localStorage.getItem('mc-panel-theme')==='light'){document.body.classList.add('panel-light');document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#f8f9fc');}}catch(e){}</script>
   <PanelApp client:only="react" section={section} />

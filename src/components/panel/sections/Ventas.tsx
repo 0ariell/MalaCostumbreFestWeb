@@ -72,7 +72,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
       <div role="group" aria-label="Estado" className="mt-6 flex flex-wrap gap-2">
         {([['', 'Todas'], ['confirmadas', 'Confirmadas'], ['pendientes', 'Pendientes'], ['anuladas', 'Anuladas y devueltas']] as const).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={status === k} onClick={() => { setStatus(k); setLimit(PAGE); }}
-            className={`min-h-10 cursor-pointer rounded-full px-4 text-[14px] font-semibold transition-colors ${status === k ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>
+            className={`min-h-11 cursor-pointer rounded-full px-4 text-[14px] font-semibold transition-colors ${status === k ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>
             {label}{k && <span className="num ml-1.5 opacity-70">{counts[k]}</span>}
           </button>
         ))}

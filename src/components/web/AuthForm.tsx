@@ -46,6 +46,12 @@ function AuthForm({ mode }: { mode: Mode }) {
     // Si ya hay sesión, ir directo a donde iba (por ejemplo, al volver con "atrás").
     // (?cambiar=1: el panel ofrece "Ingresar con otra cuenta" y ahí sí se muestra el formulario.)
     const q = new URLSearchParams(location.search);
+    if (mode === 'login' && q.has('recuperar')) {
+      setView('recover');
+      const account = authStore.snapshot();
+      if (account) setF((current) => ({ ...current, email: account.email }));
+      return;
+    }
     if (authStore.snapshot() && !q.has('cambiar') && !location.hash.includes('access_token')) goNext('/mi-cuenta');
   }, []);
   // "Olvidé mi contraseña" se cierra con el botón atrás (vuelve al ingreso, no sale de la página).

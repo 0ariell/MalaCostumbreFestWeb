@@ -27,7 +27,7 @@ export default function Estado() {
   return (
     <>
       <PageHeader title="Puesta en marcha" />
-      <p className="-mt-3 mb-5 text-sm text-muted">
+      <p className="-mt-3 mb-5 text-[16px] text-muted">
         Esta lista es la misma para los dos dueños y se actualiza sola.
         {last && <> Último cambio: <b className="font-medium text-ink">{last.actorId === user?.id ? 'vos' : last.actorName.split(' ')[0]}</b> · {dateTime(last.at)} · <a className="underline" href="/panel/auditoria">ver historial</a></>}
       </p>
@@ -38,7 +38,7 @@ export default function Estado() {
         </ol>
         <BackupCard />
         <MailCard />
-        <p className="text-[15px] text-muted">
+        <p className="text-[16px] text-muted">
           El paso a paso completo, con quién hace cada cosa, está en el{' '}
           <a className="font-medium text-ink underline" href={PLAN_URL} target="_blank" rel="noopener">plan maestro</a>.
         </p>
@@ -83,11 +83,11 @@ export function ReadinessSummary({ r, link }: { r: ReturnType<typeof readiness>;
     <Card as="section" className="p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold">{r.done === r.total ? 'Todo listo' : 'Para abrir la venta'}</h2>
-        <p className="num text-[15px] text-muted"><b className="text-[22px] text-ink">{r.done}</b> de {r.total} listos</p>
+        <p className="num text-[16px] text-muted"><b className="text-[22px] text-ink">{r.done}</b> de {r.total} listos</p>
       </div>
       <div className="mt-3"><Progress value={r.done} max={r.total} tone={r.done === r.total ? 'ok' : 'chrome'} thick /></div>
       {next && (
-        <p className="mt-3 text-[15px]">
+        <p className="mt-3 text-[16px]">
           <span className="text-muted">Siguiente: </span>
           {next.href ? <a className="font-semibold text-chrome underline" href={next.href}>{next.title}</a> : <b className="font-semibold">{next.title}</b>}
         </p>
@@ -115,7 +115,7 @@ function Step({ item, n }: { item: ReadyItem; n: number }) {
   return (
     <li className={`flex items-start gap-3.5 px-4 py-3.5 sm:px-5 ${done ? 'opacity-75' : ''}`}>
       <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${m.cls}`} aria-hidden>
-        {done ? '✓' : item.state === 'warn' ? '!' : n}
+        {done ? <Icon name="check" size={13} className="text-white" /> : item.state === 'warn' ? <Icon name="alert" size={13} className="text-[#1b1200]" /> : n}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold">
@@ -149,7 +149,7 @@ function BackupCard() {
   return (
     <Card as="section">
       <CardTitle>Copia de seguridad</CardTitle>
-      <p className="text-[15px] text-muted">
+      <p className="mt-3 text-[16px] text-muted">
         Todos los días a las 6 de la mañana se guarda una copia completa dentro de Supabase (quedan las de los últimos 14 días).
         Además, podés descargar una copia ahora para tenerla fuera del sistema. Conviene hacerlo antes de abrir la venta y la mañana después de la fiesta.
       </p>

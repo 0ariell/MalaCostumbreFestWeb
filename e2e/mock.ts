@@ -53,7 +53,7 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     }
     if (table === 'tickets') return json(persona === 'cliente' || persona === 'owner' ? TICKETS : []);
     if (table === 'order_items') return json([{ order_id: ORDER.id, batch_id: BATCHES[0].id, ticket_type_id: TT[0].id, quantity: 2, unit_price: 18000, unit_fee: 1500 }]);
-    if (table === 'promoters') return json(persona === 'rrpp' ? [{ user_id: user.id, event_id: EVENT, code: 'TOMI', slug: 'tomi', active: true }] : []);
+    if (table === 'promoters') return json(persona === 'rrpp' ? [{ user_id: user.id, event_id: EVENT, code: 'TOMI', slug: 'tomi', active: true, can_sell: true }] : []);
     if (table === 'profiles') return json([{ id: user.id, name: user.user_metadata.name, email: user.email, dni: user.user_metadata.dni }]);
     return json([]);
   });

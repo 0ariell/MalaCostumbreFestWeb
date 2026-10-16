@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
 import { emailIssue } from '@/lib/domain/validation';
@@ -42,6 +42,16 @@ export default function Usuarios() {
   const organizers = db.roles.filter((r) => r.role === 'organizador' && r.active).map((r) => db.profiles.find((p) => p.id === r.userId)).filter((p): p is NonNullable<typeof p> => !!p);
   const pending = (db.invitations ?? []).filter((i) => !i.acceptedAt && !i.revokedAt);
   const emailError = touched ? emailIssue(f.email) : '';
+
+  useEffect(() => {
+    const now = Date.now();
+    const next = Object.values(cooldowns).filter((until) => until > now).sort((a, b) => a - b)[0];
+    if (!next) return;
+    const timer = window.setTimeout(() => {
+      setCooldowns((current) => Object.fromEntries(Object.entries(current).filter(([, until]) => until > Date.now())));
+    }, next - now + 50);
+    return () => window.clearTimeout(timer);
+  }, [cooldowns]);
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();

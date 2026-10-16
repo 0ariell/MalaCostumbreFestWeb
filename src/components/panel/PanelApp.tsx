@@ -127,23 +127,35 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const groups = menusByRole(items, roles, session.can);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
+  const eventStatus = event.status === 'en_venta' ? 'Venta abierta' : event.status === 'pausada' ? 'Venta pausada' : event.status === 'agotado' ? 'Entradas agotadas' : event.status === 'finalizado' ? 'Evento finalizado' : 'En preparación';
   const logout = async () => { await api.logout(); location.href = '/login'; };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="panel-shell min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <a
+  href="#contenido"
+  className="fixed -top-20 left-4 z-50 rounded-lg bg-chrome px-4 py-2 text-on-chrome focus:top-4"
+>
+  Ir al contenido
+</a>
       {/* Compu: barra lateral */}
       <aside className="hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="px-5 py-5">
-          <a href="/" className="display flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
-          <p className="mt-1.5 text-xs text-muted">Vie 20/11 · {event.venue}</p>
+          <a href="/" className="display flex items-center gap-2 text-[13px]"><Star size={13} className="text-chrome" />Mala Costumbre</a>
+          <div className="mt-4 rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="truncate text-sm font-semibold">{event.name}</p>
+              <span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden />
+            </div>
+            <p className="mt-1 truncate text-xs text-muted">Vie 20/11 · {event.venue}</p>
+            <p className="mt-2 text-[12px] font-medium text-ok-ink">{eventStatus}</p>
+          </div>
         </div>
         <nav aria-label="Panel" className="flex-1 px-3 pb-4">
           <RoleMenus groups={groups} section={section} />
         </nav>
         <div className="border-t border-line px-5 py-4 text-sm">
-          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'} className="mb-4 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2">
-            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} /> {theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}
-          </button>
+          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'} className="mb-4 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"><Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} /> {theme === 'light' ? 'Modo oscuro' : 'Modo claro'}</button>
           <p className="truncate font-medium">{user.name}</p>
           <p className="truncate text-xs text-muted">{roleLabel}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-muted">
@@ -162,7 +174,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <span className="max-w-[28%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
         </header>
 
-        <main id="contenido" ref={mainRef} tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:pt-10 lg:pb-24">
+        <main id="contenido" ref={mainRef} tabIndex={-1} className="panel-content mx-auto max-w-[1280px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:px-10 lg:pt-10 lg:pb-24 xl:px-12">
           <SectionHelp.Provider value={HELP[section]}>
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>
@@ -217,8 +229,11 @@ function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
       <div className="max-h-[80dvh] overflow-y-auto px-3 pt-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center justify-between px-3 pb-2">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{name}</p>
-            <p className="truncate text-xs text-muted">{role}</p>
+            <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-ctl)] bg-chrome text-sm font-bold text-on-chrome">{name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
+            <span className="min-w-0">
+              <p className="truncate font-semibold">{name}</p>
+              <p className="truncate text-xs text-muted">{role}</p>
+            </span>
           </div>
           <button onClick={onClose} className="cursor-pointer rounded-[var(--radius-ctl)] p-2 text-muted hover:bg-surface-2" aria-label="Cerrar"><Icon name="close" /></button>
         </div>

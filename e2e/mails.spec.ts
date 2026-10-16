@@ -4,6 +4,7 @@ import { EVENT_ROW, TYPES } from './fixtures/catalog';
 
 const token = 'MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc';
 test('el QR del mail abre sin cuenta, se descarga y no viaja a servidores', async ({ page }) => {
+  await install(page, { latency: 0 });
   const requests: string[] = [];
   page.on('request', r => requests.push(r.url()));
   await page.goto(`/qr#${token}`);
@@ -16,6 +17,7 @@ test('el QR del mail abre sin cuenta, se descarga y no viaja a servidores', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 test('enlace incompleto muestra cómo recuperar el QR', async ({ page }) => {
+  await install(page, { latency: 0 });
   await page.goto('/qr#incorrecto');
   await expect(page.getByRole('alert')).toContainText('Abrí el enlace original del mail');
   await expect(page.getByRole('button', { name: 'Guardar QR en el celular' })).toHaveCount(0);
@@ -32,6 +34,7 @@ test('Mis entradas pide reenvío y muestra el destinatario', async ({ page, cont
     await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '"lucia@example.com"' });
   });
   await page.goto('/mi-cuenta');
+  await page.locator('article details > summary').first().click();
   await page.getByRole('button', { name: 'Reenviar QR por mail' }).first().click();
   await expect(page.getByText('Pedimos el envío a lucia@example.com. Revisá también Spam o Promociones.')).toBeVisible();
 });

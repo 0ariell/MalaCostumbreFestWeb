@@ -132,7 +132,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
           <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
-          <h3 className="mt-4 text-[13px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
+          <h3 className="mt-4 text-[14px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
           <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
           </div>
@@ -174,7 +174,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           </div>
           <div className="mt-3 grid max-w-3xl gap-x-5 sm:grid-cols-2">
             {([['sellable', 'Se vende (si no, solo se regala)'], ['vip', 'Acceso VIP'], ['groupPass', 'Un QR para todo el grupo']] as const).map(([k, label]) => (
-              <label key={k} className="flex min-h-11 items-center gap-2.5 text-[15px]">
+              <label key={k} className="flex min-h-11 items-center gap-2.5 text-[16px]">
                 <input type="checkbox" className="size-5 accent-violet" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}
               </label>
             ))}
@@ -362,7 +362,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
 
       {editing && (
         <div className="mt-4 border-t border-line pt-4">
-          <h5 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Editar tanda {position}</h5>
+          <h5 className="mb-3 text-[14px] font-semibold uppercase tracking-wide text-muted">Editar tanda {position}</h5>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {!solo && <Field label="Nombre de la tanda"><input className="input" value={x.name} onChange={(e) => d.set({ name: e.target.value })} /></Field>}
             <Field label="Precio ($)">

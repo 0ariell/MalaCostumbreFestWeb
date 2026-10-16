@@ -41,8 +41,8 @@ function BenefitClaim() {
       {error && <p role="alert" className="text-bad-ink">{error}</p>}
       {done || (p?.state === 'reclamado' && p.mine) ? (
         <>
-          <p className="text-muted">¡Es tuyo! Lo tenés en tu cuenta, en <b className="text-white">Mis entradas</b>. Canjealo cuando quieras.</p>
-          <PillLink href="/mi-cuenta#beneficios" className="w-full">Ir a canjearlo</PillLink>
+          <p className="text-muted">¡Es tuyo! Lo tenés en <b className="text-white">Premios</b>. Canjealo cuando quieras.</p>
+          <PillLink href="/premios" className="w-full">Ir a canjearlo</PillLink>
         </>
       ) : p?.state === 'disponible' ? (
         !ready ? null : user ? (

@@ -217,10 +217,11 @@ export const catalog = {
       { event_id: activeEventId, email, name: input.name.trim(), role: input.role, parent_id: input.role === 'rrpp' ? input.parentId || null : null });
     if (!res.ok) return res;
     // El trigger la aplica al instante si la persona ya tenía cuenta: se vuelve a leer para saberlo.
-    const id = (res.value[0] as { id: string }).id;
+    const created = res.value[0] as { id: string; accepted_at?: string | null };
+    const id = created.id;
     await remoteStore.sync();
     const inv = remoteStore.get().invitations.find((i) => i.id === id);
-    return ok({ applied: !!inv?.acceptedAt });
+    return ok({ applied: !!created.accepted_at || !!inv?.acceptedAt });
   },
 
   async cancelInvitation(id: string): Promise<Result> {
