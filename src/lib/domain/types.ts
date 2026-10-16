@@ -264,6 +264,9 @@ export interface Settings {
   /** Objetivos de públicas: escalón más alto o acumulados; contar pagadas o ingresadas. */
   goalMode?: 'mayor' | 'acumulado';
   goalBasis?: 'pagadas' | 'ingresadas';
+  /** Pantalla pública de espera, controlada desde el panel por owners. */
+  siteGateEnabled?: boolean;
+  siteGateUntil?: string | null;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

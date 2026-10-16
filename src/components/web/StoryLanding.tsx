@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDB } from '@/lib/data';
 import { available, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
@@ -9,6 +10,7 @@ import { useTickets, type Line } from './useTickets';
 import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
+import WebGateScreen from './WebGateScreen';
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -17,7 +19,16 @@ import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
  * El capítulo actual lo decide lo que se ve (IntersectionObserver), no una animación: la tira no se desfasa.
  */
 function StoryLanding() {
+  const db = useDB();
   const tk = useTickets();
+  const gateUntil = db.settings.siteGateEnabled && db.settings.siteGateUntil ? new Date(db.settings.siteGateUntil).getTime() : 0;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!gateUntil) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [gateUntil]);
+  if (gateUntil > now) return <WebGateScreen until={db.settings.siteGateUntil!} />;
   const { lines, load } = tk;
   const common = lines.filter((l) => l.t.sector !== 'vip');
   const vip = lines.filter((l) => l.t.sector === 'vip');

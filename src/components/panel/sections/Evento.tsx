@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Field } from '@/components/ui/primitives';
+import { Card, CardTitle, Field, Switch } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
@@ -23,6 +23,8 @@ function EventoForm() {
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
   const e = ev.draft;
   const s = st.draft;
+  const gateUntil = s.siteGateUntil ? new Date(s.siteGateUntil).getTime() : 0;
+  const gateActive = !!s.siteGateEnabled && gateUntil > Date.now();
   async function saveEvent() {
     setBusy('ev');
     const ok = report(await api.updateEvent(ev.changes()), 'Evento actualizado');
@@ -84,6 +86,35 @@ function EventoForm() {
           </div>
         </Card>
       </div>
+      <Card className="mt-4">
+        <CardTitle>Pantalla de espera</CardTitle>
+        <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3">
+          <div>
+            <p className="font-semibold">Mostrar pantalla de espera</p>
+            <p className="text-sm text-muted">Solo afecta la portada pública.</p>
+          </div>
+          <Switch checked={!!s.siteGateEnabled} label="Mostrar pantalla de espera" onChange={(checked) => st.set({ siteGateEnabled: checked })} />
+        </div>
+        <div className="mt-4 max-w-sm">
+          <Field label="Disponible nuevamente el" hint="La hora se guarda según tu zona horaria.">
+            <input id="st-gate-until" className="input" type="datetime-local" value={localDateTime(s.siteGateUntil)} min={localDateTime(new Date().toISOString())} onChange={(x) => st.set({ siteGateUntil: x.target.value ? new Date(x.target.value).toISOString() : null })} />
+          </Field>
+        </div>
+        <p className={`mt-3 text-sm ${gateActive ? 'text-ok-ink' : 'text-muted'}`}>{gateActive ? 'La pantalla está activa y la web pública se encuentra cerrada.' : 'La pantalla está apagada o la fecha ya pasó.'}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="primary" disabled={!st.dirty} loading={busy === 'st'} onClick={saveSettings}>Guardar ajustes</Button>
+          {st.dirty && <Button variant="ghost" onClick={st.discard}>Descartar cambios</Button>}
+        </div>
+      </Card>
     </>
   );
+}
+
+function localDateTime(iso?: string | null) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

@@ -99,7 +99,7 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes'] as const;
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes', 'siteGateEnabled', 'siteGateUntil'] as const;
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
@@ -124,6 +124,12 @@ export const catalog = {
     const cap = (settings.sector_capacity ?? {}) as Record<string, unknown>;
     if (Object.values(cap).some((v) => !nonNegative(v))) return fail('Los topes por sector no pueden ser negativos.');
     if (settings.deposit_due_time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(settings.deposit_due_time))) return fail('La hora límite de las señas no es válida.');
+    if (settings.site_gate_until !== null && settings.site_gate_until !== undefined) {
+      const gateUntil = new Date(String(settings.site_gate_until));
+      if (Number.isNaN(gateUntil.getTime())) return fail('La fecha de reapertura no es válida.');
+      if (settings.site_gate_enabled && gateUntil.getTime() <= Date.now()) return fail('La fecha de reapertura tiene que ser futura.');
+    }
+    if (settings.site_gate_enabled && !settings.site_gate_until) return fail('Elegí cuándo vuelve a estar disponible la web.');
     return done(await rest('PATCH', 'events', { id: `eq.${activeEventId}` }, { settings }));
   },
 
