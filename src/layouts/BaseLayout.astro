@@ -1,6 +1,7 @@
 ---
 import '@/styles/global.css';
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { isSiteGateAllowedPath } from '@/lib/domain/siteGate';
 
 interface Props {
   title: string;
@@ -15,9 +16,7 @@ interface Props {
 const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
 const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
-const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const gateAllowed = path === '/' || ['/login', '/registro', '/restablecer'].includes(path) || /^\/(panel|staff)(\/|$)/.test(path);
-const gateProtected = !gateAllowed;
+const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
 const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
 const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
 ---
@@ -70,6 +69,24 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
         const loader = document.getElementById('site-gate-check');
         const status = loader && loader.querySelector('[data-gate-status]');
         const retry = loader && loader.querySelector('[data-gate-retry]');
+        const reveal = function () {
+          root.classList.remove('site-gate-checking');
+          loader?.remove();
+        };
+        const normalizePath = function (pathname) {
+          const withoutIndex = pathname.replace(/\/index\.html$/i, '/');
+          const withoutHtml = withoutIndex.replace(/\.html$/i, '');
+          return withoutHtml.replace(/\/+$/, '') || '/';
+        };
+        const runtimePath = normalizePath(location.pathname);
+        const runtimeAllowed = runtimePath === '/'
+          || ['/login', '/registro', '/restablecer'].includes(runtimePath)
+          || /^\/(panel|staff)(\/|$)/.test(runtimePath);
+        // Cortacircuito: una ruta permitida nunca consulta ni puede redirigirse a sí misma.
+        if (runtimeAllowed) {
+          reveal();
+          return;
+        }
         try {
           const response = await fetch(gateUrl, { signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error('gate');
@@ -80,8 +97,7 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
             location.replace('/');
             return;
           }
-          root.classList.remove('site-gate-checking');
-          loader?.remove();
+          reveal();
         } catch {
           if (status) status.textContent = 'No pudimos comprobar el acceso';
           if (retry) {

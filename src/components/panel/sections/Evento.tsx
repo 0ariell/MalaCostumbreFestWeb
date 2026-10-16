@@ -6,6 +6,7 @@ import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { dateTime } from '@/lib/domain/money';
+import { isSiteGateActive } from '@/lib/domain/siteGate';
 
 const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'En venta', agotado: 'Agotado', finalizado: 'Finalizado' } as const;
 
@@ -23,8 +24,7 @@ function EventoForm() {
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
   const e = ev.draft;
   const s = st.draft;
-  const gateUntil = s.siteGateUntil ? new Date(s.siteGateUntil).getTime() : 0;
-  const gateActive = !!s.siteGateEnabled && gateUntil > Date.now();
+  const gateActive = isSiteGateActive(s);
   async function saveEvent() {
     setBusy('ev');
     const ok = report(await api.updateEvent(ev.changes()), 'Evento actualizado');

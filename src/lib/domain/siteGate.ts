@@ -1,0 +1,30 @@
+import type { Settings } from './types';
+
+type GateSettings = Pick<Settings, 'siteGateEnabled' | 'siteGateUntil'>;
+
+/** Astro genera archivos .html; el navegador navega por rutas limpias. Ambos representan la misma pantalla. */
+export function normalizeSitePath(pathname: string): string {
+  const raw = pathname.split(/[?#]/, 1)[0] || '/';
+  const withoutIndex = raw.replace(/\/index\.html$/i, '/');
+  const withoutHtml = withoutIndex.replace(/\.html$/i, '');
+  const withoutTrailingSlash = withoutHtml.replace(/\/+$/, '');
+  return withoutTrailingSlash || '/';
+}
+
+/** Rutas disponibles mientras la portada pública está cerrada. Panel y staff validan sus propios permisos. */
+export function isSiteGateAllowedPath(pathname: string): boolean {
+  const path = normalizeSitePath(pathname);
+  return path === '/'
+    || ['/login', '/registro', '/restablecer'].includes(path)
+    || /^\/(panel|staff)(\/|$)/.test(path);
+}
+
+export function siteGateDeadline(settings: GateSettings): number {
+  if (!settings.siteGateEnabled || !settings.siteGateUntil) return 0;
+  const until = Date.parse(settings.siteGateUntil);
+  return Number.isFinite(until) ? until : 0;
+}
+
+export function isSiteGateActive(settings: GateSettings, now = Date.now()): boolean {
+  return siteGateDeadline(settings) > now;
+}

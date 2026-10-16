@@ -10,6 +10,7 @@ import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
+import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -20,14 +21,14 @@ import WebGateScreen from './WebGateScreen';
 function StoryLanding() {
   const tk = useTickets();
   const db = tk.db;
-  const gateUntil = db.settings.siteGateEnabled && db.settings.siteGateUntil ? new Date(db.settings.siteGateUntil).getTime() : 0;
+  const gateUntil = siteGateDeadline(db.settings);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!gateUntil) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [gateUntil]);
-  const gateActive = gateUntil > now;
+  const gateActive = isSiteGateActive(db.settings, now);
   useEffect(() => {
     if (!tk.load.ready) return;
     document.querySelectorAll<HTMLElement>('[data-public-when-open]').forEach((element) => {

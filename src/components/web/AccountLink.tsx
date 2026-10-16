@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useDB, useLoadState, useSession } from '@/lib/data';
+import { isSiteGateActive } from '@/lib/domain/siteGate';
 
 const menuLink = 'group flex min-h-12 items-center justify-between rounded-[14px] px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-white/[.08] focus-visible:bg-white/[.08]';
 
@@ -14,8 +15,7 @@ export default function AccountLink() {
   const load = useLoadState();
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const admin = can('panel.access');
-  const gateUntil = db.settings.siteGateUntil ? Date.parse(db.settings.siteGateUntil) : 0;
-  const restricted = !load.ready || (!!db.settings.siteGateEnabled && Number.isFinite(gateUntil) && gateUntil > Date.now());
+  const restricted = !load.ready || isSiteGateActive(db.settings);
   const closeMenu = () => { if (detailsRef.current) detailsRef.current.open = false; };
 
   useEffect(() => {
