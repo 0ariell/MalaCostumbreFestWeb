@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ErrorState } from '@/components/ui/DataState';
 import { bar } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
 import { Card, CardTitle, ListRow, Stat, StatGrid } from '@/components/ui/primitives';
@@ -6,12 +7,14 @@ import { Card, CardTitle, ListRow, Stat, StatGrid } from '@/components/ui/primit
 /** Resumen de la barra (plan 14 · §8.3): cuánto se vendió, cómo se pagó, por barra y lo más vendido. */
 export function BarSummary() {
   const [s, setS] = useState<Record<string, any> | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(() => void bar.summary().then((r) => { if (r.ok) { setS(r.value); setError(''); } else setError(r.error); }), []);
   useEffect(() => {
-    const load = () => void bar.summary().then((r) => { if (r.ok) setS(r.value); });
     load();
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [load]);
+  if (error && !s) return <ErrorState className="mb-6" title="No pudimos cargar el resumen de la barra." message={error} retry={load} />;
   if (!s) return null;
   return (
     <div className="mb-6 flex flex-col gap-4">

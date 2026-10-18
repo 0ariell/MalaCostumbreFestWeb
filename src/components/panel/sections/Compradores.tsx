@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { useUrlParam } from '@/lib/hooks/navigation';
 import { api, useDB, useSession } from '@/lib/data';
 import type { RefundPending } from '@/lib/data/api';
+import type { MailLog } from '@/lib/data/supabase/mail';
 import { isBlacklisted } from '@/lib/domain/access';
 import { dateTime, money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
@@ -9,12 +10,14 @@ import { Badge, Card, Empty } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
 import { PageHeader, nameOf } from './shared';
+import { ErrorState } from '@/components/ui/DataState';
 
 export default function Compradores() {
   const db = useDB();
   const { can } = useSession();
   const [q, setQ] = useUrlParam('q');
   const [mailBusy, setMailBusy] = useState<string | null>(null);
+  const [mailsOf, setMailsOf] = useState<string | null>(null);
   // La búsqueda no traba el teclado: filtra con el valor diferido.
   const term = useDeferredValue(q).trim().toLowerCase();
   const tickets = db.tickets
@@ -51,8 +54,10 @@ export default function Compradores() {
                       setMailBusy(t.id); const r = await api.resendTicketMail(t.id); setMailBusy(null);
                       report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
                     }}>Reenviar QR</Button>}
+                    {can('buyers.manage') && (t.passId ?? t.id) === t.id && <Button size="sm" variant="ghost" aria-expanded={mailsOf === t.id} onClick={() => setMailsOf(mailsOf === t.id ? null : t.id)}>Mails</Button>}
                     {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
                   </div>
+                  {mailsOf === t.id && <MailHistory orderId={t.orderId} />}
                 </li>
               );
             })}
@@ -65,12 +70,39 @@ export default function Compradores() {
   );
 }
 
+const MAIL_KIND: Record<string, string> = { compra: 'Entradas', reenvio: 'Reenvío de QR', transferencia: 'Transferencia', recibida: 'Pedido recibido', vencida: 'Reserva vencida', expirada: 'Reserva vencida', reembolsada: 'Devolución', devolucion: 'Devolución', arrepentimiento: 'Arrepentimiento', arrepentimiento_resuelto: 'Arrepentimiento resuelto', equipo: 'Equipo' };
+const MAIL_STATE: Record<string, { label: string; tone: 'ok' | 'bad' | 'neutral' }> = { enviado: { label: 'Enviado', tone: 'ok' }, error: { label: 'No salió', tone: 'bad' }, pendiente: { label: 'En cola', tone: 'neutral' }, enviando: { label: 'Enviando', tone: 'neutral' }, omitido: { label: 'No hizo falta', tone: 'neutral' } };
+
+/** Qué mails se mandaron para esta compra, cuándo y por qué falló alguno. */
+function MailHistory({ orderId }: { orderId: string }) {
+  const [state, setState] = useState<{ items?: MailLog[]; error?: string }>({});
+  const load = useCallback(async () => { setState({}); const r = await api.orderMailHistory(orderId); setState(r.ok ? { items: r.value } : { error: r.error }); }, [orderId]);
+  useEffect(() => { void load(); }, [load]);
+  return (
+    <div className="md:col-span-4 mt-2 rounded-[var(--radius-box)] border border-line bg-surface-2 px-3 py-2 text-sm" aria-live="polite">
+      {state.error ? <p className="text-bad">{state.error} <Button size="sm" variant="ghost" onClick={load}>Reintentar</Button></p>
+        : !state.items ? <p className="text-muted">Buscando mails…</p>
+        : !state.items.length ? <p className="text-muted">Todavía no se mandó ningún mail de esta compra.</p>
+        : <ul className="divide-y divide-line">{state.items.map((m, i) => {
+            const st = MAIL_STATE[m.status] ?? { label: m.status, tone: 'neutral' as const };
+            return <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+              <span className="min-w-0"><b className="font-medium">{MAIL_KIND[m.kind] ?? m.kind}</b> · <span className="break-all">{m.to_email}</span>
+                <span className="block text-xs text-muted">{dateTime(m.sent_at ?? m.created_at)}{m.attempts > 1 ? ` · ${m.attempts} intentos` : ''}{m.status === 'error' && m.last_error ? ` · ${m.last_error}` : ''}</span></span>
+              <Badge tone={st.tone}>{st.label}</Badge>
+            </li>;
+          })}</ul>}
+    </div>
+  );
+}
+
 /** Pagos que entraron sin entrada: pagó cuando la reserva ya había vencido y no quedaba cupo, o el monto no coincidía. */
 function PendingRefunds() {
   const [items, setItems] = useState<RefundPending[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(async () => { const r = await api.refundsPending(); if (r.ok) setItems(r.value); }, []);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => { const r = await api.refundsPending(); if (r.ok) { setItems(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
+  if (error) return <ErrorState className="mb-6" title="No pudimos revisar si hay pagos para devolver." message={error} retry={load} />;
   if (!items.length) return null;
   return (
     <div role="alert" className="mb-6 rounded-[var(--radius-box)] border border-bad/40 bg-bad/8 px-4 py-3">
@@ -105,8 +137,10 @@ function RegretRequests() {
   const [busy, setBusy] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
   const db = useDB();
-  const load = useCallback(async () => { const r = await regret.list(); if (r.ok) setItems(r.value); }, []);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => { const r = await regret.list(); if (r.ok) { setItems(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
+  if (error) return <ErrorState className="mb-6" title="No pudimos cargar los pedidos de arrepentimiento." message={error} retry={load} />;
   const pending = items.filter((x) => x.status === 'pendiente');
   if (!items.length) return null;
   const shown = showDone ? items : pending;

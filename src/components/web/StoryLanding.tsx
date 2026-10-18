@@ -366,6 +366,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
                 <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
                 <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
                 <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
+                {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
               </span>
                 <span className="ml-auto flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner

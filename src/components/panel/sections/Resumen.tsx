@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { useDB, useSession } from '@/lib/data';
+import { api, useDB, useSession } from '@/lib/data';
 import { eventSummary, teamRows } from '@/lib/domain/reports';
 import { activeBatch, available } from '@/lib/domain/batches';
 import { money, pct } from '@/lib/domain/money';
@@ -45,11 +45,22 @@ function ownerTodos(db: DB): Todo[] {
   // Plan 14: no hay efectivo de entradas; lo pendiente son las transferencias por confirmar.
   const transfers = db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia');
   if (transfers.length) todos.push({ icon: 'wallet', tone: 'warn', title: `${transfers.length} ${transfers.length === 1 ? 'transferencia' : 'transferencias'} por confirmar`, detail: 'Revisá el banco y confirmá en Ventas', href: '/panel/ventas' });
+  // Cobradas sin QR: el cliente pagó y no tiene con qué entrar.
+  const withTickets = new Set(db.tickets.map((t) => t.orderId));
+  const noTicket = db.orders.filter((o) => o.status === 'pagada' && !withTickets.has(o.id));
+  if (noTicket.length) todos.push({ icon: 'receipt', tone: 'warn', title: `${noTicket.length} ${noTicket.length === 1 ? 'compra pagada' : 'compras pagadas'} sin entrada`, detail: 'Abrí la compra en Compradores y reenviá o emití el QR', href: '/panel/compradores' });
   for (const t of db.ticketTypes) {
     const b = activeBatch(db, t.id);
     if (b && available(b) <= 10) todos.push({ icon: 'receipt', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
   }
   return todos;
+}
+
+/** Mails que no salieron: se consulta al proveedor una vez al abrir el resumen. */
+function useMailTodos(): Todo[] {
+  const [failed, setFailed] = useState(0);
+  useEffect(() => { let on = true; void api.mailStatus().then((r) => { if (on && r.ok) setFailed(r.value.failed); }); return () => { on = false; }; }, []);
+  return failed ? [{ icon: 'mail', tone: 'warn', title: `${failed} ${failed === 1 ? 'mail no salió' : 'mails no salieron'}`, detail: 'Revisá el motivo en Puesta en marcha y reenvialos', href: '/panel/estado' }] : [];
 }
 
 function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { todos: Todo[]; empty?: string }) {
@@ -113,7 +124,7 @@ function OwnerOverview() {
           </StatGrid>
         </section>
 
-        <TodoList todos={ownerTodos(db)} />
+        <TodoList todos={[...useMailTodos(), ...ownerTodos(db)]} />
 
         <VibeStats />
       </div>

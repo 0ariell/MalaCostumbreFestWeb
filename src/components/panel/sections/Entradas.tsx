@@ -155,7 +155,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
                 <option value="comun">Sala común</option><option value="vip">VIP</option>
               </select>
             </Field>
-            <Field label="Detalle corto (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado" clear={() => setF({ ...f, detail: '' })} className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
+            {f.sector === 'vip' && <Field label="Detalle en la card VIP (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado. Las personas y el consumo se muestran solos." clear={() => setF({ ...f, detail: '' })} className="sm:col-span-2"><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>}
             {f.sector === 'vip' && <Field label="Ícono de la card VIP" hint="Se muestra en la esquina de la mesa o voucher. Podés cambiarlo o quitarlo." clear={() => setF({ ...f, cardIcon: '' })} className="sm:col-span-2">
               <div className="flex items-center gap-3">
                 <select id={`tt-icon-${type.id}`} className="input min-w-0 flex-1" value={f.cardIcon} onChange={(e) => setF({ ...f, cardIcon: e.target.value })}>
