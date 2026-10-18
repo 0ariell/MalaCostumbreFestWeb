@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/ui/useConfirm';
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +19,7 @@ export default function Evento() {
 
 function EventoForm() {
   const db = useDB();
+  const { confirm, dialog } = useConfirm();
   const ev = useDraft({ name: db.event.name, venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity });
   const st = useDraft({ ...db.settings });
   const last = useLastChange(db.event.id);
@@ -26,12 +28,17 @@ function EventoForm() {
   const s = st.draft;
   const gateActive = isSiteGateActive(s);
   async function saveEvent() {
+    // Valores vacíos o en cero rompen la web y la venta: se frenan antes de guardar.
+    if (!String(e.name).trim()) return report({ ok: false, error: 'El evento necesita un nombre.' }, '');
+    if (!(Number(e.capacity) >= 1)) return report({ ok: false, error: 'El aforo tiene que ser de al menos 1 persona.' }, '');
+    if (e.doorsOpen && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(e.doorsOpen).trim())) return report({ ok: false, error: 'La apertura de puertas va como 00:30.' }, '');
     setBusy('ev');
     const ok = report(await api.updateEvent(ev.changes()), 'Evento actualizado');
     setBusy(null);
     if (ok) ev.saved();
   }
   async function saveSettings() {
+    if (st.changes().siteGateEnabled === true && !(await confirm({ title: '¿Cerrar la web al público?', text: 'Con la pantalla de espera activa nadie puede ver las entradas ni comprar hasta la fecha que elegiste. El equipo sigue entrando al panel.', ok: 'Activar pantalla de espera', danger: true }))) return;
     setBusy('st');
     const ok = report(await api.updateSettings(st.changes()), 'Ajustes guardados');
     setBusy(null);
@@ -107,6 +114,7 @@ function EventoForm() {
           {st.dirty && <Button variant="ghost" onClick={st.discard}>Descartar cambios</Button>}
         </div>
       </Card>
+      {dialog}
     </>
   );
 }

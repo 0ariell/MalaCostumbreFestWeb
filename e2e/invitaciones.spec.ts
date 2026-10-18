@@ -68,7 +68,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
       name: 'Valen RRPP',
       role: 'rrpp',
     });
-    await expect(page.getByText('Invitación creada. Se encoló el correo para valen@example.com.')).toBeVisible();
+    await expect(page.getByText('Invitación creada. Le mandamos el mail a valen@example.com.')).toBeVisible();
   });
 
   test('dueño invita a persona con cuenta existente: asigna rol y encola aviso', async ({ page, context }) => {
@@ -105,7 +105,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
       email: 'lucia@example.com',
       role: 'rrpp',
     });
-    await expect(page.getByText('Acceso asignado. Se encoló el aviso por correo para lucia@example.com.')).toBeVisible();
+    await expect(page.getByText('Acceso asignado. Le mandamos un mail de aviso a lucia@example.com.')).toBeVisible();
   });
 
   test('reenvío de invitación con cooldown bloquea repeticiones', async ({ page, context }) => {
@@ -151,7 +151,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
     await resendBtn.click();
 
     await expect.poll(() => resendCalls).toBe(1);
-    await expect(page.getByText(/Reenvío encolado para agustin@example.com/i)).toBeVisible();
+    await expect(page.getByText(/Le mandamos de nuevo el mail a agustin@example.com/i)).toBeVisible();
     // After resend, button enters cooldown state: 'Reenviado' and disabled
     await expect(page.getByRole('button', { name: 'Reenviado' })).toBeDisabled();
   });

@@ -11,6 +11,7 @@ import { report } from '@/components/ui/toast';
 import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
 import { PageHeader, nameOf } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
+import { useConfirm } from '@/components/ui/useConfirm';
 import { ErrorState } from '@/components/ui/DataState';
 
 export default function Compradores() {
@@ -105,6 +106,7 @@ const REFUND_REASON: Record<RefundPending['reason'], string> = {
 
 /** Pagos que entraron sin entrada: pagó cuando la reserva ya había vencido y no quedaba cupo, o el monto no coincidía. */
 function PendingRefunds() {
+  const { confirm, dialog } = useConfirm();
   const [items, setItems] = useState<RefundPending[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -126,12 +128,13 @@ function PendingRefunds() {
               </span>
             </span>
             <Button size="sm" variant="danger" loading={busy === p.paymentId} disabled={!!busy}
-              onClick={async () => { setBusy(p.paymentId); const r = await api.refundOrder(p.orderId, p.paymentId); setBusy(null); if (report(r, `Listo. Se le devolvieron ${money(p.amount)} a ${p.buyerName}.`)) void load(); }}>
+              onClick={async () => { if (!(await confirm({ title: '¿Devolver el pago?', text: `Se le devuelven ${money(p.amount)} a ${p.buyerName} por Mercado Pago. No se puede deshacer.`, ok: `Devolver ${money(p.amount)}`, danger: true }))) return; setBusy(p.paymentId); const r = await api.refundOrder(p.orderId, p.paymentId); setBusy(null); if (report(r, `Listo. Se le devolvieron ${money(p.amount)} a ${p.buyerName}.`)) void load(); }}>
               Devolver
             </Button>
           </li>
         ))}
       </ul>
+      {dialog}
     </div>
   );
 }
@@ -141,6 +144,7 @@ function PendingRefunds() {
  * Si la base encontró la compra (mismo mail y DNI) se puede devolver desde acá; si no, revisar a mano.
  */
 function RegretRequests() {
+  const { confirm, dialog } = useConfirm();
   const [items, setItems] = useState<RegretRequest[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -153,6 +157,8 @@ function RegretRequests() {
   if (!items.length) return null;
   const shown = showDone ? items : pending;
   async function act(x: RegretRequest, status: RegretRequest['status'], refund: boolean) {
+    if (refund && !(await confirm({ title: '¿Devolver y anular la entrada?', text: `Se le devuelve el dinero a ${x.name} por Mercado Pago y la entrada deja de valer. No se puede deshacer.`, ok: 'Devolver', danger: true }))) return;
+    if (status === 'rechazado' && !(await confirm({ title: '¿Rechazar el pedido?', text: `Se le avisa a ${x.name} que el pedido no se acepta y sus entradas siguen válidas.`, ok: 'Rechazar', danger: true }))) return;
     setBusy(x.id);
     if (refund && x.orderId) {
       const r = await api.refundOrder(x.orderId);
@@ -193,6 +199,7 @@ function RegretRequests() {
           );
         })}
       </ul>
+      {dialog}
     </div>
   );
 }

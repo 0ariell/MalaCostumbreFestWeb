@@ -133,7 +133,7 @@ function ReminderRow({ reminder, onChange }: { reminder: EventReminder; onChange
   const [busy, setBusy] = useState(false);
   const done = !!reminder.completedAt;
   const cancelled = !!reminder.cancelledAt;
-  const state = cancelled ? 'Cancelado al cerrar' : done ? 'Completado' : reminder.queuedAt ? 'Aviso encolado' : new Date(reminder.remindAt) <= new Date() ? 'Por enviar' : 'Programado';
+  const state = cancelled ? 'Cancelado al cerrar' : done ? 'Completado' : reminder.queuedAt ? 'Aviso enviado' : new Date(reminder.remindAt) <= new Date() ? 'Por enviar' : 'Programado';
   return (
     <ListRow className="items-start py-4">
       <div className="min-w-0">
