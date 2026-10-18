@@ -13,7 +13,7 @@ export function Skeleton({ className = '', strong = false }: { className?: strin
 
 /** Contenedor de esqueletos: avisa a lectores de pantalla que está cargando. */
 export function SkeletonGroup({ label = 'Cargando', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
-  return <div aria-busy="true" aria-label={label} className={className}>{children}</div>;
+  return <div role="status" aria-busy="true" aria-label={label} className={className}>{children}</div>;
 }
 
 /** Error que bloquea: queda en pantalla con Reintentar (nunca un aviso que se va solo). */

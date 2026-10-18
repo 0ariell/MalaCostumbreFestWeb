@@ -52,8 +52,8 @@ function SectorSummary() {
           const used = people(k); const cap = caps[k];
           const over = cap !== undefined && used > cap;
           return (
-            <Stat key={k} label={label} tone={over ? 'warn' : undefined} value={<>{used}<span className="text-base font-semibold text-muted">{cap !== undefined ? ` / ${cap}` : ''} lugares</span></>}
-              sub={over ? 'Hay más cupos cargados que lugares: la venta frena en el tope.' : undefined} />
+            <Stat key={k} label={label} tone={over ? 'warn' : undefined} value={<>{used}<span className="text-base font-semibold text-muted">{cap !== undefined ? ` / ${cap}` : ''}</span></>}
+              sub={over ? 'Hay más cupos cargados que lugares: la venta frena en el tope.' : 'lugares'} />
           );
         })}
       </StatGrid>

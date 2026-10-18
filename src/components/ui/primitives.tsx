@@ -40,7 +40,7 @@ export function Field({ label, hint, error, errorId, clear, children, className 
     <label className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
       {label}
       {children}
-      {clear && <button type="button" className="self-start cursor-pointer text-[12px] font-normal text-muted underline decoration-dotted hover:text-ink" onClick={clear}>Vaciar</button>}
+      {clear && <button type="button" className="-my-2 self-start cursor-pointer py-3 pr-3 text-[12px] font-normal text-muted underline decoration-dotted hover:text-ink" onClick={clear}>Vaciar</button>}
       {error ? (
         <span id={errorId} className="flex items-start gap-1.5 text-[13px] font-normal text-bad-ink">
           <span aria-hidden className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-bad text-[11px] font-bold text-white">!</span>

@@ -60,7 +60,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await expect(page.getByText(/3 por subir/)).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Esta puerta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Ingresos \(según la lista/ })).toBeVisible();
   const queued = await page.evaluate((id) => JSON.parse(localStorage.getItem(`mc-door-v1:d7138412-78d0-4091-831a-7864c674dc00:${id}`) || '{}').queue.length, USERS.owner.id);
   expect(queued).toBe(3);
 
