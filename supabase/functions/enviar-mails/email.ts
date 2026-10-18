@@ -1,13 +1,82 @@
 import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, mailOrigin, MAIL_FONT } from '../_shared/mail-design.ts';
 export interface TicketMail {
   id: string;
-  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo';
+  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | NoticeKind;
   to: string;
   name: string | null;
   passes: { holder: string; type: string; vip: boolean; people: number; until: string | null; credit: number; token: string }[];
   event: { name: string; starts_at: string; venue: string; address: string; doors_open: string };
   reminder?: { title: string; detail: string; remind_at: string };
   invite?: { role: string; has_account: boolean };
+  order?: { id?: string; code: string; total: number; items: string | null; reserved_until?: string; alias?: string | null; holder?: string | null; bank?: string | null; cbu?: string | null };
+  regret?: { code: string; status: 'pendiente' | 'resuelto' | 'rechazado'; note: string | null; in_term: boolean; order: string | null };
+}
+
+type NoticeKind = 'transferencia' | 'vencida' | 'devolucion' | 'arrepentimiento' | 'arrepentimiento_resuelto';
+const NOTICE_KINDS: string[] = ['transferencia', 'vencida', 'devolucion', 'arrepentimiento', 'arrepentimiento_resuelto'];
+const money = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+const when = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso));
+
+/** Avisos sin QR: transferencia pendiente, reserva vencida, devolución y arrepentimiento. Mismo diseño que las entradas. */
+function buildNoticeEmail(mail: TicketMail, siteUrl: string) {
+  const origin = mailOrigin(siteUrl);
+  const hi = mail.name?.trim().split(/\s+/)[0];
+  const o = mail.order;
+  const r = mail.regret;
+  const rows: [string, string][] = [];
+  if (o?.items) rows.push(['Compra', o.items]);
+  if (o?.code) rows.push(['Código', o.code]);
+  let subject: string, title: string, intro: string, body: string[] = [], button: [string, string] | null = null;
+  switch (mail.kind) {
+    case 'transferencia':
+      if (!o) throw new Error('Falta la compra.');
+      subject = 'Te guardamos el lugar · transferí para confirmar'; title = 'Falta la transferencia.';
+      intro = `${hi ? `${hi}, te` : 'Te'} guardamos el lugar. Transferí el total y te mandamos las entradas apenas la confirmemos.`;
+      rows.push(['Total a transferir', money(o.total)]);
+      if (o.alias) rows.push(['Alias', o.alias]);
+      if (o.cbu) rows.push(['CBU', o.cbu]);
+      if (o.holder) rows.push(['Titular', o.holder]);
+      if (o.bank) rows.push(['Banco', o.bank]);
+      body = [`Poné el código ${o.code} en el concepto de la transferencia.`, o.reserved_until ? `Tenés tiempo hasta el ${when(o.reserved_until)} (hora argentina). Si no llega, la reserva se cancela y el lugar se libera.` : 'Si no llega a tiempo, la reserva se cancela y el lugar se libera.'];
+      button = [`${origin}/mi-cuenta`, 'Ver mi compra'];
+      break;
+    case 'vencida':
+      if (!o) throw new Error('Falta la compra.');
+      subject = 'Tu reserva venció · Mala Costumbre'; title = 'Tu reserva venció.';
+      intro = `${hi ? `${hi}, no` : 'No'} recibimos el pago a tiempo, así que liberamos el lugar.`;
+      body = ['Si todavía querés ir, podés comprar de nuevo mientras haya lugar.', 'Si ya transferiste y te llegó este mail, respondenos con el comprobante.'];
+      button = [`${origin}/#entradas`, 'Comprar de nuevo'];
+      break;
+    case 'devolucion':
+      if (!o) throw new Error('Falta la compra.');
+      subject = 'Te devolvimos el dinero · Mala Costumbre'; title = 'Devolución hecha.';
+      intro = `${hi ? `${hi}, te` : 'Te'} devolvimos ${money(o.total)} de tu compra. Las entradas de esa compra quedaron anuladas.`;
+      body = ['Si pagaste con Mercado Pago, el dinero vuelve al mismo medio. Según tu banco puede tardar unos días hábiles en verse.'];
+      break;
+    case 'arrepentimiento':
+      if (!r) throw new Error('Falta el pedido.');
+      subject = `Recibimos tu pedido de arrepentimiento · ${r.code}`; title = 'Pedido recibido.';
+      intro = `${hi ? `${hi}, recibimos` : 'Recibimos'} tu pedido para cancelar la compra. Lo revisamos y te avisamos por este medio.`;
+      rows.length = 0; rows.push(['Número de pedido', r.code]); if (r.order) rows.push(['Compra', r.order]);
+      body = [r.in_term ? 'Lo pediste dentro del plazo legal.' : 'Lo pediste fuera del plazo de 10 días o a menos de 24 horas de la fiesta: lo vamos a revisar igual.', 'Guardá este número por cualquier consulta.'];
+      break;
+    case 'arrepentimiento_resuelto':
+      if (!r) throw new Error('Falta el pedido.');
+      subject = `Tu pedido ${r.code} fue ${r.status === 'resuelto' ? 'aceptado' : 'revisado'}`; title = r.status === 'resuelto' ? 'Pedido aceptado.' : 'Pedido revisado.';
+      intro = r.status === 'resuelto' ? `${hi ? `${hi}, aceptamos` : 'Aceptamos'} tu arrepentimiento. Las entradas quedan anuladas y la devolución se procesa al mismo medio de pago.` : `${hi ? `${hi}, revisamos` : 'Revisamos'} tu pedido y no pudimos aceptarlo. Tus entradas siguen válidas.`;
+      rows.length = 0; rows.push(['Número de pedido', r.code]);
+      if (r.note) body = [`Nota del equipo: ${r.note}`];
+      break;
+    default: throw new Error('Tipo de correo no habilitado.');
+  }
+  const table = rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>` : '';
+  const content = mailPaper(table + body.map((b) => mailParagraph(b, true)).join('') + (button ? `<div style="padding-top:8px;">${mailButton(button[0], button[1])}</div>` : ''));
+  const footer = 'Si tenés dudas, respondé este mail.';
+  return {
+    subject,
+    text: `${title}\n\n${intro}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${body.join('\n')}${button ? `\n\n${button[1]}: ${button[0]}` : ''}`,
+    html: mailFrame({ subject, title, preheader: intro, intro, siteUrl, content, footer }),
+  };
 }
 
 export const STATIC_TOKEN = /^MC1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.S\.[0-9a-f]{12}$/i;
@@ -29,6 +98,7 @@ export function ticketLink(siteUrl: string, token: string) {
 }
 
 export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
+  if (NOTICE_KINDS.includes(mail.kind)) return buildNoticeEmail(mail, siteUrl);
   const test = mail.kind === 'prueba';
   const reminder = mail.kind === 'recordatorio';
   const team = mail.kind === 'equipo';
@@ -50,7 +120,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
         : `Te invitamos a formar parte del equipo de Mala Costumbre como ${role}.`,
     },
   };
-  const { subject, title, intro } = variants[mail.kind];
+  const { subject, title, intro } = variants[mail.kind as keyof typeof variants];
   const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(mail.event.starts_at));
   const instruction = 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';

@@ -161,4 +161,17 @@ describe('correo de entradas', () => {
     await expect(deliverMails(failing, config, async () => 'png', vi.fn().mockResolvedValue(new Response('{"id":"provider-1"}')))).rejects.toThrow('db down');
     expect(rpc.mock.calls.filter(c => c[0] === 'mail_done')).toHaveLength(0);
   });
+  it('arma con diseño los avisos sin QR (transferencia, vencida, devolución, arrepentimiento)', () => {
+    const base = { ...message, passes: [], name: 'Ana <b>' };
+    const order = { code: 'AB12', total: 25000, items: '2× ENTRADA GENERAL', reserved_until: '2026-11-10T15:00:00Z', alias: 'malacostumbre.fest', holder: 'Thomas' };
+    const t = buildTicketEmail({ ...base, kind: 'transferencia', order }, config.siteUrl);
+    expect(t.text).toContain('malacostumbre.fest');
+    expect(t.text).toContain('AB12');
+    expect(t.html).toContain('Ana');
+    expect(t.html).not.toContain('<b>');
+    for (const kind of ['vencida', 'devolucion'] as const) expect(buildTicketEmail({ ...base, kind, order }, config.siteUrl).html).toContain('AB12');
+    const regret = { code: 'ARR-1', status: 'resuelto' as const, note: 'Ok', in_term: true, order: 'AB12' };
+    expect(buildTicketEmail({ ...base, kind: 'arrepentimiento', regret }, config.siteUrl).subject).toContain('ARR-1');
+    expect(buildTicketEmail({ ...base, kind: 'arrepentimiento_resuelto', regret }, config.siteUrl).text).toContain('aceptamos');
+  });
 });
