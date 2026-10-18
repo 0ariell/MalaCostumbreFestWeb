@@ -19,7 +19,7 @@ export const EVENT_CONTENT = {
   ],
   instagram: 'malacostumbre.fest',
   /** Mail de contacto del proyecto (ayuda y botón de arrepentimiento). Vacío = a definir (plan maestro §11). */
-  contactEmail: '',
+  contactEmail: 'hola@malacostumbrefest.com.ar',
   faq: [
     { q: '¿Cómo pago?', a: 'Con Mercado Pago o por transferencia, al mismo precio. Si elegís transferencia, te guardamos el lugar 2 horas: transferí al alias que te mostramos con el código de tu compra en el concepto, y cuando la confirmamos te llega la entrada. En la fiesta, la barra acepta efectivo y transferencia.' },
     { q: '¿Cómo recibo mi entrada?', a: 'Te llega por mail con un QR fijo: podés guardarlo en el celular y entrar mostrando ese QR y tu DNI físico, sin registrarte. Si tenés cuenta, también aparece en “Mis entradas”, donde podés usar el QR que cambia cada 30 segundos. Si la entrada se transfiere, el QR anterior deja de servir.' },
