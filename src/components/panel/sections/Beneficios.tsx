@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/ui/useConfirm';
 import { useCallback, useEffect, useState } from 'react';
 import { useDB } from '@/lib/data';
 import { benefits, benefitLink, describeBenefit, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
@@ -119,6 +120,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
 }
 
 function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const claimed = b.links.filter((l) => l.claimedBy).length;
   const redeemed = b.links.filter((l) => l.redeemedAt).length;
   const free = b.links.filter((l) => !l.claimedBy && !l.revoked);
@@ -137,11 +139,12 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
             <span className="flex items-center gap-2">
               {l.revoked ? <Badge tone="bad">Anulado</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
               {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copy(benefitLink(l.token), 'Link copiado')}>Copiar</Button>}
-              {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (confirm('¿Anular este link?') && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
+              {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: '¿Anular este link?', text: 'Quien lo tenga ya no va a poder reclamar el beneficio.', ok: 'Anular', danger: true }) && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
             </span>
           </ListRow>
         ))}
       </details>
+      {dialog}
     </Card>
   );
 }

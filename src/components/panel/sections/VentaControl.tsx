@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/ui/useConfirm';
 import { useEffect, useState } from 'react';
 import { useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
@@ -9,6 +10,7 @@ import { report } from '@/components/ui/toast';
  * Con la venta cerrada la web muestra las entradas pero no deja comprar.
  */
 export function SaleControl() {
+  const { confirm, dialog } = useConfirm();
   const db = useDB();
   const { can } = useSession();
   const [busy, setBusy] = useState(false);
@@ -19,10 +21,12 @@ export function SaleControl() {
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
   async function run(status: 'en_venta' | 'pausada' | 'programada') {
-    const text = status === 'en_venta' ? '¿Abrir la venta ahora? La gente va a poder comprar desde la web.'
-      : status === 'pausada' ? '¿Cerrar la venta? Nadie va a poder comprar hasta que la abras de nuevo (las compras hechas siguen válidas).'
-      : `¿Programar la apertura para el ${new Date(when).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs?`;
-    if (!confirm(text)) return;
+    const text = status === 'en_venta' ? 'La gente va a poder comprar desde la web.'
+      : status === 'pausada' ? 'Nadie va a poder comprar hasta que la abras de nuevo. Las compras ya hechas siguen válidas.'
+      : `La venta se abre sola el ${new Date(when).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs.`;
+    const okLabel = status === 'en_venta' ? 'Abrir la venta' : status === 'pausada' ? 'Cerrar la venta' : 'Programar';
+    const title = status === 'en_venta' ? '¿Abrir la venta?' : status === 'pausada' ? '¿Cerrar la venta?' : '¿Programar la apertura?';
+    if (!(await confirm({ title, text, ok: okLabel, danger: status === 'pausada' }))) return;
     setBusy(true);
     const r = await sales.setSaleStatus(status, status === 'programada' ? new Date(when).toISOString() : undefined);
     setBusy(false);
@@ -54,6 +58,7 @@ export function SaleControl() {
           ? <Button variant="danger" loading={busy} onClick={() => run('pausada')}>Cerrar venta</Button>
           : <Button variant="primary" className="order-1 sm:order-2" loading={busy} onClick={() => run('en_venta')}>Abrir venta ahora</Button>}
       </div>
+      {dialog}
     </section>
   );
 }

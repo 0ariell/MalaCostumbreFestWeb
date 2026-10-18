@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { toast } from '@/components/ui/toast';
 import { Scanner } from './Scanner';
+import { usePrompt } from '@/components/ui/useConfirm';
 import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useFullscreen, useWakeLock } from './appMode';
 
@@ -25,6 +26,7 @@ export default function BarApp() {
   const db = useDB();
   const session = useSession();
   const products = useMemo(() => db.products.filter((p) => p.active), [db.products]);
+  const { prompt: askName, dialog: nameDialog } = usePrompt();
   const [station, setStation] = useState(() => { try { return localStorage.getItem(STATION_KEY) || 'Barra 1'; } catch { return 'Barra 1'; } });
   const [cart, setCart] = useState<Record<string, number>>({});
   const [client, setClient] = useState<BarClient | null>(null);
@@ -116,7 +118,7 @@ export default function BarApp() {
       menu={<>
         <FullscreenItem />
         <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cierre de caja</button>
-        <button type="button" className={MENU_ITEM} onClick={() => { const s = prompt('Nombre de esta barra', station)?.trim(); if (s) { setStation(s); try { localStorage.setItem(STATION_KEY, s); } catch { /* */ } } }}>Cambiar nombre de la barra</button>
+        <button type="button" className={MENU_ITEM} onClick={async () => { const s = await askName('Nombre de la barra', 'Cómo se llama esta barra', station); if (s) { setStation(s); try { localStorage.setItem(STATION_KEY, s); } catch { /* */ } } }}>Cambiar nombre de la barra</button>
       </>}
     >
       <div className="grid items-start gap-6 pb-[var(--dock,240px)] lg:grid-cols-[1fr_360px] lg:pb-0">
@@ -232,6 +234,7 @@ export default function BarApp() {
         </div>}
       </dialog>
       <CloseModal open={closing} station={station} onClose={() => setClosing(false)} />
+      {nameDialog}
     </StaffShell>
   );
 }

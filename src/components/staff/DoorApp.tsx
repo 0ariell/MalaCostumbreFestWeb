@@ -9,6 +9,7 @@ import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
 import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useSession } from '@/lib/data';
+import { usePrompt } from '@/components/ui/useConfirm';
 import { useWakeLock } from './appMode';
 
 /**
@@ -34,6 +35,7 @@ export default function DoorApp() {
   const online = useOnline();
   const [shown, setShown] = useState<DoorVerdict | null>(null);
   const [log, setLog] = useState<{ at: string; v: DoorVerdict }[]>([]);
+  const { prompt: askName, dialog: nameDialog } = usePrompt();
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [groupCount, setGroupCount] = useState(1);
@@ -87,7 +89,7 @@ export default function DoorApp() {
       }
       menu={<>
         <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
-        <button type="button" className={MENU_ITEM} onClick={() => { const g = prompt('Nombre de esta puerta', state.gate)?.trim(); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
+        <button type="button" className={MENU_ITEM} onClick={async () => { const g = await askName('Nombre de la puerta', 'Cómo se llama esta puerta', state.gate); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
       </>}
     >
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
@@ -201,6 +203,7 @@ export default function DoorApp() {
           </section>
         </div>
       </div>
+      {nameDialog}
     </StaffShell>
   );
 }
