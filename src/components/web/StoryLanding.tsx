@@ -85,7 +85,7 @@ function LandingContent({ tk }: { tk: Tk }) {
     { name: 'Fecha', node: <Cover tk={tk} common={common} vip={vip} next={() => go(1)} /> },
     { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
-    { name: 'La noche', node: <Night /> },
+    { name: 'La noche', node: <Night tk={tk} /> },
   ];
 
   // Capítulo actual = el que se ve en más del 60 %: sirve para deslizar, tocar y el teclado por igual.
@@ -192,7 +192,7 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
       </div>
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
         <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{E.dateLong}</span></p>
-        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{E.venue}{E.address.includes('confirmar') ? '' : ` · ${E.address}`}</span></p>
+        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{E.venue}{placeOf(tk.db.event.address, ' · ')}</span></p>
         <p className="text-muted">Ingreso<span className="mt-1 block font-semibold text-white">Mayores de 18, con DNI físico</span></p>
       </div>
     </section>
@@ -395,11 +395,15 @@ function Stepper({ l, max, change, light = false }: { l: Line; max: number; chan
   );
 }
 
-function Night() {
-  const lineupReady = E.lineup.some((a) => a.name !== 'TBA');
+/** La dirección sale de Datos del evento (panel); si todavía no está, se muestra solo el lugar. */
+const placeOf = (address: string | undefined, sep: string) => !address?.trim() || /confirmar/i.test(address) ? '' : `${sep}${address.trim().replace(/\.$/, '')}`;
+
+function Night({ tk }: { tk: Tk }) {
+  const lineupReady = E.lineup.length > 0;
+  const doors = tk.db.event.doorsOpen?.trim();
   const facts: [string, string][] = [
-    ['Cuándo', E.dateLong],
-    ['Dónde', `${E.venue}${E.address.includes('confirmar') ? '' : `, ${E.address}`}`],
+    ['Cuándo', `${E.dateLong}${doors && !/confirmar/i.test(doors) ? `, desde las ${doors}` : ''}`],
+    ['Dónde', `${E.venue}${placeOf(tk.db.event.address, ', ')}`],
     ['Para entrar', 'Mayores de 18, con DNI físico'],
     ['Música', E.genres.join(', ')],
   ];
@@ -416,7 +420,7 @@ function Night() {
       </dl>
       <div className="mt-10 flex flex-col gap-4">
         {lineupReady
-          ? <ul>{E.lineup.map((a) => <li key={a.name} className="flyer text-[34px] text-white">{a.name}</li>)}</ul>
+          ? <ul>{E.lineup.map((a) => <li key={a.name}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}
         <div className="flex flex-wrap gap-2">
           <PillLink href={`https://instagram.com/${E.instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{E.instagram}</PillLink>

@@ -15,10 +15,7 @@ export const EVENT_CONTENT = {
   doors: 'Horario a confirmar',
   genres: ['Reggaetón', 'Trap', 'Perreo'],
   lineup: [
-    { name: 'TBA', role: 'Headliner' },
-    { name: 'TBA', role: 'Invitado especial' },
-    { name: 'TBA', role: 'DJ residente' },
-    { name: 'TBA', role: 'Warm-up' },
+    { name: 'Camitty', role: '3 sets distintos en la noche', instagram: 'camittyyy' },
   ],
   instagram: 'malacostumbre.fest',
   /** Mail de contacto del proyecto (ayuda y botón de arrepentimiento). Vacío = a definir (plan maestro §11). */
