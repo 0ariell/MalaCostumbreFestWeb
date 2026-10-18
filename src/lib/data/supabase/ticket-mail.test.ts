@@ -174,4 +174,15 @@ describe('correo de entradas', () => {
     expect(buildTicketEmail({ ...base, kind: 'arrepentimiento', regret }, config.siteUrl).subject).toContain('ARR-1');
     expect(buildTicketEmail({ ...base, kind: 'arrepentimiento_resuelto', regret }, config.siteUrl).text).toContain('aceptamos');
   });
+  it('la seña de una mesa dice cuánto pagó, cuánto falta y hasta cuándo', () => {
+    const pass = { holder: 'Ana', type: 'RAKATA', vip: true, kind: 'mesa', detail: 'Sillón', people: 10, until: null, credit: 0, token };
+    const order = { code: 'AB12', total: 500000, paid: 200000, balance: 300000, balance_due_at: '2026-11-20T07:00:00Z', stage: 'sena' as const, items: '1× RAKATA' };
+    const email = buildTicketEmail({ ...message, kind: 'compra', passes: [pass], order }, config.siteUrl);
+    expect(email.subject).toContain('Seña confirmada');
+    expect(email.text).toContain('Falta pagar');
+    expect(email.html).toContain('MESA VIP 1');
+    expect(email.html).toContain('Sillón');
+    expect(email.html).toContain('Pagar el saldo');
+  });
 });
+

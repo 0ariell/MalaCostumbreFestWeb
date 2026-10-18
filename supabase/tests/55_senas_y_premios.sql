@@ -1,7 +1,7 @@
 -- Prueba transaccional: todos los fixtures, correos y reservas se revierten.
 begin;
 do $$
-declare v_owner uuid; v_event uuid; v_type uuid; v_general uuid; v_batch uuid; v_quote uuid; v_order uuid; v_expired uuid; v_ticket uuid; v_goal uuid; v_award uuid; v_repeat uuid; v_board jsonb; v_buyer jsonb; v_rejected boolean;
+declare v_owner uuid; v_event uuid; v_type uuid; v_general uuid; v_batch uuid; v_quote uuid; v_order uuid; v_expired uuid; v_ticket uuid; v_goal uuid; v_award uuid; v_repeat uuid; v_board jsonb; v_buyer jsonb; v_mail uuid; v_lease uuid; v_prep jsonb; v_rejected boolean;
 begin
   select r.user_id,r.event_id into v_owner,v_event from event_roles r where r.role='owner' and r.active limit 1;
   if v_owner is null then raise exception 'El fixture necesita un Owner.'; end if;
@@ -29,6 +29,10 @@ begin
   if confirm_mp_payment(v_order,'TEST-SENA-'||v_order,'approved',200000,'ARS')<>'aprobado' then raise exception 'No se confirmó la seña.'; end if;
   if (select count(*) from tickets where order_id=v_order)<>2 then raise exception 'La seña no emitió el QR del grupo.'; end if;
   if exists(select 1 from tickets where order_id=v_order and wallet_id is not null) then raise exception 'La seña habilitó consumo antes de cobrar el saldo.'; end if;
+  if not exists(select 1 from mail_outbox where dedupe='sena:'||v_order and kind='compra') then raise exception 'La seña no mandó su mail.'; end if;
+  update mail_outbox set status='enviando', lease=gen_random_uuid(), next_try_at=now()+interval '5 minutes' where dedupe='sena:'||v_order returning id, lease into v_mail, v_lease;
+  v_prep:=mail_prepare(v_mail, v_lease);
+  if (v_prep->'order'->>'stage')<>'sena' or (v_prep->'order'->>'paid')::int<>200000 or (v_prep->'order'->>'balance')::int<>300000 or (v_prep->'passes'->0->>'kind')<>'mesa' then raise exception 'El mail de la seña no trae importes: %', v_prep; end if;
   select id into v_ticket from tickets where order_id=v_order and id=pass_id;
   v_board:=pass_admit(v_ticket,1,'PRUEBA','PRUEBA');
   if not (v_board->>'ok')::boolean or (v_board->>'balance_due')::int<>300000 then raise exception 'Puerta no informó el saldo pendiente de la mesa.'; end if;

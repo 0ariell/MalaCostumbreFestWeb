@@ -4,11 +4,11 @@ export interface TicketMail {
   kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | NoticeKind;
   to: string;
   name: string | null;
-  passes: { holder: string; type: string; vip: boolean; people: number; until: string | null; credit: number; token: string }[];
+  passes: { holder: string; type: string; vip: boolean; kind?: string; detail?: string; people: number; until: string | null; credit: number; token: string }[];
   event: { name: string; starts_at: string; venue: string; address: string; doors_open: string };
   reminder?: { title: string; detail: string; remind_at: string };
   invite?: { role: string; has_account: boolean };
-  order?: { id?: string; code: string; total: number; items: string | null; reserved_until?: string; alias?: string | null; holder?: string | null; bank?: string | null; cbu?: string | null };
+  order?: { id?: string; code: string; total: number; items: string | null; reserved_until?: string; paid?: number; balance?: number; balance_due_at?: string | null; stage?: 'sena' | 'saldo' | 'completa'; coupon?: string | null; pay_method?: string | null; alias?: string | null; holder?: string | null; bank?: string | null; cbu?: string | null };
   regret?: { code: string; status: 'pendiente' | 'resuelto' | 'rechazado'; note: string | null; in_term: boolean; order: string | null };
 }
 
@@ -16,6 +16,12 @@ type NoticeKind = 'transferencia' | 'vencida' | 'devolucion' | 'arrepentimiento'
 const NOTICE_KINDS: string[] = ['transferencia', 'vencida', 'devolucion', 'arrepentimiento', 'arrepentimiento_resuelto'];
 const money = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
 const when = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso));
+
+const PASS_LABEL: Record<string, string> = { mesa: 'MESA VIP', vip: 'VOUCHER VIP', barra: 'ENTRADA + CONSUMO' };
+function passLabel(p: { kind?: string; vip: boolean }, i: number) { return `${PASS_LABEL[p.kind ?? ''] ?? (p.vip ? 'VIP' : 'ENTRADA')} ${i + 1}`; }
+function dataTable(rows: [string, string][]) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>`;
+}
 
 /** Avisos sin QR: transferencia pendiente, reserva vencida, devolución y arrepentimiento. Mismo diseño que las entradas. */
 function buildNoticeEmail(mail: TicketMail, siteUrl: string) {
@@ -69,7 +75,7 @@ function buildNoticeEmail(mail: TicketMail, siteUrl: string) {
       break;
     default: throw new Error('Tipo de correo no habilitado.');
   }
-  const table = rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>` : '';
+  const table = rows.length ? dataTable(rows) : '';
   const content = mailPaper(table + body.map((b) => mailParagraph(b, true)).join('') + (button ? `<div style="padding-top:8px;">${mailButton(button[0], button[1])}</div>` : ''));
   const footer = 'Si tenés dudas, respondé este mail.';
   return {
@@ -106,8 +112,17 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
 
   const hasAccount = !!mail.invite?.has_account;
   const role = roleName(mail.invite?.role);
+  const o = mail.kind === 'compra' ? mail.order : undefined;
+  const hasMesa = mail.passes.some((p) => p.kind === 'mesa');
+  const hasVip = mail.passes.some((p) => p.vip);
+  const what = hasMesa ? 'mesa' : hasVip ? 'lugar en el VIP' : mail.passes.length > 1 || mail.passes.some((p) => p.people > 1) ? 'entradas' : 'entrada';
+  const compra = o?.stage === 'sena'
+    ? { subject: `Seña confirmada: tu ${hasMesa ? 'mesa' : 'reserva'} en Mala Costumbre`, title: hasMesa ? 'Mesa reservada.' : 'Reserva confirmada.', intro: `Recibimos tu seña de ${money(o.paid ?? 0)}. Te falta pagar ${money(o.balance ?? 0)}${o.balance_due_at ? ` antes del ${when(o.balance_due_at)}` : ''}.` }
+    : o?.stage === 'saldo'
+      ? { subject: `Pago completo: tu ${hasMesa ? 'mesa' : 'reserva'} en Mala Costumbre`, title: 'Todo pago.', intro: `Recibimos el saldo. Tu ${hasMesa ? 'mesa' : 'reserva'} está paga completa${mail.passes.some((p) => p.credit > 0) ? ' y el consumo ya está habilitado' : ''}.` }
+      : { subject: hasMesa ? 'Tu mesa en Mala Costumbre' : hasVip ? 'Tu VIP en Mala Costumbre' : 'Tus entradas para Mala Costumbre', title: hasMesa ? 'Tu mesa está lista.' : hasVip ? 'Estás en el VIP.' : 'Estás adentro.', intro: `Tu compra está confirmada. Acá ${what === 'entrada' ? 'está tu QR' : 'están tus QR'} para entrar.` };
   const variants = {
-    compra: { subject: 'Tus entradas para Mala Costumbre', title: 'Estás adentro.', intro: 'Tu compra está confirmada. Acá están tus QR para entrar.' },
+    compra,
     recibida: { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
     reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: 'Guardalo en tu celular para tenerlo a mano en la puerta.' },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
@@ -131,11 +146,11 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     const link = ticketLink(siteUrl, p.token);
     const people = `${p.people} ${p.people === 1 ? 'lugar' : 'lugares'}`;
     const until = p.until ? `Ingreso hasta las ${p.until} (hora argentina).` : '';
-    const credit = p.credit > 0 ? `Saldo para la barra: ${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(p.credit)}.` : '';
+    const credit = p.credit > 0 ? `${p.kind === 'mesa' ? 'Consumo de la mesa' : 'Saldo para la barra'}: ${money(p.credit)}. Lo usan mostrando este mismo QR.` : o?.stage === 'sena' && p.vip ? 'El consumo incluido se habilita cuando pagás el saldo.' : '';
     const group = p.people > 1 ? 'Este QR cubre a tu grupo. En la puerta decís cuántas personas entran. Si llegan por separado, repartí los lugares desde Mis entradas.' : '';
     return {
       text: `${p.holder} · ${p.type}${p.vip ? ' · VIP' : ''} · ${people}\n${until} ${credit}\n${group}\nAbrir QR sin cuenta: ${link}`,
-      html: mailPaper(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top"><p class="mail-paper-text" style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">ENTRADA ${i + 1}${p.vip ? ' · VIP' : ''}</p><h2 class="ticket-name mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:32px;line-height:36px;font-weight:800;color:#15111c;">${escape(p.holder)}</h2><p class="mail-paper-text" style="margin:8px 0 0;font-family:${MAIL_FONT};font-size:16px;line-height:24px;color:#62596f;">${escape(p.type)}</p></td><td align="right" valign="top" style="padding-left:16px;"><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:36px;line-height:40px;font-weight:800;color:#15111c;">${p.people}</p><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">${p.people === 1 ? 'lugar' : 'lugares'}</p></td></tr></table>
+      html: mailPaper(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top"><p class="mail-paper-text" style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">${escape(passLabel(p, i))}</p><h2 class="ticket-name mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:32px;line-height:36px;font-weight:800;color:#15111c;">${escape(p.holder)}</h2><p class="mail-paper-text" style="margin:8px 0 0;font-family:${MAIL_FONT};font-size:16px;line-height:24px;color:#62596f;">${escape(p.type)}${p.detail?.trim() ? ` · ${escape(p.detail.trim())}` : ''}</p></td><td align="right" valign="top" style="padding-left:16px;"><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:36px;line-height:40px;font-weight:800;color:#15111c;">${p.people}</p><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">${p.people === 1 ? 'lugar' : 'lugares'}</p></td></tr></table>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:22px 0;"><img src="cid:qr-${i}" width="240" height="240" border="0" alt="QR para ${people} a nombre de ${escape(p.holder)}" style="display:block;width:240px;max-width:100%;height:auto;"></td></tr></table>
         ${until ? mailParagraph(until, true) : ''}${credit ? mailParagraph(credit, true) : ''}
         ${mailButton(link, 'Abrir mi QR')}
@@ -189,10 +204,22 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     ? 'Invitación enviada por el equipo de Mala Costumbre. Por seguridad, nunca te pediremos contraseñas por correo.'
     : reminder ? 'Recordatorio programado por el equipo de Mala Costumbre.' : test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}`;
 
-  const content = event + (team ? teamHtml : rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : reminder ? mailPaper(mailParagraph(reminderDetail, true)) : ''));
+  const summary: [string, string][] = !o ? [] : [
+    ...(o.items ? [['Compra', o.items] as [string, string]] : []),
+    ['Código', o.code],
+    ...(o.coupon ? [['Cupón', o.coupon] as [string, string]] : []),
+    [o.stage === 'completa' ? 'Total pagado' : 'Pagaste', money(o.paid ?? o.total)],
+    ...(o.stage !== 'completa' ? [['Total', money(o.total)] as [string, string]] : []),
+    ...((o.balance ?? 0) > 0 ? [['Falta pagar', money(o.balance!)] as [string, string]] : []),
+    ...((o.balance ?? 0) > 0 && o.balance_due_at ? [['Vence', when(o.balance_due_at)] as [string, string]] : []),
+  ];
+  const summaryHtml = summary.length ? mailPaper(dataTable(summary) + ((o!.balance ?? 0) > 0
+    ? mailParagraph('El QR ya sirve para entrar. Si el saldo no se paga a tiempo, la reserva se cancela y la seña no se reintegra, salvo cuando la ley diga lo contrario.', true, true) + mailButton(`${mailOrigin(siteUrl)}/mi-cuenta`, 'Pagar el saldo')
+    : '')) + `<tr><td height="16" style="height:16px;line-height:16px;font-size:1px;">&nbsp;</td></tr>` : '';
+  const content = event + summaryHtml + (team ? teamHtml : rows.map(r => r.html).join('') + (test ? mailPaper(mailParagraph('Los mails de compra, entrada recibida y reenvío incluyen los QR vigentes de cada entrada.', true)) : reminder ? mailPaper(mailParagraph(reminderDetail, true)) : ''));
 
   return { subject,
-    text: team ? teamText : `${subject}\n\n${eventText}\n\n${intro}\n${reminder ? reminderDetail : test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test || reminder ? '' : notes}`,
+    text: team ? teamText : `${subject}\n\n${eventText}\n\n${intro}\n${summary.map(([k, v]) => `${k}: ${v}`).join('\n')}${summary.length ? '\n' : ''}${reminder ? reminderDetail : test ? '' : instruction}\n\n${rows.map(r => r.text).join('\n\n')}\n\n${test || reminder ? '' : notes}`,
     html: mailFrame({ subject, title, preheader, intro, siteUrl, content, footer }),
   };
 }
