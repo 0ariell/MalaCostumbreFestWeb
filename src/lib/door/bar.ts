@@ -259,7 +259,8 @@ export const bar = {
   },
 
   async summary(): Promise<Result<Record<string, any>>> {
-    try { return ok(await rpc('bar_summary', { p_event: activeEventId }, 15000)); }
+    // El resumen se mira desde el panel (no hay una barra "abierta" con usuario atado): vale la sesión que está activa ahora.
+    try { return ok(await rpc('bar_summary', { p_event: activeEventId }, 15000, authStore.snapshot()?.id ?? null)); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
 };
