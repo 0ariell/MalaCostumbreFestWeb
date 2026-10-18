@@ -64,9 +64,9 @@ export default function Usuarios() {
     if (!res.ok) return void report(res, '');
     setLast({ email: emailNorm, applied: res.value.applied });
     if (res.value.applied) {
-      toast(`Acceso asignado. Se encoló el aviso por correo para ${emailNorm}.`);
+      toast(`Acceso asignado. Le mandamos un mail de aviso a ${emailNorm}.`);
     } else {
-      toast(`Invitación creada. Se encoló el correo para ${emailNorm}.`);
+      toast(`Invitación creada. Le mandamos el mail a ${emailNorm}.`);
     }
     setF({ ...f, name: '', email: '' });
     setTouched(false);
@@ -87,7 +87,7 @@ export default function Usuarios() {
       return void report(res, '');
     }
     setCooldowns((prev) => ({ ...prev, [inv.id]: Date.now() + 120_000 }));
-    toast(`Reenvío encolado para ${inv.email}.`);
+    toast(`Le mandamos de nuevo el mail a ${inv.email}.`);
   }
 
   async function shareSignup(emailTarget?: string) {
@@ -135,16 +135,16 @@ export default function Usuarios() {
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="primary" loading={busy}>Dar acceso</Button>
-            <span className="text-[13px] text-muted">Encolaremos una invitación por correo. Si la persona ya tiene cuenta, recibirá un aviso de acceso; si no la tiene, se le indicará que debe registrarse con este mismo email.</span>
+            <span className="text-[13px] text-muted">Le mandamos una invitación por mail. Si la persona ya tiene cuenta, recibirá un aviso de acceso; si no la tiene, se le indicará que debe registrarse con este mismo email.</span>
           </div>
         </form>
         {last && (
           <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-violet/12 px-4 py-3 text-[15px]">
             {last.applied ? (
-              <span><b>{last.email}</b> ya tenía una cuenta creada: rol asignado inmediatamente y correo de aviso encolado.</span>
+              <span><b>{last.email}</b> ya tenía una cuenta creada: rol asignado al instante y mail de aviso enviado.</span>
             ) : (
               <>
-                <span>Invitación creada y correo encolado para <b>{last.email}</b>. Su acceso se activará apenas se registre con este mismo correo. Si querés, también podés mandarle el link directo:</span>
+                <span>Invitación creada y mail enviado a <b>{last.email}</b>. Su acceso se activará apenas se registre con este mismo correo. Si querés, también podés mandarle el link directo:</span>
                 <Button size="sm" onClick={() => shareSignup(last.email)}><Icon name="share" size={16} />Mandar link</Button>
               </>
             )}
@@ -187,7 +187,7 @@ export default function Usuarios() {
                       loading={resendingId === i.id}
                       disabled={inCooldown || resendingId === i.id}
                       onClick={() => handleResend(i)}
-                      title={inCooldown ? 'Reenvío en espera de enfriamiento' : 'Reenviar correo de invitación'}
+                      title={inCooldown ? 'Esperá un par de minutos para volver a reenviar' : 'Reenviar correo de invitación'}
                     >
                       <Icon name="mail" size={16} />
                       {inCooldown ? 'Reenviado' : 'Reenviar invitación'}

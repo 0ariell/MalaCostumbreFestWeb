@@ -66,7 +66,11 @@ function camel<T>(value: unknown): T {
 export const ownerOperations = {
   async load(): Promise<Result<OwnerOperationsSnapshot>> {
     const result = await rpc<Record<string, unknown>>('owner_operations', { p_event: activeEventId });
-    return result.ok ? ok(camel<OwnerOperationsSnapshot>(result.value)) : result;
+    if (!result.ok) return result;
+    const snap = camel<OwnerOperationsSnapshot>(result.value);
+    // Si el servidor contesta algo inesperado, la pantalla muestra un error con Reintentar en vez de romperse.
+    if (!snap || !Array.isArray(snap.incidents) || !Array.isArray(snap.reminders) || !snap.event) return fail('No pudimos leer la operación. Probá de nuevo.');
+    return ok(snap);
   },
   createIncident(input: { title: string; detail: string; severity: IncidentSeverity }) {
     return rpc<string>('owner_incident_create', {

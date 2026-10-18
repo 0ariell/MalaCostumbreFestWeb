@@ -10,10 +10,14 @@ export function toast(text: string, tone: Toast['tone'] = 'ok') {
   const id = Date.now() + Math.random();
   toasts = [...toasts, { id, text, tone }];
   emit();
-  setTimeout(() => {
-    toasts = toasts.filter((t) => t.id !== id);
-    emit();
-  }, tone === 'bad' ? 5000 : 3200);
+  // Dura según lo que hay que leer: un error largo no puede desaparecer en 5 segundos.
+  const reading = Math.min(2500 + text.length * 55, 9000);
+  setTimeout(() => dismiss(id), tone === 'bad' ? Math.max(6000, reading * 1.4) : Math.max(3200, reading * 0.8));
+}
+
+function dismiss(id: number) {
+  toasts = toasts.filter((t) => t.id !== id);
+  emit();
 }
 
 /** Muestra el resultado de un comando: el error en rojo o el mensaje de éxito. */
@@ -34,8 +38,10 @@ export function Toaster() {
       {list.map((t) => (
         <div
           key={t.id}
-          role="status"
-          className={`pointer-events-auto max-w-md rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
+          role={t.tone === 'bad' ? 'alert' : 'status'}
+          onClick={() => dismiss(t.id)}
+          title="Tocá para cerrar"
+          className={`pointer-events-auto max-w-md cursor-pointer rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
             t.tone === 'bad' ? 'border-bad/50 bg-bad-soft text-bad-ink' : 'border-line-strong bg-surface-2 text-ink'
           }`}
         >

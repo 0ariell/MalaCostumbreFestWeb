@@ -64,7 +64,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
       {owner && <PendingTransfers />}
       <StatGrid>
         <Stat label="Compras" value={paid.length} />
-        <Stat label="Recaudación" value={money(paid.reduce((a, o) => a + o.total + (o.balancePaid??0), 0))} />
+        <Stat label="Recaudado" value={money(paid.reduce((a, o) => a + o.total + (o.balancePaid??0), 0))} />
         <Stat label="Mercado Pago" value={money(paid.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
         <Stat label="Transferencia" value={money(paid.reduce((a,o) => a+(o.payMethod==='transferencia' ? o.total : 0)+(o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0))} />
         <Stat label="Saldos en efectivo" value={money(paid.filter((o) => o.balancePayMethod==='efectivo').reduce((a,o) => a+(o.balancePaid??0),0))} />
@@ -159,7 +159,8 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
   const db = useDB();
   const [busy, setBusy] = useState('');
   const [armed, setArmed] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState('');          // motivo de anulación o cancelación
+  const [receipt, setReceipt] = useState('');    // comprobante del saldo cobrado
   const [balanceMethod, setBalanceMethod] = useState<'efectivo'|'transferencia'>('transferencia');
   if (!o) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   const used = db.tickets.some((t) => t.orderId === o.id && t.status === 'usada');
@@ -194,8 +195,8 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
         <p className="text-sm text-muted">Registrá este cobro cuando lo recibas. Habilita el consumo de barra del grupo (el QR ya sirve desde la seña).</p>
         <Field label="Saldo recibido"><input className="input num" value={money(o.contractTotal-o.total-(o.balancePaid??0))} readOnly /></Field>
         <Field label="Medio de cobro"><select className="input" value={balanceMethod} onChange={(e) => setBalanceMethod(e.target.value as typeof balanceMethod)}><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select></Field>
-        <Field label="Comprobante o referencia"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        {act('balance','Registrar saldo cobrado',`Confirmar cobro de ${money(o.contractTotal-o.total-(o.balancePaid??0))}`,() => sales.settleBalance(o.id,o.contractTotal!-o.total-(o.balancePaid??0),balanceMethod,note) as never,'Saldo registrado. El consumo del grupo quedó habilitado.','primary')}
+        <Field label="Comprobante o referencia"><input className="input" value={receipt} onChange={(e) => setReceipt(e.target.value)} /></Field>
+        {act('balance','Registrar saldo cobrado',`Confirmar cobro de ${money(o.contractTotal-o.total-(o.balancePaid??0))}`,() => sales.settleBalance(o.id,o.contractTotal!-o.total-(o.balancePaid??0),balanceMethod,receipt) as never,'Saldo registrado. El consumo del grupo quedó habilitado.','primary')}
       </div>}
 
       {owner && (o.status === 'pendiente' || o.status === 'pagada') && (

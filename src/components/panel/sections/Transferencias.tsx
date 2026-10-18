@@ -50,9 +50,9 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
               {o.transferReportedAt ? `Avisó que transfirió ${dateTime(o.transferReportedAt)}` : `Sin aviso todavía${o.reservedUntil ? ` · reserva hasta ${dateTime(o.reservedUntil)}` : ''}`}
             </span>
           </span>
-          <span className="flex gap-2">
-            <Button size="sm" variant="primary" loading={busy === o.id} disabled={!!busy} onClick={() => act(o.id, true, o.buyerName)}>Confirmar</Button>
-            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act(o.id, false, o.buyerName)}>Rechazar</Button>
+          <span className="flex flex-wrap gap-3">
+            <Button variant="primary" loading={busy === o.id} disabled={!!busy} onClick={() => act(o.id, true, o.buyerName)}>Confirmar {money(o.total)}</Button>
+            <Button variant="ghost" disabled={!!busy} onClick={() => act(o.id, false, o.buyerName)}>Rechazar</Button>
           </span>
         </ListRow>
       ))}

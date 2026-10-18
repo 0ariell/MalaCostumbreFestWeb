@@ -60,7 +60,10 @@ function ownerTodos(db: DB): Todo[] {
 /** Mails que no salieron: se consulta al proveedor una vez al abrir el resumen. */
 function useMailTodos(): Todo[] {
   const [failed, setFailed] = useState(0);
-  useEffect(() => { let on = true; void api.mailStatus().then((r) => { if (on && r.ok) setFailed(r.value.failed); }); return () => { on = false; }; }, []);
+  const [unknown, setUnknown] = useState(false);
+  useEffect(() => { let on = true; void api.mailStatus().then((r) => { if (!on) return; if (r.ok) { setFailed(r.value.failed); setUnknown(false); } else setUnknown(true); }); return () => { on = false; }; }, []);
+  // Si no se pudo consultar, no se muestra "todo al día": puede haber mails sin salir.
+  if (unknown) return [{ icon: 'mail', tone: 'warn', title: 'No pudimos revisar los mails', detail: 'Mirá en Puesta en marcha si están saliendo', href: '/panel/estado' }];
   return failed ? [{ icon: 'mail', tone: 'warn', title: `${failed} ${failed === 1 ? 'mail no salió' : 'mails no salieron'}`, detail: 'Revisá el motivo en Puesta en marcha y reenvialos', href: '/panel/estado' }] : [];
 }
 
@@ -93,6 +96,7 @@ function SoldStat({ db }: { db: DB }) {
 }
 
 function OwnerOverview() {
+  const mailTodos = useMailTodos();
   const db = useDB();
   const { user } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
@@ -125,7 +129,7 @@ function OwnerOverview() {
           </StatGrid>
         </section>
 
-        <TodoList todos={[...useMailTodos(), ...ownerTodos(db)]} />
+        <TodoList todos={[...mailTodos, ...ownerTodos(db)]} />
 
         <VibeStats />
       </div>
@@ -234,7 +238,7 @@ function ShareCard() {
       <div className="min-w-0 flex-1">
         <p className="font-semibold">Tu link para vender</p>
         <p className="code mt-0.5 truncate text-muted">{url.replace(/^https?:\/\//, '')}</p>
-        <p className="mt-1 text-sm text-muted">Código para el checkout: <b className="code text-ink">{promoter.code}</b></p>
+        <p className="mt-1 text-sm text-muted">Código para el pago: <b className="code text-ink">{promoter.code}</b></p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
         <LinkButton href="/panel/links" variant="primary">Armar compra por link</LinkButton>
