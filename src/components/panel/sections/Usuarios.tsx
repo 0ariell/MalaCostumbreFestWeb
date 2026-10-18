@@ -274,7 +274,7 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
           {promoter && <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Cerrar' : 'Ajustes'}</Button>}
           {!self && (active
             ? <ConfirmButton label="Quitar acceso" confirm="¿Quitar acceso?" onConfirm={async () => report(await api.setUserActive(p.id, false), `${p.name} ya no tiene acceso`)} />
-            : <Button size="sm" onClick={async () => report(await api.setUserActive(p.id, true), `${p.name} tiene acceso de nuevo`)}>Devolver acceso</Button>)}
+            : <Button size="sm" onClick={async () => { if (db.event.status === 'finalizado') return report({ ok: false, error: 'El evento ya está finalizado: no se devuelven accesos.' }, ''); return report(await api.setUserActive(p.id, true), `${p.name} tiene acceso de nuevo`); }}>Devolver acceso</Button>)}
         </div>
       </div>
       {open && promoter && (

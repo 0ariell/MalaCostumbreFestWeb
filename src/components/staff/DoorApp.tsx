@@ -42,6 +42,12 @@ export default function DoorApp() {
   useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   // Primera vez en este celular: baja la lista sola.
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
+  // Con señal, la lista se renueva sola cada 5 minutos: así no queda vieja si hay compras, transferencias o bloqueos nuevos.
+  useEffect(() => {
+    if (!session.user) return;
+    const id = setInterval(() => { if (navigator.onLine) void door.download(); }, 5 * 60_000);
+    return () => clearInterval(id);
+  }, [session.user]);
 
   function show(v: DoorVerdict) {
     setShown(v);
@@ -159,8 +165,8 @@ export default function DoorApp() {
             <StatGrid>
               <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
             </StatGrid>
-            <p className={`mt-3 text-sm ${listAge === null ? 'text-warn-ink' : 'text-muted'}`}>
-              {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
+            <p className={`mt-3 text-sm ${listAge === null || listAge > 30 ? 'font-semibold text-bad-ink' : 'text-muted'}`}>
+              {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.${listAge > 30 ? ' Está vieja: actualizala apenas tengas señal.' : ''}`}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>

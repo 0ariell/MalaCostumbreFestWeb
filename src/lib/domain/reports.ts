@@ -3,6 +3,8 @@ import type { DB, Order } from './types';
 
 /** Consultas de lectura para los tableros del panel. Lo que gana cada pública lo calcula la base (promoter_board). */
 
+/** Billeteras de entradas vigentes: las anuladas o devueltas quedan en 0 pero con su crédito inicial. */
+const liveWallets = (db: DB) => { const dead = new Set(db.tickets.filter((t) => t.status === 'anulada' && t.walletId).map((t) => t.walletId)); return db.wallets.filter((w) => !dead.has(w.id)); };
 const paid = (db: DB) => db.orders.filter((o) => o.status === 'pagada');
 /** Entrada sin cobro: QR gratis o regalo de Beneficios. */
 const isFree = (o: Order) => o.payMethod === 'gratis' || o.payMethod === 'beneficio' || o.total === 0;
@@ -31,8 +33,8 @@ export function eventSummary(db: DB): EventSummary {
     capacity: db.event.capacity,
     gross, mp, transfer, cash,
     mpFees: Math.round((mp * db.settings.mpFeePct) / 100),
-    barCreditSold: db.wallets.reduce((a, w) => a + w.initial, 0),
-    barCreditUsed: db.wallets.reduce((a, w) => a + (w.initial - w.balance), 0),
+    barCreditSold: liveWallets(db).reduce((a, w) => a + w.initial, 0),
+    barCreditUsed: liveWallets(db).reduce((a, w) => a + (w.initial - w.balance), 0),
   };
 }
 

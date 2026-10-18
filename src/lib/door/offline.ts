@@ -97,8 +97,8 @@ export function admitOffline(e: DoorEntry, fijo = false, now = Date.now()): Door
 
 export const REASON_TEXT: Record<DoorReason, string> = {
   formato: 'Eso no es un QR de Mala Costumbre.',
-  no_existe: 'La entrada no existe.',
-  firma_invalida: 'QR falso o adulterado.',
+  no_existe: 'No figura en la lista de este celular. Si compró hace poco, actualizá la lista y probá de nuevo.',
+  firma_invalida: 'QR no válido. Si la persona compró o transfirió hace poco, actualizá la lista y probá de nuevo.',
   vencido: 'QR vencido: es una captura. Pedile que abra "Mis entradas" en su celular.',
   usada: 'Esta entrada ya ingresó.',
   anulada: 'Entrada anulada (devuelta o transferida).',

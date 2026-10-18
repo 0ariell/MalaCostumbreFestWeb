@@ -15,6 +15,9 @@ const KEY = 'mc-door-v1';
 const DEVICE_KEY = 'mc-staff-device-v1';
 const MIGRATION_KEY = `${KEY}:migration`;
 const ONLINE_TIMEOUT = 4000;
+// Tras una falla de red, durante este rato se usa directo la lista del celular: en la fila no se espera el timeout en cada QR.
+const OFFLINE_HOLD_MS = 60_000;
+let offlineUntil = 0;
 
 interface Queued { ticket_id: string; at: string; gate: string }
 interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
@@ -195,14 +198,16 @@ export const door = {
   /** Escaneo: primero la base; si no hay señal, la lista del celular. */
   async scan(raw: string): Promise<DoorVerdict> {
     const ticketId = raw.split('.')[1];
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    if ((typeof navigator === 'undefined' || navigator.onLine !== false) && Date.now() >= offlineUntil) {
       try {
         const r = await rpc<Record<string, any>>('pass_check', { p_token: raw, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
+        offlineUntil = 0;
         const v = fromServer(r, ticketId);
         if (v.ok && !v.group) { markUsed(ticketId!, new Date().toISOString()); save(); }
         return v;
       } catch (e) {
         if (!isNetwork(e)) return { ok: false, reason: (e as { kind?: string }).kind === 'auth' ? 'sin_permiso' : 'error', offline: false };
+        offlineUntil = Date.now() + OFFLINE_HOLD_MS;
       }
     }
     return this.recordOffline(await checkOffline(raw, index));

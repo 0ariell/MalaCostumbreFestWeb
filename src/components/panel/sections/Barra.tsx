@@ -13,9 +13,11 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 
 export default function Barra() {
   const db = useDB();
-  const sold = db.wallets.reduce((a, w) => a + w.initial, 0);
-  const used = db.wallets.reduce((a, w) => a + w.initial - w.balance, 0);
-  const extra = db.barSales.reduce((a, s) => a + s.paidExtra, 0);
+  // Las entradas anuladas o devueltas dejan la billetera en 0 pero con su crédito inicial: no cuentan como vendido ni consumido.
+  const dead = new Set(db.tickets.filter((t) => t.status === 'anulada' && t.walletId).map((t) => t.walletId));
+  const live = db.wallets.filter((w) => !dead.has(w.id));
+  const sold = live.reduce((a, w) => a + w.initial, 0);
+  const used = live.reduce((a, w) => a + w.initial - w.balance, 0);
   const units = new Map<string, number>();
   db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
@@ -24,10 +26,9 @@ export default function Barra() {
       <BarSummary />
       <NewProduct />
       <StatGrid>
-        <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${db.wallets.length} billeteras`} />
+        <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${live.length} billeteras`} />
         <Stat label="Crédito consumido" value={money(used)} />
-        <Stat label="Crédito sin usar" value={money(sold - used)} sub="Al cerrar la fiesta queda para la producción" />
-        <Stat label="Cobrado aparte en barra" value={money(extra)} sub={`${db.barSales.length} ventas`} />
+        <Stat label="Crédito sin usar" value={money(sold - used)} sub="Es saldo de la gente: no se devuelve, vale solo durante la fiesta" />
       </StatGrid>
       {db.products.length === 0 ? (
         <div className="mt-4"><EmptyState title="Todavía no hay productos" /></div>
