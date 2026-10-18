@@ -146,6 +146,9 @@ El botón abre el pase público mediante un token en el fragmento de la URL y no
 - `SectionLabel`: rótulo chico en mayúsculas sobre un bloque, con link a la derecha.
 - `ListBox` + `ListRow`: lista con borde.
 - `EmptyState`: borde punteado, sin ícono decorativo.
+- **Menú lateral del panel:** plano, sin cajas anidadas. Los grupos (Día a día, Configuración, Control) son subtítulos chicos y la sección activa lleva fondo `surface-3` e ícono cromo. El evento muestra su estado con punto: verde en venta, ámbar pausada o agotada, gris en preparación.
+- `Stat`: cifra de 26 px en el celular y 32 px en la compu, ancho 110 %, con la etiqueta chica arriba.
+- `Switch` de entradas: dice "Visible" u "Oculta", no repite la frase arriba.
 
 ## Sistema actual
 - **Tres superficies con voz propia:**

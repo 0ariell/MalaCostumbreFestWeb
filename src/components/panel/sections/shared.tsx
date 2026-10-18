@@ -13,7 +13,7 @@ export function PageHeader({ title, description, children }: { title: string; de
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 lg:mb-8">
       <div className="min-w-0">
         <h1 className="title-page">{title}</h1>
-        {description && <p className="mt-1.5 text-[16px] text-muted">{description}</p>}
+        {description && <p className="mt-2 max-w-[62ch] text-[16px] text-pretty text-muted">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>

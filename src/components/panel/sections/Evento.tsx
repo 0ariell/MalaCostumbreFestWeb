@@ -48,7 +48,7 @@ function EventoForm() {
     <>
       <PageHeader title="Datos del evento" />
       {last && <p className="-mt-3 mb-5 text-sm text-muted">Último cambio: {last.who} · {dateTime(last.at)}</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card>
           <CardTitle>Evento</CardTitle>
           {ev.remote && <RemoteChangeNotice who={last?.who} onDiscard={ev.discard} />}

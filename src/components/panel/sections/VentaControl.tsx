@@ -35,9 +35,9 @@ export function SaleControl() {
 
   const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : 'Venta cerrada';
   return (
-    <section aria-label="Venta de entradas" className={`flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-ok/40' : 'border-warn/50'}`}>
+    <section aria-label="Venta de entradas" className={`flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
       <div className="min-w-0">
-        <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 rounded-full ${open ? 'bg-ok' : 'bg-warn'}`} />{label}</p>
+        <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 rounded-full ring-4 ${open ? 'bg-ok ring-ok/20' : 'bg-warn ring-warn/20'}`} />{label}</p>
         <p className="mt-0.5 text-sm text-muted break-words">
           {open ? 'La gente puede comprar en la web ahora.'
             : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs.`

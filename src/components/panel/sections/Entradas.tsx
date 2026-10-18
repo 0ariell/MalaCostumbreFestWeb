@@ -124,7 +124,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
             <span className="mt-1 block"><Progress value={sold} max={quota} label={`${sold} de ${quota} vendidas`} /></span>
           </span>
         </button>
-        <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-xs text-muted">{enabled ? 'Visible en la web' : 'Oculta en la web'}</span><Switch checked={enabled} busy={toggling} onChange={toggle} label={`Mostrar ${type.name} en la web`} /></div>
+        <div className="shrink-0"><Switch checked={enabled} busy={toggling} onChange={toggle} label={enabled ? `${type.name}: visible en la web. Tocá para ocultarla` : `${type.name}: oculta en la web. Tocá para mostrarla`} on="Visible" off="Oculta" /></div>
       </div>
 
       {open && (
