@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versión 20261015203348).
 -- Texto editable propio de cada tanda para la tarjeta pública.
 alter table public.batches add column if not exists description text not null default '';
 comment on column public.batches.description is 'Texto visible debajo del nombre de la tanda en la web; vacío = no se muestra.';

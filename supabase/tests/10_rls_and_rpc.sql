@@ -30,9 +30,9 @@ insert into event_roles (user_id, event_id, role, parent_id) values
   ('00000000-0000-0000-0000-000000000005', :ev, 'puerta', null),
   ('00000000-0000-0000-0000-000000000006', :ev, 'barra', null),
   ('00000000-0000-0000-0000-000000000007', :ev, 'cliente', null);
-insert into promoters (user_id, event_id, code, slug, guest_quota, cash_limit) values
-  ('00000000-0000-0000-0000-000000000003', :ev, 'RRPPA', 'rrppa', 2, 25000),
-  ('00000000-0000-0000-0000-000000000004', :ev, 'RRPPB', 'rrppb', 2, 25000);
+insert into promoters (user_id, event_id, code, slug, guest_quota, cash_limit, can_sell) values
+  ('00000000-0000-0000-0000-000000000003', :ev, 'RRPPA', 'rrppa', 2, 25000, true),
+  ('00000000-0000-0000-0000-000000000004', :ev, 'RRPPB', 'rrppb', 2, 25000, true);
 
 insert into ticket_types (id, event_id, name, kind, people_per_unit, bar_credit, sort_order) values
   ('70000000-0000-0000-0000-000000000001', :ev, 'General', 'general', 1, 0, 1),
