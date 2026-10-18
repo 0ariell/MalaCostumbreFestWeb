@@ -275,8 +275,10 @@
 .account-menu { transform-origin: top right; }
 details[open] > .account-menu { animation: account-menu-in .18s cubic-bezier(.2,.8,.2,1) both; }
 .content-appear { animation: content-appear .24s ease both; }
+.tick-in { animation: tick-in .38s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes tick-in { from { transform: translateY(32%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes content-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .disclosure-motion { transition: none; } .content-appear { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .disclosure-motion { transition: none; } .content-appear, .tick-in { animation: none; } }
 .rail-nudge-r, .rail-nudge-l { display: block; animation: nudge 1.4s ease-in-out infinite; }
 .rail-nudge-l { --dir: -1; }
 @keyframes nudge { 0%, 100% { translate: 0; opacity: .65; } 50% { translate: calc(var(--dir, 1) * 4px); opacity: 1; } }
