@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { EVENT_CONTENT as E } from '@/config/event';
 
+const UNITS = [
+  { key: 'd', label: 'días', size: 864e5, mod: 0 },
+  { key: 'h', label: 'horas', size: 36e5, mod: 24 },
+  { key: 'm', label: 'minutos', size: 6e4, mod: 60 },
+  { key: 's', label: 'segundos', size: 1e3, mod: 60 },
+] as const;
+
 function parts(until: number, now: number) {
   const ms = Math.max(0, until - now);
-  return [
-    [Math.floor(ms / 864e5), 'días'],
-    [Math.floor(ms / 36e5) % 24, 'horas'],
-    [Math.floor(ms / 6e4) % 60, 'min'],
-  ] as const;
+  return UNITS.map((u) => {
+    const whole = Math.floor(ms / u.size);
+    return { ...u, value: u.mod ? whole % u.mod : whole };
+  });
 }
 
+/** Web cerrada: la cuenta regresiva es la protagonista, en la voz de flyer. Los segundos corren para que se note que está viva. */
 export default function WebGateScreen({ until }: { until: string }) {
   const target = useMemo(() => new Date(until).getTime(), [until]);
   const [now, setNow] = useState(() => Date.now());
@@ -18,34 +25,30 @@ export default function WebGateScreen({ until }: { until: string }) {
     return () => window.clearInterval(id);
   }, []);
 
-  const countdown = parts(target, now);
+  const units = parts(target, now);
+  // Los lectores de pantalla oyen el tiempo restante una vez por minuto, no cada segundo.
+  const spoken = units.slice(0, 3).map((u) => `${u.value} ${u.label}`).join(', ');
+  const minuteKey = Math.floor(now / 6e4);
   return (
-    <main className="web-gate relative isolate flex min-h-[calc(100svh-56px)] items-start overflow-hidden px-5 pt-8 pb-12 sm:px-8 sm:pt-12 lg:items-center lg:py-16">
+    <main className="web-gate relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-center overflow-hidden px-5 py-12 sm:px-8 lg:py-16">
       <div className="smoke pointer-events-none absolute inset-0 -z-10 opacity-80" aria-hidden="true" />
-      <div className="mx-auto w-full max-w-5xl">
-        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(320px,.7fr)] lg:gap-20">
-          <section>
-            <p className="board-mark">{E.name}</p>
-            <h1 className="flyer mt-5 max-w-[9ch] text-[clamp(68px,13vw,150px)]">Ya casi.</h1>
-            <p className="mt-7 max-w-[34ch] text-[clamp(18px,2.2vw,26px)] text-chrome">Estamos preparando la noche. Volvé cuando termine la cuenta.</p>
-          </section>
-          <section className="border-t border-line-strong pt-5 lg:border-t-0 lg:border-l lg:pl-8" aria-label="Cuenta regresiva">
-            <p className="board-mark">Abrimos en</p>
-            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-              {countdown.map(([value, label]) => (
-                <div key={label} className="plate flex min-h-28 flex-col justify-center px-3 text-center sm:min-h-36">
-                  <span className="num text-[clamp(34px,5vw,64px)] font-extrabold leading-none">{String(value).padStart(2, '0')}</span>
-                  <span className="mt-2 text-xs font-semibold uppercase tracking-[.12em] text-black/60">{label}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-5 text-sm text-muted">{E.dateLong}</p>
-          </section>
-        </div>
-        <div className="mt-16 flex items-center gap-3 border-t border-line pt-5 text-sm text-muted">
-          <span className="size-2 rounded-full bg-chrome" aria-hidden="true" />
-          <span>La web vuelve a estar disponible automáticamente.</span>
-        </div>
+      <div className="mx-auto w-full max-w-6xl">
+        <h1 className="flyer text-[clamp(44px,8vw,96px)]">Ya casi.</h1>
+        <p className="mt-4 max-w-[36ch] text-[clamp(17px,2vw,24px)] text-chrome">Estamos preparando la noche. La web se abre sola cuando llegue a cero.</p>
+
+        <section aria-label="Cuenta regresiva" className="mt-10 sm:mt-14">
+          <p key={minuteKey} className="sr-only">Faltan {spoken}</p>
+          <div aria-hidden="true" className="grid grid-cols-4 items-start gap-x-3 sm:gap-x-6">
+            {units.map((u, i) => (
+              <div key={u.key} className={`min-w-0 ${i ? 'border-l border-line pl-3 sm:pl-6' : ''}`}>
+                <div className={`flyer num leading-[.82] ${u.key === 's' ? 'text-chrome' : 'text-white'} text-[clamp(56px,19vw,260px)]`}>{String(u.value).padStart(2, '0')}</div>
+                <div className="mt-3 text-sm font-semibold text-muted sm:text-base">{u.label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <p className="mt-14 border-t border-line pt-5 text-[15px] font-semibold text-ink">{E.dateLong} · Sucht, Castelar</p>
       </div>
     </main>
   );
