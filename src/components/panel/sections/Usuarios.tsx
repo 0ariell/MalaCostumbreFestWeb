@@ -17,7 +17,7 @@ const ROLE_HINT: Record<Role, string> = {
   organizador: 'Vende con su link y ve las ventas de su equipo de públicas.',
   rrpp: 'Vende con su link y gana por objetivos y mesas.',
   puerta: 'Escanea entradas y controla el ingreso.',
-  barra: 'Cobra consumos con el saldo de las entradas.',
+  barra: 'Cobra en la barra: con el saldo de las entradas, en efectivo o por transferencia.',
   cliente: '',
 };
 const SIGNUP_URL = typeof location !== 'undefined' ? `${location.origin}/registro` : '/registro';
@@ -266,7 +266,7 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
           </div>
           <p className="mt-1 text-[13px] text-muted">
             {active
-              ? 'Esta persona ya puede ingresar al panel.'
+              ? (rs.some((r) => r.role === 'puerta' || r.role === 'barra') && !rs.some((r) => ['owner', 'organizador', 'rrpp'].includes(r.role)) ? 'Esta persona ya puede entrar a su app de trabajo (puerta o barra).' : 'Esta persona ya puede ingresar al panel.')
               : 'Esta persona conserva su cuenta, pero no tiene activo este acceso.'}
           </p>
         </div>

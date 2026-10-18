@@ -15,7 +15,8 @@ export function normalizeSitePath(pathname: string): string {
 export function isSiteGateAllowedPath(pathname: string): boolean {
   const path = normalizeSitePath(pathname);
   return path === '/'
-    || ['/login', '/registro', '/restablecer'].includes(path)
+    // Páginas legales (arrepentimiento, términos, privacidad) y el QR de una entrada ya emitida: no se pueden cerrar.
+    || ['/login', '/registro', '/restablecer', '/arrepentimiento', '/terminos', '/privacidad', '/qr'].includes(path)
     || /^\/(panel|staff)(\/|$)/.test(path);
 }
 

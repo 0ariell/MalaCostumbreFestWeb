@@ -10,6 +10,7 @@ import { Badge, Card, Empty } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
 import { PageHeader, nameOf } from './shared';
+import { ConfirmButton } from '../ConfirmButton';
 import { ErrorState } from '@/components/ui/DataState';
 
 export default function Compradores() {
@@ -33,7 +34,7 @@ export default function Compradores() {
       {can('buyers.manage') && <RegretRequests />}
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Buscar por nombre, DNI, mail, código de entrada u orden" value={q} onChange={(e) => setQ(e.target.value)} />
-        <p className="mb-3 text-xs text-faint">Los reembolsos y anulaciones se gestionan desde Ventas.</p>
+        <p className="mb-3 text-xs text-faint">Las devoluciones de pagos de Mercado Pago, abajo o desde Ventas; las anulaciones, desde Ventas. Un bloqueo no afecta a quien ya está adentro.</p>
         {tickets.length ? (
           <ul className="border-t border-line">
             {tickets.map((t) => {
@@ -55,7 +56,7 @@ export default function Compradores() {
                       report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
                     }}>Reenviar QR</Button>}
                     {can('buyers.manage') && (t.passId ?? t.id) === t.id && <Button size="sm" variant="ghost" aria-expanded={mailsOf === t.id} onClick={() => setMailsOf(mailsOf === t.id ? null : t.id)}>Mails</Button>}
-                    {!blocked && t.holderDni !== '—' && <Button size="sm" variant="ghost" onClick={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar`)}>Bloquear</Button>}
+                    {!blocked && t.holderDni !== '—' && <ConfirmButton label="Bloquear" confirm="¿Seguro? Tocá de nuevo" onConfirm={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar. Si ya está adentro, no se lo saca.`)} />}
                   </div>
                   {mailsOf === t.id && <MailHistory orderId={t.orderId} />}
                 </li>

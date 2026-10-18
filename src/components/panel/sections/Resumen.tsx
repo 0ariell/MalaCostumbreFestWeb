@@ -9,6 +9,7 @@ import { ActionCard, ActionList, SectionLabel, Card, Progress, Stat, StatGrid } 
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
+import { EVENT_CONTENT } from '@/config/event';
 import { PageHeader } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
@@ -202,7 +203,7 @@ function ShareCard() {
   async function share() {
     try {
       if (!promoter || !promoter.canSell) return;
-      if (canShare) await navigator.share({ title: 'Mala Costumbre · 20/11', text: 'Sacá tu entrada para Mala Costumbre · Vie 20/11 en Sucht', url });
+      if (canShare) await navigator.share({ title: `${db.event.name} · ${EVENT_CONTENT.dateLabel}`, text: `Sacá tu entrada para ${db.event.name} · ${EVENT_CONTENT.dateLabel} en ${db.event.venue}`, url });
       else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
     } catch { /* el usuario canceló */ }
   }
@@ -217,7 +218,7 @@ function ShareCard() {
       <Card className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-bad-ink">Tus ventas están deshabilitadas</p>
-          <p className="mt-0.5 text-sm text-muted">Por ahora no tenés permiso para generar o compartir links de venta. Cuando el equipo organizador habilite tus ventas, vas a poder volver a utilizarlos.</p>
+          <p className="mt-0.5 text-sm text-muted">Por ahora no tenés permiso para generar o compartir links de venta. Cuando los dueños habiliten tus ventas, vas a poder volver a utilizarlos.</p>
         </div>
       </Card>
     );

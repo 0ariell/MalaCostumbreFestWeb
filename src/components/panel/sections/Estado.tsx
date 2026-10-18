@@ -28,7 +28,7 @@ export default function Estado() {
     <>
       <PageHeader title="Puesta en marcha" />
       <p className="-mt-3 mb-5 text-[16px] text-muted">
-        Esta lista es la misma para los dos dueños y se actualiza sola.
+        Esta lista es la misma para todos los dueños y se actualiza sola.
         {last && <> Último cambio: <b className="font-medium text-ink">{last.actorId === user?.id ? 'vos' : last.actorName.split(' ')[0]}</b> · {dateTime(last.at)} · <a className="underline" href="/panel/auditoria">ver historial</a></>}
       </p>
       <div className="flex flex-col gap-5">

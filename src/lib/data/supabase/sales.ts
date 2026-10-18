@@ -90,6 +90,8 @@ export const sales = {
     const r = await rpc<string>('confirm_transfer', { p_order: orderId });
     if (!r.ok) return r;
     if (r.value === 'sin_cupo') return fail('Ya no quedaba lugar: la compra quedó anulada y hay que devolver la transferencia.');
+    // Solo estos dos resultados significan que las entradas están emitidas; cualquier otro es un problema que el dueño tiene que ver.
+    if (r.value !== 'aprobado' && r.value !== 'repetido') return fail(`No se pudieron emitir las entradas (${r.value}). Revisá la compra antes de avisarle a la persona.`);
     return r;
   },
   rejectTransfer(orderId: string) { return rpc('reject_transfer', { p_order: orderId }); },

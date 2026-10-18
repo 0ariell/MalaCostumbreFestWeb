@@ -27,12 +27,19 @@ describe('puesta en marcha', () => {
     const db = seed();
     const r = readiness({ ...db, event: { ...db.event, address: 'Av. Corrientes 1234', doorsOpen: '00:30', status: 'borrador' } }, all);
     expect(r.canPublish).toBe(true);
-    expect(r.items.at(-1)?.detail).toMatch(/ya se puede publicar/);
+    expect(r.items.at(-1)?.detail).toMatch(/ya se puede abrir desde Inicio/);
   });
   it('lo externo (pagos, mails, legal) no se puede marcar desde los datos', () => {
     const db = seed();
     const r = readiness(db, none);
     expect(r.items.filter((i) => i.state === 'external').map((i) => i.id)).toEqual(['pagos', 'mails', 'legal']);
     expect(r.canPublish).toBe(false);
+  });
+  it('un tipo con una sola tanda gratis no bloquea la publicación', () => {
+    const db = seed();
+    const free = db.ticketTypes.find((t) => !t.archivedAt)!;
+    const batches = db.batches.map((b) => b.ticketTypeId === free.id ? { ...b, free: true, price: 0, quota: 10 } : b);
+    const r = readiness({ ...db, batches, event: { ...db.event, address: 'Av. Corrientes 1234', doorsOpen: '00:30', status: 'borrador' } }, all);
+    expect(r.items.find((i) => i.id === 'entradas')?.state).not.toBe('todo');
   });
 });

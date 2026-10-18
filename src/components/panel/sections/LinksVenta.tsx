@@ -64,7 +64,7 @@ export default function LinksVenta() {
         <PageHeader title="Links de venta" />
         <Card>
           <CardTitle>Tus ventas están deshabilitadas</CardTitle>
-          <p className="text-sm text-muted">Por ahora no tenés permiso para generar links de compra, reserva o seña. Cuando el equipo organizador habilite tus ventas, vas a poder volver a utilizarlos. Tu historial y estadísticas se conservan.</p>
+          <p className="text-sm text-muted">Por ahora no tenés permiso para generar links de compra, reserva o seña. Cuando los dueños habiliten tus ventas, vas a poder volver a utilizarlos. Tu historial y estadísticas se conservan.</p>
         </Card>
       </>
     );
