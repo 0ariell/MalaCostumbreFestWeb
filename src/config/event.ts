@@ -22,7 +22,7 @@ export const EVENT_CONTENT = {
   contactEmail: 'hola@malacostumbrefest.com.ar',
   faq: [
     { q: '¿Cómo pago?', a: 'Con Mercado Pago o por transferencia, al mismo precio. Si elegís transferencia, te guardamos el lugar 2 horas: transferí al alias que te mostramos con el código de tu compra en el concepto, y cuando la confirmamos te llega la entrada. En la fiesta, la barra acepta efectivo y transferencia.' },
-    { q: '¿Cómo recibo mi entrada?', a: 'Te llega por mail con un QR fijo: podés guardarlo en el celular y entrar mostrando ese QR y tu DNI físico, sin registrarte. Si tenés cuenta, también aparece en “Mis entradas”, donde podés usar el QR que cambia cada 30 segundos. Si la entrada se transfiere, el QR anterior deja de servir.' },
+    { q: '¿Cómo recibo mi entrada?', a: 'Te llega por mail con un QR fijo: podés guardarlo en el celular y entrar mostrando ese QR y tu DNI físico, sin registrarte. Si tenés cuenta, también aparece en “Mis entradas”, con el mismo QR. Si la entrada se transfiere, el QR anterior deja de servir.' },
     { q: '¿Hasta qué hora vale el QR gratis?', a: 'Hasta las 02:30. Después de esa hora no se puede entrar con el QR gratis. Es uno por persona y a tu nombre.' },
     { q: '¿Qué es la entrada con consumición?', a: 'Tu entrada con saldo para gastar en la barra. Mostrás el mismo QR y te lo descuentan. El saldo vale solo durante la fiesta y no se devuelve.' },
     { q: 'Compré para varios, ¿cómo entramos?', a: 'Todo lo que comprás junto (entradas, mesas o vouchers) viene en un solo QR para el grupo: en la puerta dicen cuántos entran y pueden llegar de a partes. Si alguien llega por su cuenta, en “Mis entradas” tocá “Repartir lugares” y recibe su propio QR.' },
