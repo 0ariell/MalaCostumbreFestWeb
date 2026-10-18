@@ -95,6 +95,13 @@ function MailHistory({ orderId }: { orderId: string }) {
   );
 }
 
+const REFUND_REASON: Record<RefundPending['reason'], string> = {
+  sin_cupo: 'Pagó con la reserva vencida y ya no quedaba lugar',
+  monto_distinto: 'Pagó un monto distinto al de la compra',
+  duplicado: 'Es un segundo cobro de una compra que ya estaba paga',
+  sin_entrada: 'Se cobró pero la compra quedó sin entradas',
+};
+
 /** Pagos que entraron sin entrada: pagó cuando la reserva ya había vencido y no quedaba cupo, o el monto no coincidía. */
 function PendingRefunds() {
   const [items, setItems] = useState<RefundPending[]>([]);
@@ -114,7 +121,7 @@ function PendingRefunds() {
             <span className="min-w-0">
               <b className="font-medium">{p.buyerName}</b> · <span className="num">{money(p.amount)}</span>
               <span className="block text-xs text-muted">
-                {p.reason === 'sin_cupo' ? 'Pagó con la reserva vencida y ya no quedaba lugar' : 'Pagó un monto distinto al de la compra'} · {dateTime(p.at)} · pago {p.paymentId}
+                {REFUND_REASON[p.reason]} · {dateTime(p.at)} · pago {p.paymentId}
               </span>
             </span>
             <Button size="sm" variant="danger" loading={busy === p.paymentId} disabled={!!busy}

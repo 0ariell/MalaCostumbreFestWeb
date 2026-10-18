@@ -8,6 +8,7 @@ import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/vali
 import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
+import { EVENT_CONTENT } from '@/config/event';
 import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
@@ -342,11 +343,13 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     </>);
   if (state === 'fallo')
     return frame(1, <>
-      <Flyer size="md">El pago no se completó</Flyer>
-      <p className="text-muted">{info?.payMethod === 'transferencia'
+      <Flyer size="md">{info?.mpPaid ? 'Recibimos tu pago, pero no pudimos darte la entrada' : 'El pago no se completó'}</Flyer>
+      <p className="text-muted">{info?.mpPaid
+        ? `Mercado Pago aprobó tu pago, pero el lugar ya no estaba disponible. Te lo devolvemos${info.shortCode ? ` (código ${info.shortCode})` : ''}: no vuelvas a pagar. Si en unos días no lo ves, escribinos${EVENT_CONTENT.contactEmail ? ` a ${EVENT_CONTENT.contactEmail}` : ''}.`
+        : info?.payMethod === 'transferencia'
         ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
         : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
-      <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>
+      {!info?.mpPaid && <PillLink href="/checkout" className="w-full">Intentar de nuevo</PillLink>}
     </>);
   if (state === 'demora')
     return frame(1, <>

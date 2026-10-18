@@ -133,6 +133,17 @@ test('pago: rechazo confirmado por el servidor (compra expirada) sí dice que no
   await expect(page.getByText(/No se te cobró nada/)).toBeVisible();
 });
 
+test('pago: si MP cobró y no hubo cupo, avisa que se devuelve y no manda a pagar de nuevo', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await install(page, { persona: 'cliente', latency: 20 });
+  await catalog(page, () => ({ status: 'anulada', total: 39000, buyer_email: 'lucia@example.com', pay_method: 'mp', mp_payment_id: '123456', short_code: 'MC-00011', reserved_until: null, transfer_reported_at: null }));
+  await page.goto('/checkout?orden=cccccccc-0000-0000-0000-0000000000fb&estado=rechazado');
+  await expect(page.getByText(/Recibimos tu pago, pero no pudimos darte la entrada/)).toBeVisible();
+  await expect(page.getByText(/no vuelvas a pagar/)).toBeVisible();
+  await expect(page.getByText(/No se te cobró nada/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Intentar de nuevo' })).toHaveCount(0);
+});
+
 test('checkout con link de pública: la pública queda fija pero se puede sumar un cupón', async ({ page, context }) => {
   await login(context, 'cliente');
   await context.addInitScript(([id]) => {

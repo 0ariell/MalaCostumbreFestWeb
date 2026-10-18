@@ -41,12 +41,12 @@ export const payments = {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid,balance_due_at`, {
+      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,mp_payment_id,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid,balance_due_at`, {
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000),
       });
       const rows = await res.json().catch(() => []);
       const o = Array.isArray(rows) ? rows[0] : null;
-      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid, balanceDueAt: o.balance_due_at }) : fail('No encontramos esa compra en tu cuenta.');
+      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, mpPaid: !!o.mp_payment_id, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid, balanceDueAt: o.balance_due_at }) : fail('No encontramos esa compra en tu cuenta.');
     } catch { return fail('No hay conexión.'); }
   },
 
@@ -99,7 +99,7 @@ export const payments = {
       const rows = await res.json().catch(() => []);
       if (!res.ok || !Array.isArray(rows)) return fail('No se pudieron revisar los pagos.');
       return ok(rows.map((r: { order_id: string; payment_id: string; motivo: string; total: number; buyer_name: string; at: string }) => ({
-        orderId: r.order_id, paymentId: r.payment_id, reason: r.motivo === 'pago.sin_cupo' ? 'sin_cupo' as const : 'monto_distinto' as const,
+        orderId: r.order_id, paymentId: r.payment_id, reason: ({ 'pago.sin_cupo': 'sin_cupo', 'pago.duplicado': 'duplicado', 'pago.sin_entrada': 'sin_entrada', 'pago.monto_distinto': 'monto_distinto' } as const)[r.motivo as 'pago.sin_cupo'] ?? 'sin_entrada' as const,
         amount: r.total, buyerName: r.buyer_name, at: r.at,
       })));
     } catch { return fail('No hay conexión.'); }
