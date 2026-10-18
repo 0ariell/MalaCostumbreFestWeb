@@ -61,13 +61,16 @@ select pg_temp.check((select completed_at is not null from event_reminders where
 insert into event_invitations(event_id, email, name, role)
 values (:ev, 'cierre@example.com', 'Cierre', 'puerta')
 on conflict (event_id,email,role) do update set accepted_at = null, accepted_user = null, revoked_at = null;
+-- Un recordatorio todavía pendiente: es el que el cierre tiene que cancelar (el cumplido queda como está).
+select owner_reminder_create(:ev, 'Pendiente al cierre', '', now() + interval '1 day', 'owner@example.com') as pending \gset
 select pg_temp.check(pg_temp.err(format('select owner_close_event(%L,%L)', :ev, 'FINALIZAR mal')) like 'La confirmación%', 'exige confirmación fuerte');
 select owner_close_event(:ev, 'FINALIZAR Mala Costumbre') as closed \gset
 select pg_temp.check((select status = 'finalizado' from events where id = :ev), 'evento finalizado');
 select pg_temp.check(not exists (select 1 from event_roles where event_id = :ev and active and role in ('organizador','rrpp','puerta','barra')), 'retira accesos operativos');
 select pg_temp.check(exists (select 1 from event_roles where event_id = :ev and active and role = 'owner'), 'conserva owner');
 select pg_temp.check((select revoked_at is not null from event_invitations where event_id = :ev and email = 'cierre@example.com'), 'retira invitaciones pendientes');
-select pg_temp.check((select cancelled_at is not null from event_reminders where id = :'reminder'), 'cancela recordatorios al cerrar');
+select pg_temp.check((select cancelled_at is not null from event_reminders where id = :'pending'), 'cancela recordatorios pendientes al cerrar');
+select pg_temp.check((select cancelled_at is null and completed_at is not null from event_reminders where id = :'reminder'), 'el ya cumplido no se toca');
 select owner_close_event(:ev, 'FINALIZAR Mala Costumbre') as closed_again \gset
 select pg_temp.check((:'closed_again'::jsonb->>'accesses_revoked')::int = 0, 'cerrar de nuevo es idempotente');
 reset role;

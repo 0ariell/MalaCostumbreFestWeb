@@ -7,9 +7,9 @@ begin
   if v_owner is null then raise exception 'El fixture necesita un Owner.'; end if;
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   insert into event_roles(user_id,event_id,role) values(v_owner,v_event,'rrpp') on conflict(user_id,event_id,role) do update set active=true;
-  insert into promoters(user_id,event_id,code,slug)
-    values(v_owner,v_event,'TEST'||replace(v_owner::text,'-',''),'test'||replace(v_owner::text,'-',''))
-    on conflict(user_id,event_id) do nothing;
+  insert into promoters(user_id,event_id,code,slug,can_sell)
+    values(v_owner,v_event,'TEST'||replace(v_owner::text,'-',''),'test'||replace(v_owner::text,'-',''),true)
+    on conflict(user_id,event_id) do update set can_sell=true;
   update events set status='en_venta',capacity=greatest(capacity,100000),settings=settings || '{"sector_capacity":{"comun":100000,"vip":100000}}'::jsonb where id=v_event;
   v_buyer:=jsonb_build_object('name','Prueba de reserva','dni','12345678','email','prueba@example.test');
   insert into ticket_types(event_id,name,kind,description,people_per_unit,bar_credit,max_per_order,sector,vip,active,sellable,group_pass,commission_pct)

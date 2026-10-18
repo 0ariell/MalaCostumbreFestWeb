@@ -70,10 +70,13 @@ function LandingContent({ tk }: { tk: Tk }) {
 
   const track = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
+  // Mientras un botón desliza la tira, los capítulos que pasan de largo no cambian la marca.
+  const aim = useRef<number | null>(null);
   const go = useCallback((i: number, smooth = true) => {
     const el = track.current;
     if (!el) return;
     const to = Math.max(0, Math.min(el.children.length - 1, i));
+    aim.current = to;
     el.scrollTo({ left: to * el.clientWidth, behavior: smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
     setCur(to);
   }, []);
@@ -90,10 +93,19 @@ function LandingContent({ tk }: { tk: Tk }) {
     const el = track.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) setCur(Number((e.target as HTMLElement).dataset.i));
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const i = Number((e.target as HTMLElement).dataset.i);
+        if (aim.current !== null && i !== aim.current) continue;
+        setCur(i);
+      }
     }, { root: el, threshold: 0.6 });
     [...el.children].forEach((c) => io.observe(c));
-    return () => io.disconnect();
+    // Al terminar de deslizar, manda lo que se ve (también si el usuario arrastró con el dedo).
+    let t = 0;
+    const settle = () => { clearTimeout(t); t = window.setTimeout(() => { aim.current = null; setCur(Math.round(el.scrollLeft / el.clientWidth)); }, 120); };
+    el.addEventListener('scroll', settle, { passive: true });
+    return () => { io.disconnect(); el.removeEventListener('scroll', settle); clearTimeout(t); };
   }, [chapters.length]);
 
   // Link de una pública o "ver entradas": se abre directo el capítulo de entradas.
