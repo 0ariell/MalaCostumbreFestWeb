@@ -16,3 +16,4 @@ e2e/_*.spec.ts
 .impeccable/questions/
 .impeccable/config.local.json
 .impeccable/review/
+.wrangler/

@@ -5,8 +5,19 @@
   "compatibility_date": "2026-09-01",
   // Compila el sitio antes de publicar (así no hace falta configurar el comando en el panel)
   "build": { "command": "npm run build" },
+  // Un Worker mínimo, solo para la portada: mientras la web está cerrada, la vista previa del link no dice la fecha.
+  // Todo lo demás lo sirve Cloudflare directo, sin pasar por código.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/index.html"]
+  },
+  // Datos públicos (los mismos que ya usa la web).
+  "vars": {
+    "SUPABASE_URL": "https://tdjcdjnonufvieicazxz.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3",
+    "EVENT_ID": "d7138412-78d0-4091-831a-7864c674dc00"
   }
 }
