@@ -106,6 +106,9 @@
   .card-lg { padding: 1.5rem; }
   @media (min-width: 40rem) { .card-lg { padding: 2rem; } }
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-box); min-width: 0; }
+  /* Panel: el foco de un campo se ve en el borde y en un halo corto del mismo color (no depende solo del trazo fino) */
+  .panel-shell .input:focus-visible, .panel-shell .input:focus { box-shadow: 0 0 0 3px rgb(214 204 255 / 0.16); }
+  body.panel-light .panel-shell .input:focus { box-shadow: 0 0 0 3px rgb(94 55 183 / 0.16); }
   .input {
     width: 100%; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-ctl); min-height: 48px; padding: 0.7rem 0.9rem; color: var(--color-ink); font-size: 16px;

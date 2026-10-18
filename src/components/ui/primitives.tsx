@@ -9,8 +9,8 @@ export function Card({ children, className = '', as: Tag = 'div', size }: { chil
 /** Título de bloque: oración en negrita, sin mayúsculas. */
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="text-base font-semibold text-ink">{children}</h2>
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="text-[17px] font-semibold tracking-tight text-ink [font-stretch:105%]">{children}</h2>
       {right && <div className="text-sm text-muted [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-ink">{right}</div>}
     </div>
   );
@@ -57,7 +57,7 @@ export function Progress({ value, max, tone = 'vio', thick, label }: { value: nu
   const w = max > 0 ? Math.min(100, Math.round((value * 100) / max)) : 0;
   const bg = { vio: 'bg-violet', warn: 'bg-warn', bad: 'bg-bad', ok: 'bg-ok', chrome: 'bg-chrome' }[tone];
   return (
-    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-surface-3`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label ?? `${value} de ${max}`}>
+    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-line-strong/60`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label ?? `${value} de ${max}`}>
       <div className={`h-full rounded-full ${bg}`} style={{ width: `${w}%` }} />
     </div>
   );
@@ -75,13 +75,13 @@ export function StatGrid({ children }: { children: ReactNode }) {
 export function Stat({ label, value, sub, children, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok'; href?: string }) {
   const body = (
     <>
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className={`num mt-1 truncate text-[22px] leading-tight font-bold [font-stretch:108%] sm:text-[26px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
+      <div className="text-[13px] font-medium text-muted">{label}</div>
+      <div className={`num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>
   );
-  const cls = 'block min-w-0 bg-surface p-4 sm:px-5';
+  const cls = 'block min-w-0 bg-surface p-4 sm:px-6 sm:py-5';
   return href ? <a href={href} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
@@ -188,14 +188,14 @@ export function ListRow({ children, className = '' }: { children: ReactNode; cla
 }
 
 /** Interruptor encendido/apagado (se guarda al tocarlo). El texto dice el estado, no solo el color. */
-export function Switch({ checked, onChange, label, busy, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; busy?: boolean; disabled?: boolean }) {
+export function Switch({ checked, onChange, label, busy, disabled, on = 'Habilitada', off = 'Apagada' }: { checked: boolean; onChange: (v: boolean) => void; label: string; busy?: boolean; disabled?: boolean; on?: string; off?: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled || busy} onClick={() => onChange(!checked)}
       className="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full text-[13px] font-semibold text-muted disabled:cursor-wait disabled:opacity-60">
       <span className={`relative h-6 w-10 rounded-full transition-colors ${checked ? 'bg-ok' : 'bg-surface-3 ring-1 ring-line-strong'}`}>
         <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </span>
-      <span className={checked ? 'text-ok-ink' : ''}>{checked ? 'Habilitada' : 'Apagada'}</span>
+      <span className={checked ? 'text-ok-ink' : ''}>{checked ? on : off}</span>
     </button>
   );
 }

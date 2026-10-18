@@ -8,12 +8,24 @@ export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMen
   useEffect(() => {
     if (activeGroup) setExpanded((current) => new Set([...current, activeGroup]));
   }, [activeGroup]);
+  const linkCls = `flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome ${mobile ? 'min-h-12' : 'min-h-10'}`;
+  /** Los links, con un subtítulo cada vez que cambia de grupo (Día a día, Configuración…). */
+  const links = (list: RoleMenu['links']) => list.map((link, i) => (
+    <div key={link.href}>
+      {link.group && link.group !== list[i - 1]?.group && <p className={`px-3 pb-1 text-[11.5px] font-semibold tracking-[.08em] text-faint uppercase ${i === 0 ? 'pt-1' : 'pt-5'}`}>{link.group}</p>}
+      <a href={link.href} aria-current={link.section === section ? 'page' : undefined} className={linkCls}><Icon name={link.icon} size={18} />{link.label}</a>
+    </div>
+  ));
+  const homeCls = 'flex min-h-11 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome';
+  const home = <a href="/panel" aria-current={section === '' ? 'page' : undefined} className={homeCls}><Icon name="home" size={18} />Inicio</a>;
+  // Un solo menú (el del dueño): va plano, sin cajas ni acordeón; los grupos son subtítulos.
+  if (groups.length === 1) return <div className="flex flex-col gap-1">{home}<div className="mt-4">{links(groups[0].links)}</div></div>;
   return <div className="flex flex-col gap-2">
-    <a href="/panel" aria-current={section === '' ? 'page' : undefined} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[15px] font-semibold text-muted hover:bg-surface-2 aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink"><Icon name="home" size={18} />Inicio</a>
+    {home}
     {groups.map((group) => {
       const open = expanded.has(group.id);
       const id = `role-menu-${mobile ? 'mobile' : 'desktop'}-${group.id}`;
-      return <div key={group.id} className="rounded-[var(--radius-ctl)] border border-line">
+      return <div key={group.id}>
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setExpanded((current) => {
           const next = new Set(current);
           if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
@@ -21,14 +33,10 @@ export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMen
         })} className={`flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-left text-[15px] font-semibold hover:bg-surface-2 ${activeGroup === group.id ? 'text-chrome' : 'text-ink'}`}>
           <Icon name={group.icon} size={18} />
           <span className="flex-1">{group.label}</span>
-          <Icon name="chevron" size={18} className={`transition-transform ${open ? 'rotate-90' : ''}`} />
+          <Icon name="chevron" size={18} className={`text-faint transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
         <div id={id} aria-hidden={!open} inert={!open || undefined} className={`disclosure-motion ${open ? 'is-open' : ''}`}>
-          <div className="min-h-0 overflow-hidden"><div className="border-t border-line px-1 py-1">
-          {group.links.map((link) => <a key={link.href} href={link.href} aria-current={link.section === section ? 'page' : undefined} className={`flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 py-2 text-[14px] text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink ${mobile ? 'min-h-12' : 'min-h-10'}`}>
-            <Icon name={link.icon} size={18} />{link.label}
-          </a>)}
-          </div></div>
+          <div className="min-h-0 overflow-hidden"><div className="ml-4 border-l border-line py-1 pl-1">{links(group.links)}</div></div>
         </div>
       </div>;
     })}

@@ -145,10 +145,11 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <div className="mt-4 rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">
             <div className="flex items-center justify-between gap-3">
               <p className="truncate text-sm font-semibold">{event.name}</p>
-              <span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden />
             </div>
-            <p className="mt-1 truncate text-xs text-muted">Vie 20/11 · {event.venue}</p>
-            <p className="mt-2 text-[12px] font-medium text-ok-ink">{eventStatus}</p>
+            <p className="mt-0.5 truncate text-xs text-muted">Vie 20/11 · {event.venue}</p>
+            <p className={`mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold ${event.status === 'en_venta' ? 'text-ok-ink' : event.status === 'pausada' || event.status === 'agotado' ? 'text-warn-ink' : 'text-muted'}`}>
+              <span className={`size-2 shrink-0 rounded-full ${event.status === 'en_venta' ? 'bg-ok' : event.status === 'pausada' || event.status === 'agotado' ? 'bg-warn' : 'bg-faint'}`} aria-hidden />{eventStatus}
+            </p>
           </div>
         </div>
         <nav aria-label="Panel" className="flex-1 px-3 pb-4">

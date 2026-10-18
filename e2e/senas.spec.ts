@@ -76,16 +76,13 @@ test('la mesa señada muestra QR válido, avance, saldo y vencimiento', async ({
   }
 });
 
-test('los menús se despliegan sin permitir foco en las opciones cerradas', async ({page,context})=>{
+test('el menú del dueño va plano, con subtítulos y sin opciones ocultas', async ({page,context})=>{
   await login(context,'owner'); await install(page,{persona:'owner',latency:0});
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/panel/ventas');
   const menu=page.locator('aside');
-  const button=menu.getByRole('button',{name:'Owner',exact:true});
-  await expect(button).toHaveAttribute('aria-expanded','true');
-  await button.click();
-  await expect(menu.locator('#role-menu-desktop-owner')).toHaveAttribute('inert','');
-  await button.click();
-  await expect(button).toHaveAttribute('aria-expanded','true');
-  await expect(menu.getByRole('link',{name:'Todas las ventas',exact:true})).toBeVisible();
+  await expect(menu.getByRole('button',{name:'Owner',exact:true})).toHaveCount(0);
+  await expect(menu.getByText('Configuración',{exact:true})).toBeVisible();
+  await expect(menu.getByRole('link',{name:'Todas las ventas',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(menu.getByRole('link',{name:'Datos del evento',exact:true})).toBeVisible();
 });

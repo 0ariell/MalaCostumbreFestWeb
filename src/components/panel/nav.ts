@@ -67,6 +67,8 @@ export interface RoleMenuLink {
   label: string;
   icon: IconName;
   section?: string;
+  /** Subtítulo dentro del menú (solo se muestra si el menú tiene varios). */
+  group?: string;
 }
 
 export interface RoleMenu {
@@ -91,9 +93,9 @@ export function menusByRole(items: NavItem[], roles: readonly Role[], can: (perm
     if (!item.section) continue;
     const role = ['links', 'mi-actividad', 'mis-ventas'].includes(item.section) ? personal
       : ['equipo', 'ventas-equipo'].includes(item.section) ? 'organizador' : 'owner';
-    add(role, { href: href(item.section), label: item.label, icon: item.icon, section: item.section });
+    add(role, { href: href(item.section), label: item.label, icon: item.icon, section: item.section, group: item.group });
   }
-  if (can('door.scan')) add(roles.includes('puerta') ? 'puerta' : 'owner', { href: '/staff/puerta', label: 'Control de ingreso', icon: 'scan' });
-  if (can('bar.charge')) add(roles.includes('barra') ? 'barra' : 'owner', { href: '/staff/barra', label: 'Cobrar en barra', icon: 'glass' });
+  if (can('door.scan')) add(roles.includes('puerta') ? 'puerta' : 'owner', { href: '/staff/puerta', label: 'Control de ingreso', icon: 'scan', group: 'Noche de la fiesta' });
+  if (can('bar.charge')) add(roles.includes('barra') ? 'barra' : 'owner', { href: '/staff/barra', label: 'Cobrar en barra', icon: 'glass', group: 'Noche de la fiesta' });
   return groups.filter((g) => g.links.length > 0);
 }
