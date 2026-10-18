@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   // más de 1.000 compras no deje operaciones afuera de la conciliación.
   const orders: any[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await db(`orders?select=id,status,total,mp_payment_id,pay_method,buyer_name,created_at&event_id=eq.${input.eventId}&channel=eq.online&created_at=gte.${begin}&order=created_at.asc&limit=1000&offset=${offset}`);
+    const page = await db(`orders?select=id,status,total,mp_payment_id,pay_method,buyer_name,created_at,contract_total&event_id=eq.${input.eventId}&channel=eq.online&created_at=gte.${begin}&order=created_at.asc&limit=1000&offset=${offset}`);
     if (!page) return json({ error: 'No se pudieron leer las compras. Probá de nuevo en un rato.' }, 502, origin);
     orders.push(...page);
     if (page.length < 1000) break;
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     const o = byId.get(p.external_reference);
     if (p.status === 'approved') {
       if (String(o.mp_payment_id) !== String(p.id)) issues.push({ kind: 'pago_sin_entrada', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: 'Este es un segundo cobro para la misma compra y debe devolverse.' });
-      else if (o.status !== 'pagada' && o.status !== 'reembolsada') issues.push({ kind: 'pago_sin_entrada', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: `MP lo aprobó y la compra quedó "${o.status}". Revisá "Pagos para devolver" en Compradores.` });
+      else if (o.status !== 'pagada' && o.status !== 'reembolsada' && !(o.status === 'expirada' && o.contract_total != null)) issues.push({ kind: 'pago_sin_entrada', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: `MP lo aprobó y la compra quedó "${o.status}". Revisá "Pagos para devolver" en Compradores.` });
       else if (Math.round(p.transaction_amount) !== o.total) issues.push({ kind: 'monto_distinto', orderId: o.id, paymentId: String(p.id), buyer: o.buyer_name, mp: p.transaction_amount, total: o.total, detail: 'El monto cobrado no coincide con la compra.' });
     }
     if ((p.status === 'refunded' || p.status === 'charged_back') && o?.status === 'pagada' && String(o.mp_payment_id) === String(p.id)) {

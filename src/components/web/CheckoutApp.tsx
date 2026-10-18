@@ -91,7 +91,22 @@ function CheckoutForm() {
     return t && b ? { t, b, q } : null;
   }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db, reservation]);
   const fullTotal = items.reduce((a, i) => a + (unitPrice(i.b) + unitFee(i.b)) * i.q, 0);
-  const total = reservation?.payNow ?? fullTotal;
+  const subtotal = items.reduce((a, i) => a + unitPrice(i.b) * i.q, 0);
+  // El cupón se consulta al servidor (misma cuenta que al pagar) para mostrar el total real antes de pagar.
+  const [couponInfo, setCouponInfo] = useState<{ code: string; ok: boolean; discount: number; unknown?: boolean } | null>(null);
+  useEffect(() => {
+    const code = f.coupon.trim();
+    if (!code || reservation || !user) { setCouponInfo(null); return; }
+    let live = true;
+    const id = setTimeout(async () => {
+      const r = await sales.couponPreview(code, subtotal);
+      if (live) setCouponInfo(r.ok ? { code, ok: !!r.value.ok, discount: r.value.discount ?? 0 } : { code, ok: false, discount: 0, unknown: true });
+    }, 500);
+    return () => { live = false; clearTimeout(id); };
+  }, [f.coupon, subtotal, reservation, user]);
+  const couponOk = couponInfo?.code === f.coupon.trim() && couponInfo.ok ? couponInfo : null;
+  const discount = couponOk?.discount ?? 0;
+  const total = reservation?.payNow ?? Math.max(fullTotal - discount, 0);
   const fees = items.reduce((a, i) => a + unitFee(i.b) * i.q, 0);
   const allFree = items.length > 0 && items.every((i) => i.b.free);
   const transferOn = !!db.settings.transferAlias;
@@ -183,6 +198,7 @@ function CheckoutForm() {
           </li>
         ))}
         {fees > 0 && <li className="muted flex justify-between py-1.5 text-[15px]"><span>Cargo de servicio</span><span className="num">{money(fees)}</span></li>}
+        {discount > 0 && <li className="flex justify-between py-1.5 text-[15px] font-semibold"><span>Cupón {couponOk!.code}</span><span className="num">−{money(discount)}</span></li>}
       </ul>
       {reservation && reservation.balance>0 && <div className="mx-5 mt-3 rounded-xl bg-black/5 p-3 text-[14px]"><p>Valor completo: <b>{money(reservation.total)}</b></p><p>Saldo después de esta seña: <b>{money(reservation.balance)}</b></p><p className="mt-2">El QR se habilita al confirmar la seña. La mesa queda reservada hasta las {db.settings.depositDueTime ?? '04:00'}; si el saldo no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario. El consumo se habilita al completar el pago.</p></div>}
       <div className="mx-5 mt-2 flex items-baseline justify-between border-t border-black/10 pt-3 pb-5">
@@ -190,7 +206,7 @@ function CheckoutForm() {
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
       </div>
       {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
-      {f.coupon.trim() && <p className="muted px-5 pb-4 text-[13px]">El descuento del cupón se aplica en el paso siguiente.</p>}
+      {f.coupon.trim() && !reservation && <p className="muted px-5 pb-4 text-[13px]">{couponOk ? `Cupón ${couponOk.code}: −${money(couponOk.discount)} ya descontados del total.` : couponInfo?.code === f.coupon.trim() ? (couponInfo.unknown ? 'No pudimos revisar el cupón ahora: se valida al pagar.' : 'Ese cupón no es válido o ya se usó: se va a rechazar al pagar.') : 'Revisando el cupón…'}</p>}
     </Plate>
   );
 

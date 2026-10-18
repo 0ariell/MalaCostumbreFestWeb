@@ -137,7 +137,11 @@ function OrganizerOverview() {
   const db = useDB();
   const { user } = useSession();
   const team = teamRows(db, user!.id);
-  const sold = team.reduce((a, r) => a + r.people, 0), inside = team.reduce((a, r) => a + r.checkedIn, 0);
+  // Las ventas salen del ranking del servidor: el organizador no puede leer las entradas de su equipo.
+  const { board } = useBoard();
+  const mine = new Set(team.map((r) => r.userId));
+  const rows = (board?.rows ?? []).filter((b) => mine.has(b.promoterId));
+  const sold = rows.reduce((a, r) => a + r.entries + r.vipUnits, 0), inside = rows.reduce((a, r) => a + r.checkedIn, 0);
   return (
     <PromoterOverview team={
       <section aria-labelledby="equipo" className="mt-6">
@@ -170,7 +174,7 @@ export function PromoterOverview({ team, personal = false }: { team?: ReactNode;
       {me && (
         <div className="mt-6">
           <StatGrid>
-            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - me.entries} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/mis-ventas" />
+            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - (board?.basis === 'ingresadas' ? me.checkedIn : me.entries)} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/mis-ventas" />
             <Stat label="Mesas y vouchers" value={me.vipUnits} sub={me.vipCommission ? `${money(me.vipCommission)} de comisión` : 'Ganás un % de cada uno'} />
             <Stat label="Llevás ganado" value={money(me.earned ?? 0)} sub={`Objetivos ${money(me.goalReward ?? 0)} + mesas/vouchers ${money(me.vipCommission ?? 0)}`} tone="ok" />
             <Stat label="Te deben" value={money(me.owed ?? 0)} sub={me.paid ? `Ya te pagaron ${money(me.paid)}` : 'Se liquida con los dueños'} />

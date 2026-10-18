@@ -76,8 +76,13 @@ export const sales = {
   /** Registrar un pago hecho a una pública (liquidación). */
   async payPromoter(promoterId: string, amount: number, note?: string): Promise<Result> {
     if (!(amount > 0)) return fail('El monto tiene que ser mayor a 0.');
-    const r = await rest('POST', 'promoter_payouts', { event_id: activeEventId, promoter_id: promoterId, amount, note: note || null });
+    // Pasa por una función del servidor: solo dueños, sin pagar de más y con registro en la auditoría.
+    const r = await rpc<string>('owner_pay_promoter', { p_event: activeEventId, p_promoter: promoterId, p_amount: amount, p_note: note || null });
     return r.ok ? ok(undefined) : r;
+  },
+  /** Vista previa de un cupón en el checkout: cuánto descuenta y si todavía se puede usar. */
+  async couponPreview(code: string, subtotal: number): Promise<Result<{ ok: boolean; code?: string; discount?: number }>> {
+    return rpc('coupon_preview', { p_event: activeEventId, p_code: code, p_subtotal: subtotal }, { sync: false });
   },
   /** Abrir, cerrar o programar la apertura de la venta (solo dueños). */
   setSaleStatus(status: 'en_venta' | 'pausada' | 'programada', opensAt?: string) {
