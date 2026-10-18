@@ -47,7 +47,7 @@ export default function Compradores() {
                     <p className="truncate font-medium">{t.holderName}{t.transfers > 0 && <span className="text-xs font-normal text-faint"> · transferida</span>}</p>
                     <p className="num text-sm text-muted">DNI {t.holderDni}</p>
                   </div>
-                  <p className="min-w-0 text-sm">{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name} <span className="text-faint">· {db.batches.find((b) => b.id === t.batchId)?.name}</span>
+                  <p className="min-w-0 text-sm">{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name}{db.batches.find((b) => b.id === t.batchId)?.name && <span className="text-faint"> · {db.batches.find((b) => b.id === t.batchId)?.name}</span>}
                     <span className="block text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}{wallet ? <> · saldo <span className="num">{money(wallet.balance)}</span></> : null}</span>
                   </p>
                   <div>{blocked ? <Badge tone="bad">Bloqueado</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</div>

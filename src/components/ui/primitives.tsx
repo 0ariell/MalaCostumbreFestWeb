@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { Children, useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 /** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
@@ -75,7 +75,9 @@ export function Progress({ value, max, tone = 'vio', thick, label }: { value: nu
  * 2 por fila en el celular (la última sola ocupa todo el ancho); en la compu, todas en una fila.
  */
 export function StatGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*]:col-span-1">{children}</div>;
+  // La cantidad de cifras decide el tamaño del número: con cinco en una fila no entra el mismo que con tres.
+  const n = Children.toArray(children).filter(Boolean).length;
+  return <div data-n={Math.min(n, 6)} className="group/stats grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*]:col-span-1">{children}</div>;
 }
 
 /** Celda de cifra: etiqueta, número y una línea de contexto. Si tiene href, se toca entera. */
@@ -83,7 +85,7 @@ export function Stat({ label, value, sub, children, tone, href }: { label: strin
   const body = (
     <>
       <div className="text-[13px] font-medium text-muted">{label}</div>
-      <div className={`num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
+      <div className={`num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] group-data-[n=4]/stats:lg:text-[28px] group-data-[n=5]/stats:lg:text-[24px] group-data-[n=6]/stats:lg:text-[22px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>

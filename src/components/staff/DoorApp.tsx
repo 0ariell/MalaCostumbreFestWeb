@@ -145,9 +145,9 @@ export default function DoorApp() {
             <div className="mt-2">
               {results.map((e) => (
                 <ListRow key={e.ticketId}>
-                  <span className="min-w-0 truncate">{e.holderName} <span className="text-xs text-faint">· {e.holderDni} · {e.typeName}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-[16px] font-semibold">{e.holderName}</span><span className="num block truncate text-sm text-muted">DNI {e.holderDni} · {e.typeName}</span></span>
                   {e.status === 'valida' || door.groupOf(e.ticketId).remaining > 0 ? !e.blocked
-                    ? <Button size="sm" loading={busy} onClick={() => admit(e.ticketId)}>{door.groupOf(e.ticketId).size > 1 ? `Grupo · quedan ${door.groupOf(e.ticketId).remaining}` : 'Dar ingreso'}</Button>
+                    ? <Button variant="primary" loading={busy} onClick={() => admit(e.ticketId)}>{door.groupOf(e.ticketId).size > 1 ? `Grupo · quedan ${door.groupOf(e.ticketId).remaining}` : 'Dar ingreso'}</Button>
                     : <Badge tone="bad">Bloqueada</Badge>
                     : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `Entró ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
                 </ListRow>

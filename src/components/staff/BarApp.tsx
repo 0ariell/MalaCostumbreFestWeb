@@ -150,7 +150,7 @@ export default function BarApp() {
           {last && (
             <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-ok-soft px-3 py-2 text-sm font-semibold text-ok-ink">
               <span className="min-w-0">{last.text}</span>
-              <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 underline underline-offset-4" onClick={undo}>Deshacer</button>
+              <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-ok/50 px-4 font-semibold hover:bg-ok/10" onClick={undo}>Deshacer</button>
             </div>
           )}
 
@@ -248,6 +248,7 @@ function FullscreenItem() {
 function CloseModal({ open, station, onClose }: { open: boolean; station: string; onClose: () => void }) {
   const [counted, setCounted] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [zeroOk, setZeroOk] = useState(false);
   const [res, setRes] = useState<{ systemCash: number; countedCash: number; difference: number } | null>(null);
   async function close() {
     setBusy(true);
@@ -267,7 +268,13 @@ function CloseModal({ open, station, onClose }: { open: boolean; station: string
         <>
           <p className="text-sm text-muted">Contá el efectivo de esta barra y cargalo. Se compara con las ventas en efectivo registradas desde el último cierre. Las ventas sin señal que se suban después entran en el próximo cierre.</p>
           <Field label="Efectivo contado"><MoneyInput id="close-cash" className="input num" value={counted} onChange={(e) => setCounted(Number(e.target.value))} /></Field>
-          <Button variant="primary" loading={busy} onClick={close}>Cerrar caja</Button>
+          {counted === 0 && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-sm font-semibold text-warn-ink">
+              <input type="checkbox" className="mt-0.5 shrink-0" checked={zeroOk} onChange={(e) => setZeroOk(e.target.checked)} />
+              <span>Conté y no hay efectivo en la caja ($0).</span>
+            </label>
+          )}
+          <Button variant="primary" loading={busy} disabled={counted === 0 && !zeroOk} onClick={close}>Cerrar caja</Button>
         </>
       )}
     </Modal>

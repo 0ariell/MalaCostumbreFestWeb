@@ -133,12 +133,12 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
           <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[14px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
-          <ul className="mt-3 space-y-2">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} />)}</ul>
+          <ul className="mt-1">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} />)}</ul>
           <NewBatch type={type} batches={batches} />
           </div>
 
           <details className="group order-1 mt-4 rounded-[var(--radius-ctl)] border border-line-strong">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 text-[13px] font-semibold uppercase tracking-wide text-muted hover:text-ink">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 text-[14px] font-semibold text-ink hover:bg-surface-2">
               Configuración de la entrada <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />
             </summary>
             <div className="border-t border-line px-3 pb-4 pt-3">
@@ -344,7 +344,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
   }
 
   return (
-    <li className="rounded-[var(--radius-ctl)] border border-line-strong bg-surface-3 shadow-sm p-3 sm:p-4">
+    <li className="border-b border-line py-4 last:border-b-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -356,14 +356,14 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
         </div>
         <div className="flex items-center gap-2">
           {!solo && <span className="text-[12px] text-muted">Tanda {position}</span>}
-          <Button size="sm" variant={editing ? 'ghost' : 'primary'} onClick={() => setEditing(!editing)}>{editing ? 'Cerrar edición' : 'Editar tanda'}</Button>
+          <Button size="sm" variant={editing ? 'ghost' : 'secondary'} onClick={() => setEditing(!editing)}>{editing ? 'Cerrar edición' : 'Editar tanda'}</Button>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 sm:grid-cols-4">
-        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Cupo total</span><b className="num text-[15px]">{x.quota}</b></div>
-        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Vendidas</span><b className="num text-[15px]">{batch.sold}</b></div>
-        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Recaudado</span><b className="num text-[15px]">{x.free ? '—' : money(collectedOf(db, batch.id))}</b></div>
+        <div><span className="block text-[12px] text-muted">Cupo total</span><b className="num text-[15px]">{x.quota}</b></div>
+        <div><span className="block text-[12px] text-muted">Vendidas</span><b className="num text-[15px]">{batch.sold}</b></div>
+        <div><span className="block text-[12px] text-muted">Recaudado</span><b className="num text-[15px]">{x.free ? '—' : money(collectedOf(db, batch.id))}</b></div>
         <div className="col-span-3 sm:col-span-1"><Progress value={batch.sold} max={x.quota} label={`${batch.sold} de ${x.quota} vendidas`} /></div>
       </div>
 
