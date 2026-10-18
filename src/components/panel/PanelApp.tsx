@@ -168,7 +168,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       <div className="min-w-0">
         {/* Celular: barra superior mínima */}
         <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
-          <a href="/" aria-label="Mala Costumbre, inicio" className="text-chrome"><Star size={16} /></a>
+          <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
           <p className="display min-w-0 flex-1 truncate text-[13px]">Mala Costumbre</p>
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
           <span className="max-w-[28%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>

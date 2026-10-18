@@ -161,7 +161,7 @@ export default function DoorApp() {
 
         <div className="flex flex-col gap-8">
           <section aria-labelledby="door-stats">
-            <SectionLabel id="door-stats">Esta puerta</SectionLabel>
+            <SectionLabel id="door-stats">Ingresos (según la lista de este celular)</SectionLabel>
             <StatGrid>
               <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
             </StatGrid>

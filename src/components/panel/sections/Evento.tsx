@@ -54,7 +54,7 @@ function EventoForm() {
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2.5 text-sm">
             <span><span className="text-muted">Estado de la venta: </span><b>{STATUS_LABEL[db.event.status]}</b></span>
-            <a className="font-medium text-chrome underline underline-offset-4" href="/panel">Gestionar desde Inicio</a>
+            <a className="inline-flex min-h-11 items-center font-medium text-chrome underline underline-offset-4" href="/panel">Gestionar desde Inicio</a>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="primary" disabled={!ev.dirty} loading={busy === 'ev'} onClick={saveEvent}>Guardar evento</Button>
