@@ -271,7 +271,7 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
     setSaving(promoterId);
     const r = await catalog.setPromoterSales(promoterId, true);
     setSaving(null);
-    if (report(r, `Ventas habilitadas para ${p.profile?.name ?? p.code}`)) void board?.rows;
+    report(r, `Ventas habilitadas para ${p.profile?.name ?? p.code}`);
   }
 
   async function confirmDisable() {
@@ -280,7 +280,7 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
     const r = await catalog.setPromoterSales(confirming.promoterId, false);
     setSaving(null);
     setConfirming(null);
-    if (report(r, `Ventas deshabilitadas para ${confirming.name}`)) void board?.rows;
+    report(r, `Ventas deshabilitadas para ${confirming.name}`);
   }
 
   return (

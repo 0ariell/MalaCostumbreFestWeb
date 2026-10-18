@@ -11,7 +11,7 @@ describe('site gate', () => {
     expect(normalizeSitePath(input)).toBe(expected);
   });
 
-  it.each(['/', '/index.html', '/login', '/login.html', '/registro.html', '/restablecer.html', '/panel.html', '/panel/ventas.html', '/staff/puerta.html'])('permite %s durante el cierre', (path) => {
+  it.each(['/', '/index.html', '/login', '/login.html', '/registro.html', '/restablecer.html', '/panel.html', '/panel/ventas.html', '/staff/puerta.html', '/arrepentimiento', '/terminos.html', '/privacidad', '/qr'])('permite %s durante el cierre', (path) => {
     expect(isSiteGateAllowedPath(path)).toBe(true);
   });
 

@@ -30,7 +30,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
   const sellers = roles.filter((r) => r.role === 'rrpp' || r.role === 'organizador').length;
   const door = roles.filter((r) => r.role === 'puerta').length;
   const invited = (db.invitations ?? []).filter((i) => !i.acceptedAt).length;
-  const typesWithoutPrice = currentTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && b.price > 0 && b.quota > 0));
+  const typesWithoutPrice = currentTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && (b.free || b.price > 0) && b.quota > 0));
   const seats = currentTypes.reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
   const ev = db.event;
 
@@ -54,12 +54,12 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
     },
     {
       id: 'equipo', title: 'Equipo con accesos', why: 'Públicas para vender y al menos una persona de puerta para controlar el ingreso.', href: '/panel/usuarios', required: true,
-      ...(sellers && door ? { state: 'ok' } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
+      ...(door ? { state: 'ok', ...(sellers ? {} : { detail: 'Sin públicas: solo vende el dueño' }) } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
     },
     {
       id: 'barra', title: 'Carta de la barra', why: 'Necesaria si venden entradas con saldo de barra o cobran la barra con el sistema.', href: '/panel/barra',
       required: currentTypes.some((t) => t.barCredit > 0),
-      ...(db.products.some((p) => p.active) ? { state: 'ok' } : { state: 'warn', detail: 'Sin productos cargados' }),
+      ...(db.products.some((p) => p.active) ? { state: 'ok' } : { state: 'todo', detail: 'Sin productos cargados' }),
     },
     { id: 'pagos', title: 'Cobro online con Mercado Pago', why: 'Las entradas se pagan por Mercado Pago o transferencia: sin esto no hay cobro con tarjeta.', plan: 'Etapa 3', required: true, state: flags.onlinePayments ? 'ok' : 'external', detail: flags.onlinePayments ? undefined : 'Cuenta de MP del proyecto + credenciales + prueba completa' },
     { id: 'mails', title: 'Mails con dominio propio', why: 'Que el mail de la entrada llegue y no caiga en spam.', plan: 'Etapa 4', required: true, state: flags.ownEmail ? 'ok' : 'external', detail: flags.ownEmail ? undefined : 'Dominio verificado en Resend y envío activado' },
@@ -68,8 +68,8 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
   const required = items.filter((i) => i.required);
   const canPublish = required.every((i) => i.state === 'ok' || i.state === 'warn');
   items.push({
-    id: 'publicar', title: 'Abrir la venta', why: 'El evento pasa de borrador a "en venta" y las entradas aparecen en la web.', href: '/panel/evento', required: true,
-    state: ev.status !== 'borrador' ? 'ok' : 'todo', detail: ev.status !== 'borrador' ? undefined : canPublish ? 'Todo listo: ya se puede publicar' : 'Se habilita cuando esté todo lo anterior',
+    id: 'publicar', title: 'Abrir la venta', why: 'El evento pasa de borrador a "en venta" y las entradas aparecen en la web.', href: '/panel', required: true,
+    state: ev.status !== 'borrador' ? 'ok' : 'todo', detail: ev.status !== 'borrador' ? undefined : canPublish ? 'Todo listo: ya se puede abrir desde Inicio' : 'Falta completar lo anterior. Se puede abrir igual desde Inicio, pero no se recomienda',
   });
   for (const i of items) if (i.detail) i.detail = i.detail[0]!.toUpperCase() + i.detail.slice(1);
   const counted = items.filter((i) => i.required);

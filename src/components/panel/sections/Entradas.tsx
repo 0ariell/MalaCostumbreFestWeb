@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { available, batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { dateTime, money } from '@/lib/domain/money';
-import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
+import type { Batch, DB, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, EmptyState, Field, Progress, Stat, StatGrid, Switch } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
@@ -42,7 +42,7 @@ export default function Entradas() {
 function SectorSummary() {
   const db = useDB();
   const caps = db.settings.sectorCapacity ?? {};
-  const people = (sector: string) => db.ticketTypes.filter((t) => t.active !== false && (t.sector ?? 'comun') === sector)
+  const people = (sector: string) => db.ticketTypes.filter((t) => t.active !== false && !t.archivedAt && (t.sector ?? 'comun') === sector)
     .reduce((a, t) => a + batchesOf(db, t.id).reduce((x, b) => x + b.quota, 0) * t.peoplePerUnit, 0);
   const rows = [['comun', 'Sala común'], ['vip', 'VIP']] as const;
   return (
@@ -231,6 +231,7 @@ function Archived({ types }: { types: TicketType[] }) {
 const BATCH_GRID = 'md:grid-cols-[minmax(10rem,1.6fr)_6.5rem_12rem_6.5rem_5.5rem_7rem_6.5rem] md:gap-x-3';
 
 function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; solo?: boolean }) {
+  const db = useDB();
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
@@ -280,7 +281,7 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
         <span className="text-[11px] text-muted">Quedan {Math.max(0, quota - batch.sold - batch.reserved)}</span>
       </label>
       <p className="num text-sm md:text-right"><span className="text-muted md:hidden">Vendidas </span>{batch.sold}{batch.reserved > 0 && <span className="text-xs text-faint"> (+{batch.reserved} reservadas)</span>}</p>
-      <p className="num text-right text-sm text-muted"><span className="md:hidden">Recaudado </span>{batch.free ? '—' : money(batch.sold * batch.price)}</p>
+      <p className="num text-right text-sm text-muted"><span className="md:hidden">Recaudado </span>{batch.free ? '—' : money(collectedOf(db, batch.id))}</p>
       <div className="col-span-2 flex justify-end gap-2 md:col-span-1">
         {dirty ? <><Button size="sm" variant="ghost" onClick={d.discard}>Descartar</Button><Button size="sm" variant="primary" loading={busy} onClick={save}>Guardar</Button></>
           : !solo && batch.sold + batch.reserved === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar la tanda?" onConfirm={async () => report(await api.deleteBatch(batch.id), `${batch.name} borrada`)} />}
@@ -303,7 +304,13 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
 
 void LegacyBatchRow;
 
+/** Lo realmente cobrado de una tanda: sale de las compras pagadas, no de vendidas × precio (hay regalos y premios). */
+function collectedOf(db: DB, batchId: string) {
+  return db.orders.filter((o) => o.status === 'pagada').reduce((a, o) => a + o.items.filter((i) => i.batchId === batchId).reduce((x, i) => x + i.quantity * i.unitPrice, 0), 0);
+}
+
 function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; defaultBarCredit: number; solo?: boolean }) {
+  const db = useDB();
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
     barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
@@ -356,7 +363,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 sm:grid-cols-4">
         <div><span className="block text-[11px] uppercase tracking-wide text-muted">Cupo total</span><b className="num text-[15px]">{x.quota}</b></div>
         <div><span className="block text-[11px] uppercase tracking-wide text-muted">Vendidas</span><b className="num text-[15px]">{batch.sold}</b></div>
-        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Recaudado</span><b className="num text-[15px]">{x.free ? '—' : money(batch.sold * x.price)}</b></div>
+        <div><span className="block text-[11px] uppercase tracking-wide text-muted">Recaudado</span><b className="num text-[15px]">{x.free ? '—' : money(collectedOf(db, batch.id))}</b></div>
         <div className="col-span-3 sm:col-span-1"><Progress value={batch.sold} max={x.quota} label={`${batch.sold} de ${x.quota} vendidas`} /></div>
       </div>
 

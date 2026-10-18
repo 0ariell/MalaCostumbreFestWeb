@@ -9,6 +9,7 @@ import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
 import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useSession } from '@/lib/data';
+import { useWakeLock } from './appMode';
 
 /**
  * Control de ingreso (plan 13 · C.2 / C.3).
@@ -37,6 +38,7 @@ export default function DoorApp() {
   const [busy, setBusy] = useState(false);
   const [groupCount, setGroupCount] = useState(1);
 
+  useWakeLock(true); // en la fila la pantalla no se apaga sola
   useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   // Primera vez en este celular: baja la lista sola.
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
@@ -171,8 +173,8 @@ export default function DoorApp() {
           {state.conflicts.length > 0 && (
             <Card className="border-warn/50">
               <CardTitle>Duplicados para revisar</CardTitle>
-              <p className="mb-2 text-sm text-muted">Entraron sin señal por esta puerta pero ya habían ingresado por otra.</p>
-              {state.conflicts.slice(0, 8).map((c, i) => <ListRow key={i}><span className="min-w-0 truncate">{c.name}</span><span className="text-xs text-muted">{c.usedAt ? `antes: ${dateTime(c.usedAt)}` : c.reason}</span></ListRow>)}
+              <p className="mb-2 text-sm text-muted">Estas personas entraron sin señal por esta puerta, pero el sistema no los pudo aceptar: o ya estaban adentro, o la entrada se anuló o no era válida a esa hora. Ya están adentro: revisá cada caso.</p>
+              {state.conflicts.slice(0, 8).map((c, i) => <ListRow key={i}><span className="min-w-0 truncate">{c.name}</span><span className="text-xs text-muted">{c.usedAt ? `ingresó antes: ${dateTime(c.usedAt)}` : (REASON_TEXT[c.reason as keyof typeof REASON_TEXT] ?? c.reason)}</span></ListRow>)}
               <Button className="mt-2" size="sm" variant="ghost" onClick={() => door.clearConflicts()}>Listo, revisado</Button>
             </Card>
           )}

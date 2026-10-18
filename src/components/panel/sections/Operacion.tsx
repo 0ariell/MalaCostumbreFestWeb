@@ -163,7 +163,9 @@ function ReminderForm({ eventStartsAt, defaultEmail, onCreated }: { eventStartsA
       setForm({ ...form, title: '', detail: '', remindAt: '' }); setOpen(false); onCreated();
     }
   }
-  const latest = new Date(new Date(eventStartsAt).getTime() - 60_000).toISOString().slice(0, 16);
+  // datetime-local trabaja en hora local: se arma con la hora del navegador, no con UTC.
+  const lastLocal = new Date(new Date(eventStartsAt).getTime() - 60_000);
+  const latest = new Date(lastLocal.getTime() - lastLocal.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   return (
     <details className="card group mt-3 p-0" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center px-5 font-semibold">Programar un recordatorio</summary>

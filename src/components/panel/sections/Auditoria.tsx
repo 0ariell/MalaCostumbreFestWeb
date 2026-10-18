@@ -34,7 +34,7 @@ export default function Auditoria() {
             <span className="flex shrink-0 items-center gap-2"><span className="hidden text-[12px] text-faint sm:inline">{a.area}</span><Badge>{a.actorName}</Badge></span>
           </ListRow>
         )) : <Empty>Sin resultados.</Empty>}
-        <p className="mt-3 text-xs text-faint">El registro no se puede editar ni borrar: en la base, la tabla solo admite inserciones. Acá se ven los últimos 300 cambios.</p>
+        <p className="mt-3 text-xs text-faint">El registro no se puede editar ni borrar: en la base, la tabla solo admite inserciones. Acá se ven los últimos 200 cambios.</p>
       </Card>
     </>
   );

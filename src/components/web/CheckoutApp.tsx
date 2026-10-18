@@ -21,6 +21,9 @@ import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLink
  */
 type Key = 'name' | 'dni' | 'email';
 
+/** 120 → "2 horas", 60 → "1 hora", 45 → "45 minutos". */
+function reservedFor(minutes: number) { return minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} ${minutes === 60 ? 'hora' : 'horas'}` : `${minutes} minutos`; }
+
 function CheckoutApp() {
   const [params, setParams] = useState<URLSearchParams | null>(null);
   useEffect(() => { setParams(new URLSearchParams(location.search)); }, []);
@@ -96,7 +99,8 @@ function CheckoutForm() {
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
   const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, roles.includes('owner'))));
-  const saleClosed = ['pausada', 'finalizado'].includes(db.event.status);
+  // Igual que el servidor: en pausa o borrador el equipo puede probar la compra; un evento finalizado no vende a nadie.
+  const saleClosed = db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
   const anyGroup = items.some((i) => groupOf(i) > 1);
@@ -247,8 +251,8 @@ function CheckoutForm() {
                 <fieldset>
                   <legend className="flyer text-[26px]">Cómo pagás</legend>
                   <div className="mt-2 divide-y divide-line border-y border-line" role="radiogroup">
-                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint="Tarjeta, débito o dinero en cuenta. Tu lugar queda reservado 15 minutos." />
-                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" hint={`Al alias, mismo precio. Tu lugar queda reservado ${Math.round((db.settings.transferReservationMinutes ?? 120) / 60)} horas.`} />
+                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint={`Tarjeta, débito o dinero en cuenta. Tu lugar queda reservado ${db.settings.reservationMinutes ?? 15} minutos.`} />
+                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" hint={`Al alias, mismo precio. Tu lugar queda reservado ${reservedFor(db.settings.transferReservationMinutes ?? 120)}.`} />
                   </div>
                 </fieldset>
               )}

@@ -24,7 +24,7 @@ export function eventSummary(db: DB): EventSummary {
   const os = paid(db);
   const gross = os.reduce((a, o) => a + o.total + (o.balancePaid??0), 0);
   const transfer = os.reduce((a,o) => a + (o.payMethod==='transferencia' ? o.total : 0) + (o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0);
-  const mp = os.filter((o) => !isFree(o) && o.payMethod !== 'transferencia').reduce((a, o) => a + o.total, 0);
+  const mp = os.filter((o) => !isFree(o) && (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0);
   const cash = os.reduce((a, o) => a + (o.balancePayMethod === 'efectivo' ? o.balancePaid ?? 0 : 0), 0);
   return {
     people: peopleSold(db),

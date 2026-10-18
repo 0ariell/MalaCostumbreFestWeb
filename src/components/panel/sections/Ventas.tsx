@@ -45,7 +45,8 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
     .filter((o) => !term || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.toLowerCase()))
     .slice()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const paid = rows.filter((o) => o.status === 'pagada');
+  // Los números de arriba son del total que ves según tus permisos: no cambian al buscar ni al filtrar.
+  const paid = visible.filter((o) => o.status === 'pagada');
   const typeName = (id: string) => db.ticketTypes.find((t) => t.id === id)?.name ?? '';
 
   function exportCsv() {
@@ -190,11 +191,11 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
       </dl>
       {owner && o.status==='pagada' && !!o.contractTotal && o.contractTotal>o.total+(o.balancePaid??0) && <div className="content-appear flex flex-col gap-3 rounded-[var(--radius-ctl)] border border-line-strong p-4">
         <h3 className="font-semibold">Completar saldo de la reserva</h3>
-        <p className="text-sm text-muted">Registrá este cobro cuando lo recibas. Habilita el QR y el consumo del grupo.</p>
+        <p className="text-sm text-muted">Registrá este cobro cuando lo recibas. Habilita el consumo de barra del grupo (el QR ya sirve desde la seña).</p>
         <Field label="Saldo recibido"><input className="input num" value={money(o.contractTotal-o.total-(o.balancePaid??0))} readOnly /></Field>
         <Field label="Medio de cobro"><select className="input" value={balanceMethod} onChange={(e) => setBalanceMethod(e.target.value as typeof balanceMethod)}><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select></Field>
         <Field label="Comprobante o referencia"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        {act('balance','Registrar saldo cobrado',`Confirmar cobro de ${money(o.contractTotal-o.total-(o.balancePaid??0))}`,() => sales.settleBalance(o.id,o.contractTotal!-o.total-(o.balancePaid??0),balanceMethod,note) as never,'Saldo registrado. El QR ya está disponible.','primary')}
+        {act('balance','Registrar saldo cobrado',`Confirmar cobro de ${money(o.contractTotal-o.total-(o.balancePaid??0))}`,() => sales.settleBalance(o.id,o.contractTotal!-o.total-(o.balancePaid??0),balanceMethod,note) as never,'Saldo registrado. El consumo del grupo quedó habilitado.','primary')}
       </div>}
 
       {owner && (o.status === 'pendiente' || o.status === 'pagada') && (
