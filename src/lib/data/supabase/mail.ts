@@ -7,6 +7,7 @@ export interface MailStatus {
   sent: number; pending: number; failed: number; last_sent_at: string | null;
   last_failure: { to: string; error: string; at: string } | null;
 }
+export interface MailLog { kind: string; to_email: string; status: string; attempts: number; last_error: string | null; created_at: string; sent_at: string | null }
 async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
   const token = await auth.accessToken();
   if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
@@ -19,5 +20,6 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Resu
 export const mail = {
   resendTicketMail: (ticket: string) => rpc<string>('resend_ticket_mail', { p_ticket: ticket }),
   mailStatus: () => rpc<MailStatus>('mail_status', { p_event: activeEventId }),
+  orderMailHistory: (order: string) => rpc<MailLog[]>('order_mail_history', { p_order: order }),
   mailTest: () => rpc<void>('mail_test', { p_event: activeEventId }),
 };

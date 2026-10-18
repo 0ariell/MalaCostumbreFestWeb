@@ -13,7 +13,7 @@
  */
 
 const QR_PREFIX = 'MC1';
-export const ROTATION_SECONDS = 30;
+const ROTATION_SECONDS = 30;
 
 const enc = new TextEncoder();
 
