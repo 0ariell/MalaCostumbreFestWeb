@@ -82,6 +82,7 @@ const PAYMENT: Record<string, (d: any) => string> = {
   'pago.devuelto': (d) => `Devolvió ${money(Number(d.total) || 0)} por Mercado Pago${d.comprador ? ` a ${d.comprador}` : ''} (pago ${d.mp_payment_id})`,
   'pago.refunded': (d) => `Mercado Pago informó una devolución de ${money(Number(d.total) || 0)}: entradas anuladas (pago ${d.mp_payment_id})`,
   'pago.charged_back': (d) => `Contracargo: el comprador desconoció el pago de ${money(Number(d.total) || 0)} en su tarjeta. Entradas anuladas (pago ${d.mp_payment_id})`,
+  'liquidacion.pago': (d) => `Registró un pago de ${money(Number(d.monto) || 0)} a una pública (debía ${money(Number(d['debía']) || 0)})`,
   'pago.sin_cupo': (d) => `Pagó ${money(Number(d.total) || 0)} con la reserva vencida y no quedaba lugar: hay que devolverlo (pago ${d.mp_payment_id})`,
   'pago.monto_distinto': (d) => `Llegó un pago de ${money(Number(d.monto) || 0)} para una compra de ${money(Number(d.total) || 0)}: no se emitió la entrada, hay que devolverlo (pago ${d.mp_payment_id})`,
 };

@@ -159,3 +159,17 @@ test('checkout con link de pública: la pública queda fija pero se puede sumar 
   await page.getByText('¿Tenés un cupón?').click();
   await expect(page.locator('#co-coupon')).toBeVisible();
 });
+
+test('checkout: el cupón muestra el descuento y el total real antes de pagar', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await context.addInitScript(([id]) => { sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })); }, [ENTRADA]);
+  await install(page, { persona: 'cliente', latency: 20 });
+  await catalog(page);
+  await page.route(/rpc\/coupon_preview/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, code: 'MALA10', discount: 3900 }) }));
+  await page.goto('/checkout');
+  await page.getByText(/¿Tenés cupón\?/).click();
+  await page.locator('#co-coupon').fill('mala10');
+  await expect(page.getByText(/ya descontados del total/).first()).toBeAttached();
+  await expect(page.getByText(/−\s?\$\s?3\.900/).first()).toBeVisible();
+});
+

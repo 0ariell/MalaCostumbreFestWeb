@@ -29,7 +29,7 @@ export function RankingCard({ board, error, reload, showMoney = false }: { board
       <CardTitle right={<span className="text-xs text-muted">Se actualiza solo</span>}>Ranking de públicas</CardTitle>
       {!board.rows.length && <p className="text-sm text-muted">Todavía no hay públicas cargadas.</p>}
       <ol className="flex flex-col">
-        {board.rows.map((r, i) => <Row key={r.promoterId} r={r} pos={i} showMoney={showMoney === 'own' ? r.me : showMoney} />)}
+        {board.rows.map((r, i) => <Row key={r.promoterId} r={r} pos={i} basis={board.basis} showMoney={showMoney === 'own' ? r.me : showMoney} />)}
       </ol>
       <p className="mt-3 text-[13px] text-muted">
         Cuentan las entradas pagadas (sin los QR gratis). Mesas y vouchers suman su porcentaje aparte.
@@ -39,8 +39,10 @@ export function RankingCard({ board, error, reload, showMoney = false }: { board
   );
 }
 
-function Row({ r, pos, showMoney }: { r: BoardRow; pos: number; showMoney: boolean }) {
-  const left = r.nextGoal ? r.nextGoal - r.entries : 0;
+function Row({ r, pos, basis, showMoney }: { r: BoardRow; pos: number; basis: Board['basis']; showMoney: boolean }) {
+  // El objetivo se cobra sobre la base elegida (pagadas o ingresadas): el "faltan" usa la misma.
+  const counted = basis === 'ingresadas' ? r.checkedIn : r.entries;
+  const left = r.nextGoal ? r.nextGoal - counted : 0;
   return (
     <li className={`flex flex-col gap-1.5 border-b border-line py-3 last:border-0 ${r.me ? 'rounded-[var(--radius-ctl)] bg-violet/10 px-2' : ''}`}>
       <div className="flex items-center justify-between gap-3">
@@ -55,7 +57,7 @@ function Row({ r, pos, showMoney }: { r: BoardRow; pos: number; showMoney: boole
       </div>
       {r.nextGoal ? (
         <div className="pl-9">
-          <Progress value={r.entries} max={r.nextGoal} label={`${r.entries} de ${r.nextGoal}`} />
+          <Progress value={counted} max={r.nextGoal} label={`${counted} de ${r.nextGoal}`} />
           <p className={`mt-1 text-[13px] ${left <= 2 ? 'font-semibold text-warn-ink' : 'text-muted'}`}>
             {left === 1 ? '¡Le falta 1!' : `Le faltan ${left}`} para {r.nextGoal}{r.nextReward ? ` → ${money(r.nextReward)}` : ''}
           </p>

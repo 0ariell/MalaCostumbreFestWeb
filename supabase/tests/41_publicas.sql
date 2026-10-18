@@ -37,11 +37,14 @@ select pg_temp.check((select (r->>'entries')::int >= 4 and (r->>'vip_units')::in
 select pg_temp.as_user(:'rp2');
 select promoter_board(:'ev') as b2 \gset
 select pg_temp.check((select (r->>'entries')::int >= 4 and not r ? 'owed' from jsonb_array_elements(:'b2'::jsonb->'rows') r where r->>'promoter_id' = :'rp'), 'otro pública ve cantidades, no la plata ajena');
-select pg_temp.check(pg_temp.err(format('insert into promoter_payouts (event_id, promoter_id, amount) values (%L, %L, 1000)', :'ev', :'rp')) like '%row-level security%', 'un pública no se paga a sí mismo');
+select pg_temp.check(pg_temp.err(format('insert into promoter_payouts (event_id, promoter_id, amount) values (%L, %L, 1000)', :'ev', :'rp')) like '%permission denied%', 'nadie inserta pagos directo en la tabla');
+select pg_temp.check(pg_temp.err(format('select owner_pay_promoter(%L, %L, 1000)', :'ev', :'rp')) like 'Solo un dueño%', 'una pública no se paga a sí misma');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000008');
 select pg_temp.check(pg_temp.err(format('select promoter_board(%L)', :'ev')) like 'Sin permiso%', 'un cliente no ve el ranking');
 select pg_temp.as_user(:'owner');
-insert into promoter_payouts (event_id, promoter_id, amount, note) values (:'ev', :'rp', 25000, 'Transferencia');
+select pg_temp.check(pg_temp.err(format('select owner_pay_promoter(%L, %L, 99999999)', :'ev', :'rp')) like '%no se puede pagar de más%', 'no se paga más de lo que se debe');
+select owner_pay_promoter(:'ev', :'rp', 25000, 'Transferencia');
+select pg_temp.check(exists (select 1 from audit_log where event_id = :'ev' and action = 'liquidacion.pago'), 'el pago queda en la auditoría');
 select pg_temp.check((select (r->>'owed')::int = (r->>'earned')::int - 25000 and (r->>'paid')::int = 25000 from jsonb_array_elements((promoter_board(:'ev'))->'rows') r where r->>'promoter_id' = :'rp'), 'el pago se descuenta de lo que se le debe');
 reset role;
 update events set settings = settings || '{"goal_mode":"acumulado"}' where id = :'ev';

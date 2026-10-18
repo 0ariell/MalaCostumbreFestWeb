@@ -41,6 +41,8 @@ export default function Publicas() {
   if (!board) return <>{header}<SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-24 rounded-[var(--radius-box)]" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</SkeletonGroup></>;
 
   const sum = (k: keyof BoardRow) => board.rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+  // Solo lo que realmente se debe: un saldo a favor de una pública no compensa lo que se le debe a otra.
+  const owedTotal = board.rows.reduce((a, r) => a + Math.max(0, r.owed ?? 0), 0);
   const refresh = () => { void reload(); void reloadGoals(); };
   return (
     <>
@@ -53,7 +55,7 @@ export default function Publicas() {
         <div className="flex flex-col gap-10">
           <StatGrid>
             <Stat label="Entradas vendidas por públicas" value={sum('entries')} sub={`${board.rows.length} ${board.rows.length === 1 ? 'pública' : 'públicas'} · ${sum('checkedIn')} ya ingresaron`} />
-            <Stat label="Falta pagarles" value={money(sum('owed'))} sub={`Ya se pagó ${money(sum('paid'))}`} tone={sum('owed') > 0 ? 'warn' : undefined} />
+            <Stat label="Falta pagarles" value={money(owedTotal)} sub={`Ya se pagó ${money(sum('paid'))}`} tone={owedTotal > 0 ? 'warn' : undefined} />
           </StatGrid>
 
           <SalesPermissions db={db} board={board} />
@@ -247,7 +249,7 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
   }
   return (
     <Modal open={!!row} onClose={onClose} title={`Pagar a ${row?.name ?? ''}`}>
-      <p className="text-sm text-muted">Se le debe {money(row?.owed ?? 0)}. Queda registrado en la liquidación y en el historial.</p>
+      <p className="text-sm text-muted">Se le debe {money(row?.owed ?? 0)}. No se puede registrar más de eso. Queda en la liquidación y en la auditoría, y no se puede borrar.</p>
       <Field label="Monto pagado"><MoneyInput id="pay-amount" className="input num" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
       <Field label="Nota (opcional)"><input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Transferencia, efectivo…" /></Field>
       <Button variant="primary" loading={busy} onClick={save}>Registrar pago</Button>

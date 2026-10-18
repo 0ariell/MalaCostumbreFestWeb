@@ -19,7 +19,7 @@ test('dueño: ranking con la plata, objetivo nuevo y pago registrado', async ({ 
     if (r.request().method() === 'POST') { goal = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 201, contentType: 'application/json', headers: cors, body: '[{}]' }); }
     return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(goal ? [{ id: 'g1', min_count: 10, reward: 20000, promoter_id: null, active: true }] : []) });
   });
-  await page.route(/rest\/v1\/promoter_payouts/, (r) => { payout = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 201, contentType: 'application/json', headers: cors, body: '[{}]' }); });
+  await page.route(/rpc\/owner_pay_promoter/, (r) => { payout = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '"pago-1"' }); });
   await page.goto('/panel/publicas');
   await expect(page.getByText('¡Le falta 1!')).toBeVisible();
   await expect(page.getByText(/debe \$\s?20\.000/)).toBeVisible();
@@ -27,5 +27,5 @@ test('dueño: ranking con la plata, objetivo nuevo y pago registrado', async ({ 
   await expect.poll(() => goal?.min_count).toBe(10);
   await page.getByRole('button', { name: 'Marcar pagado' }).click();
   await page.getByRole('button', { name: 'Registrar pago' }).click();
-  await expect.poll(() => payout?.amount).toBe(20000);
+  await expect.poll(() => payout?.p_amount).toBe(20000);
 });
