@@ -132,7 +132,8 @@ function CheckoutForm() {
     if (bad) return document.getElementById(`co-${bad}`)?.focus();
     if (!f.terms) return setError('Para seguir, aceptá los términos y la política de privacidad.');
     setBusy(true);
-    const res = await api.startCheckout({
+    let res: Awaited<ReturnType<typeof api.startCheckout>>;
+    try { res = await api.startCheckout({
       items: items.map((i) => ({ ticketTypeId: i.t.id, quantity: i.q })),
       buyer: { name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim() },
       promoterCode: f.code.trim() || undefined,
@@ -140,7 +141,7 @@ function CheckoutForm() {
       method: allFree ? undefined : method,
       vibe: vibe ?? undefined,
       salesLinkToken: reservation?.token,
-    });
+    }); } catch { setBusy(false); setError('No pudimos conectar. Revisá tu señal y probá de nuevo: no se te cobró nada.'); return; }
     if (!res.ok) { setBusy(false); setError(res.error); return; }
     const r = res.value;
     if (r.initPoint) { location.href = r.initPoint; return; }   // Mercado Pago
