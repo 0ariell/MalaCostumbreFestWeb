@@ -59,8 +59,9 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
     setBusy(false);
     if (r.ok) {
       const text = r.value.map(benefitLink).join('\n');
-      void navigator.clipboard?.writeText(text).catch(() => undefined);
-      toast(`${r.value.length} ${r.value.length === 1 ? 'link creado' : 'links creados'} y copiados`);
+      const n = `${r.value.length} ${r.value.length === 1 ? 'link creado' : 'links creados'}`;
+      try { await navigator.clipboard.writeText(text); toast(`${n} y copiados`); }
+      catch { toast(`${n}. No pudimos copiarlos solos: buscalos en la lista de abajo.`); }
       setF({ ...f, title: '' });
       onCreated();
     } else report(r, '');

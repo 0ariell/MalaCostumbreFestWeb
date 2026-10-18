@@ -242,6 +242,7 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
   async function save() {
     if (!row) return;
     if (amount <= 0) { report({ ok: false, error: 'Poné cuánto le pagaste.' }, ''); return; }
+    if (amount > (row.owed ?? 0)) { report({ ok: false, error: `No podés pagar más de lo que se le debe (${money(row.owed ?? 0)}).` }, ''); return; }
     setBusy(true);
     const r = await sales.payPromoter(row.promoterId, amount, note);
     setBusy(false);
