@@ -5,7 +5,7 @@ import { isSiteGateActive } from '@/lib/domain/siteGate';
 const menuLink = 'group flex min-h-12 items-center justify-between rounded-[14px] px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-white/[.08] focus-visible:bg-white/[.08]';
 
 function MenuArrow() {
-  return <span aria-hidden="true" className="text-[19px] leading-none text-chrome opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:translate-x-0.5 group-focus-visible:opacity-100">›</span>;
+  return <span aria-hidden="true" className="text-[19px] leading-none text-chrome opacity-0 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:translate-x-0.5 group-focus-visible:opacity-100">›</span>;
 }
 
 /** Navegación pública de cuenta: una sola entrada para registrarse, entrar, premios y tickets. */

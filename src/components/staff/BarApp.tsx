@@ -4,7 +4,7 @@ import { bar, perkDiscount, type BarClient, type BarMethod, type BarPerk } from 
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Empty, Field, Modal } from '@/components/ui/primitives';
+import { EmptyState, Field, Modal, StatusPill } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { toast } from '@/components/ui/toast';
@@ -114,7 +114,7 @@ export default function BarApp() {
     <StaffShell
       title={station}
       perm="bar.charge"
-      status={<span role="status" className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</span>}
+      status={<StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</StatusPill>}
       menu={<>
         <FullscreenItem />
         <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cierre de caja</button>
@@ -124,7 +124,7 @@ export default function BarApp() {
       <div className="grid items-start gap-6 pb-[var(--dock,240px)] lg:grid-cols-[1fr_360px] lg:pb-0">
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
-          {!products.length && <Empty>La carta está vacía. Un dueño la carga en Panel → Barra: carta y ventas.</Empty>}
+          {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Barra: carta y ventas.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>
               <h2 id={`cat-${c}`} className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{barCategoryLabel(c)}</h2>

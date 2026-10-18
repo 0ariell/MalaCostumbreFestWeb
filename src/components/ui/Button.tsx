@@ -11,13 +11,13 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-[var(--radius-ctl)] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed disabled:active:translate-y-0 cursor-pointer select-none';
 const variants: Record<Variant, string> = {
   // Deshabilitado = solo contorno: nunca se confunde con un primario activo.
-  primary: 'bg-chrome text-on-chrome border border-chrome hover:bg-chrome-hover active:bg-chrome-press disabled:bg-transparent disabled:border-line-strong disabled:text-muted',
+  primary: 'bg-chrome text-on-chrome border border-chrome shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-chrome-hover active:bg-chrome-press disabled:bg-transparent disabled:border-line-strong disabled:text-muted disabled:shadow-none',
   secondary: 'text-ink border border-line-strong bg-transparent hover:border-chrome/60 hover:bg-surface-2',
   ghost: 'text-muted border border-line-strong hover:text-ink hover:bg-surface-2',
   danger: 'text-bad-ink border border-bad/50 bg-bad/10 hover:bg-bad/20',
 };
 const sizes: Record<Size, string> = {
-  sm: 'text-sm h-9 px-3.5',
+  sm: 'text-sm h-11 px-3.5 sm:h-9',
   md: 'text-[15px] h-11 px-5',
   lg: 'text-base h-[52px] px-6 [font-stretch:110%]',
 };

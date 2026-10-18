@@ -3,7 +3,7 @@ import { Icon, type IconName } from './Icon';
 
 /** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
 export function Card({ children, className = '', as: Tag = 'div', size }: { children: ReactNode; className?: string; as?: 'div' | 'section' | 'article'; size?: 'lg' }) {
-  return <Tag className={`card ${size === 'lg' ? 'card-lg' : 'p-5'} ${className}`}>{children}</Tag>;
+  return <Tag className={`card ${size === 'lg' ? 'card-lg' : 'p-5 sm:p-6'} ${className}`}>{children}</Tag>;
 }
 
 /** Título de bloque: oración en negrita, sin mayúsculas. */
@@ -37,10 +37,10 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
  */
 export function Field({ label, hint, error, errorId, clear, children, className = '' }: { label: string; hint?: ReactNode; error?: string; errorId?: string; clear?: () => void; children: ReactNode; className?: string }) {
   return (
-    <label className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
+    <label className={`relative flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink/90 ${className}`}>
       {label}
       {children}
-      {clear && <button type="button" className="-my-2 self-start cursor-pointer py-3 pr-3 text-[12px] font-normal text-muted underline decoration-dotted hover:text-ink" onClick={clear}>Vaciar</button>}
+      {clear && <button type="button" className="absolute top-0 right-0 -mt-2.5 cursor-pointer px-1 py-2.5 text-[12px] font-normal text-muted underline decoration-dotted hover:text-ink" onClick={clear}>Vaciar</button>}
       {error ? (
         <span id={errorId} className="flex items-start gap-1.5 text-[13px] font-normal text-bad-ink">
           <span aria-hidden className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-bad text-[11px] font-bold text-white">!</span>
@@ -51,6 +51,13 @@ export function Field({ label, hint, error, errorId, clear, children, className 
       )}
     </label>
   );
+}
+
+/** Estado de conexión o de un proceso: punto + texto, nunca solo color. Es lo que se mira de reojo en la noche. */
+export function StatusPill({ tone = 'ok', children }: { tone?: 'ok' | 'warn' | 'bad'; children: ReactNode }) {
+  const t = { ok: 'bg-ok/12 text-ok-ink', warn: 'bg-warn/14 text-warn-ink', bad: 'bg-bad/14 text-bad-ink' }[tone];
+  const dot = { ok: 'bg-ok', warn: 'bg-warn', bad: 'bg-bad' }[tone];
+  return <span role="status" className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${t}`}><span aria-hidden className={`size-1.5 rounded-full ${dot}`} />{children}</span>;
 }
 
 export function Progress({ value, max, tone = 'vio', thick, label }: { value: number; max: number; tone?: 'vio' | 'warn' | 'bad' | 'ok' | 'chrome'; thick?: boolean; label?: string }) {
