@@ -31,7 +31,7 @@ export default function Developer() {
 
   return (
     <>
-      <PageHeader title="Developer" description="Errores capturados por la aplicación, resumidos para poder resolverlos." >
+      <PageHeader title="Soporte técnico" description="Errores capturados por la aplicación, resumidos para poder resolverlos." >
         <Button size="sm" onClick={exportLogs} disabled={!logs.length}>Exportar JSON</Button>
         <Button size="sm" variant="ghost" onClick={clear} disabled={!logs.length}>Borrar registro</Button>
       </PageHeader>
