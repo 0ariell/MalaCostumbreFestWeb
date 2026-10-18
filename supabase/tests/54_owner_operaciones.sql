@@ -66,7 +66,16 @@ select owner_reminder_create(:ev, 'Pendiente al cierre', '', now() + interval '1
 select pg_temp.check(pg_temp.err(format('select owner_close_event(%L,%L)', :ev, 'FINALIZAR mal')) like 'La confirmación%', 'exige confirmación fuerte');
 select owner_close_event(:ev, 'FINALIZAR Mala Costumbre') as closed \gset
 select pg_temp.check((select status = 'finalizado' from events where id = :ev), 'evento finalizado');
-select pg_temp.check(not exists (select 1 from event_roles where event_id = :ev and active and role in ('organizador','rrpp','puerta','barra')), 'retira accesos operativos');
+select pg_temp.check(not exists (select 1 from event_roles where event_id = :ev and active and role in ('organizador','rrpp')), 'retira públicas y organizadores');
+select pg_temp.check(exists (select 1 from event_roles where event_id = :ev and active and role in ('puerta','barra')), 'puerta y barra siguen 12 h para subir lo pendiente');
+select pg_temp.check(pg_temp.err(format('select set_sale_status(%L,%L)', :ev, 'en_venta')) like 'El evento ya esta finalizado%', 'no se reabre la venta finalizada');
+reset role;
+select expire_reservations();
+select pg_temp.check(exists (select 1 from event_roles where event_id = :ev and active and role in ('puerta','barra')), 'antes de las 12 h no se retiran');
+update audit_log set at = now() - interval '13 hours' where event_id = :ev and action = 'evento.finalizado';
+select expire_reservations();
+select pg_temp.check(not exists (select 1 from event_roles where event_id = :ev and active and role in ('puerta','barra')), 'a las 12 h se retiran puerta y barra');
+set role authenticated;
 select pg_temp.check(exists (select 1 from event_roles where event_id = :ev and active and role = 'owner'), 'conserva owner');
 select pg_temp.check((select revoked_at is not null from event_invitations where event_id = :ev and email = 'cierre@example.com'), 'retira invitaciones pendientes');
 select pg_temp.check((select cancelled_at is not null from event_reminders where id = :'pending'), 'cancela recordatorios pendientes al cerrar');

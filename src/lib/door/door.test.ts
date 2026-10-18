@@ -71,6 +71,19 @@ describe('estado offline de puerta por cuenta', () => {
     expect(door.get().queue).toEqual([queued('ticket-a')]);
   });
 
+  it('con la sesión vigente pero sin poder renovar el token, escanea con la lista del celular y no dice "sin permiso"', async () => {
+    storage(new Map());
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-a', name: 'A', email: '', dni: '' });
+    vi.spyOn(auth, 'accessToken').mockResolvedValue(null);
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    door.bindUser('user-a');
+    const verdict = await door.scan('MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc');
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) { expect(verdict.reason).not.toBe('sin_permiso'); expect(verdict.offline).toBe(true); }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('migra una sola vez el estado antiguo sin dueño al primer usuario', () => {
     const values = new Map<string, string>([['mc-door-v1', JSON.stringify(saved(undefined, 'ticket-viejo', 'Puerta vieja'))]]);
     storage(values);

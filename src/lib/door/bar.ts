@@ -12,7 +12,7 @@ import { remoteStore } from '@/lib/data/supabase/store';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
 export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title: string; productId: string | null; productName: string | null; quantity: number; pct: number | null; amount: number | null; category: string | null }
-export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[] }
+export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[]; dni?: string; fijo: boolean }
 interface BarResult { saleId: string; total: number; discount: number; fromWallet: number; extra: number; balance: number | null; repeated: boolean; queued?: boolean }
 export type BarMethod = 'efectivo' | 'qr_mp';
 interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
@@ -34,7 +34,9 @@ const queueKey = (userId: string) => `${QUEUE_KEY}:${activeEventId}:${userId}`;
 async function rpc(fn: string, body: unknown, timeout = 10000, expectedUserId = boundUserId) {
   if (!expectedUserId || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
   const token = await auth.accessToken();
-  if (!token || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
+  if (authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Tu sesión venció. Volvé a ingresar.'), { kind: 'auth' });
+  // Sesión local vigente pero sin poder renovar el token (típico sin señal real): se trata como falta de red.
+  if (!token) throw Object.assign(new Error('No se pudo renovar la sesión'), { kind: 'token' });
   const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
@@ -43,7 +45,7 @@ async function rpc(fn: string, body: unknown, timeout = 10000, expectedUserId = 
   if (!res.ok) throw Object.assign(new Error(String(data?.message || 'No se pudo completar.').replace(/^Sin permiso$/, 'Tu usuario no tiene permiso de barra.')), { kind: 'server' });
   return data;
 }
-const isNetwork = (e: unknown) => e instanceof TypeError || (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
+const isNetwork = (e: unknown) => e instanceof TypeError || (e as { kind?: string })?.kind === 'token' || (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
 
 function readQueue(key = boundQueueKey): Queued[] {
   if (!key) return [];
@@ -140,7 +142,7 @@ export const bar = {
       const r = await rpc('bar_lookup_v2', { p_token: raw });
       if (!r?.ok) return fail(REASONS[r?.reason] ?? 'No se pudo leer el QR.');
       return ok({
-        ticketId: r.ticket_id, name: r.name, type: r.type, seatRole: r.seat_role, walletId: r.wallet_id, balance: r.balance, initial: r.initial,
+        ticketId: r.ticket_id, name: r.name, dni: r.dni ?? undefined, fijo: raw.split('.')[2] === 'S', type: r.type, seatRole: r.seat_role, walletId: r.wallet_id, balance: r.balance, initial: r.initial,
         perks: (r.perks ?? []).map((p: any) => ({ linkId: p.link_id, kind: p.kind, title: p.title, productId: p.product_id, productName: p.product_name, quantity: p.quantity, pct: p.pct, amount: p.amount, category: p.category })),
       });
     } catch (e) {

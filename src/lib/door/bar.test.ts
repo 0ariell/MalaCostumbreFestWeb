@@ -32,6 +32,16 @@ describe('cola de barra sin señal', () => {
     vi.spyOn(remoteStore, 'sync').mockResolvedValue(false);
   }
 
+  it('marca el QR fijo del mail y trae el DNI para pedirlo en la barra', async () => {
+    storage([]);
+    authenticated();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, ticket_id: 't1', name: 'Ana', type: 'General', wallet_id: 'w1', balance: 1000, initial: 1000, perks: [], dni: '30123456' }))));
+    const fijo = await bar.lookup('MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc');
+    const rotativo = await bar.lookup('MC1.aaaaaaaa-0000-0000-0000-000000000001.58123456.123456789abc');
+    expect(fijo.ok && fijo.value.fijo && fijo.value.dni).toBe('30123456');
+    expect(rotativo.ok && rotativo.value.fijo).toBe(false);
+  });
+
   it('no informa una venta como guardada si el almacenamiento está lleno', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => '[]',
