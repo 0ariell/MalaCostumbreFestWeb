@@ -106,7 +106,9 @@ let syncing = false;
 async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId = state.userId): Promise<T> {
   if (!expectedUserId || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
   const token = await auth.accessToken();
-  if (!token || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
+  if (authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
+  // Sesión local vigente pero sin poder renovar el token (típico sin señal real): se trata como falta de red, no como falta de permiso.
+  if (!token) throw Object.assign(new Error('No se pudo renovar la sesión'), { kind: 'token' });
   const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -120,7 +122,7 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
   }
   return data as T;
 }
-const isNetwork = (e: unknown) => !(e as { kind?: string })?.kind;
+const isNetwork = (e: unknown) => { const kind = (e as { kind?: string })?.kind; return !kind || kind === 'token'; };
 
 /** Marca la entrada como usada en la lista local (para que el modo sin señal no la deje pasar de nuevo). */
 function markUsed(ticketId: string, at: string) {

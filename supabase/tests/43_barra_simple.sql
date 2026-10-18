@@ -48,6 +48,7 @@ select redeem_benefit(claim_benefit(:'tkb'));
 select pg_temp.as_user(:'bar');
 select bar_lookup_v2(pg_temp.token(:'tk')) as lk \gset
 select pg_temp.check(jsonb_array_length(:'lk'::jsonb->'perks') = 1 and (:'lk'::jsonb->>'balance')::int = 30000, 'al escanear ve saldo y beneficio');
+select pg_temp.check(:'lk'::jsonb->>'dni' is not null and length(:'lk'::jsonb->>'dni') > 0, 'al escanear recibe el DNI del titular');
 select bar_charge_v2(:'ev', :'w', '[{"product_id":"f0000000-0000-0000-0000-000000000002","quantity":1}]', 'efectivo', 'Barra 1', 'a0000000-0000-0000-0000-000000000003',
   ((:'lk'::jsonb->'perks')->0->>'link_id')::uuid) as s3 \gset
 select pg_temp.check((:'s3'::jsonb->>'discount')::int = 75000 and (:'s3'::jsonb->>'from_wallet')::int = 30000 and (:'s3'::jsonb->>'extra')::int = 45000,

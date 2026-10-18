@@ -28,6 +28,7 @@ export default function BarApp() {
   const [station, setStation] = useState(() => { try { return localStorage.getItem(STATION_KEY) || 'Barra 1'; } catch { return 'Barra 1'; } });
   const [cart, setCart] = useState<Record<string, number>>({});
   const [client, setClient] = useState<BarClient | null>(null);
+  const [dniOk, setDniOk] = useState(false);
   const [perk, setPerk] = useState<BarPerk | null>(null);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,9 +65,11 @@ export default function BarApp() {
   const afterDiscount = Math.max(total - discount, 0);
   const fromWallet = client?.walletId ? Math.min(client.balance ?? 0, afterDiscount) : 0;
   const toPay = afterDiscount - fromWallet;
+  // El QR fijo del mail se puede reenviar o capturar: para gastar saldo hay que ver el DNI.
+  const needsDni = !!client?.fijo && fromWallet > 0 && !dniOk;
 
   function add(id: string, d: number) { if (busy) return; saleRef.current = newRef(); setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) })); }
-  function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); }
+  function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); setDniOk(false); }
 
   async function identify(raw: string) {
     setScanning(false);
@@ -74,6 +77,7 @@ export default function BarApp() {
     if (!r.ok) return toast(r.error, 'bad');
     saleRef.current = newRef();
     setClient(r.value);
+    setDniOk(false);
     setPerk(null);
     if (!r.value.walletId && !r.value.perks.length) toast(`${r.value.name} no tiene saldo ni beneficios: se cobra todo aparte.`);
   }
@@ -152,8 +156,14 @@ export default function BarApp() {
             <div className="mb-3 border-b border-line pb-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate"><b>{client.name}</b>{client.walletId && <span className="num text-muted"> · saldo {money(client.balance ?? 0)}</span>}</p>
-                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { saleRef.current = newRef(); setClient(null); setPerk(null); }}>Quitar</button>
+                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { saleRef.current = newRef(); setClient(null); setPerk(null); setDniOk(false); }}>Quitar</button>
               </div>
+              {client.fijo && client.walletId && (
+                <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-sm font-semibold text-warn-ink">
+                  <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={dniOk} onChange={(e) => setDniOk(e.target.checked)} />
+                  <span>QR del mail (no cambia): pedí el DNI físico{client.dni ? <> y confirmá que termina en <b className="num">{client.dni.slice(-3)}</b></> : ''}.</span>
+                </label>
+              )}
               {client.perks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {client.perks.map((p) => (
@@ -200,8 +210,8 @@ export default function BarApp() {
 
           {toPay > 0 || !lines.length ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
+              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length || needsDni} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
+              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length || needsDni} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
             </div>
           ) : (
             <Button variant="primary" className="h-16 w-full text-lg" loading={busy} onClick={() => charge('efectivo')}>Listo · lo cubre {discount && !fromWallet ? 'el beneficio' : 'su saldo'}</Button>

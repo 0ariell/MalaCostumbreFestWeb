@@ -14,6 +14,7 @@ export function SaleControl() {
   const [busy, setBusy] = useState(false);
   const [when, setWhen] = useState('');
   if (!can('config.edit')) return null;
+  if (db.event.status === 'finalizado') return <p className="rounded-[var(--radius-box)] border border-line px-5 py-4 text-[16px] text-muted">El evento está finalizado: la venta quedó cerrada y no se puede reabrir.</p>;
   const open = db.event.status === 'en_venta';
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
