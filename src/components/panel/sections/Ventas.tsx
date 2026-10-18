@@ -83,7 +83,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar</span>
           <Icon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
-          <input id="vt-q" className="input pl-10" placeholder="Buscar por nombre, DNI o mail…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
+          <input id="vt-q" className="input pl-10" placeholder="Nombre, DNI o mail…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
         </label>
         <Button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
           <Icon name="filter" size={18} />Filtros{activeFilters ? ` (${activeFilters})` : ''}
@@ -108,6 +108,9 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
       <p className="mt-4 mb-1 text-sm text-muted">{rows.length} {rows.length === 1 ? 'compra' : 'compras'}</p>
       {rows.length ? (
         <ul className="border-t border-line">
+          <li aria-hidden className="hidden gap-x-4 border-b border-line py-2 text-[12px] font-semibold tracking-wide text-faint uppercase md:grid md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_10rem]">
+            <span>Fecha</span><span>Comprador</span><span>Entradas</span><span>Pública</span><span className="text-right">Monto</span>
+          </li>
           {rows.slice(0, limit).map((o) => (
             <li key={o.id} className="border-b border-line">
               <button type="button" onClick={() => setOpen(o)} aria-label={`Ver compra de ${o.buyerName}`}
