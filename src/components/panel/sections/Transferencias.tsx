@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/ui/useConfirm';
 import { useState } from 'react';
 import { useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
@@ -13,6 +14,7 @@ import { report } from '@/components/ui/toast';
 export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   const db = useDB();
   const { can } = useSession();
+  const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   if (!can('config.edit')) return null;
   const items = db.orders
@@ -29,7 +31,7 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   );
 
   async function act(id: string, ok: boolean, who: string) {
-    if (!ok && !confirm(`¿Rechazar la transferencia de ${who}? Se libera el lugar.`)) return;
+    if (!ok && !(await confirm({ title: '¿Rechazar la transferencia?', text: `Se rechaza la transferencia de ${who} y se libera el lugar.`, ok: 'Rechazar', danger: true }))) return;
     setBusy(id);
     const r = ok ? await sales.confirmTransfer(id) : await sales.rejectTransfer(id);
     setBusy(null);
@@ -54,6 +56,7 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
           </span>
         </ListRow>
       ))}
+      {dialog}
     </Card>
   );
 }

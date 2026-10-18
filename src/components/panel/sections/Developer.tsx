@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/ui/useConfirm';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { dateTime } from '@/lib/domain/money';
 import { Badge, Card, CardTitle, Empty, Stat, StatGrid } from '@/components/ui/primitives';
@@ -9,6 +10,7 @@ const snapshot = () => getErrorLogs();
 const emptyLogs: ErrorLog[] = [];
 
 export default function Developer() {
+  const { confirm, dialog } = useConfirm();
   const logs = useSyncExternalStore(subscribeErrorLogs, snapshot, () => emptyLogs);
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
@@ -23,8 +25,8 @@ export default function Developer() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function clear() {
-    if (logs.length && confirm('¿Borrar el registro local de errores de este navegador?')) clearErrorLogs();
+  async function clear() {
+    if (logs.length && await confirm({ title: '¿Borrar el registro de errores?', text: 'Solo se borra el de este navegador.', ok: 'Borrar', danger: true })) clearErrorLogs();
   }
 
   return (
@@ -49,6 +51,7 @@ export default function Developer() {
           {filtered.length ? <div className="divide-y divide-line">{filtered.map((log) => <ErrorRow key={log.id} log={log} />)}</div> : <Empty>{logs.length ? 'No hay errores que coincidan.' : 'Todavía no se registraron errores en este navegador.'}</Empty>}
         </Card>
       </div>
+      {dialog}
     </>
   );
 }
