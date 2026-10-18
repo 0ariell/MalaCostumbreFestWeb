@@ -3,7 +3,7 @@ import { door } from '@/lib/door/door';
 import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { dateTime, money, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid, StatusPill } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/toast';
 import { printList, printableHtml } from '@/lib/door/printList';
 import { Scanner } from './Scanner';
@@ -82,11 +82,7 @@ export default function DoorApp() {
     <StaffShell
       title={state.gate}
       perm="door.scan"
-      status={
-        <span role="status" className={`shrink-0 text-xs font-semibold ${online ? 'text-ok-ink' : 'text-warn-ink'}`}>
-          {online ? 'Con señal' : 'Sin señal'}{state.queue.length ? ` · ${state.queue.length} por subir` : ''}
-        </span>
-      }
+      status={<StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{state.queue.length ? ` · ${state.queue.length} por subir` : ''}</StatusPill>}
       menu={<>
         <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
         <button type="button" className={MENU_ITEM} onClick={async () => { const g = await askName('Nombre de la puerta', 'Cómo se llama esta puerta', state.gate); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
@@ -96,7 +92,7 @@ export default function DoorApp() {
         <div className="flex flex-col gap-4">
           <div
             aria-live="assertive"
-            className={`flex min-h-[220px] flex-col justify-center gap-1.5 rounded-[var(--radius-box)] border-2 p-6 text-center sm:min-h-[260px] ${!shown ? 'border-line-strong bg-surface' : shown.ok ? 'border-ok bg-ok-soft' : 'border-bad bg-bad-soft'}`}
+            className={`flex min-h-[260px] flex-col justify-center gap-1.5 rounded-[20px] border-2 p-6 text-center sm:min-h-[280px] ${!shown ? 'border-line-strong bg-surface' : shown.ok ? 'border-ok bg-ok-soft' : 'border-bad bg-bad-soft'}`}
           >
             {!shown ? (
               <>
@@ -145,7 +141,7 @@ export default function DoorApp() {
           <Scanner onScan={scan} label="Escanear con la cámara" />
           <section aria-labelledby="door-q-label" className="mt-2">
             <SectionLabel id="door-q-label">Buscar por DNI o nombre</SectionLabel>
-            <input id="door-q" aria-labelledby="door-q-label" className="input" inputMode="search" placeholder="Ej. 43218 o Martina" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="door-q" aria-labelledby="door-q-label" className="input" inputMode="search" placeholder="Ej. 43218 o Martina…" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="mt-2">
               {results.map((e) => (
                 <ListRow key={e.ticketId}>

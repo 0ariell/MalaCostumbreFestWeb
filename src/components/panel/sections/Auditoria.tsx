@@ -22,7 +22,7 @@ export default function Auditoria() {
       </PageHeader>
       <Card>
         <div className="mb-3 grid gap-2 sm:grid-cols-[2fr_1fr]">
-          <input id="au-q" className="input" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="au-q" className="input" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
           <select id="au-area" className="input" value={area} onChange={(e) => setArea(e.target.value)} aria-label="Área">
             <option value="">Todas las áreas</option>
             {areas.map((a) => <option key={a} value={a}>{a}</option>)}

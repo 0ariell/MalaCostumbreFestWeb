@@ -34,7 +34,7 @@ export default function Compradores() {
       {can('buyers.manage') && <PendingRefunds />}
       {can('buyers.manage') && <RegretRequests />}
       <Card>
-        <input id="cb-q" className="input mb-3" placeholder="Nombre, DNI, mail o código" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input id="cb-q" className="input mb-3" placeholder="Nombre, DNI, mail o código…" value={q} onChange={(e) => setQ(e.target.value)} />
         <p className="mb-3 text-xs text-faint">Las devoluciones de pagos de Mercado Pago, abajo o desde Ventas; las anulaciones, desde Ventas. Un bloqueo no afecta a quien ya está adentro.</p>
         {tickets.length ? (
           <ul className="border-t border-line">

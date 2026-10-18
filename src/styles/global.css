@@ -87,7 +87,8 @@
   :focus-visible { outline: 2px solid var(--color-chrome); outline-offset: 2px; border-radius: 2px; }
   a { text-underline-offset: 3px; }
   * { scrollbar-width: thin; scrollbar-color: var(--color-surface-3) transparent; }
-  input[type="checkbox"] { accent-color: var(--color-violet); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-chrome); width: 1.15rem; height: 1.15rem; cursor: pointer; }
+  [id] { scroll-margin-top: 5rem; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -117,6 +118,17 @@
   .input:hover { border-color: rgb(214 204 255 / 0.4); }
   .input:focus { outline: none; border-color: var(--color-chrome); }
   .input::placeholder { color: var(--color-faint); }
+  /* Select propio: flecha dibujada, fondo y color explícitos (Windows oscuro) y mismo alto que un campo */
+  select.input {
+    appearance: none; cursor: pointer; background-color: var(--color-bg); color: var(--color-ink); padding-right: 2.6rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a79fba' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.9rem center;
+  }
+  body.panel-light select.input { background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23625b71' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  body.web select.input { background-color: #000; background-position: right 0.2rem center; }
+  textarea.input { line-height: 1.5; }
+  .input:disabled { opacity: .55; cursor: not-allowed; }
+  .input[readonly] { background: var(--color-surface-2); }
   .input[aria-invalid="true"] { border-color: var(--color-bad); }
   .smoke {
     /* Primero la versión JPEG (navegadores viejos ignoran la segunda si no entienden image-set). */

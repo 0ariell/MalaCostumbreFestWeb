@@ -53,13 +53,10 @@ export function useAppInstall() {
 export function InstallApp({ appName, state }: { appName: string; state: ReturnType<typeof useAppInstall> }) {
   if (state.installed) return null;
   const id = 'staff-install-guide';
-  return <section aria-label={`Instalación de ${appName}`} className="mb-5 border-b border-line pb-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted">{appName} en tu celular</p>
-      <Button type="button" onClick={state.install} loading={state.busy} aria-expanded={state.guide} aria-controls={id} className="min-h-12">
-        <Icon name="download" size={18} />Instalar app de {appName}
-      </Button>
-    </div>
+  return <section aria-label={`Instalación de ${appName}`} className="mb-4">
+    <Button type="button" variant="ghost" size="sm" onClick={state.install} loading={state.busy} aria-expanded={state.guide} aria-controls={id} className="w-full">
+      <Icon name="download" size={16} />Instalar {appName} en el celular
+    </Button>
     {state.feedback && <p role="status" className="mt-3 text-sm text-muted">{state.feedback}</p>}
     {state.guide && <div id={id} className="mt-4 rounded-[var(--radius-ctl)] bg-surface-2 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
