@@ -16,7 +16,7 @@ La ticketera y operación completa de una fiesta (Sucht Castelar, 20/11/2026): v
 ## Lo que existe hoy (no inventar más)
 - **Venta:** abrir y cerrar la venta, sectores sala común y VIP, tandas, mesas, vouchers, QR gratis hasta las 02:30, QR grupal, pago por MP o transferencia, cornudo/infiel.
 - **Públicas** (link de 7 días, comisión, objetivos, ranking), **beneficios** por link, **compradores**, **bloqueados**, **equipo**, **auditoría**.
-- **Barra:** carta, saldo y beneficios por QR, funciona sin señal. Cada barman cobra desde su propia caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas (el servidor compara). Deshacer una venta pide motivo y solo se puede en 5 minutos; después lo resuelve un encargado o un dueño. El encargado retira plata de las cajas durante la noche. El dueño ve todo en Panel → Control de barra, con alertas.
+- **Barra:** carta, saldo y beneficios por QR, funciona sin señal. Cada barman cobra desde su propia caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas (el servidor compara). Deshacer una venta pide motivo y solo se puede en 5 minutos; después lo resuelve un encargado o un dueño. El encargado retira plata de las cajas durante la noche. Los productos que se cuentan (botellas, cervezas) se cuentan al abrir y al cerrar: el sistema compara con lo vendido y muestra cuántas faltan. El dueño ve todo en Panel → Control de barra, con alertas.
 
 ## Principios
 1. La fiesta tiene personalidad; las herramientas tienen prisa. La web vende y el panel y el staff operan.

@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/toast';
 import { bar, type Board, type BoardRequest, type BoardShift } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
 import { ago, hour, itemsText, METHOD_LABEL } from './format';
+import { StockCount } from './StockCount';
 
 type Action = { kind: 'withdraw'; shift: BoardShift } | { kind: 'close'; shift: BoardShift } | { kind: 'reject'; request: BoardRequest } | null;
 
@@ -19,6 +20,7 @@ export function LeadBoard({ open, onClose, onChanged }: { open: boolean; onClose
   const [error, setError] = useState('');
   const [action, setAction] = useState<Action>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [counting, setCounting] = useState(false);
   const load = useCallback(async () => {
     const r = await bar.board();
     if (r.ok) { setBoard(r.value); setError(''); } else setError(r.error);
@@ -88,8 +90,10 @@ export function LeadBoard({ open, onClose, onChanged }: { open: boolean; onClose
               </article>
             ))}
           </section>
+          <Button variant="secondary" className="h-14 text-[16px]" onClick={() => setCounting(true)}>Contar inventario</Button>
         </>
       )}
+      <StockCount open={counting} onClose={() => setCounting(false)} onSaved={onChanged} />
       <Withdraw action={action?.kind === 'withdraw' ? action : null} onClose={() => setAction(null)} onDone={async () => { setAction(null); await load(); onChanged(); }} />
       <CloseOther action={action?.kind === 'close' ? action : null} onClose={() => setAction(null)} onDone={async () => { await load(); onChanged(); }} />
       <Reject action={action?.kind === 'reject' ? action : null} onClose={() => setAction(null)} onSubmit={(note) => decide((action as { request: BoardRequest }).request, false, note)} />

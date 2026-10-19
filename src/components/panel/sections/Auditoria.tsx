@@ -11,7 +11,7 @@ export default function Auditoria() {
   const db = useDB();
   const [q, setQ] = useState('');
   const [area, setArea] = useState('');
-  const AREA: Record<string, string> = { events: 'Evento', ticket_types: 'Entradas', batches: 'Tandas', bar_products: 'Barra', bar_shifts: 'Barra', bar_sales: 'Barra', commission_rules: 'Comisiones', coupons: 'Cupones', blacklist: 'Bloqueados', event_roles: 'Accesos' };
+  const AREA: Record<string, string> = { events: 'Evento', ticket_types: 'Entradas', batches: 'Tandas', bar_products: 'Barra', bar_shifts: 'Barra', bar_sales: 'Barra', bar_stock_counts: 'Barra', commission_rules: 'Comisiones', coupons: 'Cupones', blacklist: 'Bloqueados', event_roles: 'Accesos' };
   const all = db.audit.map((a) => ({ ...a, text: describeAudit(a, db), area: AREA[a.entity] ?? a.action.split('.')[0]! })).sort((x, y) => (x.at < y.at ? 1 : -1));
   const areas = [...new Set(all.map((a) => a.area))].sort();
   const list = all.filter((a) => (!area || a.area === area) && (!q || `${a.text} ${a.actorName}`.toLowerCase().includes(q.toLowerCase())));

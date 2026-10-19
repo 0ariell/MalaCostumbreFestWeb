@@ -96,6 +96,8 @@ const BARRA: Record<string, (d: any) => string> = {
   'barra.anulacion_pedida': (d) => `Pidió deshacer una venta de ${money(Number(d.total) || 0)} pasados los 5 minutos: “${d.motivo ?? ''}”`,
   'barra.anulacion_resuelta': (d) => `${d.aprobada ? 'Aprobó' : 'Rechazó'} deshacer una venta de ${money(Number(d.total) || 0)}${d.nota ? ` (${d.nota})` : ''}`,
   'barra.caja_revisada': (d) => `Anotó sobre una caja: ${d.nota ?? 'sin nota'}`,
+  'barra.inventario': (d) => `Cargó el inventario (${({ apertura: 'al abrir', reposicion: 'entradas', merma: 'rotas o regaladas', cierre: 'al cerrar' } as Record<string, string>)[d.tipo] ?? d.tipo}): ${d.productos} ${Number(d.productos) === 1 ? 'producto' : 'productos'}${d.nota ? ` (${d.nota})` : ''}`,
+  'barra.inventario_producto': (d) => (d.se_cuenta ? `Marcó un producto para contarlo en el inventario (gasta ${d.unidades} por venta)` : 'Dejó de contar un producto en el inventario'),
   'barra.encargado': (d) => (d.encargado ? 'Marcó a alguien como encargado de barra' : 'Quitó a alguien como encargado de barra'),
 };
 
