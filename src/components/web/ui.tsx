@@ -44,13 +44,17 @@ export function Plate({ className = '', children, as: Tag = 'div' }: { className
  * Tira de capítulos: los nombres se tocan para ir, y una sola línea cromo avanza hasta el actual.
  * La usan la historia de la portada y la compra (Datos → Pago → Listo).
  */
-export function ChapterRail({ items, current, label }: { items: string[]; current: number; label: string }) {
+export function ChapterRail({ items, current, label, onSelect }: { items: string[]; current: number; label: string; onSelect?: (index: number) => void }) {
   const pct = items.length > 1 ? (current / (items.length - 1)) * 100 : 100;
   return (
     <nav aria-label={label} className="w-full">
       <ol className="flex items-center justify-between gap-2">
         {items.map((it, i) => {
-          return <li key={it} aria-current={i === current ? 'step' : undefined} className={`min-w-0 text-[13px] whitespace-nowrap transition-colors ${i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}`}>{it}</li>;
+          return <li key={it} aria-current={!onSelect && i === current ? 'step' : undefined} className="min-w-0 text-[13px] whitespace-nowrap">
+            {onSelect ? <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined}
+              className={`min-h-11 cursor-pointer rounded-full border px-3 font-semibold transition-colors ${i === current ? 'border-chrome bg-chrome text-black' : 'border-line-strong text-white/80 hover:border-white hover:text-white'}`}>{it}</button>
+              : <span className={i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}>{it}</span>}
+          </li>;
         })}
       </ol><div className="relative mt-2 h-[2px] rounded-full bg-white/15" aria-hidden>
         <span className="absolute inset-y-0 left-0 rounded-full bg-chrome transition-[width] duration-300 ease-out" style={{ width: `${Math.max(pct, 4)}%` }} />

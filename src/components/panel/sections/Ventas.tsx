@@ -132,7 +132,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
         <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
       )}
       {owner && <ConciliacionCard />}
-      <OrderModal order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
+      <OrderModal key={open?.id ?? 'closed'} order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
     </>
   );
 }
