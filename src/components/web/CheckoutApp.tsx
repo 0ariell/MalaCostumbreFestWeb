@@ -5,7 +5,7 @@ import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
-import { clearCart, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
+import { clearCart, clearRef, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
 import { EVENT_CONTENT } from '@/config/event';
@@ -145,7 +145,17 @@ function CheckoutForm() {
       vibe: vibe ?? undefined,
       salesLinkToken: reservation?.token,
     }); } catch { setBusy(false); setError('No pudimos conectar. Revisá tu señal y probá de nuevo: no se te cobró nada.'); return; }
-    if (!res.ok) { setBusy(false); setError(res.error); return; }
+    if (!res.ok) {
+      setBusy(false);
+      // La pública a la que llegó por link dejó de vender: el código queda fijo 7 días y no se podía sacar. Se suelta y puede seguir sin código.
+      if (f.code && /ventas deshabilitadas|continuar sin c[oó]digo/i.test(res.error)) {
+        clearRef(); setLockedRef(false); setF((x) => ({ ...x, code: '' }));
+        setError('Ese código de pública ya no está activo. Lo sacamos: tocá de nuevo el botón para seguir sin código, o escribí otro.');
+        return;
+      }
+      setError(res.error);
+      return;
+    }
     const r = res.value;
     if (r.initPoint) { location.href = r.initPoint; return; }   // Mercado Pago
     clearCart();

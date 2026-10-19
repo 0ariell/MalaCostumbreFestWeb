@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { install, login } from './mock';
+import { realCatalog } from './fixtures/catalog';
+
+const cors = { 'access-control-allow-origin': '*' };
+
+// Llegó por el link de una pública a la que después le apagaron las ventas: no puede quedar atrapado con ese código.
+test('checkout: si la pública ya no vende, se suelta el código y se puede comprar sin él', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await context.addInitScript(([id]) => {
+    sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 }));
+    localStorage.setItem('mc-ref', JSON.stringify({ slug: 'juana', at: Date.now() }));
+  }, ['t-ent']);
+  await install(page, { persona: 'cliente', latency: 0 });
+  await realCatalog(page);
+  const sent: Record<string, unknown>[] = [];
+  await page.route(/functions\/v1\/crear-pago/, (r) => {
+    const body = JSON.parse(r.request().postData() || '{}');
+    sent.push(body);
+    if (body.promoterCode) return r.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Este codigo de publica tiene las ventas deshabilitadas. Podes continuar sin codigo.' }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ orderId: 'cccccccc-0000-0000-0000-0000000000b1', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=x', total: 20000 }) });
+  });
+  await page.route(/mercadopago\.com\.ar\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'MP' }));
+  await page.goto('/checkout');
+  await expect(page.getByText('Código de pública:')).toBeVisible();
+  await page.check('#co-terms');
+  await page.getByRole('button', { name: /Pagar/ }).first().click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Ese código de pública ya no está activo' })).toBeVisible();
+  await expect(page.getByText('Código de pública:')).toHaveCount(0);
+  await expect.poll(async () => page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
+  await page.getByRole('button', { name: /Pagar/ }).first().click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).not.toHaveProperty('promoterCode');
+});
