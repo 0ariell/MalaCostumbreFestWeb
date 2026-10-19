@@ -12,6 +12,11 @@ export function pendingFor(userId: string): { ingresos: number; ventas: number }
   };
 }
 
+/** ¿Este celular tiene una caja de barra abierta de esta persona? (queda abierta en el servidor aunque salga de la cuenta) */
+export function hasOpenShift(userId: string): boolean {
+  try { return !!JSON.parse(localStorage.getItem(`mc-bar-shift:${activeEventId}:${userId}`) || 'null'); } catch { return false; }
+}
+
 type Ask = { title: string; text: ReactNode; ok: string; danger?: boolean };
 
 /**
@@ -20,18 +25,28 @@ type Ask = { title: string; text: ReactNode; ok: string; danger?: boolean };
  * Devuelve true si se puede salir.
  */
 export async function leaveSafely(userId: string, confirm: (ask: Ask) => Promise<boolean>): Promise<boolean> {
-  if (!pendingFor(userId).ingresos && !pendingFor(userId).ventas) return true;
+  if (!pendingFor(userId).ingresos && !pendingFor(userId).ventas) return confirmOpenShift(userId, confirm);
   try {
     const [{ door }, { bar }] = await Promise.all([import('./door'), import('./bar')]);
     door.bindUser(userId); bar.bindUser(userId);
     await Promise.allSettled([door.sync(), bar.sync()]);
   } catch { /* sin señal: se avisa abajo */ }
   const { ingresos, ventas } = pendingFor(userId);
-  if (!ingresos && !ventas) return true;
+  if (!ingresos && !ventas) return confirmOpenShift(userId, confirm);
   const que = [ingresos && `${ingresos} ${ingresos === 1 ? 'ingreso' : 'ingresos'} de puerta`, ventas && `${ventas} ${ventas === 1 ? 'venta' : 'ventas'} de barra`].filter(Boolean).join(' y ');
-  return confirm({
+  if (!(await confirm({
     title: 'Todavía hay cosas sin subir',
     text: `Este celular tiene ${que} sin subir. Si salís ahora, las otras puertas no los ven (alguien podría volver a entrar) y la caja no va a cerrar. Se suben cuando vuelvas a entrar con este mismo usuario y tengas señal.`,
+    ok: 'Salir igual', danger: true,
+  }))) return false;
+  return confirmOpenShift(userId, confirm);
+}
+
+async function confirmOpenShift(userId: string, confirm: (ask: Ask) => Promise<boolean>): Promise<boolean> {
+  if (!hasOpenShift(userId)) return true;
+  return confirm({
+    title: 'Tu caja sigue abierta',
+    text: 'Si salís sin cerrarla, la plata de tu caja queda a tu nombre sin contar. Cerrala desde el menú ("Cerrar mi caja") antes de salir. Si salís igual, la caja queda abierta y la cierra el encargado.',
     ok: 'Salir igual', danger: true,
   });
 }

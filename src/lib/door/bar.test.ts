@@ -70,12 +70,12 @@ describe('cola de barra sin señal', () => {
         return { ok: true, json: async () => ({ sale_id: 'server-sale' }) };
       }
       calls.push('void');
-      return { ok: true, json: async () => null };
+      return { ok: true, json: async () => ({ estado: 'anulada' }) };
     }));
 
     const syncing = bar.syncNow();
     await vi.waitFor(() => expect(calls).toEqual(['charge']));
-    const undoing = bar.undo(sale.ref);
+    const undoing = bar.undo(sale.ref, 'me equivoqué');
     await Promise.resolve();
     expect(calls).toEqual(['charge']);
     finishCharge();
@@ -86,28 +86,37 @@ describe('cola de barra sin señal', () => {
     expect(saved.read()).toEqual([]);
   });
 
-  it('cancela una venta posterior aunque la sincronización ya recorra una copia vieja', async () => {
+  it('una venta que se deshace sin señal igual se carga y se anula con su motivo (queda el registro)', async () => {
     const later = { ...sale, ref: 'venta-2' };
     const saved = storage([sale, later]);
     authenticated();
     let finishFirst!: () => void;
     const firstFinished = new Promise<void>((resolve) => { finishFirst = resolve; });
-    const uploaded: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
-      const ref = JSON.parse(String(init.body)).p_ref as string;
-      uploaded.push(ref);
-      if (ref === sale.ref) await firstFinished;
-      return { ok: true, json: async () => ({ sale_id: ref }) };
+    const calls: string[] = [];
+    let voidBody: Record<string, unknown> = {};
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      if (url.endsWith('/bar_void_v2')) { calls.push(`void:${body.p_ref}`); voidBody = body; return { ok: true, json: async () => ({ estado: 'anulada' }) }; }
+      calls.push(`charge:${body.p_ref}`);
+      if (body.p_ref === sale.ref) await firstFinished;
+      return { ok: true, json: async () => ({ sale_id: body.p_ref }) };
     }));
 
     const syncing = bar.syncNow();
-    await vi.waitFor(() => expect(uploaded).toEqual([sale.ref]));
-    expect(await bar.undo(later.ref)).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(calls).toEqual([`charge:${sale.ref}`]));
+    expect(await bar.undo(later.ref, 'se arrepintió')).toMatchObject({ ok: true, value: { status: 'anulada' } });
+    expect(saved.read()).toMatchObject([{ ref: sale.ref }, { ref: later.ref, undoRequested: true, undoReason: 'se arrepintió' }]);
     finishFirst();
 
     expect(await syncing).toBe(1);
-    expect(uploaded).toEqual([sale.ref]);
+    expect(calls).toEqual([`charge:${sale.ref}`, 'charge:venta-2', 'void:venta-2']);
+    expect(voidBody).toMatchObject({ p_ref: 'venta-2', p_reason: 'se arrepintió' });
     expect(saved.read()).toEqual([]);
+  });
+
+  it('deshacer pide un motivo', async () => {
+    storage();
+    expect(await bar.undo(sale.ref, '  ')).toMatchObject({ ok: false, error: 'Escribí el motivo.' });
   });
 
   it('ante una respuesta perdida conserva la marca y usa la anulación del servidor', async () => {
@@ -120,12 +129,12 @@ describe('cola de barra sin señal', () => {
         throw new TypeError('respuesta perdida');
       }
       calls.push('void');
-      return { ok: true, json: async () => null };
+      return { ok: true, json: async () => ({ estado: 'anulada' }) };
     }));
 
     expect(await bar.syncNow()).toBe(0);
     expect(saved.read()).toMatchObject([{ ref: sale.ref, uploadStarted: true }]);
-    expect(await bar.undo(sale.ref)).toMatchObject({ ok: true });
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: true });
     expect(calls).toEqual(['charge', 'void']);
     expect(saved.read()).toEqual([]);
   });
@@ -135,12 +144,12 @@ describe('cola de barra sin señal', () => {
     authenticated();
     const calls: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      calls.push(url.endsWith('/bar_void') ? 'void' : 'charge');
+      calls.push(url.endsWith('/bar_void_v2') ? 'void' : 'charge');
       throw new TypeError('sin señal');
     }));
 
-    expect(await bar.undo(sale.ref)).toMatchObject({ ok: false });
-    expect(saved.read()).toMatchObject([{ ref: sale.ref, undoRequested: true }]);
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: false });
+    expect(saved.read()).toMatchObject([{ ref: sale.ref, undoRequested: true, undoReason: 'cobré mal' }]);
     expect(await bar.syncNow()).toBe(0);
     expect(calls).toEqual(['void', 'void']);
   });
@@ -152,7 +161,7 @@ describe('cola de barra sin señal', () => {
     const calls: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const ref = JSON.parse(String(init?.body || '{}')).p_ref;
-      if (url.endsWith('/bar_void')) { calls.push(`void:${ref}`); return new Response(JSON.stringify({ message: 'Pasaron más de 5 minutos: solo un dueño puede anularla.' }), { status: 400 }); }
+      if (url.endsWith('/bar_void_v2')) { calls.push(`void:${ref}`); return new Response(JSON.stringify({ message: 'Esa caja ya está cerrada: lo resuelve un dueño.' }), { status: 400 }); }
       calls.push(`charge:${ref}`);
       return new Response(JSON.stringify({ sale_id: 's2', total: 1000, from_wallet: 0, extra: 1000 }));
     }));
@@ -197,29 +206,36 @@ describe('cola de barra sin señal', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
 
-    expect(await bar.undo(sale.ref)).toMatchObject({ ok: false });
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: false });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('quita de forma durable una venta que todavía no empezó a subirse', async () => {
+  it('una venta que todavía no empezó a subirse queda anotada para anularse al subirla, sin tocar al servidor ahora', async () => {
     const saved = storage();
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
 
-    expect(await bar.undo(sale.ref)).toMatchObject({ ok: true });
-    expect(saved.read()).toEqual([]);
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: true, value: { status: 'anulada' } });
+    expect(saved.read()).toMatchObject([{ ref: sale.ref, undoRequested: true, undoReason: 'cobré mal' }]);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it('usa la anulación del servidor cuando la venta ya no está en la cola', async () => {
     storage([]);
     authenticated();
-    const fetcher = vi.fn(async (_input: string) => ({ ok: true, json: async () => null }));
+    const fetcher = vi.fn(async (_input: string) => ({ ok: true, json: async () => ({ estado: 'anulada' }) }));
     vi.stubGlobal('fetch', fetcher);
 
-    expect(await bar.undo(sale.ref)).toMatchObject({ ok: true });
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: true, value: { status: 'anulada' } });
     expect(fetcher).toHaveBeenCalledOnce();
-    expect(String(fetcher.mock.calls[0]?.[0])).toContain('/bar_void');
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain('/bar_void_v2');
+  });
+
+  it('pasados los 5 minutos el servidor lo deja como pedido para el encargado', async () => {
+    storage([]);
+    authenticated();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ estado: 'pedido', pedido: 'p1' }) })));
+    expect(await bar.undo(sale.ref, 'cobré mal')).toMatchObject({ ok: true, value: { status: 'pedido' } });
   });
 
   it('conserva colas separadas al cambiar A → B → A', () => {

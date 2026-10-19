@@ -17,6 +17,8 @@ grant all on all tables in schema pg_temp to authenticated;
 grant execute on all functions in schema pg_temp to authenticated;
 
 \echo '49. Barra: QR del cliente, saldo y cobro sin doble cobro'
+-- Cada barman cobra desde su caja abierta
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values (:'ev', '00000000-0000-0000-0000-000000000006', 'Barra 1', 0, gen_random_uuid()) on conflict do nothing;
 -- Una entrada con saldo de barra de 10.000
 insert into wallets (id, event_id, label, initial, balance) values ('a0000000-0000-0000-0000-0000000000aa', :'ev', 'Barra prueba', 10000, 10000);
 select id as tk from tickets where event_id = :'ev' and status <> 'anulada' order by id limit 1 \gset

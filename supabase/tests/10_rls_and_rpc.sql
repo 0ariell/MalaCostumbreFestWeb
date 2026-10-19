@@ -180,6 +180,7 @@ select pg_temp.check(:'bl' = 'blacklist', 'blacklist en puerta');
 
 \echo '6. Barra: descuenta saldo y nunca queda negativo'
 select id as w1 from wallets limit 1 \gset
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000006', 'Barra 1', 0, gen_random_uuid()); -- cada barman cobra desde su caja abierta
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000006');
 select bar_charge(:ev, :'w1', '[{"product_id":"a0000000-0000-0000-0000-000000000001","quantity":3}]', 'efectivo', 'Barra 1') as sale \gset

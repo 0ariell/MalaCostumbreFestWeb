@@ -19,7 +19,15 @@ test('barra simple: efectivo o transferencia, sin señal queda en cola y se sube
     return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ sale_id: 's' + calls.length, total, discount: 0, from_wallet: 0, extra: total, balance: null }) });
   });
 
+  let caja: Record<string, unknown> | null = null;
+  await page.route(/rpc\/bar_me/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ encargado: false, caja, pedidos: [], por_resolver: 0 }) }));
+  await page.route(/rpc\/bar_shift_open/, (r) => { const b = JSON.parse(r.request().postData() || '{}'); caja = { id: 'shift-1', station: b.p_station, opening_float: b.p_float, opened_at: new Date().toISOString(), ventas: 0, retiros: [] }; return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(caja) }); });
+
   await page.goto('/staff/barra');
+  // Antes de cobrar hay que abrir la caja con el fondo.
+  await expect(page.getByRole('heading', { name: 'Abrí tu caja' })).toBeVisible();
+  await page.getByLabel('Plata con la que abrís').fill('20000');
+  await page.getByRole('button', { name: 'Abrir caja' }).click();
   await expect(page.getByRole('heading', { name: 'Botellas' })).toBeVisible();
   await page.getByRole('button', { name: /^Fernet Branca/ }).click();
   await page.getByRole('button', { name: /^Fernet Branca/ }).click();

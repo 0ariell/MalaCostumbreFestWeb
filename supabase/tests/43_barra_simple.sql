@@ -20,6 +20,7 @@ grant all on all tables in schema pg_temp to authenticated;
 grant execute on all functions in schema pg_temp to authenticated;
 
 \echo '69. Barra simple: venta sin QR, deshacer, saldo, beneficio y cierre'
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values (:'ev', :'bar', 'Barra 1', 0, gen_random_uuid()) on conflict do nothing; -- cada barman cobra desde su caja abierta
 insert into bar_products (id, event_id, name, category, price) values
   ('f0000000-0000-0000-0000-000000000001', :'ev', 'Fernet N4', 'aperitivos', 10000),
   ('f0000000-0000-0000-0000-000000000002', :'ev', 'Botella N4', 'botellas', 150000) on conflict do nothing;
@@ -33,7 +34,7 @@ select pg_temp.check((select at < now() - interval '9 minutes' from bar_sales wh
 set role authenticated;
 select pg_temp.as_user(:'bar');
 select bar_charge_v2(:'ev', null, '[{"product_id":"f0000000-0000-0000-0000-000000000001","quantity":1}]', 'qr_mp', 'Barra 1', 'a0000000-0000-0000-0000-000000000002');
-select bar_void('a0000000-0000-0000-0000-000000000002');
+select bar_void_v2('a0000000-0000-0000-0000-000000000002', 'prueba');
 reset role;
 select pg_temp.check((select voided_at is not null from bar_sales where client_ref = 'a0000000-0000-0000-0000-000000000002'), 'deshacer la última');
 

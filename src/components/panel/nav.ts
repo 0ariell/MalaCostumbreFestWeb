@@ -41,6 +41,7 @@ export const NAV: NavItem[] = [
   { section: 'barra', label: 'Barra: carta y ventas', icon: 'glass', perms: ['config.edit'], group: 'Configuración' },
   { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'Configuración' },
   { section: 'usuarios', label: 'Accesos del equipo', icon: 'key', perms: ['users.manage'], group: 'Control' },
+  { section: 'control-barra', label: 'Control de barra', icon: 'wallet', perms: ['config.edit'], group: 'Control' },
   { section: 'operacion', label: 'Operación', icon: 'alert', perms: ['operations.manage'], group: 'Control' },
   { section: 'blacklist', label: 'Personas bloqueadas', icon: 'ban', perms: ['blacklist.manage'], group: 'Control' },
   { section: 'auditoria', label: 'Historial de cambios', icon: 'history', perms: ['audit.view'], group: 'Control' },

@@ -10,12 +10,13 @@ La ticketera y operación completa de una fiesta (Sucht Castelar, 20/11/2026): v
 | Dueños | Panel (`/panel/*`) | Compu o celular, semanas antes | Ver la plata y las ventas de un vistazo, cambiar todo sin miedo a romper |
 | Públicas | Su link, el ranking | Celular | Saber cuánto vendieron y cuánto les falta |
 | Puerta | `/staff/puerta`, `/staff/escaner` | Noche, oscuro, fila, poca señal | Verde o rojo gigante en menos de un segundo |
-| Barra | `/staff/barra` | Noche, ruido, una mano, apuro | Tocar producto y cobrar sin pensar; que no se pierda una venta |
+| Barra | `/staff/barra` | Noche, ruido, una mano, apuro | Tocar producto y cobrar sin pensar; que no se pierda una venta; que la plata de su caja cierre |
+| Encargado de barra | `/staff/barra` (menú "Cajas y pedidos") | Noche, de pie, recorriendo las barras | Ver cuánta plata debería tener cada caja, retirar plata y resolver pedidos con un toque |
 
 ## Lo que existe hoy (no inventar más)
 - **Venta:** abrir y cerrar la venta, sectores sala común y VIP, tandas, mesas, vouchers, QR gratis hasta las 02:30, QR grupal, pago por MP o transferencia, cornudo/infiel.
 - **Públicas** (link de 7 días, comisión, objetivos, ranking), **beneficios** por link, **compradores**, **bloqueados**, **equipo**, **auditoría**.
-- **Barra:** carta, saldo y beneficios por QR, funciona sin señal, cierre de caja.
+- **Barra:** carta, saldo y beneficios por QR, funciona sin señal. Cada barman cobra desde su propia caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas (el servidor compara). Deshacer una venta pide motivo y solo se puede en 5 minutos; después lo resuelve un encargado o un dueño. El encargado retira plata de las cajas durante la noche. El dueño ve todo en Panel → Control de barra, con alertas.
 
 ## Principios
 1. La fiesta tiene personalidad; las herramientas tienen prisa. La web vende y el panel y el staff operan.
