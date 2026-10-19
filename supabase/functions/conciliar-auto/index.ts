@@ -1,0 +1,85 @@
+/**
+ * conciliar-auto: trae los pagos de Mercado Pago, los guarda y le pide a la base que los cruce con las compras y las ventas de barra.
+ *  - Cada 10 minutos lo despierta la base (pg_cron + pg_net) con una clave propia.
+ *  - Un dueño lo puede pedir desde el panel ("Conciliar ahora") con su sesión.
+ * Solo lee de Mercado Pago. Lo que se guarda y los resultados los decide la base (recon_ingest / recon_finish).
+ */
+import { failureMessage, mapPayment, windowDays } from '../_shared/recon.ts';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
+const KNOWN = ['https://malacostumbrefest.com.ar', 'https://www.malacostumbrefest.com.ar', 'https://malacostumbrefestweb.arlmp135.workers.dev'];
+const ALLOWED = new Set([SITE_URL, ...KNOWN, 'http://localhost:4321', 'http://127.0.0.1:4321', ...(Deno.env.get('EXTRA_ORIGINS') || '').split(',').filter(Boolean)]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const cors = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ALLOWED.has(origin) ? origin : SITE_URL,
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Vary': 'Origin',
+});
+const json = (data: unknown, status: number, origin: string | null) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
+const rpc = async (name: string, body: unknown) => {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`RPC ${name}: ${r.status}`);
+  return await r.json().catch(() => null);
+};
+
+/** Pagos de Mercado Pago creados desde `begin`, de a 100 (hasta 3.000). null si Mercado Pago no respondió. */
+async function fetchPayments(token: string, begin: string): Promise<unknown[] | null> {
+  const all: unknown[] = [];
+  for (let offset = 0; offset < 3000; offset += 100) {
+    const q = new URLSearchParams({ sort: 'date_created', criteria: 'desc', range: 'date_created', begin_date: begin, end_date: new Date().toISOString(), limit: '100', offset: String(offset) });
+    const r = await fetch(`https://api.mercadopago.com/v1/payments/search?${q}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) }).catch(() => null);
+    if (!r?.ok) return null;
+    const page = await r.json() as { results?: unknown[]; paging?: { total?: number } };
+    all.push(...(page.results ?? []));
+    if (!page.results?.length || all.length >= (page.paging?.total ?? 0)) break;
+  }
+  return all;
+}
+
+async function reconcile(eventId: string, source: 'auto' | 'manual', days: number) {
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const token = Deno.env.get('MP_ACCESS_TOKEN');
+  if (!token) { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: 0, p_since: since, p_message: failureMessage('sin_token') }); return { ok: false, error: failureMessage('sin_token') }; }
+  const payments = await fetchPayments(token, since);
+  if (!payments) { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: 0, p_since: since, p_message: failureMessage('mp') }); return { ok: false, error: failureMessage('mp') }; }
+  try { await rpc('recon_ingest', { p_event: eventId, p_payments: payments.map(mapPayment) }); }
+  catch { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: payments.length, p_since: since, p_message: failureMessage('base') }).catch(() => null); return { ok: false, error: failureMessage('base') }; }
+  const result = await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: true, p_fetched: payments.length, p_since: since, p_message: null }) as { conciliadas?: number; errores?: number } | null;
+  return { ok: true, fetched: payments.length, matched: result?.conciliadas ?? 0, errors: result?.errores ?? 0 };
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!bearer || bearer.length > 4000) return json({ error: 'Sin permiso.' }, 401, origin);
+  let input: { eventId?: string; days?: number; source?: string } = {};
+  try { input = await req.json(); } catch { /* vacío */ }
+
+  try {
+    // Llamada automática de la base: clave propia de 64 caracteres.
+    if (bearer.length === 64 && await rpc('recon_worker_authorize', { p_token: bearer }) === true) {
+      const events = (await rpc('recon_worker_events', {}) ?? []) as string[];
+      const results = [];
+      for (const id of events) results.push({ eventId: id, ...await reconcile(id, 'auto', windowDays('auto', null)) });
+      return json({ results }, 200, origin);
+    }
+    // A mano: un dueño con su sesión.
+    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${bearer}` } });
+    if (!who.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
+    const user = await who.json() as { id: string };
+    if (!input.eventId || !UUID_RE.test(input.eventId)) return json({ error: 'Pedido inválido.' }, 400, origin);
+    const owner = await fetch(`${SUPABASE_URL}/rest/v1/event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${user.id}&role=eq.owner&active=eq.true`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+    if (!(await owner.json().catch(() => []) as unknown[]).length) return json({ error: 'Solo un dueño puede conciliar.' }, 403, origin);
+    const out = await reconcile(input.eventId, 'manual', windowDays('manual', input.days));
+    return json(out, out.ok ? 200 : 502, origin);
+  } catch {
+    return json({ error: 'No se pudo conciliar. Probá de nuevo en un rato.' }, 503, origin);
+  }
+});
