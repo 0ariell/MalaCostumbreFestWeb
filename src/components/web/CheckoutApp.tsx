@@ -133,7 +133,7 @@ function CheckoutForm() {
     setTouched({ name: true, dni: true, email: true });
     const bad = (Object.keys(issues) as Key[]).find((k) => issues[k]);
     if (bad) return document.getElementById(`co-${bad}`)?.focus();
-    if (!f.terms) return setError('Para seguir, aceptá los términos y la política de privacidad.');
+    if (!f.terms) { document.getElementById('co-terms')?.focus(); return setError('Para seguir, aceptá los términos y la política de privacidad.'); }
     setBusy(true);
     let res: Awaited<ReturnType<typeof api.startCheckout>>;
     try { res = await api.startCheckout({
@@ -161,6 +161,8 @@ function CheckoutForm() {
     clearCart();
     location.replace(`/checkout?orden=${r.orderId}&estado=${r.free ? 'gratis' : 'transferencia'}`);
   }
+
+  useEffect(() => { if (error) document.getElementById('co-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [error]);
 
   // Volver desde Mercado Pago con el botón atrás (caché del navegador): el botón no queda trabado.
   useEffect(() => {
@@ -243,7 +245,6 @@ function CheckoutForm() {
           ) : (
             <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-10">
               {pendingMine[0] && <PendingPurchase order={pendingMine[0]} />}
-              {error && <p role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
               <section className="flex flex-col gap-5" aria-labelledby="co-datos">
                 <div>
                   <h2 id="co-datos" className="flyer text-[26px]">Tus datos</h2>
@@ -292,6 +293,8 @@ function CheckoutForm() {
                 <Check id="co-terms" checked={f.terms} onChange={(v) => setF({ ...f, terms: v })}>
                   Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">privacidad</a>.
                 </Check>
+                {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
+                {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
                 <Pill type="submit" loading={busy} className="w-full">
                   {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con Mercado Pago`}
                 </Pill>
