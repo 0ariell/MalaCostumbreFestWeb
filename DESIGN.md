@@ -9,6 +9,31 @@ colors:
   ink: "#f1edfa"
   surface: "#120c1c"
   line-strong: "rgb(214 204 255 / 0.2)"
+  panel-dark-bg: "#100e16"
+  panel-dark-surface: "#1a1722"
+  panel-dark-surface-2: "#221e2e"
+  panel-dark-surface-3: "#30283f"
+  panel-dark-line: "rgb(226 217 250 / .10)"
+  panel-dark-line-strong: "rgb(226 217 250 / .22)"
+  panel-dark-ink: "#f3effa"
+  panel-dark-muted: "#b4adc3"
+  panel-dark-faint: "#9b92ad"
+  panel-dark-chrome: "#d5c5f7"
+  panel-dark-on-chrome: "#120a1f"
+  panel-light-bg: "#f3f1f7"
+  panel-light-surface: "#ffffff"
+  panel-light-surface-2: "#f5f2fa"
+  panel-light-surface-3: "#e9e2f5"
+  panel-light-line: "rgb(69 46 103 / .10)"
+  panel-light-line-strong: "rgb(69 46 103 / .22)"
+  panel-light-ink: "#211b2f"
+  panel-light-muted: "#675d78"
+  panel-light-faint: "#736782"
+  panel-light-chrome: "#5e37b7"
+  panel-light-on-chrome: "#ffffff"
+  panel-hero: "#d5caf1"
+  panel-hero-ink: "#291d43"
+  panel-hero-muted: "#5b4c71"
 typography:
   body:
     fontFamily: '"Archivo", "Helvetica Neue", Arial, sans-serif'
@@ -20,11 +45,35 @@ typography:
     lineHeight: 0.9
     letterSpacing: "-0.005em"
     fontVariation: '"wdth" 62'
+  panel-page:
+    fontFamily: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+    fontSize: "clamp(28px, 2.7vw, 36px)"
+    fontWeight: 650
+    lineHeight: 1.15
+    letterSpacing: "-0.04em"
+    fontVariation: '"wdth" 110'
+  panel-section:
+    fontFamily: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+    fontSize: "16px"
+    fontWeight: 600
+    letterSpacing: "-0.02em"
 rounded:
   ctl: "10px"
   box: "16px"
   plate: "18px"
   pill: "9999px"
+  panel-box: "20px"
+  panel-control: "12px"
+  panel-hero: "22px"
+  panel-dialog: "24px"
+  panel-tab: "15px"
+  panel-stat: "18px"
+  panel-table: "16px"
+spacing:
+  panel-gap-small: "12px"
+  panel-gap: "16px"
+  panel-section-gap: "24px"
+  panel-work-gap: "28px"
 components:
   button-public:
     backgroundColor: "{colors.paper}"
@@ -39,10 +88,19 @@ components:
     height: "56px"
     padding: "0 28px"
   button-panel:
-    backgroundColor: "{colors.chrome}"
-    rounded: "{rounded.ctl}"
+    backgroundColor: "{colors.panel-dark-chrome}"
+    textColor: "{colors.panel-dark-on-chrome}"
+    rounded: "{rounded.panel-control}"
     height: "44px"
     padding: "0 20px"
+  panel-hero:
+    backgroundColor: "{colors.panel-hero}"
+    textColor: "{colors.panel-hero-ink}"
+    rounded: "{rounded.panel-hero}"
+    padding: "26px"
+  panel-input:
+    rounded: "{rounded.panel-control}"
+    height: "46px"
   plate:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.paper-ink}"
@@ -51,15 +109,65 @@ components:
 
 # Diseño · Mala Costumbre
 
-Fuente de verdad de los tokens: `src/styles/global.css` (`@theme`). Primitivas: `src/components/ui/`.
+## Overview
+
+**Creative North Star: "A · Backstage"**
+
+La web es la fiesta; el panel y el staff son herramientas de producción. La identidad pública conserva el board negro, la placa blanca, el humo y Archivo angosto. Staff conserva su densidad mínima y contraste para operar de noche.
+
+El panel construido trabaja como un dossier de producción: grafito violeta, superficies berenjena y cromo lila, o perla en tema claro. La jerarquía combina una portada asimétrica con tarjetas de cifras y listas agrupadas. Esta expresión del panel no reemplaza la identidad pública ni el sistema de staff.
+
+**Key Characteristics:**
+- Archivo variable y cifras tabulares.
+- Recaudación dominante, cifras secundarias y listas operativas diferenciadas.
+- Navegación por rol, selección compartida y búsqueda local de secciones.
+- Profundidad contenida y movimiento que respeta la preferencia del usuario.
+
+## Colors
+
+La paleta conserva cromo para acción y selección, y los colores semánticos para estados. Los tokens `panel-dark-*` y `panel-light-*` del frontmatter registran el tema construido; `panel-hero` conserva el mismo fondo en ambos temas. Los valores light de tinta, cromo y on-chrome se heredan de `global.css`; el resto del panel se redefine en `panel.css`.
+
+**The Estado Rule.** Verde, rojo y ámbar comunican estados operativos; no sustituyen al cromo como acento de navegación.
+
+## Typography
+
+Archivo variable, con Helvetica Neue / Arial como fallback. La web mantiene flyer al ancho 62 % y marca al 125 %; las herramientas usan ancho 110 % en títulos y cifras cuando lo define la primitiva. Código y DNI conservan la familia monoespaciada compartida.
+
+El panel usa título de página `panel-page`, secciones `panel-section`, texto de apoyo de 14 px con interlínea 1.6 y etiquetas de 10–13 px. La recaudación va de 34 a 48 px en escritorio y a 42 px en móvil; cifras de portada secundarias de 30–42 px, reducidas a 28 px en móvil (barra 22–28 px). `Stat` conserva 26 px móvil y 32 px desde 640 px, con variantes densas de 28/24/22 px según cantidad. Campos: 16 px por debajo de 640 px y 14 px desde allí; resultados de búsqueda: título de 14 px, grupo de 11 px.
+
+## Layout
+
+El panel tiene contenido de hasta 1280 px, padding horizontal de 16/32/40/48 px según breakpoint. Desde 1024 px, lateral de 256 px y barra de ubicación sticky de 72 px; desde 1280 px el lateral mide 272 px. En móvil hay cabecera de 64 px, navegación inferior flotante con safe area y espacio reservado al pie del contenido.
+
+La portada muestra recaudación a todo el ancho y dos cifras debajo en móvil. Desde 640 px mantiene recaudación sobre dos columnas y organiza pendientes/accesos en dos columnas (1.25:1). Desde 1024 px las tres tarjetas se alinean en proporción 1.45:1:1. Las grillas genéricas de cinco/seis cifras usan tres columnas entre 1024 y 1535 px; a partir de 1536 px recuperan su fila. Ritmo de espacios: 12/16 px entre cifras, 24/28 px entre bloques y 18 px entre bloques de portada en móvil.
+
+## Elevation & Depth
+
+El panel combina superficies tonales con `panel-card-shadow` en tarjetas/listas y `panel-hover-shadow` al elevar enlaces de cifras 3 px, únicamente con puntero hover. Los valores exactos de ambos temas están en la extensión de sombras del sidecar. Los diálogos tienen sombra `0 24px 90px rgb(0 0 0 / .35)` y backdrop oscuro al 68 % con blur de 5 px; la navegación móvil tiene `0 8px 32px rgb(0 0 0 / .20)`. La web mantiene sus placas sin sombra decorativa.
+
+## Shapes
+
+Los radios compartidos originales permanecen en web/staff. En panel: cajas/listas/entradas 20 px, controles y selección lateral 12 px, portada y contorno de navegación móvil 22 px, diálogos 24 px (solo esquinas superiores en móvil), pestañas inferiores 15 px, estadísticas 18 px (16 px en móvil), tablas y control de venta 16 px. La cuenta regresiva usa 14 px, avatar 12 px y contador de pendientes 8 px. Son contextos distintos, no un radio universal.
+
+## Components
+
+### Panel: comportamiento construido
+
+- Portada: control de venta separado, recaudación en hero lila con desglose de medios de pago, aforo con progreso y saldo de barra con acceso. Pendientes y accesos son filas dentro de contenedores; el estado sin pendientes es un bloque propio.
+- Menús: Inicio aparece una sola vez; grupos según roles y permisos. Con varios grupos, acordeón accesible con `aria-expanded` e `inert` al cerrar. Una única placa de selección se mueve por `transform` durante 280 ms (`cubic-bezier(.16,1,.3,1)`); `ResizeObserver` actualiza posición/tamaño al cambiar el menú. La barra móvil comparte ese patrón; Más representa las secciones fuera de sus accesos directos.
+- Búsqueda: diálogo “Buscar sección”, desde botón o Ctrl/Cmd+K cuando no hay otro diálogo abierto. Filtra nombres, nombre corto y grupo de las secciones autorizadas, ignora tildes y mayúsculas y combina palabras. No consulta compradores ni ventas. Campo enfocado al abrir, contador accesible, estado vacío, Tab/Enter para navegar y Escape o Atrás para cerrar. Al cambiar de sección el foco pasa al contenido después del cierre nativo del diálogo.
+- Campos: borde fuerte y fondo del tema; foco cromo con anillo del 12 %, radio de control y alto mínimo de 46 px (búsqueda 50 px). El botón de control de venta mide 38 px en escritorio y 44 px en móvil.
+- Movimiento: controles/menús 160 ms, hover de cifras y flechas 180 ms, progreso 480 ms, entrada de diálogo 200 ms y backdrop 180 ms. `prefers-reduced-motion` elimina animaciones/transiciones, desplazamiento suave y traslación de hover en el panel.
+
+Fuente de verdad: `src/styles/global.css` (`@theme`) y, para el panel, los overrides de `src/styles/panel.css`. Primitivas: `src/components/ui/`.
 Dirección elegida: **A · Backstage** (ver `docs/17-auditoria-diseno.md`). La web es la fiesta; el panel y el staff son herramientas de producción.
 
-Los tokens del frontmatter describen las primitivas compartidas de las superficies afectadas; `global.css` conserva la autoridad de los temas y sus overrides. `.impeccable/design.json` extiende este archivo con estados, movimiento, breakpoints y muestras de componentes.
+Los tokens del frontmatter describen las primitivas compartidas de las superficies afectadas; `global.css` y los overrides de `panel.css` conservan la autoridad de los temas. `.impeccable/design.json` extiende este archivo con estados, movimiento, breakpoints y muestras de componentes.
 
-## Reglas Backstage
+### Reglas Backstage
 - **Cabecera de staff en una sola línea:** nombre y estado (señal, pendientes). Todo lo demás (pantalla completa, cierre, cambiar nombre, panel, salir) va en el menú "⋯".
 - **La tarea ocupa la pantalla.** En la barra, la carta es una grilla plana; el pedido y el cobro van fijos abajo en el celular y como columna en la compu.
-- **Sin tarjetas para agrupar.** Las secciones llevan un rótulo chico en mayúsculas y las listas son filas.
+- **Staff sin tarjetas para agrupar.** En staff, las secciones llevan un rótulo chico en mayúsculas y las listas son filas. El panel usa tarjetas jerarquizadas y listas dentro de contenedores.
 - **Selección:** fondo `chrome/15` con anillo `chrome` y un contador en una píldora sólida.
 - **Primario deshabilitado:** solo contorno, sin relleno. Nunca se confunde con uno activo.
 - **El número de la plata manda:** 32 px, ancho 110 %, tabular.
@@ -69,19 +177,19 @@ Los tokens del frontmatter describen las primitivas compartidas de las superfici
 Estado de la implementación:
 - [x] Barra
 - [x] Escáner y puerta: cabecera de una línea, secciones con rótulo y cifras en franja
-- [x] Panel: oscuro por defecto (el claro queda en el botón), franja de cifras, "Para resolver" como lista, tandas y listas en cajas simples
+- [x] Panel: oscuro por defecto, claro persistido como alternativa; portada con recaudación dominante, grilla de tarjetas de cifras y "Para resolver" como lista agrupada
 - [x] Precios y entradas: lo que más se toca (precio y cupo) arriba; los datos de cada entrada, plegados
 - [x] Puesta en marcha: una lista, no una tarjeta por paso
 - [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
 
-## Barra: cajas y control
+### Barra: cajas y control
 - **Una caja por persona.** Antes de cobrar se abre con el fondo (pantalla "Abrí tu caja"); con $0 hay que marcarlo a propósito. Sin caja abierta no hay carta.
 - **Cierre a ciegas:** el barman cuenta y carga; recién después ve "Faltan / Sobran / Justa" con lo que debía haber. No hay segundo intento. No hay totales acumulados de efectivo en su pantalla.
 - **Deshacer:** siempre con motivo; los comunes son un toque ("Me equivoqué de producto"…), "Otro motivo" abre el campo. Pasados los 5 minutos el botón dice "Pedir anulación al encargado".
 - **Encargado:** menú "Cajas y pedidos" (y una píldora "N pedidos" en la cabecera). Por caja: lo que debería tener en grande, "Retirar plata" primario y "Cerrar su caja" secundario. No retira de su propia caja.
-- **Panel → Control de barra:** franja de cifras, "Para revisar" (alertas ordenadas, con punto rojo o ámbar y un texto "Importante / Mirar"), pedidos para deshacer y una lista de cajas que se abren para ver anulaciones, retiros y la nota del dueño. Abajo, el inventario (producto por producto: al abrir, entraron, rotas, vendidas, debería quedar, al cerrar, diferencia valorizada). Umbrales en `src/lib/domain/barControl.ts`.
+- **Panel → Control de barra:** grilla de tarjetas de cifras, "Para revisar" (alertas ordenadas, con punto rojo o ámbar y un texto "Importante / Mirar"), pedidos para deshacer y una lista de cajas que se abren para ver anulaciones, retiros y la nota del dueño. Abajo, el inventario (producto por producto: al abrir, entraron, rotas, vendidas, debería quedar, al cerrar, diferencia valorizada). Umbrales en `src/lib/domain/barControl.ts`.
 
-## Web pública: "El board"
+### Web pública: "El board"
 La web vende; el panel y el staff operan (Backstage). La web es el arte de la marca hecho sistema (`public/brand/mala-costumbre-ttf-board.jpg`). Piezas en `src/components/web/ui.tsx` y clases en `global.css` (`body.web`).
 
 **Base**
@@ -134,33 +242,33 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
 
 **Verificación:** el recorrido `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` saca todas las pantallas públicas en celular y compu.
 
-## Links de venta (`/panel/links`)
+### Links de venta (`/panel/links`)
 Superficie Backstage para públicas, con los mismos colores, temas, tipografía y navegación del panel. Productos y resumen se apilan en celular; desde 1280 px quedan en dos columnas, con el resumen fijo al desplazarse. General / Mesas y VIP separan el catálogo y los controles − / cantidad / + limitan la cantidad al cupo disponible.
 
 El resumen muestra código aplicado, unidades, personas, total actual con cargos y consumo incluido; “Copiar link” es el primario, con WhatsApp y “Ver compra preparada” como secundarios. El enlace prepara la selección: no reserva ni fija precios; el servidor decide precio y cupo. Los productos o cantidades que dejaron de estar disponibles muestran una alerta y bloquean compartir. “Limpiar selección” permanece visible si el carrito original conserva cantidades, incluso cuando ya no hay productos válidos en el resumen.
 
-## Correos de la marca
+### Correos de la marca
 Compra, entrada recibida y reenvío comparten el marco negro, el logo real, título Archivo angosto y cromo en enlaces; cada QR va sobre una placa blanca. Nombre, tipo, cantidad de lugares y saldo de barra se leen antes de la acción “Abrir mi QR”. QR de 240 px, contenido de hasta 600 px y márgenes ajustados en celular; sin sombras decorativas. Archivo tiene fallback a Helvetica / Arial porque no todos los clientes cargan la fuente.
 
 El botón abre el pase público mediante un token en el fragmento de la URL y no requiere cuenta. La placa mantiene el blanco para que el QR conserve contraste también en modo oscuro. Alta, recuperación e invitación usan el mismo marco y una placa de acción; sus plantillas están implementadas, pero el hook de Auth todavía no está configurado. Las capturas de correo son previews de navegador, no una certificación de todos los clientes de mail.
 
 **Evidencia de esta actualización:** 14 capturas en `.impeccable/review/`: `home`, `catalog`, `links`, `links-stale`, `checkout`, `ticket-email` y `auth-email`, cada una en `mobile` y `desktop`. El alcance es el rediseño aprobado y los dos arreglos materiales revisados; no es una auditoría completa del sitio.
 
-## Primitivas Backstage (`src/components/ui/primitives.tsx`)
+### Primitivas Backstage (`src/components/ui/primitives.tsx`)
 - `Button` / `LinkButton`: los secundarios y ghost llevan borde visible `line-strong`; ghost conserva texto apagado y gana tinta y superficie al pasar el puntero. No depender de hover para que se reconozca una acción.
-- `StatGrid` + `Stat`: una franja dividida por líneas. Nunca tarjetas sueltas de cifras.
+- `StatGrid` + `Stat`: en staff, una franja dividida por líneas; en el panel, una grilla de tarjetas de cifras con espacios y jerarquía propia.
 - `ActionList` + `ActionCard`: filas tocables dentro de un bloque. Lo urgente lleva un punto `warn`, no un ícono en un círculo.
-- `SectionLabel`: rótulo chico en mayúsculas sobre un bloque, con link a la derecha.
+- `SectionLabel`: rótulo chico en mayúsculas en staff; en panel, título de sección sin mayúsculas forzadas, con link a la derecha.
 - `ListBox` + `ListRow`: lista con borde.
 - `EmptyState`: borde punteado, sin ícono decorativo.
-- **Menú lateral del panel:** plano, sin cajas anidadas. Los grupos (Día a día, Configuración, Control) son subtítulos chicos y la sección activa lleva fondo `surface-3` e ícono cromo. El evento muestra su estado con punto: verde en venta, ámbar pausada o agotada, gris en preparación.
+- **Menú lateral del panel:** grupos planos con un solo rol y plegables con varios. La sección activa tiene una selección compartida en `surface-3`, borde y trazo cromo interior, ícono cromo y punto de estado. El evento muestra su estado con punto: verde en venta, ámbar pausada o agotada, gris en preparación.
 - `Stat`: cifra de 26 px en el celular y 32 px en la compu, ancho 110 %, con la etiqueta chica arriba.
 - `Switch` de entradas: dice "Visible" u "Oculta", no repite la frase arriba.
 
-## Sistema actual
+### Sistema actual
 - **Tres superficies con voz propia:**
   - Web pública: oscura, con humo violeta y cromo.
-  - Panel: claro, o con modo oscuro opcional (`body.panel-light`).
+  - Panel: oscuro por defecto, con claro opcional (`body.panel-light`); la elección se guarda en `mc-panel-theme`.
   - Staff: oscuro y de alto contraste.
 - **Color:**
   - fondo `--color-bg`, superficies `surface/-2/-3`, líneas `line` y `line-strong`;
@@ -169,26 +277,37 @@ El botón abre el pase público mediante un token en el fragmento de la URL y no
 - **Tipografía:**
   - Archivo variable. El ancho es la firma: `.display` al 125 % para la voz de la fiesta, `.condensed` al 62 % para flyer.
   - `.title-page` y `.title-block` en las herramientas; `.code` para DNI y códigos; números tabulares.
-- **Forma:** radios de 10 px en controles y 16 px en cajas. Controles de al menos 48 px de alto; en staff, botones de 64 px o más.
+- **Forma compartida:** radios base de 10 px en controles y 16 px en cajas; el panel los redefine según Shapes. En staff, botones de 64 px o más; en panel, campos de 46 px y controles compactos según contexto.
 - **Movimiento:** corto y funcional, y siempre respeta `prefers-reduced-motion`.
 
-## Densidad por superficie
+### Densidad por superficie
 | Superficie | Densidad | Tamaño mínimo de toque | Texto base |
 |---|---|---|---|
 | Web | Aireada | 48 px | 16 px |
 | Panel | Media-alta, tablas en la compu | 44 px | 15–16 px |
 | Staff | Mínima: una decisión por pantalla | 64 px | 18 px o más |
 
-## Estados obligatorios en cada pantalla
+### Estados obligatorios en cada pantalla
 Cargando, vacío (que diga qué hacer), error (en palabras humanas y con un "reintentar"), sin señal, éxito, y deshabilitado con el motivo.
 
-## Patrones prohibidos
+### Patrones prohibidos
 - Dashboard SaaS genérico: una grilla de tarjetas KPI iguales sin jerarquía.
 - Tarjeta dentro de tarjeta, o una tarjeta para cada cosa. Una lista es una lista.
-- Gradientes, glow o glassmorphism sin motivo. El único "efecto" permitido es el humo de la web.
-- Sombras de adorno. En lo oscuro, la profundidad se marca con la superficie, no con sombra.
+- Gradientes, glow o glassmorphism sin motivo. El humo pertenece a la web; el panel usa capas tonales y las sombras documentadas.
+- Sombras de adorno fuera del vocabulario documentado. El panel combina capas tonales, sombra suave de tarjeta y elevación al hover; staff conserva profundidad por superficie.
 - Íconos decorativos repetidos en cada fila, o emojis como íconos de interfaz en herramientas de trabajo.
 - Títulos repetidos (cabecera más h1 con el mismo texto) y párrafos explicativos antes de la acción.
 - Texto gris sobre gris por debajo de 4,5:1.
 - Un botón que se vea igual activo que deshabilitado.
 - Componentes cuya única justificación sea "verse moderno".
+
+## Do's and Don'ts
+
+- Do mantener recaudación, estadísticas y listas en niveles visuales distintos.
+- Do aplicar los overrides del panel solo dentro de esa superficie.
+- Do conservar permisos, datos y confirmaciones al extender navegación o búsqueda.
+- Don't convertir cada fila de una lista en una tarjeta independiente.
+- Don't aplicar al panel la antigua obligación de franja sin tarjetas de staff.
+- Don't usar una captura como prueba de todos los estados, roles o transacciones.
+
+Documentación del sistema construido actualizada el 19/10/2026. Evidencia visual: `.impeccable/review/dashboard/` (oscuro/claro, 390/1440 px; inicio, entradas, ventas y búsqueda) y `.impeccable/review/dashboard-tour/`. Veredicto independiente: **ship** al puntuar resueltas las cuatro correcciones del lote (selección, entrada repetida, tamaños móviles y foco), con recaptura secuencial 5/5 y pruebas específicas 10/10. No equivale a una nueva auditoría completa del producto. No se incorporó raster nuevo al producto.

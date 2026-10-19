@@ -8,7 +8,7 @@ type Size = 'sm' | 'md' | 'lg';
  * Sin gradientes ni halos: la marca está en las letras, no en los botones.
  */
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-ctl)] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed disabled:active:translate-y-0 cursor-pointer select-none';
+  'ui-button inline-flex items-center justify-center gap-2 rounded-[var(--radius-ctl)] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed disabled:active:translate-y-0 cursor-pointer select-none';
 const variants: Record<Variant, string> = {
   // Deshabilitado = solo contorno: nunca se confunde con un primario activo.
   primary: 'bg-chrome text-on-chrome border border-chrome shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-chrome-hover active:bg-chrome-press disabled:bg-transparent disabled:border-line-strong disabled:text-muted disabled:shadow-none',

@@ -1,26 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { RoleMenu } from './nav';
+import { useSlidingSelection } from './useSlidingSelection';
 
 export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMenu[]; section: string; mobile?: boolean }) {
   const activeGroup = groups.find((g) => g.links.some((link) => link.section === section))?.id;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set([activeGroup ?? groups[0]?.id ?? '']));
+  const selectionRef = useSlidingSelection<HTMLDivElement>(`${section}:${[...expanded].join(',')}`);
   useEffect(() => {
     if (activeGroup) setExpanded((current) => new Set([...current, activeGroup]));
   }, [activeGroup]);
-  const linkCls = `flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome ${mobile ? 'min-h-12' : 'min-h-10'}`;
+  const linkCls = `panel-nav-link flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome ${mobile ? 'min-h-12' : 'min-h-10'}`;
   /** Los links, con un subtítulo cada vez que cambia de grupo (Día a día, Configuración…). */
   const links = (list: RoleMenu['links']) => list.map((link, i) => (
     <div key={link.href}>
-      {link.group && link.group !== list[i - 1]?.group && <p className={`px-3 pb-1 text-[11.5px] font-semibold tracking-[.08em] text-faint uppercase ${i === 0 ? 'pt-1' : 'pt-5'}`}>{link.group}</p>}
-      <a href={link.href} aria-current={link.section === section ? 'page' : undefined} className={linkCls}><Icon name={link.icon} size={18} />{link.label}</a>
+      {link.group && link.group !== list[i - 1]?.group && <p className={`panel-nav-group px-3 pb-1 text-[11.5px] font-semibold tracking-[.08em] text-faint uppercase ${i === 0 ? 'pt-1' : 'pt-5'}`}>{link.group}</p>}
+      <a href={link.href} aria-current={link.section === section ? 'page' : undefined} className={linkCls}><Icon name={link.icon} size={18} /><span>{link.label}</span>{link.section === section && <span className="panel-nav-marker" aria-hidden />}</a>
     </div>
   ));
-  const homeCls = 'flex min-h-11 items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[15px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome';
+  const homeCls = `panel-nav-home ${linkCls}`;
   const home = <a href="/panel" aria-current={section === '' ? 'page' : undefined} className={homeCls}><Icon name="home" size={18} />Inicio</a>;
   // Un solo menú (el del dueño): va plano, sin cajas ni acordeón; los grupos son subtítulos.
-  if (groups.length === 1) return <div className="flex flex-col gap-1">{home}<div className="mt-4">{links(groups[0].links)}</div></div>;
-  return <div className="flex flex-col gap-2">
+  if (groups.length === 1) return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-1"><span className="panel-selection" aria-hidden />{home}<div className="mt-4">{links(groups[0].links)}</div></div>;
+  return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-2">
+    <span className="panel-selection" aria-hidden />
     {home}
     {groups.map((group) => {
       const open = expanded.has(group.id);

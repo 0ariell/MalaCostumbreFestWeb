@@ -12,6 +12,9 @@ import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
 import { canOpenPanel, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
 import { RoleMenus } from './RoleMenus';
+import { PanelSearch } from './PanelSearch';
+import { useSlidingSelection } from './useSlidingSelection';
+import '@/styles/panel.css';
 import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 
@@ -79,9 +82,21 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const event = useDB((db) => db.event);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
+  const [search, setSearch] = useState(false);
   const { confirm, dialog } = useConfirm();
   const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
   const allowed = NAV.filter((n) => visibleFor(n, session.can, roles)).map((n) => n.section).join(',');
+  const tabsRef = useSlidingSelection<HTMLElement>(`${section}:${allowed}:${session.ready}`);
+
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !document.querySelector('dialog[open]')) {
+        e.preventDefault(); setSearch(true);
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
@@ -101,7 +116,14 @@ export default function PanelApp({ section: initialSection }: { section: string 
     const label = NAV.find((n) => n.section === section)?.label ?? 'Panel';
     document.title = `${label} · Panel · Mala Costumbre`;
     if (first.current) { first.current = false; return; }
-    mainRef.current?.focus({ preventScroll: true });
+    const focusContent = () => {
+      if (!document.querySelector('.panel-shell dialog[open]')) mainRef.current?.focus({ preventScroll: true });
+    };
+    const openDialogs = [...document.querySelectorAll<HTMLDialogElement>('.panel-shell dialog[open]')];
+    openDialogs.forEach((d) => d.addEventListener('close', focusContent, { once: true }));
+    setSearch(false);
+    if (!openDialogs.length) focusContent();
+    return () => openDialogs.forEach((d) => d.removeEventListener('close', focusContent));
   }, [section]);
 
   // Las secciones permitidas se bajan en segundo plano: el próximo toque es instantáneo.
@@ -148,10 +170,10 @@ export default function PanelApp({ section: initialSection }: { section: string 
   Ir al contenido
 </a>
       {/* Compu: barra lateral */}
-      <aside className="hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
+      <aside className="panel-sidebar hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="px-5 py-5">
-          <a href="/" className="display flex items-center gap-2 text-[13px]"><Star size={13} className="text-chrome" />Mala Costumbre</a>
-          <div className="mt-4 rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">
+          <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />Mala Costumbre</a>
+          <div className="panel-event mt-4 rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">
             <div className="flex items-center justify-between gap-3">
               <p className="truncate text-sm font-semibold">{event.name}</p>
             </div>
@@ -164,10 +186,9 @@ export default function PanelApp({ section: initialSection }: { section: string 
         <nav aria-label="Panel" className="flex-1 px-3 pb-4">
           <RoleMenus groups={groups} section={section} />
         </nav>
-        <div className="border-t border-line px-5 py-4 text-sm">
+        <div className="panel-sidebar-footer border-t border-line px-5 py-4 text-sm">
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'} className="mb-4 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"><Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} /> {theme === 'light' ? 'Modo oscuro' : 'Modo claro'}</button>
-          <p className="truncate font-medium">{user.name}</p>
-          <p className="truncate text-xs text-muted">{roleLabel}</p>
+          <div className="panel-profile"><span className="panel-avatar" aria-hidden>{user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')}</span><div className="min-w-0"><p className="truncate font-medium">{user.name}</p><p className="truncate text-xs text-muted">{roleLabel}</p></div></div>
           <div className="mt-3 flex flex-wrap gap-2 text-muted">
             <a className="inline-flex min-h-11 items-center rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" href="/mi-cuenta">Mis entradas</a>
             <button className="min-h-11 cursor-pointer rounded-[var(--radius-ctl)] border border-line-strong px-3 hover:bg-surface-2 hover:text-ink" onClick={logout}>Salir</button>
@@ -176,26 +197,34 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </aside>
 
       <div className="min-w-0">
+        <div className="panel-workbar hidden lg:flex">
+          <div className="panel-breadcrumb"><span>Panel del equipo</span><Icon name="chevron" size={14} /><strong>{current?.label ?? 'Panel'}</strong></div>
+          <button type="button" className="panel-search-trigger" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}><Icon name="search" size={17} /><span>Buscar sección</span><kbd aria-hidden>Ctrl K</kbd></button>
+          <a href="/" className="panel-web-link">Ver la web <Icon name="chevron" size={14} /></a>
+        </div>
         {/* Celular: barra superior mínima */}
-        <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
+        <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
           <p className="display min-w-0 flex-1 truncate text-[13px]">Mala Costumbre</p>
+          <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
-          <span className="max-w-[28%] truncate text-xs text-muted">{user.name.split(' ')[0]}</span>
         </header>
 
         <main id="contenido" ref={mainRef} tabIndex={-1} className="panel-content mx-auto max-w-[1280px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:px-10 lg:pt-10 lg:pb-24 xl:px-12">
           <SectionHelp.Provider value={HELP[section]}>
+            <div key={section} className="panel-route">
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>
               : !load.ready ? (load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />)
               : <ErrorBoundary area={`panel/${section || 'inicio'}`} resetKey={section}><Suspense fallback={<SectionSkeleton />}><View key={section} /></Suspense></ErrorBoundary>}
+            </div>
           </SectionHelp.Provider>
         </main>
       </div>
 
       {/* Celular: barra inferior */}
-      <nav aria-label="Panel" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
+      <nav ref={tabsRef} aria-label="Panel" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }} className="panel-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
+        <span className="panel-selection" aria-hidden />
         {tabs.map((t) => (
           <a key={t.section} href={href(t.section)} aria-current={t.section === section ? 'page' : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
             <Icon name={t.icon ?? 'list'} size={22} />
@@ -209,6 +238,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </nav>
 
       <MoreSheet open={more} onClose={() => setMore(false)} groups={groups} section={section} name={user.name} role={roleLabel} onLogout={logout} />
+      <PanelSearch open={search} onClose={() => setSearch(false)} items={items} currentSection={section} />
       {dialog}
       <Toaster />
     </div>
@@ -233,13 +263,14 @@ function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
   return (
     <dialog
       ref={ref}
+      aria-label="Menú del equipo"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="mt-auto mb-0 w-full max-w-none rounded-t-[12px] border-t border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 sm:mx-auto sm:max-w-md"
+      className="panel-more-sheet mt-auto mb-0 w-full max-w-none rounded-t-[12px] border-t border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 sm:mx-auto sm:max-w-md"
     >
       <div className="max-h-[80dvh] overflow-y-auto px-3 pt-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center justify-between px-3 pb-2">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-ctl)] bg-chrome text-sm font-bold text-on-chrome">{name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
             <span className="min-w-0">
               <p className="truncate font-semibold">{name}</p>
