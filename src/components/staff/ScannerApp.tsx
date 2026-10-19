@@ -50,6 +50,13 @@ export default function ScannerApp() {
   }, []);
   useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   useEffect(() => { if (session.user && !state.savedAt && navigator.onLine) void door.download(); }, [session.user, state.savedAt]);
+  // Igual que la puerta: con señal, la lista se renueva sola cada 5 minutos. Sin esto, un bloqueo o una transferencia hechos
+  // durante la noche no llegaban nunca a este celular.
+  useEffect(() => {
+    if (!session.user) return;
+    const id = setInterval(() => { if (navigator.onLine) void door.download(); }, 5 * 60_000);
+    return () => clearInterval(id);
+  }, [session.user]);
   useEffect(() => {
     if (shown?.ok && shown.group?.pending) groupSelect.current?.focus();
   }, [shown]);
