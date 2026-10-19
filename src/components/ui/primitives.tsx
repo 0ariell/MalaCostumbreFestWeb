@@ -9,7 +9,7 @@ export function Card({ children, className = '', as: Tag = 'div', size }: { chil
 /** Título de bloque: oración en negrita, sin mayúsculas. */
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+    <div className="card-heading mb-4 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-[17px] font-semibold tracking-tight text-ink [font-stretch:105%]">{children}</h2>
       {right && <div className="text-sm text-muted [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a:hover]:text-ink">{right}</div>}
     </div>
@@ -27,7 +27,7 @@ const chip: Record<Tone, string> = {
 
 /** Chip de estado: fondo suave + texto del color del estado. Se escanea de un vistazo. */
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${chip[tone]}`}>{children}</span>;
+  return <span className={`ui-badge inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${chip[tone]}`}>{children}</span>;
 }
 
 /**
@@ -64,39 +64,39 @@ export function Progress({ value, max, tone = 'vio', thick, label }: { value: nu
   const w = max > 0 ? Math.min(100, Math.round((value * 100) / max)) : 0;
   const bg = { vio: 'bg-violet', warn: 'bg-warn', bad: 'bg-bad', ok: 'bg-ok', chrome: 'bg-chrome' }[tone];
   return (
-    <div className={`${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-line-strong/60`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label ?? `${value} de ${max}`}>
+    <div className={`ui-progress ${thick ? 'h-2.5' : 'h-1.5'} overflow-hidden rounded-full bg-line-strong/60`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label ?? `${value} de ${max}`}>
       <div className={`h-full rounded-full ${bg}`} style={{ width: `${w}%` }} />
     </div>
   );
 }
 
 /**
- * Franja de cifras (Backstage): un solo bloque dividido por líneas finas, no cuatro tarjetas iguales.
+ * Cifras agrupadas; cada superficie define el tratamiento de sus tarjetas.
  * 2 por fila en el celular (la última sola ocupa todo el ancho); en la compu, todas en una fila.
  */
 export function StatGrid({ children }: { children: ReactNode }) {
   // La cantidad de cifras decide el tamaño del número: con cinco en una fila no entra el mismo que con tres.
   const n = Children.toArray(children).filter(Boolean).length;
-  return <div data-n={Math.min(n, 6)} className="group/stats grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*]:col-span-1">{children}</div>;
+  return <div data-n={Math.min(n, 6)} className="stat-grid group/stats grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*]:col-span-1">{children}</div>;
 }
 
 /** Celda de cifra: etiqueta, número y una línea de contexto. Si tiene href, se toca entera. */
 export function Stat({ label, value, sub, children, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok'; href?: string }) {
   const body = (
     <>
-      <div className="text-[13px] font-medium text-muted">{label}</div>
-      <div className={`num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] group-data-[n=4]/stats:lg:text-[28px] group-data-[n=5]/stats:lg:text-[24px] group-data-[n=6]/stats:lg:text-[22px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
+      <div className="stat-label text-[13px] font-medium text-muted">{label}</div>
+      <div className={`stat-value num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] group-data-[n=4]/stats:lg:text-[28px] group-data-[n=5]/stats:lg:text-[24px] group-data-[n=6]/stats:lg:text-[22px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>
   );
-  const cls = 'block min-w-0 bg-surface p-4 sm:px-6 sm:py-5';
+  const cls = 'stat-card block min-w-0 bg-surface p-4 sm:px-6 sm:py-5';
   return href ? <a href={href} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
 /** Lista de acciones: un bloque con filas separadas por líneas (envolver ActionCard). */
 export function ActionList({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-box)] border border-line bg-surface">{children}</div>;
+  return <div className="action-list flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-box)] border border-line bg-surface">{children}</div>;
 }
 
 /** Fila tocable: título + detalle + flecha. Toda la fila es el botón. Lo urgente (warn) lleva el punto de estado. */
@@ -113,14 +113,14 @@ export function ActionCard({ href, icon, title, detail, tone, onClick }: { href?
       <Icon name="chevron" size={18} className="text-faint" />
     </>
   );
-  const cls = 'flex min-h-16 w-full cursor-pointer items-center gap-3.5 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-2';
+  const cls = 'action-card flex min-h-16 w-full cursor-pointer items-center gap-3.5 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-2';
   return href ? <a href={href} className={cls}>{inner}</a> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 
 /** Rótulo de bloque (Backstage): chico, en mayúsculas, sin caja alrededor; a la derecha, un link. */
 export function SectionLabel({ id, children, right }: { id?: string; children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-2.5 flex items-baseline justify-between gap-3">
+    <div className="section-label mb-2.5 flex items-baseline justify-between gap-3">
       <h2 id={id} className="text-[13px] font-semibold tracking-wide text-muted uppercase">{children}</h2>
       {right && <span className="text-sm text-muted [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-ink [&_button]:min-h-9">{right}</span>}
     </div>
@@ -129,7 +129,7 @@ export function SectionLabel({ id, children, right }: { id?: string; children: R
 
 /** Caja de lista: un bloque con borde y filas adentro (ListRow). */
 export function ListBox({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[var(--radius-box)] border border-line bg-surface px-4 sm:px-5 ${className}`}>{children}</div>;
+  return <div className={`list-box rounded-[var(--radius-box)] border border-line bg-surface px-4 sm:px-5 ${className}`}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -142,7 +142,7 @@ export function Empty({ children }: { children: ReactNode }) {
  */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-[var(--radius-box)] border border-dashed border-line-strong px-6 py-10 text-center">
+    <div className="empty-state flex flex-col items-center gap-2 rounded-[var(--radius-box)] border border-dashed border-line-strong px-6 py-10 text-center">
       <p className="text-[17px] font-semibold">{title}</p>
       {children && <p className="max-w-[46ch] text-[15px] text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}
@@ -166,7 +166,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
+      className="ui-modal mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
     >
       {open && (
         <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
@@ -184,7 +184,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-1 overflow-x-auto">
+    <div className="table-wrap -mx-1 overflow-x-auto">
       <table className="w-full border-collapse text-[15px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-line-strong [&_th]:px-3 [&_th]:py-2.5 [&_th:not(.text-right)]:text-left [&_th]:text-[13px] [&_th]:font-medium [&_th]:text-muted [&_tbody_tr:hover]:bg-surface-2/60 [&_tr:last-child_td]:border-b-0">
         {children}
       </table>

@@ -126,6 +126,6 @@ test('buscar y filtrar por conciliación llama al servidor con los filtros', asy
   await page.goto('/panel/transacciones');
   await page.getByLabel('Conciliación').selectOption('error');
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_recon === 'error')).toBe(true);
-  await page.getByLabel('Buscar').fill('cerveza');
+  await page.getByRole('searchbox', { name: 'Buscar', exact: true }).fill('cerveza');
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_q === 'cerveza')).toBe(true);
 });

@@ -35,7 +35,7 @@ export function SaleControl() {
 
   const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : 'Venta cerrada';
   return (
-    <section aria-label="Venta de entradas" className={`flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
+    <section aria-label="Venta de entradas" className={`panel-sale-control flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 rounded-full ring-4 ${open ? 'bg-ok ring-ok/20' : 'bg-warn ring-warn/20'}`} />{label}</p>
         <p className="mt-0.5 text-sm text-muted break-words">
@@ -70,7 +70,7 @@ export function VibeStats() {
   if (!v) return null;
   const total = v.cornudo + v.infiel;
   return (
-    <section aria-labelledby="vibe">
+    <section aria-labelledby="vibe" className="panel-vibe">
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
         <h2 id="vibe" className="text-[13px] font-semibold tracking-wide text-muted uppercase">¿Cornudos o infieles?</h2>
         <a href="/cornudos" target="_blank" className="inline-flex min-h-9 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">Ver en la web</a>

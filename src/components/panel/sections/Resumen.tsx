@@ -69,38 +69,27 @@ function useMailTodos(): Todo[] {
 
 function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { todos: Todo[]; empty?: string }) {
   return (
-    <section aria-labelledby="todo">
-      <h2 id="todo" className="mb-2.5 text-[13px] font-semibold tracking-wide text-muted uppercase">Para resolver</h2>
+    <section aria-labelledby="todo" className="overview-todos">
+      <SectionLabel id="todo" right={todos.length ? <span className="overview-count">{todos.length} pendientes</span> : undefined}>Para resolver</SectionLabel>
       {todos.length ? (
         <ActionList>
           {todos.map((t, i) => <ActionCard key={i} href={t.href} icon={t.icon} tone={t.tone} title={t.title} detail={t.detail} />)}
         </ActionList>
       ) : (
-        <p className="rounded-[var(--radius-box)] border border-dashed border-line-strong px-5 py-4 text-[16px] text-muted">{empty}</p>
+        <div className="overview-clear"><Icon name="check" size={22} /><p>{empty}</p></div>
       )}
     </section>
-  );
-}
-
-/** Vendidas sobre el aforo, con cuántas ya entraron. */
-function SoldStat({ db }: { db: DB }) {
-  const s = eventSummary(db);
-  const live = db.tickets.filter((t) => t.status !== 'anulada');
-  const inside = live.filter((t) => t.status === 'usada').length;
-  return (
-    <Stat label="Entradas vendidas" href="/panel/ventas" value={<>{s.people}<span className="text-base font-semibold text-muted"> / {s.capacity} · {pct(s.people, s.capacity)}%</span></>}
-      sub={live.length ? `${inside} adentro · ${live.length - inside} por entrar` : 'Todavía nadie'}>
-      <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} />
-    </Stat>
   );
 }
 
 function OwnerOverview() {
   const mailTodos = useMailTodos();
   const db = useDB();
-  const { user } = useSession();
+  const { user, can } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
   const s = eventSummary(db);
+  const live = db.tickets.filter((t) => t.status !== 'anulada');
+  const inside = live.filter((t) => t.status === 'usada').length;
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
@@ -116,22 +105,45 @@ function OwnerOverview() {
     );
   return (
     <>
-      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta`} />
-      <div className="flex flex-col gap-8">
+      <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description="Toda la noche, en un solo lugar.">
+        <div className="overview-countdown"><Icon name="calendar" size={18} /><span><strong>{daysLeft(db)} días</strong><small>para la fiesta</small></span></div>
+      </PageHeader>
+      <div className="overview-flow">
         <SaleControl />
         <PendingTransfers compact />
 
-        <section aria-label="Números">
-          <StatGrid>
-            <SoldStat db={db} />
-            <Stat label="Recaudado" value={money(s.gross)} sub={`${money(s.mp)} Mercado Pago · ${money(s.transfer)} transferencia${s.cash ? ` · ${money(s.cash)} efectivo` : ''}`} href="/panel/ventas" />
-            <Stat label="Saldo de barra vendido" value={money(s.barCreditSold)} sub={`${money(s.barCreditUsed)} ya consumido`} href="/panel/barra" />
-          </StatGrid>
+        <section aria-label="Números" className="overview-metrics">
+          <a className="overview-revenue" href="/panel/ventas">
+            <div className="overview-metric-label"><span>Recaudado</span><Icon name="chevron" size={20} /></div>
+            <p className="overview-amount num">{money(s.gross)}</p>
+            <p className="overview-metric-note">De las compras pagadas</p>
+            <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}</div>
+          </a>
+          <a href="/panel/ventas" className="overview-capacity">
+            <div className="overview-metric-label"><span>Entradas vendidas</span><Icon name="ticket" size={20} /></div>
+            <p className="overview-amount num">{s.people}<span> / {s.capacity}</span></p>
+            <div className="overview-occupancy"><span>Aforo vendido</span><strong>{pct(s.people, s.capacity)}%</strong></div>
+            <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} thick />
+            <p className="overview-metric-note">{inside} adentro · {live.length - inside} por entrar</p>
+          </a>
+          <a href="/panel/barra" className="overview-bar">
+            <div className="overview-metric-label"><span>Saldo de barra vendido</span><Icon name="glass" size={20} /></div>
+            <p className="overview-amount num">{money(s.barCreditSold)}</p>
+            <p className="overview-metric-note">{money(s.barCreditUsed)} ya consumido</p>
+            <span className="overview-card-link">Ver carta y ventas <Icon name="chevron" size={16} /></span>
+          </a>
         </section>
 
-        <TodoList todos={[...mailTodos, ...ownerTodos(db)]} />
-
-        <VibeStats />
+        <div className="overview-workgrid">
+          <TodoList todos={[...mailTodos, ...ownerTodos(db)]} />
+          <div className="overview-side">
+            <section aria-labelledby="quick-actions"><SectionLabel id="quick-actions">A mano</SectionLabel><div className="overview-shortcuts">
+              {can('config.edit') && <><a href="/panel/entradas"><Icon name="ticket" size={20} /><span>Precios y entradas<small>Tandas, cupos y disponibilidad</small></span><Icon name="chevron" size={16} /></a><a href="/panel/escaneos"><Icon name="scan" size={20} /><span>Escaneos de QR<small>El movimiento de puerta y barra</small></span><Icon name="chevron" size={16} /></a></>}
+              {can('users.manage') && <a href="/panel/usuarios"><Icon name="users" size={20} /><span>Accesos del equipo<small>Cada persona, con su permiso</small></span><Icon name="chevron" size={16} /></a>}
+            </div></section>
+            <VibeStats />
+          </div>
+        </div>
       </div>
     </>
   );

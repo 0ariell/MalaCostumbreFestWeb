@@ -105,7 +105,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
     : 'Agotada';
   const bodyId = `tt-body-${type.id}`;
   return (
-    <section aria-label={type.name} className={`rounded-[var(--radius-box)] border bg-surface ${open ? 'border-line-strong' : 'border-line'}`}>
+    <section aria-label={type.name} className={`panel-ticket-card rounded-[var(--radius-box)] border bg-surface ${open ? 'border-line-strong' : 'border-line'}`}>
       <div className="flex items-center gap-2 pr-3 sm:pr-4">
         <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}
           className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-box)] py-3 pl-3 text-left sm:pl-4">
