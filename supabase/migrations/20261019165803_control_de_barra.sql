@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versión 20261019165803).
 -- Control de barra: una caja por persona, cierre a ciegas, anulaciones con motivo y retiros de plata durante la noche.
 --
 -- Idea: cada barman abre SU caja con el fondo que le dieron, cobra, y al cerrar cuenta la plata sin ver cuánto debería haber.
