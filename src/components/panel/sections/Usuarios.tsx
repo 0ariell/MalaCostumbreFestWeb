@@ -27,7 +27,7 @@ const SIGNUP_URL = typeof location !== 'undefined' ? `${location.origin}/registr
  * si ya tiene cuenta, entra al instante; si no, el acceso se activa solo cuando
  * se registra con ese mail. No depende de que llegue un mail.
  */
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 
 export default function Usuarios() {
   const db = useDB();
