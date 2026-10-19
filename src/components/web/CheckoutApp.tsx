@@ -13,6 +13,7 @@ import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, We
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
+import { isResumable, PendingPurchase } from './PendingPurchase';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -113,6 +114,8 @@ function CheckoutForm() {
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
+  // Volvió de Mercado Pago sin pagar: su compra anterior sigue reservando lugar y cupón hasta que venza.
+  const pendingMine = user ? db.orders.filter((o) => o.buyerId === user.id && isResumable(o)) : [];
   const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, roles.includes('owner'))));
   // Igual que el servidor: en pausa o borrador el equipo puede probar la compra; un evento finalizado no vende a nadie.
   const saleClosed = db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
@@ -229,6 +232,7 @@ function CheckoutForm() {
             </section>
           ) : (
             <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-10">
+              {pendingMine[0] && <PendingPurchase order={pendingMine[0]} />}
               {error && <p role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
               <section className="flex flex-col gap-5" aria-labelledby="co-datos">
                 <div>

@@ -154,6 +154,8 @@ export interface Order {
   paidAt?: ISODate;
   createdBy: ID;
   mpPaymentId?: string;
+  /** Preferencia de Mercado Pago: con ella se retoma el pago de una compra pendiente. */
+  mpPreferenceId?: string | null;
   /** Plan 14: cómo se pagó. */
   payMethod?: 'mp' | 'transferencia' | 'gratis' | 'beneficio' | 'efectivo';
   /** Código corto para el concepto de la transferencia (MC-12345). */
