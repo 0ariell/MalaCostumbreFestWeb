@@ -229,6 +229,8 @@ export interface BarSale {
   extraMethod?: 'efectivo' | 'qr_mp';
   at: ISODate;
   by: ID;
+  /** Si la venta se deshizo. */
+  voidedAt?: ISODate | null;
 }
 
 export interface BlacklistEntry { dni: string; name: string; reason: string; at: ISODate; by: ID }
