@@ -20,7 +20,7 @@ const when = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long'
 const PASS_LABEL: Record<string, string> = { mesa: 'MESA VIP', vip: 'VOUCHER VIP', barra: 'ENTRADA + CONSUMO' };
 function passLabel(p: { kind?: string; vip: boolean }, i: number) { return `${PASS_LABEL[p.kind ?? ''] ?? (p.vip ? 'VIP' : 'ENTRADA')} ${i + 1}`; }
 function dataTable(rows: [string, string][]) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;white-space:nowrap;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>`;
 }
 
 /** Avisos sin QR: transferencia pendiente, reserva vencida, devolución y arrepentimiento. Mismo diseño que las entradas. */
@@ -131,8 +131,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
       subject: hasAccount ? 'Ya tenés acceso al equipo de Mala Costumbre' : 'Te sumaron al equipo de Mala Costumbre',
       title: hasAccount ? 'Ya tenés acceso.' : 'Te sumaron al equipo.',
       intro: hasAccount
-        ? `Te asignaron el rol de ${role}. Ya podés ingresar al panel con tu cuenta habitual.`
-        : `Te invitamos a formar parte del equipo de Mala Costumbre como ${role}.`,
+        ? `Ahora sos ${role} en Mala Costumbre.`
+        : `Te sumaron al equipo de Mala Costumbre como ${role}.`,
     },
   };
   const { subject, title, intro } = variants[mail.kind as keyof typeof variants];
@@ -164,20 +164,19 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     : `${origin}/registro?next=%2Fpanel`;
   const actionLabel = hasAccount ? 'Ingresar al panel' : 'Crear mi cuenta';
 
+  const firstName = mail.name?.trim().split(/\s+/)[0];
   const teamHtml = team ? mailPaper(`
-    <p class="mail-paper-text" style="margin:0 0 12px;font-family:${MAIL_FONT};font-size:16px;line-height:24px;font-weight:700;color:#15111c;">${escape(mail.name ? `Hola ${mail.name}:` : '¡Hola!')}</p>
+    <p class="mail-paper-text" style="margin:0 0 12px;font-family:${MAIL_FONT};font-size:16px;line-height:24px;font-weight:700;color:#15111c;">${escape(firstName ? `Hola, ${firstName}.` : '¡Hola!')}</p>
     ${mailParagraph(hasAccount
-      ? `Te asignaron el rol de ${role}. Tu acceso al panel ya está habilitado para ingresar con tu cuenta habitual.`
-      : `Te invitamos a formar parte del equipo de Mala Costumbre como ${role}. Para activar tu acceso, creá una cuenta utilizando este mismo correo electrónico.`, true)}
-    ${!hasAccount ? mailParagraph('El registro utiliza email y una contraseña personal. Cuando te registres con este correo, tu rol y herramientas del panel quedan habilitados automáticamente.', true) : ''}
-    <div style="padding:16px 0 20px;">
+      ? `Ya podés entrar al panel con tu mail y tu contraseña de siempre. Vas a ver las herramientas de ${role}.`
+      : 'Para entrar, creá tu cuenta con este mismo mail. Apenas la confirmes, el panel se abre solo con las herramientas de tu rol.', true)}
+    <div style="padding:8px 0 20px;">
       ${mailButton(actionUrl, actionLabel)}
     </div>
     <p class="mail-paper-text" style="margin:0 0 16px;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;word-break:break-all;">
-      Enlace directo:<br>
+      Si el botón no anda, copiá este link:<br>
       <a href="${escape(actionUrl)}" style="color:#15111c;text-decoration:underline;">${escape(actionUrl)}</a>
     </p>
-    ${mailParagraph('Por seguridad, nunca te vamos a pedir tu contraseña por correo.', true, true)}
   `) : '';
 
   const teamText = team ? [
@@ -188,8 +187,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     intro,
     '',
     hasAccount
-      ? `Te asignaron el rol de ${role}. Ya podés ingresar al panel con tu cuenta habitual.`
-      : `Para activar tu acceso, creá una cuenta utilizando este mismo correo electrónico. El registro utiliza email y contraseña, y tu acceso se activa automáticamente.`,
+      ? `Ya podés entrar al panel con tu mail y tu contraseña de siempre.`
+      : 'Para entrar, creá tu cuenta con este mismo mail. Apenas la confirmes, el panel se abre solo con las herramientas de tu rol.',
     '',
     `${actionLabel}: ${actionUrl}`,
     '',
@@ -201,7 +200,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     ? (hasAccount ? `Acceso activado como ${role} en Mala Costumbre.` : `Te sumaron al equipo como ${role}. Creá tu cuenta para ingresar.`)
     : reminder ? reminderDetail : test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.';
   const footer = team
-    ? 'Invitación enviada por el equipo de Mala Costumbre. Por seguridad, nunca te pediremos contraseñas por correo.'
+    ? 'Nunca te vamos a pedir tu contraseña por mail ni por mensaje.'
     : reminder ? 'Recordatorio programado por el equipo de Mala Costumbre.' : test ? 'Prueba solicitada desde el panel de Mala Costumbre.' : `${instruction} ${notes}`;
 
   const summary: [string, string][] = !o ? [] : [
