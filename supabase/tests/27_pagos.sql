@@ -78,9 +78,9 @@ update orders set reserved_until = now() - interval '1 minute' where id = :'o2';
 select expire_reservations();
 select pg_temp.check((select status from orders where id = :'o2') = 'expirada', 'la reserva vencida se libera');
 select pg_temp.check(confirm_mp_payment(:'o2', 'MP-901', 'approved', (select total from orders where id = :'o2'), 'ARS') = 'aprobado', 'pago tardío con cupo: se emite');
--- Rechazo libera la reserva
+-- Un rechazo es un intento: la reserva sigue hasta vencer
 select pg_temp.check(confirm_mp_payment(:'o3', 'MP-902', 'rejected', 0, 'ARS') = 'rechazado', 'rechazado');
-select pg_temp.check((select status from orders where id = :'o3') = 'expirada', 'el rechazo libera la reserva');
+select pg_temp.check((select status from orders where id = :'o3') = 'pendiente', 'el rechazo no libera la reserva');
 revoke execute on function create_order(uuid, jsonb, jsonb, text, text) from authenticated;
 set role authenticated;
 select pg_temp.check(pg_temp.err($q$select create_order('e0000000-0000-0000-0000-000000000001', '[]', '{}')$q$) like '%permission denied%', 'el navegador no puede crear órdenes directamente');
