@@ -9,13 +9,14 @@
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
+import { money } from '@/lib/domain/money';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
 export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title: string; productId: string | null; productName: string | null; quantity: number; pct: number | null; amount: number | null; category: string | null }
 export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[]; dni?: string; fijo: boolean }
 interface BarResult { saleId: string; total: number; discount: number; fromWallet: number; extra: number; balance: number | null; repeated: boolean; queued?: boolean }
 export type BarMethod = 'efectivo' | 'qr_mp';
-interface Queued { ref: string; items: { product_id: string; quantity: number }[]; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
+interface Queued { ref: string; items: { product_id: string; quantity: number }[]; total?: number; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
 
 const QUEUE_KEY = 'mc-bar-queue';
 const MIGRATION_KEY = `${QUEUE_KEY}:migration`;
@@ -124,6 +125,13 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
       return { started: true, uploaded: true, storageOk, stop: !storageOk };
     } catch (e) {
       if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
+      // Un producto que ya no está en la carta (lo borraron mientras esta venta esperaba señal) no se arregla reintentando:
+      // se saca de la cola para que no frene al resto ni bloquee el cierre de caja, y queda anotada para que un dueño la cargue.
+      if ((e as { kind?: string }).kind === 'server' && /no est[aá] en la carta/i.test((e as Error).message)) {
+        const removed = removeQueued(q.ref, key);
+        if (removed) writeReview([...readReview(), { ref: q.ref, message: `Una venta${q.total ? ` de ${money(q.total)}` : ''} no se pudo cargar: un producto ya no está en la carta.`, at: Date.now() }]);
+        return { started: true, uploaded: false, storageOk: removed, stop: !removed };
+      }
       const attempts = (q.attempts ?? 0) + 1;
       const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
       const storageOk = writeQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x), key);
@@ -172,11 +180,11 @@ export const bar = {
   },
 
   /** Registra la venta. Sin señal y sin QR: queda en cola y se sube sola (no se pierde ni se duplica). */
-  async charge(input: { walletId: string | null; items: { productId: string; quantity: number }[]; method: BarMethod; station: string; ref: string; perkId?: string | null }): Promise<Result<BarResult>> {
+  async charge(input: { walletId: string | null; total?: number; items: { productId: string; quantity: number }[]; method: BarMethod; station: string; ref: string; perkId?: string | null }): Promise<Result<BarResult>> {
     const items = input.items.map((i) => ({ product_id: i.productId, quantity: i.quantity }));
     const at = new Date().toISOString();
     const usesQr = !!input.walletId || !!input.perkId;
-    if (!usesQr && typeof navigator !== 'undefined' && navigator.onLine === false) return this.enqueue({ ref: input.ref, items, method: input.method, station: input.station, at });
+    if (!usesQr && typeof navigator !== 'undefined' && navigator.onLine === false) return this.enqueue({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
     try {
       const r = await rpc('bar_charge_v2', {
         p_event: activeEventId, p_wallet: input.walletId, p_items: items, p_method: input.method, p_station: input.station,
@@ -185,7 +193,7 @@ export const bar = {
       void remoteStore.sync();
       return ok(toResult(r));
     } catch (e) {
-      if (isNetwork(e) && !usesQr) return this.enqueue({ ref: input.ref, items, method: input.method, station: input.station, at });
+      if (isNetwork(e) && !usesQr) return this.enqueue({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
       return fail(isNetwork(e) ? 'Sin señal: no se pudo usar el saldo. Probá de nuevo (no se cobra dos veces) o cobrá todo aparte.' : (e as Error).message);
     }
   },

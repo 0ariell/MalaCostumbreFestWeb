@@ -90,7 +90,7 @@ export default function BarApp() {
     setBusy(true);
     // La misma venta conserva su referencia si una respuesta se corta y el operador reintenta.
     const ref = saleRef.current;
-    const r = await bar.charge({ walletId: client?.walletId ?? null, items: lines.map((l) => ({ productId: l.p.id, quantity: l.q })), method, station, ref, perkId: perk?.linkId ?? null });
+    const r = await bar.charge({ walletId: client?.walletId ?? null, total: lines.reduce((a, l) => a + l.p.price * l.q, 0), items: lines.map((l) => ({ productId: l.p.id, quantity: l.q })), method, station, ref, perkId: perk?.linkId ?? null });
     setBusy(false);
     if (!r.ok) return toast(r.error, 'bad');
     const s = r.value;
@@ -127,7 +127,7 @@ export default function BarApp() {
         <div className="flex flex-col gap-5">
           {review > 0 && (
             <div role="status" className="flex items-start justify-between gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2.5 text-sm font-semibold text-warn-ink">
-              <span>{review === 1 ? 'Una venta no se pudo deshacer sola' : `${review} ventas no se pudieron deshacer solas`}: pedile a un dueño que la anule desde el panel (Barra).</span>
+              <span>{review === 1 ? 'Una venta quedó sin resolver' : `${review} ventas quedaron sin resolver`} (no se pudo cargar o deshacer sola): anotala y avisale a un dueño.</span>
               <button type="button" className="min-h-11 shrink-0 cursor-pointer px-2 underline underline-offset-4" onClick={() => bar.clearReview()}>Entendido</button>
             </div>
           )}

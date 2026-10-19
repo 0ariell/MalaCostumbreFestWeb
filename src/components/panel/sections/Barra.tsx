@@ -19,7 +19,7 @@ export default function Barra() {
   const sold = live.reduce((a, w) => a + w.initial, 0);
   const used = live.reduce((a, w) => a + w.initial - w.balance, 0);
   const units = new Map<string, number>();
-  db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
+  db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
     <>
       <PageHeader title="Barra" />
@@ -56,7 +56,7 @@ function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td className="num text-right">{sold}</td>
       <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
-      <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar?" onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
+      <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar? Si una barra tiene una venta sin señal con este producto, no se va a poder cargar." onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
     </tr>
   );
 }

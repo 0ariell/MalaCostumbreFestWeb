@@ -165,6 +165,26 @@ describe('cola de barra sin señal', () => {
     expect(bar.reviewCount()).toBe(0);
   });
 
+  it('una venta con un producto que ya no está en la carta no frena al resto ni bloquea el cierre', async () => {
+    const huerfana = { ...sale, total: 4500 };
+    const otra = { ...sale, ref: 'venta-2', at: '2026-10-14T23:10:00.000Z' };
+    const saved = storage([huerfana, otra]);
+    authenticated();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      const ref = JSON.parse(String(init?.body || '{}')).p_ref;
+      calls.push(ref);
+      if (ref === 'venta-1') return new Response(JSON.stringify({ message: 'Hay un producto que no está en la carta' }), { status: 400 });
+      return new Response(JSON.stringify({ sale_id: 's2', total: 1000, from_wallet: 0, extra: 1000 }));
+    }));
+
+    expect(await bar.syncNow()).toBe(1);
+    expect(calls).toEqual(['venta-1', 'venta-2']);
+    expect(saved.read()).toEqual([]);
+    expect(bar.reviewCount()).toBe(1);
+    bar.clearReview();
+  });
+
   it('no confirma el deshacer si no puede guardar la eliminación de la cola', async () => {
     let allowWrites = true;
     vi.stubGlobal('localStorage', {
