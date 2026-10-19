@@ -5,7 +5,7 @@ import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
-import { clearCart, clearRef, getCart, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
+import { clearCart, clearRef, getCart, rememberPendingOrder, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
 import { EVENT_CONTENT } from '@/config/event';
@@ -157,7 +157,7 @@ function CheckoutForm() {
       return;
     }
     const r = res.value;
-    if (r.initPoint) { location.href = r.initPoint; return; }   // Mercado Pago
+    if (r.initPoint) { rememberPendingOrder(r.orderId); location.href = r.initPoint; return; }   // Mercado Pago
     clearCart();
     location.replace(`/checkout?orden=${r.orderId}&estado=${r.free ? 'gratis' : 'transferencia'}`);
   }

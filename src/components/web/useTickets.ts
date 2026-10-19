@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch, TicketType } from '@/lib/domain/types';
-import { captureRefFromUrl, emptyCart, getCart, getRef, setCart, subscribeCart } from '@/lib/data/cart';
+import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
 import { remoteStore } from '@/lib/data/supabase/store';
 
 export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
@@ -18,6 +18,17 @@ export function useTickets() {
   const cart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
   const [ref, setRefState] = useState<string | null>(null);
   useEffect(() => { captureRefFromUrl(); setRefState(getRef()); }, []);
+  // Pagó en Mercado Pago y no volvió al sitio: si esa compra ya está pagada, el carrito se vacía solo.
+  useEffect(() => {
+    const id = pendingOrderId();
+    if (!id) return;
+    let live = true;
+    void api.orderStatus(id).then((r) => {
+      if (!live || !r.ok || r.value.status === 'pendiente') return;
+      if (r.value.status === 'pagada') clearCart(); else forgetPendingOrder();
+    });
+    return () => { live = false; };
+  }, []);
 
   const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
   const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
