@@ -145,6 +145,26 @@ describe('cola de barra sin señal', () => {
     expect(calls).toEqual(['void', 'void']);
   });
 
+  it('un deshacer que el servidor rechaza no frena las ventas de atrás ni bloquea el cierre', async () => {
+    const otra = { ...sale, ref: 'venta-2', at: '2026-10-14T23:10:00.000Z' };
+    const saved = storage([{ ...sale, uploadStarted: true, undoRequested: true }, otra]);
+    authenticated();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const ref = JSON.parse(String(init?.body || '{}')).p_ref;
+      if (url.endsWith('/bar_void')) { calls.push(`void:${ref}`); return new Response(JSON.stringify({ message: 'Pasaron más de 5 minutos: solo un dueño puede anularla.' }), { status: 400 }); }
+      calls.push(`charge:${ref}`);
+      return new Response(JSON.stringify({ sale_id: 's2', total: 1000, from_wallet: 0, extra: 1000 }));
+    }));
+
+    expect(await bar.syncNow()).toBe(1);               // subió la venta de atrás
+    expect(calls).toEqual(['void:venta-1', 'charge:venta-2']);
+    expect(saved.read()).toEqual([]);                  // la cola quedó vacía: se puede cerrar caja
+    expect(bar.reviewCount()).toBe(1);                 // y queda el aviso para un dueño
+    bar.clearReview();
+    expect(bar.reviewCount()).toBe(0);
+  });
+
   it('no confirma el deshacer si no puede guardar la eliminación de la cola', async () => {
     let allowWrites = true;
     vi.stubGlobal('localStorage', {

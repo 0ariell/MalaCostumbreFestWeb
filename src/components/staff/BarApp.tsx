@@ -39,6 +39,7 @@ export default function BarApp() {
   const saleRef = useRef(newRef());
   const scannerDialog = useRef<HTMLDialogElement>(null);
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
+  const review = useSyncExternalStore(bar.subscribe, bar.reviewCount, () => 0);
   const [online, setOnline] = useState(true);
   useWakeLock(true);
   useEffect(() => { bar.bindUser(session.user?.id ?? null); }, [session.user]);
@@ -124,6 +125,12 @@ export default function BarApp() {
       <div className="grid items-start gap-6 pb-[var(--dock,240px)] lg:grid-cols-[1fr_360px] lg:pb-0">
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
+          {review > 0 && (
+            <div role="status" className="flex items-start justify-between gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2.5 text-sm font-semibold text-warn-ink">
+              <span>{review === 1 ? 'Una venta no se pudo deshacer sola' : `${review} ventas no se pudieron deshacer solas`}: pedile a un dueño que la anule desde el panel (Barra).</span>
+              <button type="button" className="min-h-11 shrink-0 cursor-pointer px-2 underline underline-offset-4" onClick={() => bar.clearReview()}>Entendido</button>
+            </div>
+          )}
           {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Barra: carta y ventas.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>
