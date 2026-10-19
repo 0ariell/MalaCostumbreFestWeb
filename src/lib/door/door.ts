@@ -125,10 +125,16 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
   }
   return data as T;
 }
+/** Por qué no se están subiendo los ingresos cuando NO es falta de señal (permiso sacado, error del servidor). Vacío si todo va bien. */
+let syncProblem = '';
+function setSyncProblem(next: string) { if (next === syncProblem) return; syncProblem = next; listeners.forEach((fn) => fn()); }
 const isNetwork = (e: unknown) => { const kind = (e as { kind?: string })?.kind; return !kind || kind === 'token'; };
 
 /** Marca la entrada como usada en la lista local (para que el modo sin señal no la deje pasar de nuevo). */
+/** Ingresos marcados mientras se está bajando la lista: la respuesta del servidor se tomó antes y no los trae. */
+let usedDuringDownload: Map<string, string> | null = null;
 function markUsed(ticketId: string, at: string) {
+  usedDuringDownload?.set(ticketId, at);
   const e = index.get(ticketId);
   if (!e) return;
   state.entries = state.entries.map((x) => (x.ticketId === ticketId ? { ...x, status: 'usada', usedAt: at } : x));
@@ -151,6 +157,7 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
 export const door = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   get: () => snapshot,
+  problem: () => syncProblem,
   bindUser(userId: string | null) {
     if (!userId) {
       scopeKey = null;
@@ -173,11 +180,14 @@ export const door = {
 
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+    const seen = new Map<string, string>();
+    usedDuringDownload = seen;
     try {
       const rows = await rpc<any[]>('door_list_v2', { p_event: activeEventId }, 30000);
       const previous = cloneState();
-      // Lo que esta puerta marcó y todavía no subió sigue contando como usado.
-      const pending = new Map(state.queue.map((q) => [q.ticket_id, q.at]));
+      // Lo que esta puerta marcó y todavía no subió sigue contando como usado, igual que lo que se escaneó con señal
+      // mientras la lista se estaba bajando (el servidor la armó antes de esos ingresos).
+      const pending = new Map([...seen, ...state.queue.map((q): [string, string] => [q.ticket_id, q.at])]);
       state.entries = rows.map((r) => ({
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
         status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key,
@@ -192,7 +202,7 @@ export const door = {
       return { ok: true, count: rows.length };
     } catch (e) {
       return { ok: false, error: (e as { kind?: string }).kind === 'auth' ? 'Tu usuario no tiene permiso de puerta.' : 'No se pudo bajar la lista. Revisá la señal y probá de nuevo.' };
-    }
+    } finally { usedDuringDownload = null; }
   },
 
   /** Escaneo: primero la base; si no hay señal, la lista del celular. */
@@ -318,8 +328,15 @@ export const door = {
       }
       if (scopeKey === expectedScope) { state = latest; save(); }
       else save(latest, expectedScope, false);
+      setSyncProblem('');
       return batch.length;
-    } catch { return 0; }
+    } catch (e) {
+      // Sin señal se reintenta en silencio; un permiso sacado o un rechazo del servidor no se arregla esperando: hay que avisar.
+      if (!isNetwork(e)) setSyncProblem((e as { kind?: string }).kind === 'auth'
+        ? 'Tu usuario ya no tiene permiso de puerta: los ingresos de este celular no se están subiendo. Avisale a un dueño.'
+        : 'El sistema rechazó los ingresos pendientes de este celular. Avisale a un dueño.');
+      return 0;
+    }
   },
 
   clearConflicts() { state.conflicts = []; save(); },
