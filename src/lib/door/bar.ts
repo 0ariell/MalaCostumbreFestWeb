@@ -83,6 +83,24 @@ let syncing = false;
 type UploadOutcome = { started: boolean; uploaded: boolean; storageOk: boolean; stop: boolean };
 const uploads = new Map<string, Promise<UploadOutcome>>();
 
+/**
+ * Un "deshacer" que el servidor rechaza (por ejemplo, pasaron más de 5 minutos y solo un dueño puede anular) no se puede cumplir
+ * reintentando: se saca de la cola para que no frene al resto ni bloquee el cierre de caja, y queda anotado para avisar.
+ */
+export interface ReviewItem { ref: string; message: string; at: number }
+const reviewKey = () => (boundUserId ? `mc-bar-review:${activeEventId}:${boundUserId}` : null);
+function readReview(): ReviewItem[] {
+  const key = reviewKey();
+  if (!key) return [];
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function writeReview(items: ReviewItem[]) {
+  const key = reviewKey();
+  if (!key) return;
+  try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* sin almacenamiento */ }
+  listeners.forEach((fn) => fn());
+}
+
 function removeQueued(ref: string, key = boundQueueKey): boolean {
   return writeQueue(readQueue(key).filter((x) => x.ref !== ref), key);
 }
@@ -124,6 +142,9 @@ function toResult(r: Record<string, any>): BarResult {
 export const bar = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   pending: () => readQueue().length,
+  /** Deshacer que no se pudo cumplir solo: hay que avisarle a un dueño para que la anule desde el panel. */
+  reviewCount: () => readReview().length,
+  clearReview() { writeReview([]); },
   bindUser(userId: string | null) {
     if (!userId) {
       boundUserId = null;
@@ -201,7 +222,12 @@ export const bar = {
           await rpc('bar_void', { p_ref: current.ref }, 10000, expectedUserId);
           if (!removeQueued(current.ref, expectedQueueKey)) break;
           void remoteStore.sync();
-        } catch { break; }
+        } catch (e) {
+          // Sin señal o sin permiso: se corta y se reintenta después. Un rechazo del servidor no se arregla esperando.
+          if (isNetwork(e) || (e as { kind?: string }).kind !== 'server') break;
+          if (!removeQueued(current.ref, expectedQueueKey)) break;
+          writeReview([...readReview(), { ref: current.ref, message: (e as Error).message, at: Date.now() }]);
+        }
         continue;
       }
       if ((current.nextTryAt ?? 0) > Date.now()) continue;
