@@ -136,15 +136,18 @@ function deadlineText(value: string) {
 function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size: number } | null; onClose: () => void }) {
   const [f, setF] = useState({ name: '', dni: '', email: '' });
   const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);
   const group = (transfer?.size ?? 1) > 1;
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (!transfer) return;
+    if (!sure) { setSure(true); return; }
     setBusy(true);
     const res = await api.transferTicket(transfer.ticket.id, f);
     setBusy(false);
-    if (report(res, `${group ? 'Grupo transferido' : 'Entrada transferida'} a ${f.name}. Tu QR anterior ya no sirve.`)) { setF({ name: '', dni: '', email: '' }); onClose(); }
+    if (report(res, `${group ? 'Grupo transferido' : 'Entrada transferida'} a ${f.name}. Tu QR anterior ya no sirve.`)) { setF({ name: '', dni: '', email: '' }); setSure(false); onClose(); }
   }
+  const edit = (patch: Partial<typeof f>) => { setSure(false); setF({ ...f, ...patch }); };
   return (
     <Modal open={!!transfer} onClose={onClose} title={group ? 'Transferir el grupo' : 'Transferir entrada'}>
       <p className="text-sm text-muted">
@@ -154,12 +157,13 @@ function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size
         {' '}Le llega su QR por mail y puede entrar con DNI, sin registrarse. Revisá bien el mail antes de confirmar. Esto no se puede deshacer.
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => edit({ name: e.target.value })} minLength={3} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
-          <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required pattern="[0-9. ]{7,10}" title="El DNI tiene 7 u 8 números" value={f.dni} onChange={(e) => edit({ dni: e.target.value })} /></Field>
+          <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => edit({ email: e.target.value })} /></Field>
         </div>
-        <Pill type="submit" loading={busy} className="mt-2 w-full">{group ? 'Transferir el grupo' : 'Transferir'}</Pill>
+        {sure && <p role="status" className="text-sm font-semibold text-chrome">¿Seguro? Va a {f.name}, mail {f.email}. No se puede deshacer.</p>}
+        <Pill type="submit" loading={busy} className="mt-2 w-full">{sure ? 'Sí, transferir' : group ? 'Transferir el grupo' : 'Transferir'}</Pill>
       </form>
     </Modal>
   );

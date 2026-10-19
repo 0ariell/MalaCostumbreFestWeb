@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, Empty, Stat, StatGrid } from '@/components/ui/primitives';
 import { PageHeader } from './shared';
 
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 
 export default function Bandeja() {
   const { can } = useSession();

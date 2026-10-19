@@ -2,9 +2,9 @@ import type { Batch, DB, TicketType } from './types';
 
 export const available = (b: Batch) => Math.max(0, b.quota - b.sold - b.reserved);
 
-/** El owner no tiene topes comerciales por compra/DNI; el inventario sigue siendo real. */
+/** El tope es uno solo por persona (maxPerOrder del tipo); el owner no lo tiene, el inventario sigue siendo real. Las tandas gratis viejas pueden tener un tope propio menor. */
 export function purchaseLimit(t: TicketType, b: Batch, owner = false): number {
-  return owner ? available(b) : Math.min(available(b), t.maxPerOrder, b.free ? b.maxPerDni ?? 1 : Infinity);
+  return owner ? available(b) : Math.min(available(b), t.maxPerOrder, b.free && b.maxPerDni ? b.maxPerDni : Infinity);
 }
 
 export function batchesOf(db: DB, typeId: string): Batch[] {

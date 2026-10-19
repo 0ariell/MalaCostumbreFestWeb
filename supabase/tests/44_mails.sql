@@ -15,6 +15,7 @@ update mail_outbox set status='omitido';
 update profiles set email='owner-mail@mail.test' where id=:'owner';
 update events set starts_at=now()+interval '30 days',capacity=2000,status='en_venta' where id=:'ev';
 update batches set quota=quota+20 where ticket_type_id='71000000-0000-0000-0000-000000000001' and not free;
+update ticket_types set max_per_order=1000 where id='71000000-0000-0000-0000-000000000001'; -- el máximo por persona suma compras: estas pruebas compran muchas veces con el mismo DNI
 select create_order_for(:'c1',:'ev','[{"ticket_type_id":"71000000-0000-0000-0000-000000000001","quantity":3}]','{"name":"Uno Comprador","dni":"30100100","email":"uno@mail.com"}') as ord \gset
 select pg_temp.check(not exists(select 1 from mail_outbox where order_id=:'ord'),'reserva impaga no manda');
 select confirm_payment(:'ord','MAIL-'||:'ord',true);

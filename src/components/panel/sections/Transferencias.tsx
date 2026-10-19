@@ -31,7 +31,10 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   );
 
   async function act(id: string, ok: boolean, who: string) {
-    if (!ok && !(await confirm({ title: '¿Rechazar la transferencia?', text: `Se rechaza la transferencia de ${who} y se libera el lugar.`, ok: 'Rechazar', danger: true }))) return;
+    const asked = ok
+      ? await confirm({ title: '¿Ya viste la plata?', text: `Se emiten las entradas de ${who} y se las mandamos por mail.`, ok: 'Sí, confirmar' })
+      : await confirm({ title: '¿Rechazar la transferencia?', text: `Se rechaza la transferencia de ${who} y se libera el lugar.`, ok: 'Rechazar', danger: true });
+    if (!asked) return;
     setBusy(id);
     const r = ok ? await sales.confirmTransfer(id) : await sales.rejectTransfer(id);
     setBusy(null);

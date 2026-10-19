@@ -7,7 +7,7 @@ import { money } from './money';
  */
 const FIELD: Record<string, string> = {
   name: 'nombre', price: 'precio', quota: 'cupo', service_fee: 'cargo de servicio', address: 'dirección', doors_open: 'apertura de puertas',
-  capacity: 'aforo', status: 'estado', bar_credit: 'saldo de barra', max_per_order: 'máximo por compra', description: 'descripción',
+  capacity: 'aforo', status: 'estado', bar_credit: 'saldo de barra', max_per_order: 'máximo por persona', description: 'descripción',
   active: 'disponible', tiers: 'escalones', settings: 'ajustes', venue: 'lugar', kind: 'tipo', people_per_unit: 'personas por unidad',
   calc: 'cálculo', beneficiary: 'para', applies_to: 'canal', requires_check_in: 'solo con ingreso', reason: 'motivo', role: 'rol',
   category: 'categoría', starts_at: 'fecha', min_age: 'edad mínima', discount_pct: 'descuento', max_uses: 'usos máximos',

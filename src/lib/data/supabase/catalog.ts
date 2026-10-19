@@ -158,7 +158,7 @@ export const catalog = {
   },
 
   async updateTicketType(id: string, patch: Partial<TicketType>): Promise<Result> {
-    if (patch.maxPerOrder !== undefined && !positive(patch.maxPerOrder)) return fail('El máximo por compra tiene que ser al menos 1.');
+    if (patch.maxPerOrder !== undefined && !positive(patch.maxPerOrder)) return fail('El máximo por persona tiene que ser al menos 1.');
     if (patch.barCredit !== undefined && !nonNegative(patch.barCredit)) return fail('El saldo de barra no puede ser negativo.');
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, toRow(patch, TYPE_COLS)));
   },

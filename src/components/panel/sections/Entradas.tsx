@@ -84,7 +84,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
   const enabled = type.active !== false;
   async function save() {
     if (!f.name.trim()) { report({ ok: false, error: 'El nombre de la entrada es obligatorio.' }, ''); return; }
-    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por compra debe ser al menos 1.' }, ''); return; }
+    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por persona debe ser al menos 1.' }, ''); return; }
     if (!Number.isInteger(f.peoplePerUnit) || f.peoplePerUnit < 1) { report({ ok: false, error: 'Las personas por unidad deben ser al menos 1.' }, ''); return; }
     setBusy(true);
     const changes = d.changes();
@@ -166,7 +166,7 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
               </div>
             </Field>}
             <Field label="Consumo por defecto" hint="Se usa en las tandas que lo heredan"><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => setF({ ...f, barCredit: Number(e.target.value) })} /></Field>
-            <Field label="Máximo por compra"><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
+            <Field label="Máximo por persona" hint="Vale por compra y sumando todas las compras de la misma persona (mismo DNI)."><input id={`tt-max-${type.id}`} className="input num" type="number" min={1} value={f.maxPerOrder} onChange={(e) => setF({ ...f, maxPerOrder: Number(e.target.value) })} /></Field>
             <Field label="Personas por unidad" hint={nothingSold ? 'Mesa de 10 = 10' : 'No se cambia con ventas hechas'}><input id={`tt-ppu-${type.id}`} className="input num" type="number" min={1} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(e) => setF({ ...f, peoplePerUnit: Math.max(1, Number(e.target.value) || 1) })} /></Field>
             <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10.">
               <input id={`tt-pct-${type.id}`} className="input num" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => setF({ ...f, commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
@@ -271,7 +271,7 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
         <div className="flex gap-1.5">
           {x.free ? <span className="input flex min-w-0 flex-1 items-center py-1.5 text-muted">Sin cobro</span>
             : <MoneyInput aria-label={`Precio ${batch.name}`} id={`bp-${batch.id}`} className="input num w-full min-w-0 flex-1 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} />}
-          <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free, maxPerDni: !x.free ? x.maxPerDni ?? 1 : x.maxPerDni })}
+          <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free })}
             className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold transition-colors ${x.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
         </div>
       </div>
@@ -288,13 +288,12 @@ function LegacyBatchRow({ batch, state, solo = false }: { batch: Batch; state: R
       </div>
       <details className="col-span-2 md:col-span-7">
         <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">
-          {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.maxPerDni ? `${x.maxPerDni} por persona` : '', x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
+          {solo ? 'Reglas' : 'Reglas de la tanda'}{[x.barCredit ? `consumición ${money(x.barCredit)}` : '', x.entryUntil && `entra hasta ${x.entryUntil}`, x.serviceFee ? `servicio ${money(x.serviceFee)}` : ''].filter(Boolean).map((t) => ` · ${t}`).join('') || ' · ninguna'}
         </summary>
         <div className="mt-2 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
           <Field label="Descripción en la web" clear={() => d.set({ description: '' })} className="sm:col-span-2"><input id={`bd-desc-${batch.id}`} className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           <Field label="Consumición por unidad"><MoneyInput id={`bc-${batch.id}`} className="input num" value={x.barCredit ?? ''} onChange={(e) => d.set({ barCredit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
           <Field label="Entra hasta (hora)" clear={() => d.set({ entryUntil: '' })}><input id={`bu-${batch.id}`} className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
-          <Field label="Tope por persona (DNI)"><input id={`bd-${batch.id}`} className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
           {!x.free && <Field label="Costo de servicio (lo paga el cliente)" hint="0 = lo absorben ustedes"><MoneyInput id={`bf-${batch.id}`} className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
         </div>
       </details>
@@ -375,7 +374,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
             <Field label="Precio ($)">
               <div className="flex gap-1.5">
                 {x.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span> : <MoneyInput aria-label={`Precio ${batch.name}`} className="input num min-w-0 flex-1" value={x.price || ''} onChange={(e) => d.set({ price: Number(e.target.value) })} />}
-                <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free, maxPerDni: !x.free ? x.maxPerDni ?? 1 : x.maxPerDni })} className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${x.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
+                <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free })} className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${x.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
               </div>
             </Field>
             <Field label="Cupo total"><input className="input num" type="number" min={batch.sold + batch.reserved} value={x.quota} onChange={(e) => d.set({ quota: Number(e.target.value) })} /></Field>
@@ -397,7 +396,6 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
                 {barMode === 'custom' && <MoneyInput className="input num mt-2" value={x.barCredit && x.barCredit > 0 ? x.barCredit : defaultBarCredit || ''} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} />}
               </Field>
               <Field label="Hora límite de ingreso" clear={() => d.set({ entryUntil: '' })}><input className="input num" placeholder="02:30" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} /></Field>
-              <Field label="Tope por persona (DNI)"><input className="input num" type="number" min={1} value={x.maxPerDni ?? ''} onChange={(e) => d.set({ maxPerDni: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></Field>
               {!x.free && <Field label="Costo de servicio" hint="0 = lo absorben ustedes"><MoneyInput className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
             </div>
           </details>
@@ -441,7 +439,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
   }
   async function create() {
     if (!f.name.trim()) { report({ ok: false, error: 'El nombre de la entrada es obligatorio.' }, ''); return; }
-    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por compra debe ser al menos 1.' }, ''); return; }
+    if (!Number.isInteger(f.maxPerOrder) || f.maxPerOrder < 1) { report({ ok: false, error: 'El máximo por persona debe ser al menos 1.' }, ''); return; }
     if (kind === 'mesa' && (!Number.isInteger(f.peoplePerUnit) || f.peoplePerUnit < 2)) { report({ ok: false, error: 'Una mesa debe tener al menos 2 personas.' }, ''); return; }
     if (!Number.isInteger(f.quota) || f.quota < 1) { report({ ok: false, error: 'El cupo debe ser al menos 1.' }, ''); return; }
     if (!f.free && (!Number.isFinite(f.price) || f.price <= 0)) { report({ ok: false, error: 'Ingresá un precio mayor a 0 o activá Gratis.' }, ''); return; }
@@ -449,7 +447,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
     const res = await api.createTicketType(
       { name: f.name.trim(), kind, description: '', peoplePerUnit: f.peoplePerUnit, barCredit: f.barCredit, maxPerOrder: f.maxPerOrder },
       // Sin tandas: la única lleva el nombre del ítem. Si después dividen en tandas, la nombran ahí.
-      { name: f.name.trim(), description: f.batchDescription.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined },
+      { name: f.name.trim(), description: f.batchDescription.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free },
     );
     setBusy(false);
     if (report(res, `${f.name} creada con su primera tanda`)) onDone();
@@ -471,7 +469,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
       </fieldset>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Nombre en la web"><input id="nt-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="General" /></Field>
-        <Field label="Máximo por compra" hint={kind === 'mesa' ? 'Mesas por compra' : 'Entradas por compra'}><input id="nt-max" className="input num" type="number" inputMode="numeric" min={1} value={f.maxPerOrder} onChange={num('maxPerOrder')} /></Field>
+        <Field label="Máximo por persona" hint="Vale por compra y sumando todas las compras de la misma persona (mismo DNI)."><input id="nt-max" className="input num" type="number" inputMode="numeric" min={1} value={f.maxPerOrder} onChange={num('maxPerOrder')} /></Field>
         {kind === 'mesa' && <Field label="Personas por mesa"><input id="nt-people" className="input num" type="number" inputMode="numeric" min={2} value={f.peoplePerUnit} onChange={num('peoplePerUnit')} /></Field>}
         <Field label="Consumo por defecto ($)" hint="Cada tanda puede heredarlo o cambiarlo"><MoneyInput id="nt-credit" className="input num" value={f.barCredit} onChange={num('barCredit')} /></Field>
       </div>
@@ -484,7 +482,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
           <div className="flex gap-1.5">
             {f.free ? <span className="input flex min-w-0 flex-1 items-center text-muted">Sin cobro</span>
               : <MoneyInput id="nt-price" className="input num min-w-0 flex-1" value={f.price || ''} onChange={num('price')} placeholder="15.000" />}
-            <button type="button" aria-pressed={f.free} onClick={() => setF({ ...f, free: !f.free })}
+            <button type="button" aria-pressed={f.free} onClick={() => setF({ ...f, free: !f.free, maxPerOrder: !f.free ? 1 : f.maxPerOrder })}
               className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${f.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
           </div>
         </Field>
@@ -534,7 +532,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       const r = await api.updateBatch(batches[0]!.id, { name: f.current.trim() });
       if (!report(r, '')) { setBusy(false); return; }
     }
-    const res = await api.createBatch(type.id, { name: batchName, description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free, maxPerDni: f.free ? 1 : undefined });
+    const res = await api.createBatch(type.id, { name: batchName, description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free });
     setBusy(false);
     if (report(res, count ? `${f.name} agregada a ${type.name}` : `${type.name} ya tiene precio`)) setOpen(false);
   }
