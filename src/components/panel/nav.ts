@@ -29,6 +29,7 @@ export const NAV: NavItem[] = [
   { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access', 'door.scan', 'bar.charge'], group: 'Día a día' },
   { section: 'ventas', label: 'Todas las ventas', short: 'Ventas', icon: 'receipt', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'transacciones', label: 'Transacciones', short: 'Transacc.', icon: 'list', perms: ['config.edit'], group: 'Día a día' },
+  { section: 'escaneos', label: 'Escaneos de QR', short: 'Escaneos', icon: 'scan', perms: ['config.edit'], group: 'Día a día' },
   { section: 'links', label: 'Links de venta', short: 'Links', icon: 'share', perms: ['sales.view_own', 'sales.view_all'], group: 'Día a día' },
   { section: 'mi-actividad', label: 'Mi actividad como pública', short: 'Mi actividad', icon: 'star', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
   { section: 'mis-ventas', label: 'Mis ventas', icon: 'receipt', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
