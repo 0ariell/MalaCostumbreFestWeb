@@ -19,7 +19,7 @@ export default function Barra() {
   const sold = live.reduce((a, w) => a + w.initial, 0);
   const used = live.reduce((a, w) => a + w.initial - w.balance, 0);
   const units = new Map<string, number>();
-  db.barSales.forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
+  db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   return (
     <>
       <PageHeader title="Barra" />
