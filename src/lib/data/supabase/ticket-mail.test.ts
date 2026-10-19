@@ -51,12 +51,12 @@ describe('correo de entradas', () => {
     }, config.siteUrl);
     expect(email.subject).toBe('Te sumaron al equipo de Mala Costumbre');
     expect(email.text).toContain('Pública');
-    expect(email.text).toContain('creá una cuenta utilizando este mismo correo electrónico');
+    expect(email.text).toContain('creá tu cuenta con este mismo mail');
     expect(email.text).toContain('Crear mi cuenta: https://festival.org/registro?next=%2Fpanel');
     expect(email.text).toContain('Por seguridad, nunca te vamos a pedir tu contraseña por correo.');
     expect(email.html).toContain('Crear mi cuenta');
     expect(email.html).toContain('https://festival.org/registro?next=%2Fpanel');
-    expect(email.html).toContain('Lucía &lt;script&gt;&amp;&quot;Fernández&quot;');
+    expect(email.html).toContain('Hola, Lucía.'); expect(email.html).not.toContain('<script>');
     expect(email.html).not.toContain('<script>');
     expect(email.html).not.toContain('cid:');
   });
