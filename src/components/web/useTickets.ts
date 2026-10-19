@@ -25,7 +25,8 @@ export function useTickets() {
     () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
     [db, cart],
   );
-  const count = lines.reduce((a, l) => a + l.q, 0);
+  // Una entrada que se agotó mientras estaba en el carrito ya no cuenta (ni figura como "gratis"): se puede sacar y no suma.
+  const count = lines.reduce((a, l) => a + (l.b ? l.q : 0), 0);
   const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
   // Venta cerrada (pausada) o terminada: se ve todo, pero no se puede agregar.
   const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
@@ -34,7 +35,8 @@ export function useTickets() {
   const maxFor = (l: Line) => (l.b ? purchaseLimit(l.t, l.b, owner) : 0);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
-    if (!l?.b || closed) return;
+    if (!l || closed) return;
+    if (!l.b) { if ((cart[typeId] ?? 0) > 0) setCart({ ...cart, [typeId]: 0 }); return; }   // se agotó: tocar la saca del carrito
     setCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 
