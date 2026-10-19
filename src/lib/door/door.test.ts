@@ -84,6 +84,33 @@ describe('estado offline de puerta por cuenta', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it('un ingreso escaneado con señal mientras se baja la lista no se pierde cuando llega la lista', async () => {
+    const T1 = 'aaaaaaaa-0000-0000-0000-000000000001';
+    const entry = { ticketId: T1, holderName: 'Ana', holderDni: '30111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: 'k', usedAt: null, passId: T1, vip: false, deadline: null, balanceDue: 0 };
+    const values = new Map<string, string>([[`mc-door-v1:${activeEventId}:user-a`, JSON.stringify({ ...saved('user-a', 'otro', 'Puerta 1'), queue: [], entries: [entry] })]]);
+    storage(values);
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-a', name: 'A', email: '', dni: '' });
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('token');
+    let releaseList!: () => void;
+    const listReady = new Promise<void>((r) => { releaseList = r; });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/door_list_v2')) {
+        await listReady;   // el servidor armó la lista ANTES del escaneo: trae el ticket como válido
+        return new Response(JSON.stringify([{ ticket_id: T1, holder_name: 'Ana', holder_dni: '30111222', type_name: 'General', status: 'valida', blocked: false, verify_key: 'k', used_at: null }]));
+      }
+      return new Response(JSON.stringify({ ok: true, name: 'Ana', dni: '30111222' }));   // pass_check
+    }));
+    door.bindUser('user-a');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 5 * 60e3);      // pasó la espera de "sin señal" que dejó otra prueba
+    const bajando = door.download();
+    await door.scan(`MC1.${T1}.58123456.123456789abc`);   // entra con señal mientras baja
+    releaseList();
+    expect(await bajando).toMatchObject({ ok: true });
+    expect(door.get().entries.find((e) => e.ticketId === T1)).toMatchObject({ status: 'usada' });
+    vi.useRealTimers();
+  });
+
   it('migra una sola vez el estado antiguo sin dueño al primer usuario', () => {
     const values = new Map<string, string>([['mc-door-v1', JSON.stringify(saved(undefined, 'ticket-viejo', 'Puerta vieja'))]]);
     storage(values);

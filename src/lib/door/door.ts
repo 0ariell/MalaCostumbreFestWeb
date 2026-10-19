@@ -128,7 +128,10 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
 const isNetwork = (e: unknown) => { const kind = (e as { kind?: string })?.kind; return !kind || kind === 'token'; };
 
 /** Marca la entrada como usada en la lista local (para que el modo sin señal no la deje pasar de nuevo). */
+/** Ingresos marcados mientras se está bajando la lista: la respuesta del servidor se tomó antes y no los trae. */
+let usedDuringDownload: Map<string, string> | null = null;
 function markUsed(ticketId: string, at: string) {
+  usedDuringDownload?.set(ticketId, at);
   const e = index.get(ticketId);
   if (!e) return;
   state.entries = state.entries.map((x) => (x.ticketId === ticketId ? { ...x, status: 'usada', usedAt: at } : x));
@@ -173,11 +176,14 @@ export const door = {
 
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+    const seen = new Map<string, string>();
+    usedDuringDownload = seen;
     try {
       const rows = await rpc<any[]>('door_list_v2', { p_event: activeEventId }, 30000);
       const previous = cloneState();
-      // Lo que esta puerta marcó y todavía no subió sigue contando como usado.
-      const pending = new Map(state.queue.map((q) => [q.ticket_id, q.at]));
+      // Lo que esta puerta marcó y todavía no subió sigue contando como usado, igual que lo que se escaneó con señal
+      // mientras la lista se estaba bajando (el servidor la armó antes de esos ingresos).
+      const pending = new Map([...seen, ...state.queue.map((q): [string, string] => [q.ticket_id, q.at])]);
       state.entries = rows.map((r) => ({
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
         status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key,
@@ -192,7 +198,7 @@ export const door = {
       return { ok: true, count: rows.length };
     } catch (e) {
       return { ok: false, error: (e as { kind?: string }).kind === 'auth' ? 'Tu usuario no tiene permiso de puerta.' : 'No se pudo bajar la lista. Revisá la señal y probá de nuevo.' };
-    }
+    } finally { usedDuringDownload = null; }
   },
 
   /** Escaneo: primero la base; si no hay señal, la lista del celular. */
