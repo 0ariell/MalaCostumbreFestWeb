@@ -61,6 +61,52 @@ describe('session races',()=>{
     expect(localStorage.getItem('mc-auth-session')).toBeNull();
   });
 });
+describe('puerta y barra sin señal',()=>{
+  it('con el token vencido y sin internet sigue reconociendo a la persona y sus permisos',async()=>{
+    vi.useFakeTimers();
+    let offline=false;
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(offline) throw new TypeError('offline');
+      if(url.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}});
+      if(url.includes('event_roles')) return response([{role:'puerta'}]);
+      return response({});
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(authStore.rolesSnapshot()).toEqual(['puerta']);
+    offline=true;
+    vi.setSystemTime(Date.now()+3*3600e3);            // el token venció hace 2 horas
+    await auth.bootstrap(true);
+    expect(authStore.snapshot()?.id).toBe('user');
+    expect(authStore.rolesSnapshot()).toEqual(['puerta']);
+    expect(await auth.accessToken()).toBeNull();      // no hay token válido: se trata como falta de señal
+    vi.useRealTimers();
+  });
+  it('pasado el margen de 48 horas deja de reconocerla',async()=>{
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('grant_type=password') ? response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}}) : response([])));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    vi.setSystemTime(Date.now()+50*3600e3);
+    expect(authStore.snapshot()).toBeNull();
+    vi.useRealTimers();
+  });
+  it('si el servidor rechaza la sesión, los permisos se borran',async()=>{
+    let reject=false;
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=password')) return response({access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'user'}});
+      if(url.includes('event_roles')) return response([{role:'puerta'}]);
+      if(url.includes('/auth/v1/user') && reject) return response({message:'x',code:'session_not_found'},401);
+      return response({});
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    reject=true;
+    await auth.bootstrap(true);
+    expect(authStore.rolesSnapshot()).toEqual([]);
+    expect(authStore.snapshot()).toBeNull();
+  });
+});
 describe('verified callbacks and event permissions',()=>{
   it.each(['signup','magiclink'])('verifies a %s callback with the server and clears tokens from the URL',async(type)=>{
     vi.stubGlobal('window',{addEventListener:vi.fn(),setInterval:vi.fn()});

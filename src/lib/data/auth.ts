@@ -21,6 +21,11 @@ function readRolesCache(): RolesCache | null {
 function writeRolesCache(value: RolesCache | null) {
   try { value ? localStorage.setItem(ROLES_KEY, JSON.stringify(value)) : localStorage.removeItem(ROLES_KEY); } catch { /* sin almacenamiento */ }
 }
+/**
+ * El permiso de acceso (token) dura 1 hora y solo se renueva con internet. Un celular de puerta o barra puede pasar
+ * más tiempo sin señal: la identidad guardada sigue valiendo (el servidor revalida todo al subir) hasta este margen.
+ */
+const SESSION_GRACE_S = 48 * 3600;
 let verifiedAt = 0;
 const listeners = new Set<() => void>();
 const EMPTY_ROLES: Role[] = [];
@@ -45,9 +50,12 @@ function load() {
   } catch { session = null; }
   const cached = session ? readRolesCache() : null;
   const fresh = session && session.expires_at > Date.now()/1000 + 60;
-  if (fresh && cached?.userId === session!.user.id) {
+  // Los roles de la última verificación se usan siempre que sean de esta misma persona: sin señal no hay otra fuente.
+  if (cached && session && cached.userId === session.user.id) {
     verifiedRoles = cached.roles;
     verifiedAt = cached.at;
+  }
+  if (fresh && cached?.userId === session!.user.id) {
     status = { ready: true, error: '' };
   } else if (!session) {
     status = { ready: true, error: '' };   // sin sesión guardada no hay nada que verificar
@@ -156,7 +164,8 @@ export const authStore = {
   snapshot(): Profile | null {
     load();
     const u = session?.user;
-    if (!u || session!.expires_at <= Date.now()/1000) return null;
+    // Con el token vencido y sin señal, la persona sigue siendo la misma: se la reconoce un tiempo para no sacarla de la puerta o la barra.
+    if (!u || session!.expires_at + SESSION_GRACE_S <= Date.now()/1000) return null;
     if (!cachedProfile) cachedProfile = {id:u.id,name:String(u.user_metadata?.name || u.email?.split('@')[0] || 'Usuario'),email:u.email || '',dni:String(u.user_metadata?.dni || '')};
     return cachedProfile;
   },
@@ -192,10 +201,10 @@ export const auth = {
       } catch (error) {
         if (attempt !== epoch) return;
         recordError(error, { area: 'autenticación', source: 'supabase auth' });
-        verifiedRoles = EMPTY_ROLES;
         // GoTrue devuelve tanto 401 como 403 para sesiones inválidas o revocadas.
         // Conservar una sesión rechazada provoca redirecciones y reintentos infinitos.
-        if (error instanceof AuthError && [401,403].includes(error.status)) { epoch++; persist(null); }
+        if (error instanceof AuthError && [401,403].includes(error.status)) { verifiedRoles = EMPTY_ROLES; epoch++; persist(null); }
+        // Sin señal (o el servidor caído) no se pierden los roles de la última verificación: la puerta y la barra tienen que seguir andando.
         setStatus(error instanceof Error ? error.message : 'No se pudo verificar la sesión.');
       } finally { bootstrapPending = null; }
     })();
