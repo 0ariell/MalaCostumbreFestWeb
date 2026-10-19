@@ -13,8 +13,14 @@ interface Props {
   /** Apps de la noche: su propio manifiesto (se instalan como app a pantalla completa). */
   manifest?: string;
 }
-const { title, description = 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.', noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
-const fullTitle = title === 'Mala Costumbre' ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
+const { title, description: customDescription, noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
+// La fecha y el lugar solo van en la portada (ahí los reemplaza un Worker mientras la web está cerrada). El resto de las páginas
+// no los lleva: con la web cerrada, compartir /registro o /login no puede revelarlos.
+const home = title === 'Mala Costumbre';
+const description = customDescription ?? (home
+  ? 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.'
+  : 'Mala Costumbre by TTF. Reggaetón, trap y perreo.');
+const fullTitle = home ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
 const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
