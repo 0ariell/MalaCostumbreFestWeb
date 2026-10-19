@@ -13,6 +13,7 @@ begin execute q; return 'NO ERROR'; exception when others then return sqlerrm; e
 grant execute on all functions in schema pg_temp to authenticated;
 
 \echo '75. Station cash periods and delayed offline upload'
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values (:'ev', :'bar', 'Barra 1', 0, gen_random_uuid()) on conflict do nothing; -- cada barman cobra desde su caja abierta
 set role authenticated;
 select pg_temp.as_user(:'bar');
 select bar_charge_v2(:'ev', null, '[{"product_id":"f0000000-0000-0000-0000-000000000001","quantity":1}]',

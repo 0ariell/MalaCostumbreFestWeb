@@ -1,0 +1,150 @@
+import { expect, test, type Page } from '@playwright/test';
+import { install, login } from './mock';
+
+const cors = { 'access-control-allow-origin': '*' };
+const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+
+/** Servidor de barra simulado: una caja, ventas y lo que el encargado ve. */
+async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; board?: unknown } = {}) {
+  const log: { fn: string; body: any }[] = [];
+  let caja: Record<string, unknown> | null = null;
+  const track = (fn: string, handler: (b: any) => unknown) => page.route(new RegExp(`rpc/${fn}$`), (r) => {
+    const b = JSON.parse(r.request().postData() || '{}');
+    log.push({ fn, body: b });
+    return r.fulfill(ok(handler(b)));
+  });
+  await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: new Date().toISOString() },
+  ])));
+  await track('bar_me', () => ({ encargado: !!opts.lead, caja, pedidos: [], por_resolver: opts.lead ? 1 : 0 }));
+  await track('bar_shift_open', (b) => (caja = { id: 'shift-1', station: b.p_station, opening_float: b.p_float, opened_at: new Date().toISOString(), ventas: 0, retiros: [] }));
+  await track('bar_charge_v2', (b) => ({ sale_id: 's1', total: 20000, discount: 0, from_wallet: 0, extra: 20000, balance: null, _m: b.p_method }));
+  await track('bar_void_v2', () => ({ estado: 'anulada' }));
+  await track('bar_my_sales', () => opts.sales ?? []);
+  await track('bar_shift_close', (b) => { caja = null; return { cerrada: true, esperado: 25000, contado: b.p_counted, diferencia: b.p_counted - 25000 }; });
+  await track('bar_board', () => opts.board ?? { cajas: [], pedidos: [] });
+  await track('bar_void_decide', () => ({ estado: 'aprobada' }));
+  await track('bar_withdraw', () => ({ esperado: 25000 }));
+  return log;
+}
+
+async function openCaja(page: Page, float = '20000') {
+  await page.goto('/staff/barra');
+  await expect(page.getByRole('heading', { name: 'Abrí tu caja' })).toBeVisible();
+  await page.getByLabel('Plata con la que abrís').fill(float);
+  await page.getByRole('button', { name: 'Abrir caja' }).click();
+  await expect(page.getByRole('button', { name: /^Fernet Branca/ })).toBeVisible();
+}
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test('abrir la caja, cobrar, deshacer con motivo y cerrar a ciegas', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const log = await barServer(page);
+
+  await page.goto('/staff/barra');
+  await expect(page.getByRole('heading', { name: 'Abrí tu caja' })).toBeVisible();
+  // Con $0 hay que decir que es a propósito.
+  await expect(page.getByRole('button', { name: 'Abrir caja' })).toBeDisabled();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-abrir.png` : 'test-results/barra-abrir.png' });
+  await page.getByLabel('Plata con la que abrís').fill('20000');
+  await page.getByRole('button', { name: 'Abrir caja' }).click();
+  await expect(page.getByRole('button', { name: /^Fernet Branca/ })).toBeVisible();
+  expect(log.find((l) => l.fn === 'bar_shift_open')?.body).toMatchObject({ p_station: 'Barra 1', p_float: 20000 });
+
+  await page.getByRole('button', { name: /^Fernet Branca/ }).click();
+  await page.getByRole('button', { name: 'Efectivo', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Listo' })).toBeVisible();
+
+  // Deshacer pide el motivo; los comunes se eligen con un toque.
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '¿Por qué la deshacés?' })).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-motivo.png` : 'test-results/barra-motivo.png' });
+  await page.getByRole('button', { name: 'Me equivoqué de producto' }).click();
+  await expect.poll(() => log.find((l) => l.fn === 'bar_void_v2')?.body).toMatchObject({ p_reason: 'Me equivoqué de producto' });
+  await expect(page.getByText('Venta deshecha')).toBeVisible();
+
+  // Cierre a ciegas: no muestra cuánto debería haber hasta que se cuenta.
+  await page.locator('summary[aria-label="Menú"]').click();
+  await page.getByRole('button', { name: 'Cerrar mi caja' }).click();
+  await expect(page.getByRole('heading', { name: /Cerrar mi caja/ })).toBeVisible();
+  await expect(page.getByText(/25\.000|debería/i)).toHaveCount(0);
+  await page.getByLabel('Plata contada').fill('24000');
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-cierre.png` : 'test-results/barra-cierre.png' });
+  await page.getByRole('button', { name: 'Cerrar caja' }).click();
+  await expect(page.getByText('Faltan $1.000.')).toBeVisible();
+  await expect(page.getByText('$25.000')).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-resultado.png` : 'test-results/barra-resultado.png' });
+  await page.getByRole('button', { name: 'Listo' }).click();
+  await expect(page.getByRole('heading', { name: 'Abrí tu caja' })).toBeVisible();
+});
+
+test('una venta de hace más de 5 minutos se le pide al encargado', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const log = await barServer(page, { sales: [
+    { ref: 'r1', hora: ago(12), total: 20000, efectivo: 20000, transferencia: 0, saldo: 0, beneficio: 0, anulada: null, motivo: null, productos: [{ nombre: 'Fernet Branca', cantidad: 2 }], pedido: null },
+    { ref: 'r2', hora: ago(2), total: 5000, efectivo: 0, transferencia: 5000, saldo: 0, beneficio: 0, anulada: null, motivo: null, productos: [{ nombre: 'Cerveza', cantidad: 1 }], pedido: null },
+    { ref: 'r3', hora: ago(30), total: 10000, efectivo: 10000, transferencia: 0, saldo: 0, beneficio: 0, anulada: ago(20), motivo: 'Me equivoqué al cobrar', productos: [{ nombre: 'Fernet Branca', cantidad: 1 }], pedido: null },
+  ] });
+  await openCaja(page);
+  await page.locator('summary[aria-label="Menú"]').click();
+  await page.getByRole('button', { name: 'Mis ventas' }).click();
+  await expect(page.getByRole('heading', { name: /Mis ventas/ })).toBeVisible();
+  await expect(page.getByText('Deshecha · Me equivoqué al cobrar')).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-mis-ventas.png` : 'test-results/barra-mis-ventas.png' });
+  // La reciente se deshace sola; la vieja necesita al encargado.
+  await expect(page.getByRole('button', { name: 'Deshacer', exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pedir anulación al encargado' }).click();
+  await expect(page.getByText(/el encargado tiene que aprobarlo/)).toBeVisible();
+  await page.getByRole('button', { name: 'Me equivoqué al cobrar' }).click();
+  await expect.poll(() => log.find((l) => l.fn === 'bar_void_v2')?.body).toMatchObject({ p_ref: 'r1', p_reason: 'Me equivoqué al cobrar' });
+});
+
+test('el encargado aprueba un pedido y retira plata de una caja', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const board = {
+    cajas: [{ id: 'c1', user_id: 'u1', nombre: 'Ana Gómez', barra: 'Barra 1', abierta_a: ago(95), fondo: 20000, ventas: 31, efectivo: 180000, transferencia: 90000, anuladas: 2, retiros: 0, esperado: 200000 }],
+    pedidos: [{ id: 'q1', motivo: 'Cobré dos veces el mismo trago', pedido_a: ago(4), quien: 'Ana Gómez', barra: 'Barra 1', propio: false, venta_a: ago(18), total: 20000, metodo: 'efectivo', productos: [{ nombre: 'Fernet Branca', cantidad: 2 }] }],
+  };
+  const log = await barServer(page, { lead: true, board });
+  await openCaja(page);
+  await expect(page.getByRole('button', { name: '1 pedido' })).toBeVisible();
+  await page.getByRole('button', { name: '1 pedido' }).click();
+  await expect(page.getByRole('heading', { name: 'Cajas y pedidos' })).toBeVisible();
+  await expect(page.getByText('“Cobré dos veces el mismo trago”')).toBeVisible();
+  await expect(page.getByText('$200.000')).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-encargado.png` : 'test-results/barra-encargado.png' });
+  await page.getByRole('button', { name: 'Aprobar' }).click();
+  await expect.poll(() => log.find((l) => l.fn === 'bar_void_decide')?.body).toMatchObject({ p_request: 'q1', p_approve: true });
+
+  await page.getByRole('button', { name: 'Retirar plata' }).click();
+  await expect(page.getByRole('heading', { name: 'Retirar de la caja de Ana Gómez' })).toBeVisible();
+  await page.getByLabel('Plata que retirás').fill('150000');
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-retiro.png` : 'test-results/barra-retiro.png' });
+  await page.getByRole('button', { name: 'Retirar $150.000' }).click();
+  await expect.poll(() => log.find((l) => l.fn === 'bar_withdraw')?.body).toMatchObject({ p_shift: 'c1', p_amount: 150000 });
+});
+
+test('si abre la caja sin señal, queda abierta y se avisa sola al volver', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const log = await barServer(page);
+  await page.goto('/staff/barra');
+  await expect(page.getByRole('heading', { name: 'Abrí tu caja' })).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.getByLabel('Plata con la que abrís').fill('10000');
+  await page.getByRole('button', { name: 'Abrir caja' }).click();
+  await expect(page.getByRole('button', { name: /^Fernet Branca/ })).toBeVisible();   // se puede cobrar sin señal
+  expect(log.filter((l) => l.fn === 'bar_shift_open')).toHaveLength(0);
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => log.filter((l) => l.fn === 'bar_shift_open').length).toBeGreaterThan(0);
+  expect(log.find((l) => l.fn === 'bar_shift_open')?.body).toMatchObject({ p_float: 10000 });
+});

@@ -5,6 +5,8 @@
  *    descuenta; lo que falte se paga en efectivo o transferencia.
  *  - Sin señal: las ventas comunes quedan en una cola en el celular (con su hora real) y se suben solas.
  *    Cada venta lleva una referencia única: reintentar nunca registra dos veces.
+ *  - Cada barman cobra desde SU caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas
+ *    (el servidor calcula lo esperado). Deshacer una venta pide motivo; pasados 5 minutos lo resuelve el encargado.
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
@@ -16,10 +18,29 @@ export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title
 export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[]; dni?: string; fijo: boolean }
 interface BarResult { saleId: string; total: number; discount: number; fromWallet: number; extra: number; balance: number | null; repeated: boolean; queued?: boolean }
 export type BarMethod = 'efectivo' | 'qr_mp';
-interface Queued { ref: string; items: { product_id: string; quantity: number }[]; total?: number; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean }
+interface Queued { ref: string; items: { product_id: string; quantity: number }[]; total?: number; method: BarMethod; station: string; at: string; attempts?: number; nextTryAt?: number; lastError?: string; uploadStarted?: boolean; undoRequested?: boolean; undoReason?: string }
+
+/** La caja del barman. `id` es null mientras todavía no se pudo avisar al servidor (se abrió sin señal). */
+export interface BarShift { id: string | null; ref: string; station: string; float: number; openedAt: string }
+export interface BarWithdrawal { amount: number; at: string; by: string; note: string | null }
+export interface BarRequestMine { id: string; ref: string; status: 'pendiente' | 'aprobada' | 'rechazada'; reason: string; note: string | null; total: number; requestedAt: string }
+export interface BarMe { lead: boolean; sales: number; withdrawals: BarWithdrawal[]; requests: BarRequestMine[]; toResolve: number }
+export interface BarSaleRow {
+  ref: string; at: string; total: number; cash: number; digital: number; wallet: number; discount: number;
+  voidedAt: string | null; reason: string | null; items: { name: string; quantity: number }[]; request: { status: string; note: string | null } | null;
+  /** Todavía está en el celular, sin subir. */
+  pending: boolean;
+}
+export interface BoardShift { id: string; userId: string; name: string; station: string; openedAt: string; float: number; sales: number; cash: number; digital: number; voids: number; withdrawn: number; expected: number }
+export interface BoardRequest { id: string; reason: string; requestedAt: string; who: string; station: string | null; own: boolean; saleAt: string; total: number; method: string | null; items: { name: string; quantity: number }[] }
+export interface Board { shifts: BoardShift[]; requests: BoardRequest[] }
+/** Minutos que tiene quien cobró para deshacer su propia venta sin pedir permiso (los mismos que usa el servidor). */
+export const UNDO_MINUTES = 5;
 
 const QUEUE_KEY = 'mc-bar-queue';
 const MIGRATION_KEY = `${QUEUE_KEY}:migration`;
+const shiftKey = (userId: string) => `mc-bar-shift:${activeEventId}:${userId}`;
+const meKey = (userId: string) => `mc-bar-me:${activeEventId}:${userId}`;
 const REASONS: Record<string, string> = {
   formato: 'Eso no es un QR de Mala Costumbre.',
   no_existe: 'La entrada no existe.',
@@ -121,7 +142,8 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
     if (!marked) return { started: false, uploaded: false, storageOk: false, stop: true };
     try {
       await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at }, 10000, userId);
-      const storageOk = removeQueued(q.ref, key);
+      // Una venta que el barman ya deshizo sin señal se carga igual (así queda el registro) y se anula enseguida con su motivo.
+      const storageOk = q.undoRequested ? true : removeQueued(q.ref, key);
       return { started: true, uploaded: true, storageOk, stop: !storageOk };
     } catch (e) {
       if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
@@ -143,6 +165,55 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
   return job;
 }
 
+function readShift(): BarShift | null {
+  if (!boundUserId) return null;
+  try { const v = JSON.parse(localStorage.getItem(shiftKey(boundUserId)) || 'null'); return v && typeof v.ref === 'string' ? v as BarShift : null; } catch { return null; }
+}
+function writeShift(shift: BarShift | null) {
+  if (!boundUserId) return;
+  try { if (shift) localStorage.setItem(shiftKey(boundUserId), JSON.stringify(shift)); else localStorage.removeItem(shiftKey(boundUserId)); } catch { /* sin almacenamiento: queda en memoria del servidor */ }
+  listeners.forEach((fn) => fn());
+}
+let meCache: { userId: string; value: BarMe } | null = null;
+function readMe(): BarMe | null {
+  if (!boundUserId) return null;
+  if (meCache?.userId === boundUserId) return meCache.value;
+  try { const v = JSON.parse(localStorage.getItem(meKey(boundUserId)) || 'null'); if (v && typeof v === 'object') { meCache = { userId: boundUserId, value: v as BarMe }; return v as BarMe; } } catch { /* sin datos guardados */ }
+  return null;
+}
+function writeMe(value: BarMe | null) {
+  if (!boundUserId) return;
+  meCache = value ? { userId: boundUserId, value } : null;
+  try { if (value) localStorage.setItem(meKey(boundUserId), JSON.stringify(value)); else localStorage.removeItem(meKey(boundUserId)); } catch { /* sin almacenamiento */ }
+  listeners.forEach((fn) => fn());
+}
+const toItems = (list: any[] | null | undefined) => (list ?? []).map((i) => ({ name: String(i.nombre ?? 'Producto'), quantity: Number(i.cantidad) || 0 }));
+const toShift = (r: any, ref?: string): BarShift => ({ id: r.id, ref: ref ?? r.id, station: r.station, float: r.opening_float, openedAt: r.opened_at });
+
+/** Le avisa al servidor que la caja se abrió (idempotente: la misma referencia nunca abre dos). */
+async function openOnServer(shift: BarShift): Promise<'ok' | 'offline' | 'error'> {
+  try {
+    const r = await rpc('bar_shift_open', { p_event: activeEventId, p_station: shift.station, p_float: shift.float, p_ref: shift.ref, p_at: shift.openedAt });
+    writeShift(toShift(r, shift.ref));
+    return 'ok';
+  } catch (e) {
+    if (isNetwork(e)) return 'offline';
+    if ((e as { kind?: string }).kind === 'auth') return 'offline';
+    // El servidor no aceptó abrir esta caja (permiso, monto): no se arregla reintentando.
+    writeShift(null);
+    writeReview([...readReview(), { ref: shift.ref, message: `No se pudo abrir la caja: ${(e as Error).message}`, at: Date.now() }]);
+    return 'error';
+  }
+}
+
+async function openShiftNow(): Promise<'ok' | 'offline' | 'error' | 'none'> {
+  const shift = readShift();
+  if (!shift) return 'none';
+  if (shift.id) return 'ok';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+  return openOnServer(shift);
+}
+
 function toResult(r: Record<string, any>): BarResult {
   return { saleId: r.sale_id, total: r.total, discount: r.discount ?? 0, fromWallet: r.from_wallet, extra: r.extra, balance: r.balance ?? null, repeated: !!r.repetido };
 }
@@ -152,8 +223,10 @@ export const bar = {
   pending: () => readQueue().length,
   /** Deshacer que no se pudo cumplir solo: hay que avisarle a un dueño para que la anule desde el panel. */
   reviewCount: () => readReview().length,
+  reviewItems: () => readReview(),
   clearReview() { writeReview([]); },
   bindUser(userId: string | null) {
+    meCache = null;
     if (!userId) {
       boundUserId = null;
       boundQueueKey = null;
@@ -183,6 +256,9 @@ export const bar = {
   async charge(input: { walletId: string | null; total?: number; items: { productId: string; quantity: number }[]; method: BarMethod; station: string; ref: string; perkId?: string | null }): Promise<Result<BarResult>> {
     const items = input.items.map((i) => ({ product_id: i.productId, quantity: i.quantity }));
     const at = new Date().toISOString();
+    if (!readShift()) return fail('Abrí tu caja antes de cobrar.');
+    // Si la caja se abrió sin señal, primero se le avisa al servidor (si no hay señal, la venta común espera en la cola).
+    if (readShift()?.id === null) await openShiftNow();
     const usesQr = !!input.walletId || !!input.perkId;
     if (!usesQr && typeof navigator !== 'undefined' && navigator.onLine === false) return this.enqueue({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
     try {
@@ -219,6 +295,9 @@ export const bar = {
     const expectedQueueKey = boundQueueKey;
     if (!expectedUserId || !expectedQueueKey || authStore.snapshot()?.id !== expectedUserId) return 0;
     let n = 0;
+    // Primero la caja (si se abrió sin señal): las ventas no se aceptan sin una caja abierta.
+    const shiftState = await openShiftNow();
+    if (shiftState === 'offline') return 0;
     for (const q of readQueue(expectedQueueKey)) {
       if (boundUserId !== expectedUserId || boundQueueKey !== expectedQueueKey) break;
       // La cola pudo cambiar mientras se subía una venta anterior. Una venta que el
@@ -226,8 +305,13 @@ export const bar = {
       const current = readQueue(expectedQueueKey).find((candidate) => candidate.ref === q.ref);
       if (!current) continue;
       if (current.undoRequested) {
+        // Una venta deshecha sin señal que nunca llegó al servidor se carga primero, para que quede el registro, y se anula enseguida.
+        if (!current.uploadStarted) {
+          const sent = await upload(current, expectedQueueKey, expectedUserId);
+          if (!sent.uploaded) { if (sent.stop) break; continue; }
+        }
         try {
-          await rpc('bar_void', { p_ref: current.ref }, 10000, expectedUserId);
+          await rpc('bar_void_v2', { p_ref: current.ref, p_reason: current.undoReason || 'Deshecha sin señal' }, 10000, expectedUserId);
           if (!removeQueued(current.ref, expectedQueueKey)) break;
           void remoteStore.sync();
         } catch (e) {
@@ -247,8 +331,13 @@ export const bar = {
     return n;
   },
 
-  /** Deshacer la última venta (si todavía estaba en cola, se saca de la cola). */
-  async undo(ref: string): Promise<Result> {
+  /**
+   * Deshacer una venta, siempre con motivo. Dentro de los 5 minutos se deshace al instante; pasado ese tiempo el servidor
+   * genera un pedido para el encargado ('pedido'). Si todavía estaba en cola, queda anotada para anularse al subirse.
+   */
+  async undo(ref: string, reason: string): Promise<Result<{ status: 'anulada' | 'pedido' }>> {
+    const why = reason.trim();
+    if (why.length < 3) return fail('Escribí el motivo.');
     const currentQueueKey = boundQueueKey;
     const currentUserId = boundUserId;
     if (!currentQueueKey || !currentUserId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
@@ -257,39 +346,136 @@ export const bar = {
     const queued = readQueue().find((x) => x.ref === ref);
     const mayHaveReachedServer = !!outcome?.started || !!queued?.uploadStarted;
 
-    // Sin subida en curso ni confirmación del servidor, alcanza con quitarla del teléfono.
-    if (queued && !mayHaveReachedServer) {
-      if (!removeQueued(ref)) return fail('El celular no pudo quitar la venta pendiente. Liberá espacio del navegador y volvé a deshacerla.');
-      return ok(undefined);
-    }
-
-    // La intención también queda guardada. Si se corta la conexión o se recarga la app,
-    // la sincronización reintentará bar_void y jamás volverá a subir esta referencia.
-    if (queued && !queued.undoRequested) {
-      const marked = writeQueue(readQueue().map((x) => x.ref === ref ? { ...x, undoRequested: true } : x));
+    // La intención y el motivo quedan guardados antes de hablar con el servidor: si se corta la conexión o se recarga la app,
+    // la sincronización reintentará la anulación y jamás volverá a cobrar esta referencia.
+    if (queued && (!queued.undoRequested || queued.undoReason !== why)) {
+      const marked = writeQueue(readQueue().map((x) => x.ref === ref ? { ...x, undoRequested: true, undoReason: why } : x));
       if (!marked) return fail('El celular no pudo preparar el deshacer. Liberá espacio del navegador y volvé a intentarlo.');
     }
+    // Sin subida en curso ni confirmación del servidor, la anulación se hace cuando la venta se suba.
+    if (queued && !mayHaveReachedServer) return ok({ status: 'anulada' });
 
-    // Si la subida estaba en curso, esperamos su resultado. Si llegó al servidor (o ya no
-    // estaba en la cola), anulamos por referencia; bar_void es idempotente.
     try {
-      await rpc('bar_void', { p_ref: ref }, 10000, currentUserId);
+      const r = await rpc('bar_void_v2', { p_ref: ref, p_reason: why }, 10000, currentUserId);
       if (readQueue().some((x) => x.ref === ref) && !removeQueued(ref)) {
         return fail('La venta se deshizo, pero el celular no pudo limpiar el pendiente. Liberá espacio y volvé a intentarlo.');
       }
       void remoteStore.sync();
-      return ok(undefined);
+      return ok({ status: r?.estado === 'pedido' ? 'pedido' : 'anulada' });
     }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo en un rato.' : (e as Error).message); }
   },
 
-  /** Cierre de caja: lo contado contra lo que registró el sistema en efectivo. */
-  async close(station: string, counted: number): Promise<Result<{ systemCash: number; countedCash: number; difference: number }>> {
-    if (readQueue().some((q) => q.station === station)) return fail('Todavía hay ventas de esta barra por subir. Conectá el celular y subilas antes de cerrar caja.');
+  /** La caja de este celular (null si no hay una abierta). */
+  shift: () => readShift(),
+  /** Lo último que se supo del servidor sobre este barman: si es encargado, retiros y pedidos. */
+  me: () => readMe(),
+
+  /** Abre la caja con el fondo que le dieron. Sin señal queda abierta en el celular y se avisa sola al volver. */
+  async openShift(station: string, float: number): Promise<Result<BarShift>> {
+    if (!boundUserId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
+    const name = station.trim();
+    if (!name || name.length > 40) return fail('Ponele un nombre a la barra (hasta 40 letras).');
+    if (!Number.isInteger(float) || float < 0 || float > 5_000_000) return fail('Revisá la plata con la que abrís la caja.');
+    const existing = readShift();
+    if (existing) return ok(existing);
+    const shift: BarShift = { id: null, ref: crypto.randomUUID(), station: name, float, openedAt: new Date().toISOString() };
+    writeShift(shift);
+    const state = await openShiftNow();
+    if (state === 'error') return fail(readReview().at(-1)?.message ?? 'No se pudo abrir la caja.');
+    return ok(readShift() ?? shift);
+  },
+
+  /** Trae del servidor la caja, los retiros y los pedidos. Si el servidor ya tiene una caja abierta de este usuario, esa es la suya. */
+  async refreshMe(): Promise<Result<BarMe>> {
+    const userId = boundUserId;
+    if (!userId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
     try {
-      const r = await rpc('bar_close', { p_event: activeEventId, p_station: station, p_counted: counted });
-      return ok({ systemCash: r.system_cash, countedCash: r.counted_cash, difference: r.difference });
+      const r = await rpc('bar_me', { p_event: activeEventId }, 10000, userId);
+      if (boundUserId !== userId) return fail('Tu sesión cambió.');
+      const local = readShift();
+      if (r.caja) { if (local?.id !== r.caja.id) writeShift(toShift(r.caja, local?.ref)); }
+      else if (local?.id) writeShift(null);   // la cerró el encargado o un dueño
+      const me: BarMe = {
+        lead: !!r.encargado, sales: Number(r.caja?.ventas ?? 0), toResolve: Number(r.por_resolver ?? 0),
+        withdrawals: (r.caja?.retiros ?? []).map((w: any) => ({ amount: w.monto, at: w.hora, by: w.por ?? '—', note: w.nota ?? null })),
+        requests: (r.pedidos ?? []).map((q: any) => ({ id: q.id, ref: q.ref, status: q.estado, reason: q.motivo, note: q.nota ?? null, total: q.total, requestedAt: q.pedido_a })),
+      };
+      writeMe(me);
+      return ok(me);
+    } catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
+  },
+
+  /** Las ventas de la caja abierta, con las que todavía están en el celular sin subir. Sin totales acumulados: el cierre es a ciegas. */
+  async mySales(nameOf: (productId: string) => string): Promise<Result<BarSaleRow[]>> {
+    const queued = readQueue().map((q): BarSaleRow => ({
+      ref: q.ref, at: q.at, total: q.total ?? 0, cash: q.method === 'efectivo' ? q.total ?? 0 : 0, digital: q.method === 'qr_mp' ? q.total ?? 0 : 0, wallet: 0, discount: 0,
+      voidedAt: q.undoRequested ? new Date().toISOString() : null, reason: q.undoReason ?? null, request: null, pending: true,
+      items: q.items.map((i) => ({ name: nameOf(i.product_id), quantity: i.quantity })),
+    }));
+    try {
+      const r = await rpc('bar_my_sales', { p_event: activeEventId });
+      const server: BarSaleRow[] = (r ?? []).map((x: any) => ({
+        ref: x.ref, at: x.hora, total: x.total, cash: x.efectivo, digital: x.transferencia, wallet: x.saldo, discount: x.beneficio,
+        voidedAt: x.anulada ?? null, reason: x.motivo ?? null, items: toItems(x.productos), request: x.pedido ? { status: x.pedido.estado, note: x.pedido.nota ?? null } : null, pending: false,
+      }));
+      const known = new Set(server.map((x) => x.ref));
+      return ok([...queued.filter((q) => !known.has(q.ref)), ...server].sort((a, b) => b.at.localeCompare(a.at)));
+    } catch (e) {
+      if (isNetwork(e)) return ok(queued.sort((a, b) => b.at.localeCompare(a.at)));
+      return fail((e as Error).message);
+    }
+  },
+
+  /** Cierre de caja a ciegas: se cuenta la plata y el servidor compara con lo que debería haber. */
+  async close(counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
+    if (readQueue().length) return fail('Todavía hay ventas por subir. Conectá el celular y esperá a que se suban antes de cerrar la caja.');
+    if (!readShift()) return fail('No tenés una caja abierta.');
+    if ((await openShiftNow()) !== 'ok') return fail('El cierre necesita señal. Conectá el celular y volvé a intentar.');
+    try {
+      const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null });
+      writeShift(null);
+      writeMe(null);
+      return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia });
     } catch (e) { return fail(isNetwork(e) ? 'Sin señal: el cierre necesita señal.' : (e as Error).message); }
+  },
+
+  /** Encargado o dueño: cajas abiertas (con lo que deberían tener) y pedidos por resolver. */
+  async board(): Promise<Result<Board>> {
+    try {
+      const r = await rpc('bar_board', { p_event: activeEventId });
+      return ok({
+        shifts: (r.cajas ?? []).map((c: any): BoardShift => ({ id: c.id, userId: c.user_id, name: c.nombre, station: c.barra, openedAt: c.abierta_a, float: c.fondo, sales: c.ventas, cash: c.efectivo, digital: c.transferencia, voids: c.anuladas, withdrawn: c.retiros, expected: c.esperado })),
+        requests: (r.pedidos ?? []).map((q: any): BoardRequest => ({ id: q.id, reason: q.motivo, requestedAt: q.pedido_a, who: q.quien, station: q.barra ?? null, own: !!q.propio, saleAt: q.venta_a, total: q.total, method: q.metodo ?? null, items: toItems(q.productos) })),
+      });
+    } catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
+  },
+  async decide(requestId: string, approve: boolean, note?: string): Promise<Result> {
+    try { await rpc('bar_void_decide', { p_request: requestId, p_approve: approve, p_note: note?.trim() || null }); void remoteStore.sync(); return ok(undefined); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo.' : (e as Error).message); }
+  },
+  /** Retirar plata de la caja de otra persona. `ref` identifica el retiro: reintentar nunca lo duplica. */
+  async withdraw(shiftId: string, amount: number, ref: string, note?: string): Promise<Result<{ expected: number }>> {
+    try { const r = await rpc('bar_withdraw', { p_event: activeEventId, p_shift: shiftId, p_amount: amount, p_ref: ref, p_note: note?.trim() || null }); return ok({ expected: r.esperado }); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo (no se retira dos veces).' : (e as Error).message); }
+  },
+  /** Encargado o dueño: cerrar la caja de otra persona (por ejemplo si se fue sin cerrarla). */
+  async closeOther(shiftId: string, counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
+    try { const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null, p_shift: shiftId }); return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia }); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin señal: el cierre necesita señal.' : (e as Error).message); }
+  },
+  /** Dueño: todas las cajas de la noche con los números para detectar problemas. */
+  async control(): Promise<Result<Record<string, any>>> {
+    try { return ok(await rpc('bar_control', { p_event: activeEventId }, 15000, authStore.snapshot()?.id ?? null)); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
+  },
+  async review(shiftId: string, note: string): Promise<Result> {
+    try { await rpc('bar_shift_review', { p_shift: shiftId, p_note: note }, 10000, authStore.snapshot()?.id ?? null); return ok(undefined); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
+  },
+  async setLead(userId: string, lead: boolean): Promise<Result> {
+    try { await rpc('set_bar_lead', { p_event: activeEventId, p_user: userId, p_lead: lead }, 10000, authStore.snapshot()?.id ?? null); void remoteStore.sync(); return ok(undefined); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
 
   async summary(): Promise<Result<Record<string, any>>> {

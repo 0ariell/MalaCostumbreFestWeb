@@ -1,22 +1,26 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDB, useSession } from '@/lib/data';
-import { bar, perkDiscount, type BarClient, type BarMethod, type BarPerk } from '@/lib/door/bar';
+import { bar, perkDiscount, type BarClient, type BarMe, type BarMethod, type BarPerk, type BarShift } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, Field, Modal, StatusPill } from '@/components/ui/primitives';
+import { EmptyState, StatusPill } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
-import { MoneyInput } from '@/components/ui/MoneyInput';
 import { toast } from '@/components/ui/toast';
 import { Scanner } from './Scanner';
-import { usePrompt } from '@/components/ui/useConfirm';
 import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useFullscreen, useWakeLock } from './appMode';
+import { CloseShift } from './bar/CloseShift';
+import { LeadBoard } from './bar/LeadBoard';
+import { MySales } from './bar/MySales';
+import { OpenShift } from './bar/OpenShift';
+import { ReasonModal } from './bar/ReasonModal';
 
 /**
  * Barra simple (plan 14 · §8): tocar lo que se llevó → Efectivo o Transferencia → listo.
  * Solo para contabilizar (el cliente paga al alias o en efectivo). Con QR: usar el saldo de su
  * consumición (como descuento) o un beneficio; lo que falta se paga aparte. Funciona sin señal.
+ * Cada barman cobra desde su propia caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas.
  */
 const STATION_KEY = 'mc-bar-station';
 const newRef = () => crypto.randomUUID();
@@ -26,8 +30,13 @@ export default function BarApp() {
   const db = useDB();
   const session = useSession();
   const products = useMemo(() => db.products.filter((p) => p.active), [db.products]);
-  const { prompt: askName, dialog: nameDialog } = usePrompt();
-  const [station, setStation] = useState(() => { try { return localStorage.getItem(STATION_KEY) || 'Barra 1'; } catch { return 'Barra 1'; } });
+  const [lastStation] = useState(() => { try { return localStorage.getItem(STATION_KEY) || 'Barra 1'; } catch { return 'Barra 1'; } });
+  const [shift, setShift] = useState<BarShift | null>(null);
+  const [me, setMe] = useState<BarMe | null>(null);
+  const [ready, setReady] = useState(false);
+  const [salesOpen, setSalesOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [undoLast, setUndoLast] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [client, setClient] = useState<BarClient | null>(null);
   const [dniOk, setDniOk] = useState(false);
@@ -36,13 +45,43 @@ export default function BarApp() {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ ref: string; text: string; at: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  const station = shift?.station ?? lastStation;
   const saleRef = useRef(newRef());
   const scannerDialog = useRef<HTMLDialogElement>(null);
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
   const review = useSyncExternalStore(bar.subscribe, bar.reviewCount, () => 0);
   const [online, setOnline] = useState(true);
   useWakeLock(true);
-  useEffect(() => { bar.bindUser(session.user?.id ?? null); }, [session.user]);
+  useEffect(() => {
+    bar.bindUser(session.user?.id ?? null);
+    setShift(bar.shift()); setMe(bar.me());
+    return bar.subscribe(() => { setShift(bar.shift()); setMe(bar.me()); });
+  }, [session.user]);
+  // La caja y los pedidos se vuelven a pedir al servidor cada tanto: así un pedido resuelto o una caja cerrada por el encargado se nota.
+  const refresh = useCallback(async () => { const r = await bar.refreshMe(); setReady(true); return r; }, []);
+  useEffect(() => {
+    if (!session.user) return;
+    void refresh();
+    const early = setTimeout(() => setReady(true), 4000);
+    const id = setInterval(() => { if (navigator.onLine) void refresh(); }, 30_000);
+    return () => { clearTimeout(early); clearInterval(id); };
+  }, [session.user, refresh]);
+  useEffect(() => { if (online && session.user) void refresh(); }, [online, session.user, refresh]);
+  // Avisa cuando el encargado resolvió un pedido, o cuando le llega uno nuevo a un encargado.
+  const seen = useRef<{ status: Map<string, string>; toResolve: number } | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    const prev = seen.current;
+    if (prev) {
+      for (const r of me.requests) {
+        const before = prev.status.get(r.id);
+        if (before === 'pendiente' && r.status === 'aprobada') toast(`El encargado aprobó deshacer la venta de ${money(r.total)}.`);
+        if (before === 'pendiente' && r.status === 'rechazada') toast(`El encargado no aprobó deshacer la venta de ${money(r.total)}${r.note ? `: ${r.note}` : '.'}`, 'bad');
+      }
+      if (me.lead && me.toResolve > prev.toResolve) { toast('Hay un pedido nuevo para resolver.'); try { navigator.vibrate?.(120); } catch { /* */ } }
+    }
+    seen.current = { status: new Map(me.requests.map((r) => [r.id, r.status])), toResolve: me.toResolve };
+  }, [me]);
   useEffect(() => {
     const on = () => setOnline(navigator.onLine);
     on(); window.addEventListener('online', on); window.addEventListener('offline', on);
@@ -86,11 +125,11 @@ export default function BarApp() {
   }
 
   async function charge(method: BarMethod) {
-    if (!lines.length) return;
+    if (!lines.length || !shift) return;
     setBusy(true);
     // La misma venta conserva su referencia si una respuesta se corta y el operador reintenta.
     const ref = saleRef.current;
-    const r = await bar.charge({ walletId: client?.walletId ?? null, total: lines.reduce((a, l) => a + l.p.price * l.q, 0), items: lines.map((l) => ({ productId: l.p.id, quantity: l.q })), method, station, ref, perkId: perk?.linkId ?? null });
+    const r = await bar.charge({ walletId: client?.walletId ?? null, total: lines.reduce((a, l) => a + l.p.price * l.q, 0), items: lines.map((l) => ({ productId: l.p.id, quantity: l.q })), method, station: shift.station, ref, perkId: perk?.linkId ?? null });
     setBusy(false);
     if (!r.ok) return toast(r.error, 'bad');
     const s = r.value;
@@ -102,10 +141,13 @@ export default function BarApp() {
     reset();
   }
 
-  async function undo() {
+  async function undo(reason: string) {
     if (!last) return;
-    const r = await bar.undo(last.ref);
-    if (r.ok) { toast('Venta deshecha'); setLast(null); } else toast(r.error, 'bad');
+    const r = await bar.undo(last.ref, reason);
+    if (!r.ok) return toast(r.error, 'bad');
+    toast(r.value.status === 'pedido' ? 'Listo: se lo pedimos al encargado.' : 'Venta deshecha');
+    setLast(null); setUndoLast(false);
+    void refresh();
   }
 
   const count = lines.reduce((a, l) => a + l.q, 0);
@@ -115,22 +157,39 @@ export default function BarApp() {
     <StaffShell
       title={station}
       perm="bar.charge"
-      status={<StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</StatusPill>}
+      status={<>
+        <StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</StatusPill>
+        {me?.lead && me.toResolve > 0 && (
+          <button type="button" onClick={() => setBoardOpen(true)} className="min-h-9 cursor-pointer rounded-full bg-warn/20 px-3 text-sm font-bold text-warn-ink">{me.toResolve} {me.toResolve === 1 ? 'pedido' : 'pedidos'}</button>
+        )}
+      </>}
       menu={<>
         <FullscreenItem />
-        <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cierre de caja</button>
-        <button type="button" className={MENU_ITEM} onClick={async () => { const s = await askName('Nombre de la barra', 'Cómo se llama esta barra', station); if (s) { setStation(s); try { localStorage.setItem(STATION_KEY, s); } catch { /* */ } } }}>Cambiar nombre de la barra</button>
+        {shift && <button type="button" className={MENU_ITEM} onClick={() => setSalesOpen(true)}>Mis ventas</button>}
+        {me?.lead && <button type="button" className={MENU_ITEM} onClick={() => setBoardOpen(true)}>Cajas y pedidos{me.toResolve ? ` (${me.toResolve})` : ''}</button>}
+        {shift && <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cerrar mi caja</button>}
       </>}
     >
+      {!shift ? (
+        !ready ? (
+          <div role="status" aria-busy="true" className="mx-auto flex max-w-md flex-col gap-4 pt-4"><span className="sr-only">Buscando tu caja…</span><div className="h-9 w-48 animate-pulse rounded-[var(--radius-ctl)] bg-surface-2" /><div className="h-40 animate-pulse rounded-[var(--radius-box)] bg-surface-2" /></div>
+        ) : (
+          <>
+            {review > 0 && <ReviewBanner count={review} />}
+            <OpenShift station={lastStation} onOpen={async (name, float) => {
+              const r = await bar.openShift(name, float);
+              if (!r.ok) return r.error;
+              try { localStorage.setItem(STATION_KEY, name.trim()); } catch { /* */ }
+              void refresh();
+              return null;
+            }} />
+          </>
+        )
+      ) : (
       <div className="grid items-start gap-6 pb-[var(--dock,240px)] lg:grid-cols-[1fr_360px] lg:pb-0">
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
-          {review > 0 && (
-            <div role="status" className="flex items-start justify-between gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2.5 text-sm font-semibold text-warn-ink">
-              <span>{review === 1 ? 'Una venta quedó sin resolver' : `${review} ventas quedaron sin resolver`} (no se pudo cargar o deshacer sola): anotala y avisale a un dueño.</span>
-              <button type="button" className="min-h-11 shrink-0 cursor-pointer px-2 underline underline-offset-4" onClick={() => bar.clearReview()}>Entendido</button>
-            </div>
-          )}
+          {review > 0 && <ReviewBanner count={review} />}
           {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Barra: carta y ventas.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>
@@ -157,7 +216,7 @@ export default function BarApp() {
           {last && (
             <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-ok-soft px-3 py-2 text-sm font-semibold text-ok-ink">
               <span className="min-w-0">{last.text}</span>
-              <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-ok/50 px-4 font-semibold hover:bg-ok/10" onClick={undo}>Deshacer</button>
+              <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-ok/50 px-4 font-semibold hover:bg-ok/10" onClick={() => setUndoLast(true)}>Deshacer</button>
             </div>
           )}
 
@@ -228,6 +287,8 @@ export default function BarApp() {
         </aside>
       </div>
 
+      )}
+
       <dialog
         ref={scannerDialog}
         aria-label="Escanear QR del cliente"
@@ -240,8 +301,10 @@ export default function BarApp() {
           <Button variant="secondary" size="lg" className="mt-3" onClick={() => setScanning(false)}>Cancelar</Button>
         </div>}
       </dialog>
-      <CloseModal open={closing} station={station} onClose={() => setClosing(false)} />
-      {nameDialog}
+      <CloseShift open={closing} onClose={() => setClosing(false)} shift={shift} onClosed={() => { setLast(null); reset(); void refresh(); }} />
+      <MySales open={salesOpen} onClose={() => setSalesOpen(false)} nameOf={(id) => db.products.find((p) => p.id === id)?.name ?? 'Producto'} shift={shift} me={me} onChanged={() => void refresh()} />
+      {me?.lead && <LeadBoard open={boardOpen} onClose={() => setBoardOpen(false)} onChanged={() => void refresh()} />}
+      <ReasonModal open={undoLast} onClose={() => setUndoLast(false)} title="¿Por qué la deshacés?" submitLabel="Deshacer venta" onSubmit={undo} />
     </StaffShell>
   );
 }
@@ -252,38 +315,15 @@ function FullscreenItem() {
   return <button type="button" className={MENU_ITEM} onClick={fs.enter}>Pantalla completa</button>;
 }
 
-function CloseModal({ open, station, onClose }: { open: boolean; station: string; onClose: () => void }) {
-  const [counted, setCounted] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [zeroOk, setZeroOk] = useState(false);
-  const [res, setRes] = useState<{ systemCash: number; countedCash: number; difference: number } | null>(null);
-  async function close() {
-    setBusy(true);
-    const r = await bar.close(station, counted);
-    setBusy(false);
-    if (r.ok) setRes(r.value); else toast(r.error, 'bad');
-  }
+function ReviewBanner({ count }: { count: number }) {
+  const items = bar.reviewItems();
   return (
-    <Modal open={open} onClose={() => { setRes(null); onClose(); }} title={`Cierre de caja · ${station}`}>
-      {res ? (
-        <div className="flex flex-col gap-1 text-[15px]">
-          <p>Sistema (efectivo): <b className="num">{money(res.systemCash)}</b></p>
-          <p>Contado: <b className="num">{money(res.countedCash)}</b></p>
-          <p className={res.difference === 0 ? 'text-ok-ink' : 'text-bad-ink'}>Diferencia: <b className="num">{res.difference > 0 ? '+' : ''}{money(res.difference)}</b></p>
-        </div>
-      ) : (
-        <>
-          <p className="text-sm text-muted">Contá el efectivo de esta barra y cargalo. Se compara con las ventas en efectivo registradas desde el último cierre. Las ventas sin señal que se suban después entran en el próximo cierre.</p>
-          <Field label="Efectivo contado"><MoneyInput id="close-cash" className="input num" value={counted} onChange={(e) => setCounted(Number(e.target.value))} /></Field>
-          {counted === 0 && (
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-sm font-semibold text-warn-ink">
-              <input type="checkbox" className="mt-0.5 shrink-0" checked={zeroOk} onChange={(e) => setZeroOk(e.target.checked)} />
-              <span>Conté y no hay efectivo en la caja ($0).</span>
-            </label>
-          )}
-          <Button variant="primary" loading={busy} disabled={counted === 0 && !zeroOk} onClick={close}>Cerrar caja</Button>
-        </>
-      )}
-    </Modal>
+    <div role="status" className="flex items-start justify-between gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2.5 text-sm font-semibold text-warn-ink">
+      <span>
+        {count === 1 ? 'Quedó algo sin resolver' : `Quedaron ${count} cosas sin resolver`}: anotalo y avisale a un dueño.
+        {items.slice(-2).map((i) => <span key={i.ref} className="mt-1 block font-normal">{i.message}</span>)}
+      </span>
+      <button type="button" className="min-h-11 shrink-0 cursor-pointer px-2 underline underline-offset-4" onClick={() => bar.clearReview()}>Entendido</button>
+    </div>
   );
 }

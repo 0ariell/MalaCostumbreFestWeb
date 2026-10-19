@@ -5,6 +5,7 @@ declare v_owner uuid; v_event uuid; v_prod uuid; r jsonb; v_amount int; v_items 
 begin
   select r.user_id, r.event_id into v_owner, v_event from event_roles r where r.role='owner' and r.active limit 1;
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
+  insert into bar_shifts(event_id, user_id, station, opening_float, open_ref) values (v_event, v_owner, 'Barra T', 0, gen_random_uuid());
   insert into bar_products(event_id, name, category, price, active) values (v_event, 'Test precio '||gen_random_uuid(), 'tragos', 1000, true) returning id into v_prod;
   r := bar_charge_v2(v_event, null, jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 2)), 'efectivo', 'Barra T', gen_random_uuid(), null, null);
   select items into v_items from bar_sales where id = (r->>'sale_id')::uuid;

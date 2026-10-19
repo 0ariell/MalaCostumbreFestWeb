@@ -14,6 +14,7 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 \echo '79. Reserva previa bloquea el consumo de saldo hasta rechazo confirmado'
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values (:'ev', :'bar', 'Barra 1', 0, gen_random_uuid()) on conflict do nothing; -- cada barman cobra desde su caja abierta
 select pg_temp.check((select provolatile = 'v' from pg_proc
   where oid = 'public.refund_info(uuid,uuid,text)'::regprocedure),
   'la validación vuelve a leer tras esperar el bloqueo de la compra');
@@ -65,7 +66,7 @@ select pg_temp.check(pg_temp.err(format('select reserve_order_refund(%L, %L)', :
   like '%liquidación ajustada o manual%', 'tras liberar se revalida el consumo');
 set role authenticated;
 select pg_temp.as_user(:'owner');
-select bar_void('a0000000-0000-0000-0000-000000000075');
+select bar_void_v2('a0000000-0000-0000-0000-000000000075', 'prueba');
 reset role;
 select (reserve_order_refund(:'o', :'owner')->>'reservation_token') as token2 \gset
 select pg_temp.check(pg_temp.err(format('select void_order(%L, true)', :'o'))

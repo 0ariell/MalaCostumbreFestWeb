@@ -14,6 +14,7 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 \echo '76. Consumo vigente exige liquidación ajustada'
+insert into bar_shifts (event_id, user_id, station, opening_float, open_ref) values (:'ev', :'bar', 'Barra 1', 0, gen_random_uuid()) on conflict do nothing; -- cada barman cobra desde su caja abierta
 update events set status = 'en_venta', capacity = 3000 where id = :'ev';
 update batches set quota = quota + 20 where id = 'b1000000-0000-0000-0000-000000000002';
 select create_order_for(:'c1', :'ev',
@@ -52,7 +53,7 @@ select pg_temp.check(pg_temp.err(format('select void_order(%L, true)', :'consume
   like '%liquidación ajustada o manual%', 'bloquea anulación como ya reembolsada');
 select pg_temp.check(pg_temp.err(format('select void_order(%L, false)', :'consumed'))
   like '%liquidación ajustada o manual%', 'bloquea anulación sin reembolso');
-select bar_void('a0000000-0000-0000-0000-000000000062');
+select bar_void_v2('a0000000-0000-0000-0000-000000000062', 'prueba');
 reset role;
 select pg_temp.check(not private.order_has_consumed_value(:'consumed'), 'deshacer venta retira el bloqueo');
 select pg_temp.check(mark_order_refunded(:'consumed', :'owner', '995201') = 'devuelto',
@@ -85,7 +86,7 @@ select pg_temp.check(confirm_mp_payment(:'perk_order', '995202', 'refunded', 0, 
   'aviso externo no anula beneficio usado');
 set role authenticated;
 select pg_temp.as_user(:'owner');
-select bar_void('a0000000-0000-0000-0000-000000000063');
+select bar_void_v2('a0000000-0000-0000-0000-000000000063', 'prueba');
 reset role;
 select pg_temp.check(mark_order_refunded(:'perk_order', :'owner', '995202') = 'devuelto',
   'beneficio de venta deshecha permite reconciliar la devolución');
