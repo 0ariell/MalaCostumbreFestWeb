@@ -4,6 +4,8 @@ import type { Permission } from '@/lib/domain/permissions';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { leaveSafely } from '@/lib/door/logout';
 import { ErrorBoundary } from '@/lib/monitoring';
 import { Icon } from '@/components/ui/Icon';
 import { InstallApp, useAppInstall } from './InstallApp';
@@ -17,6 +19,7 @@ export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2
  */
 export function StaffShell({ title, perm, right, status, menu, children }: { title: string; perm: Permission; right?: ReactNode; status?: ReactNode; menu?: ReactNode; children: ReactNode }) {
   const session = useSession();
+  const { confirm, dialog } = useConfirm();
   const installation = useAppInstall();
   // Modo sin señal: la pantalla de puerta/barra queda guardada en el celular (public/staff/sw.js).
   useEffect(() => {
@@ -68,12 +71,13 @@ export function StaffShell({ title, perm, right, status, menu, children }: { tit
               {perm !== 'door.scan' && session.can('door.scan') && <a href="/staff/puerta" className={MENU_ITEM}>Ir a Puerta</a>}
               {perm !== 'bar.charge' && session.can('bar.charge') && <a href="/staff/barra" className={MENU_ITEM}>Ir a Barra</a>}
               <a href="/mi-cuenta" className={MENU_ITEM}>Mis entradas</a>
-              <button type="button" className={MENU_ITEM} onClick={async () => { await api.logout(); location.href = '/login'; }}>Salir <span className="ml-auto text-faint">{session.user.name.split(' ')[0]}</span></button>
+              <button type="button" className={MENU_ITEM} onClick={async () => { if (!(await leaveSafely(session.user!.id, confirm))) return; await api.logout(); location.href = '/login'; }}>Salir <span className="ml-auto text-faint">{session.user.name.split(' ')[0]}</span></button>
             </div>
           </details>
         </div>
       </header>
       <main id="contenido" className="mx-auto max-w-6xl px-4 pt-4 pb-24"><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
+      {dialog}
       <Toaster />
     </div>
   );

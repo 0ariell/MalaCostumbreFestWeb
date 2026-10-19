@@ -6,6 +6,8 @@ import { ErrorBoundary } from '@/lib/monitoring';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
 import { canOpenPanel, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
@@ -71,6 +73,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const event = useDB((db) => db.event);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
+  const { confirm, dialog } = useConfirm();
   const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
   const allowed = NAV.filter((n) => visibleFor(n, session.can, roles)).map((n) => n.section).join(',');
 
@@ -128,7 +131,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
   const eventStatus = event.status === 'en_venta' ? 'Venta abierta' : event.status === 'pausada' ? 'Venta pausada' : event.status === 'agotado' ? 'Entradas agotadas' : event.status === 'finalizado' ? 'Evento finalizado' : 'En preparación';
-  const logout = async () => { await api.logout(); location.href = '/login'; };
+  const logout = async () => { if (user && !(await leaveSafely(user.id, confirm))) return; await api.logout(); location.href = '/login'; };
 
   return (
     <div className="panel-shell min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
@@ -200,6 +203,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </nav>
 
       <MoreSheet open={more} onClose={() => setMore(false)} groups={groups} section={section} name={user.name} role={roleLabel} onLogout={logout} />
+      {dialog}
       <Toaster />
     </div>
   );
