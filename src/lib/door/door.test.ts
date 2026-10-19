@@ -111,6 +111,23 @@ describe('estado offline de puerta por cuenta', () => {
     vi.useRealTimers();
   });
 
+  it('si le sacaron el permiso, subir los ingresos avisa del problema en vez de decir "sin señal"', async () => {
+    const values = new Map<string, string>([[`mc-door-v1:${activeEventId}:user-a`, JSON.stringify(saved('user-a', 'ticket-a', 'Puerta 1'))]]);
+    storage(values);
+    vi.spyOn(authStore, 'snapshot').mockReturnValue({ id: 'user-a', name: 'A', email: '', dni: '' });
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('token');
+    let permiso = false;
+    vi.stubGlobal('fetch', vi.fn(async () => permiso ? new Response(JSON.stringify({ message: 'Sin permiso' }), { status: 403 }) : new Response(JSON.stringify({ ok: 1, conflicts: [] }))));
+    door.bindUser('user-a');
+    permiso = true;
+    expect(await door.syncNow()).toBe(0);
+    expect(door.problem()).toMatch(/ya no tiene permiso de puerta/);
+    expect(door.get().queue).toHaveLength(1);          // no se pierde nada
+    permiso = false;
+    expect(await door.syncNow()).toBe(1);              // cuando se arregla, el aviso se va solo
+    expect(door.problem()).toBe('');
+  });
+
   it('migra una sola vez el estado antiguo sin dueño al primer usuario', () => {
     const values = new Map<string, string>([['mc-door-v1', JSON.stringify(saved(undefined, 'ticket-viejo', 'Puerta vieja'))]]);
     storage(values);

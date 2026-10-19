@@ -125,6 +125,9 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
   }
   return data as T;
 }
+/** Por qué no se están subiendo los ingresos cuando NO es falta de señal (permiso sacado, error del servidor). Vacío si todo va bien. */
+let syncProblem = '';
+function setSyncProblem(next: string) { if (next === syncProblem) return; syncProblem = next; listeners.forEach((fn) => fn()); }
 const isNetwork = (e: unknown) => { const kind = (e as { kind?: string })?.kind; return !kind || kind === 'token'; };
 
 /** Marca la entrada como usada en la lista local (para que el modo sin señal no la deje pasar de nuevo). */
@@ -154,6 +157,7 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
 export const door = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   get: () => snapshot,
+  problem: () => syncProblem,
   bindUser(userId: string | null) {
     if (!userId) {
       scopeKey = null;
@@ -324,8 +328,15 @@ export const door = {
       }
       if (scopeKey === expectedScope) { state = latest; save(); }
       else save(latest, expectedScope, false);
+      setSyncProblem('');
       return batch.length;
-    } catch { return 0; }
+    } catch (e) {
+      // Sin señal se reintenta en silencio; un permiso sacado o un rechazo del servidor no se arregla esperando: hay que avisar.
+      if (!isNetwork(e)) setSyncProblem((e as { kind?: string }).kind === 'auth'
+        ? 'Tu usuario ya no tiene permiso de puerta: los ingresos de este celular no se están subiendo. Avisale a un dueño.'
+        : 'El sistema rechazó los ingresos pendientes de este celular. Avisale a un dueño.');
+      return 0;
+    }
   },
 
   clearConflicts() { state.conflicts = []; save(); },

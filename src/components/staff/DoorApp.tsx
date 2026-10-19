@@ -32,6 +32,7 @@ function useOnline() {
 export default function DoorApp() {
   const session = useSession();
   const state = useSyncExternalStore(door.subscribe, getDoor, getDoor);
+  const syncProblem = useSyncExternalStore(door.subscribe, door.problem, () => '');
   const online = useOnline();
   const [shown, setShown] = useState<DoorVerdict | null>(null);
   const [log, setLog] = useState<{ at: string; v: DoorVerdict }[]>([]);
@@ -159,6 +160,7 @@ export default function DoorApp() {
 
         <div className="flex flex-col gap-8">
           <section aria-labelledby="door-stats">
+            {syncProblem && <p role="alert" className="mb-3 rounded-[var(--radius-ctl)] bg-bad/15 px-3 py-2.5 text-sm font-semibold text-bad-ink">{syncProblem}</p>}
             <SectionLabel id="door-stats">Ingresos (según la lista de este celular)</SectionLabel>
             <StatGrid>
               <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
@@ -169,7 +171,7 @@ export default function DoorApp() {
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
               {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries }))}>Imprimir lista</Button>}
-              {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : 'Sin señal todavía: se suben solos cuando vuelva', n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
+              {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : (door.problem() || 'Sin señal todavía: se suben solos cuando vuelva'), n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
             </div>
             <p className="mt-2 text-[13px] text-muted">Bajala antes de abrir y cada tanto. Plan B: imprimila por si fallan los celulares.</p>
           </section>
