@@ -26,19 +26,9 @@ export function BarSummary() {
       </StatGrid>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardTitle>Por barra y cierre de caja</CardTitle>
-          {(s.stations as any[]).map((st) => (
-            <ListRow key={st.station}>
-              <span className="min-w-0"><b>{st.station}</b> <span className="text-xs text-muted">· {st.sales} ventas · {money(st.total)}</span></span>
-              <span className="num text-right text-sm">
-                Efectivo total {money(st.cash)}
-                <span className="block text-xs text-muted">Desde el último cierre {money(st.open_cash)}</span>
-                {st.last_close
-                  ? <span className={`block text-xs ${st.last_close.difference === 0 ? 'text-ok-ink' : 'text-bad-ink'}`}>Último cierre: sistema {money(st.last_close.system_cash)} · contado {money(st.last_close.counted_cash)} · diferencia {st.last_close.difference > 0 ? '+' : ''}{money(st.last_close.difference)}</span>
-                  : <span className="block text-xs text-faint">Sin cierre</span>}
-              </span>
-            </ListRow>
-          ))}
+          <CardTitle right={<a href="/panel/control-barra">Abrir</a>}>Cajas y cierres</CardTitle>
+          <p className="text-[15px] text-muted">Cada barman tiene su caja: ahí ves lo que cobró, lo que deshizo y si la plata cerró.</p>
+          <a href="/panel/control-barra" className="mt-3 inline-flex min-h-11 items-center font-semibold text-chrome underline underline-offset-4">Ir a Control de barra</a>
         </Card>
         <Card>
           <CardTitle>Lo más vendido</CardTitle>

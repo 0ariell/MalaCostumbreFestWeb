@@ -67,6 +67,8 @@ async function rpc(fn: string, body: unknown, timeout = 10000, expectedUserId = 
   if (!res.ok) throw Object.assign(new Error(String(data?.message || 'No se pudo completar.').replace(/^Sin permiso$/, 'Tu usuario no tiene permiso de barra.')), { kind: 'server' });
   return data;
 }
+/** Quién está logueado ahora (para lo que se hace desde el panel, sin una barra "abierta" atada a la cuenta). */
+const currentUser = () => boundUserId ?? authStore.snapshot()?.id ?? null;
 const isNetwork = (e: unknown) => e instanceof TypeError || (e as { kind?: string })?.kind === 'token' || (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
 
 function readQueue(key = boundQueueKey): Queued[] {
@@ -443,7 +445,7 @@ export const bar = {
   /** Encargado o dueño: cajas abiertas (con lo que deberían tener) y pedidos por resolver. */
   async board(): Promise<Result<Board>> {
     try {
-      const r = await rpc('bar_board', { p_event: activeEventId });
+      const r = await rpc('bar_board', { p_event: activeEventId }, 10000, currentUser());
       return ok({
         shifts: (r.cajas ?? []).map((c: any): BoardShift => ({ id: c.id, userId: c.user_id, name: c.nombre, station: c.barra, openedAt: c.abierta_a, float: c.fondo, sales: c.ventas, cash: c.efectivo, digital: c.transferencia, voids: c.anuladas, withdrawn: c.retiros, expected: c.esperado })),
         requests: (r.pedidos ?? []).map((q: any): BoardRequest => ({ id: q.id, reason: q.motivo, requestedAt: q.pedido_a, who: q.quien, station: q.barra ?? null, own: !!q.propio, saleAt: q.venta_a, total: q.total, method: q.metodo ?? null, items: toItems(q.productos) })),
@@ -451,17 +453,17 @@ export const bar = {
     } catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
   },
   async decide(requestId: string, approve: boolean, note?: string): Promise<Result> {
-    try { await rpc('bar_void_decide', { p_request: requestId, p_approve: approve, p_note: note?.trim() || null }); void remoteStore.sync(); return ok(undefined); }
+    try { await rpc('bar_void_decide', { p_request: requestId, p_approve: approve, p_note: note?.trim() || null }, 10000, currentUser()); void remoteStore.sync(); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo.' : (e as Error).message); }
   },
   /** Retirar plata de la caja de otra persona. `ref` identifica el retiro: reintentar nunca lo duplica. */
   async withdraw(shiftId: string, amount: number, ref: string, note?: string): Promise<Result<{ expected: number }>> {
-    try { const r = await rpc('bar_withdraw', { p_event: activeEventId, p_shift: shiftId, p_amount: amount, p_ref: ref, p_note: note?.trim() || null }); return ok({ expected: r.esperado }); }
+    try { const r = await rpc('bar_withdraw', { p_event: activeEventId, p_shift: shiftId, p_amount: amount, p_ref: ref, p_note: note?.trim() || null }, 10000, currentUser()); return ok({ expected: r.esperado }); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo (no se retira dos veces).' : (e as Error).message); }
   },
   /** Encargado o dueño: cerrar la caja de otra persona (por ejemplo si se fue sin cerrarla). */
   async closeOther(shiftId: string, counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
-    try { const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null, p_shift: shiftId }); return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia }); }
+    try { const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null, p_shift: shiftId }, 10000, currentUser()); return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia }); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: el cierre necesita señal.' : (e as Error).message); }
   },
   /** Dueño: todas las cajas de la noche con los números para detectar problemas. */

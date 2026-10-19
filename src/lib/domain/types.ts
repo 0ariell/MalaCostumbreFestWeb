@@ -26,6 +26,8 @@ export interface EventRole {
   /** Para rrpp: el organizador al que responde. */
   parentId?: ID;
   active: boolean;
+  /** Para barra: encargado (retira plata de las cajas y resuelve pedidos para deshacer ventas). */
+  barLead?: boolean;
 }
 
 export interface EventInfo {

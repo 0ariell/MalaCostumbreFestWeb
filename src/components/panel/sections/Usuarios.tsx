@@ -4,7 +4,8 @@ import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissi
 import { emailIssue } from '@/lib/domain/validation';
 import type { Role } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, CardTitle, EmptyState, Field, TableWrap } from '@/components/ui/primitives';
+import { Badge, Card, CardTitle, EmptyState, Field, Switch, TableWrap } from '@/components/ui/primitives';
+import { bar } from '@/lib/door/bar';
 import { Icon } from '@/components/ui/Icon';
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
@@ -246,7 +247,9 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
   const active = rs.some((r) => r.active);
   const promoter = db.promoters.find((x) => x.userId === p.id);
   const rrpp = rs.find((r) => r.role === 'rrpp');
+  const barra = rs.find((r) => r.role === 'barra' && r.active);
   const [open, setOpen] = useState(false);
+  const [leadBusy, setLeadBusy] = useState(false);
   const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
 
   return (
@@ -264,6 +267,13 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
             )}
             {promoter && <Badge>Código {promoter.code}</Badge>}
           </div>
+          {barra && (
+            <div className="mt-2 max-w-sm">
+              <Switch checked={!!barra.barLead} busy={leadBusy} label="Encargado de barra" on="Es encargado" off="No es encargado"
+                onChange={async (v) => { setLeadBusy(true); const r = await bar.setLead(p.id, v); setLeadBusy(false); report(r, v ? `${p.name} ahora es encargado de barra` : `${p.name} ya no es encargado de barra`); }} />
+              <p className="mt-1 text-[13px] text-muted">El encargado retira plata de las cajas y resuelve los pedidos para deshacer ventas. No puede retirar de su propia caja.</p>
+            </div>
+          )}
           <p className="mt-1 text-[13px] text-muted">
             {active
               ? (rs.some((r) => r.role === 'puerta' || r.role === 'barra') && !rs.some((r) => ['owner', 'organizador', 'rrpp'].includes(r.role)) ? 'Esta persona ya puede entrar a su app de trabajo (puerta o barra).' : 'Esta persona ya puede ingresar al panel.')

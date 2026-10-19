@@ -87,11 +87,23 @@ const PAYMENT: Record<string, (d: any) => string> = {
   'pago.monto_distinto': (d) => `Llegó un pago de ${money(Number(d.monto) || 0)} para una compra de ${money(Number(d.total) || 0)}: no se emitió la entrada, hay que devolverlo (pago ${d.mp_payment_id})`,
 };
 
+/** Avisos de la barra (los escribe el servidor). */
+const BARRA: Record<string, (d: any) => string> = {
+  'barra.caja_abierta': (d) => `Abrió la caja de ${d.barra ?? 'la barra'} con ${money(Number(d.fondo) || 0)}`,
+  'barra.caja_cerrada': (d) => `Cerró la caja de ${d.barra ?? 'la barra'}: debía haber ${money(Number(d.esperado) || 0)}, contó ${money(Number(d.contado) || 0)} (${Number(d.diferencia) === 0 ? 'justa' : Number(d.diferencia) < 0 ? `faltaron ${money(-Number(d.diferencia))}` : `sobraron ${money(Number(d.diferencia))}`})${d.por_encargado ? ', cerrada por el encargado' : ''}`,
+  'barra.retiro': (d) => `Retiró ${money(Number(d.monto) || 0)} de la caja de ${d.barra ?? 'la barra'}`,
+  'barra.venta_anulada': (d) => `Deshizo una venta de ${money(Number(d.total) || 0)}: “${d.motivo ?? 'sin motivo'}”`,
+  'barra.anulacion_pedida': (d) => `Pidió deshacer una venta de ${money(Number(d.total) || 0)} pasados los 5 minutos: “${d.motivo ?? ''}”`,
+  'barra.anulacion_resuelta': (d) => `${d.aprobada ? 'Aprobó' : 'Rechazó'} deshacer una venta de ${money(Number(d.total) || 0)}${d.nota ? ` (${d.nota})` : ''}`,
+  'barra.caja_revisada': (d) => `Anotó sobre una caja: ${d.nota ?? 'sin nota'}`,
+  'barra.encargado': (d) => (d.encargado ? 'Marcó a alguien como encargado de barra' : 'Quitó a alguien como encargado de barra'),
+};
+
 export function describeAudit(a: { entity: string; action: string; detail: string; entityId?: string }, db: Pick<DB, 'ticketTypes' | 'batches' | 'products' | 'profiles'>): string {
   let d: any;
   try { d = JSON.parse(a.detail); } catch { return a.detail; }   // texto ya legible (datos viejos)
   if (!d || typeof d !== 'object') return a.detail;
-  const pay = PAYMENT[a.action];
+  const pay = PAYMENT[a.action] ?? BARRA[a.action];
   if (pay) return pay(d);
   if (d.nuevo) return `Creó ${subject(a.entity, d.nuevo, db)}`;
   if (d.borrado) return `Borró ${subject(a.entity, d.borrado, db)}`;
