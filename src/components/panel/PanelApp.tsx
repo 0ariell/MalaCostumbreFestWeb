@@ -18,6 +18,7 @@ import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 const HELP: Record<string, string> = {
   estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
   ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
+  escaneos: 'Cada QR que se leyó en la puerta y en la barra: si pasó, por qué no, de quién es y cuánto saldo tenía.',
   transacciones: 'Todo lo que se cobró en entradas y en barra, y si cada pago ya apareció en Mercado Pago.',
   links: 'Prepará una compra con entradas, mesas o VIP y tu código ya aplicado.',
   equipo: 'Cuánto vendió cada pública de tu equipo y cuántas personas ya entraron.',
@@ -45,6 +46,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   operacion: () => import('./sections/Operacion'),
   'control-barra': () => import('./sections/ControlBarra'),
   transacciones: () => import('./sections/Transacciones'),
+  escaneos: () => import('./sections/Escaneos'),
   developer: () => import('./sections/Developer'),
   bandeja: () => import('./sections/Bandeja'),
   estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),

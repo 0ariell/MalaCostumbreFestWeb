@@ -1,0 +1,64 @@
+/**
+ * Escaneos de QR (puerta y barra): lo que se guardó de cada lectura y cómo se lo cuenta al dueño.
+ * El servidor anota cada lectura; acá solo se leen y se ponen en palabras de la noche.
+ */
+export type ScanPlace = 'puerta' | 'barra';
+export type ScanAction = 'ingreso' | 'grupo' | 'grupo_ingreso' | 'manual' | 'sin_senal' | 'consulta';
+
+export interface Scan {
+  id: number; at: string; uploadedAt: string; place: ScanPlace; action: ScanAction; ok: boolean; reason: string | null;
+  ticketId: string | null; name: string | null; dni: string | null; type: string | null; vip: boolean;
+  balance: number | null; due: number | null; groupSize: number | null; admitted: number | null; fixed: boolean | null;
+  gate: string | null; device: string | null; who: string; qr: string | null;
+}
+export interface ScanTotals {
+  total: number; valid: number; invalid: number; door: number; bar: number; offline: number; manual: number; rows: number;
+  reasons: Record<string, number>;
+}
+
+/** Por qué no pasó un QR, como lo diría el de la puerta. */
+export const REASON_LABEL: Record<string, string> = {
+  usada: 'Ya había entrado',
+  anulada: 'Entrada anulada',
+  blacklist: 'Persona bloqueada',
+  horario: 'Fuera de horario',
+  vencido: 'QR vencido (captura vieja)',
+  firma_invalida: 'QR trucho',
+  formato: 'No es un QR de la fiesta',
+  no_existe: 'Entrada que no existe',
+  desconocido: 'Error desconocido',
+};
+export const ACTION_LABEL: Record<ScanAction, string> = {
+  ingreso: 'Escaneo en puerta',
+  grupo: 'QR de grupo leído',
+  grupo_ingreso: 'Entró parte del grupo',
+  manual: 'Ingreso a mano desde la lista',
+  sin_senal: 'Ingreso sin señal (subido después)',
+  consulta: 'Consulta de saldo en barra',
+};
+export const reasonLabel = (r: string | null) => (r ? REASON_LABEL[r] ?? r : '');
+
+/** Resultado en pocas palabras para la fila. */
+export function resultText(s: Scan): string {
+  if (!s.ok) return reasonLabel(s.reason);
+  if (s.action === 'grupo') return `Grupo de ${s.groupSize ?? '?'}: eligió cuántos entran`;
+  if (s.action === 'grupo_ingreso') return `Entraron ${s.admitted ?? 1}${s.groupSize ? ` de ${s.groupSize}` : ''}`;
+  if (s.action === 'consulta') return 'Válido';
+  return 'Entró';
+}
+
+export const parseScans = (list: any[] | null | undefined): Scan[] => (list ?? []).map((r) => ({
+  id: Number(r.id), at: r.hora, uploadedAt: r.subido ?? r.hora, place: r.lugar, action: r.accion, ok: !!r.ok, reason: r.motivo ?? null,
+  ticketId: r.entrada ?? null, name: r.nombre ?? null, dni: r.dni ?? null, type: r.tipo ?? null, vip: !!r.vip,
+  balance: r.saldo ?? null, due: r.debe ?? null, groupSize: r.grupo ?? null, admitted: r.entraron ?? null, fixed: r.fijo ?? null,
+  gate: r.puesto ?? null, device: r.equipo ?? null, who: r.quien ?? 'Sin nombre', qr: r.qr ?? null,
+}));
+
+export const parseScanTotals = (t: Record<string, any> | null | undefined): ScanTotals => ({
+  total: t?.total ?? 0, valid: t?.validos ?? 0, invalid: t?.invalidos ?? 0, door: t?.puerta ?? 0, bar: t?.barra ?? 0,
+  offline: t?.sin_senal ?? 0, manual: t?.manual ?? 0, rows: t?.filas ?? 0, reasons: t?.motivos ?? {},
+});
+
+/** Los motivos de rechazo de más a menos frecuentes, para el resumen. */
+export const topReasons = (t: ScanTotals) =>
+  Object.entries(t.reasons).sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, label: reasonLabel(reason), count }));
