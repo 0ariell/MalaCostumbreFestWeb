@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { available, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { EVENT_CONTENT as E } from '@/config/event';
@@ -126,7 +126,7 @@ function LandingContent({ tk }: { tk: Tk }) {
     >
       <div className="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-black">
         <div className="absolute inset-x-0 top-0 z-30 px-5 pt-3">
-          <ChapterRail items={chapters.map((c) => c.name)} current={cur} label="Capítulos" />
+          <ChapterRail items={chapters.map((c) => c.name)} current={cur} label="Capítulos" onSelect={go} />
         </div>
         <SideArrow dir={-1} hidden={cur === 0} onClick={() => step(-1)} />
         <SideArrow dir={1} hidden={cur === chapters.length - 1} onClick={() => step(1)} />
@@ -245,7 +245,7 @@ function Countdown({ to }: { to: string }) {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);
   const ms = Math.max(0, new Date(to).getTime() - now);
   const parts: [number, string][] = [[Math.floor(ms / 864e5), 'días'], [Math.floor(ms / 36e5) % 24, 'horas'], [Math.floor(ms / 6e4) % 60, 'min']];
-  if (!ms) return <Plate className="flyer px-6 py-3 text-[34px]">Es hoy</Plate>;
+  if (!ms) return <Plate className="flyer px-6 py-3 text-[34px]">La noche ya empezó</Plate>;
   return (
     <Plate className="flex items-start gap-4 px-6 pt-3 pb-3" >
       <span role="timer" className="sr-only">Faltan {parts[0][0]} días, {parts[1][0]} horas y {parts[2][0]} minutos</span>
@@ -259,11 +259,6 @@ function Countdown({ to }: { to: string }) {
   );
 }
 
-function batchState(b: Batch, active: Batch | undefined): 'gone' | 'now' | 'next' {
-  if (active && b.id === active.id) return 'now';
-  if (available(b) <= 0) return 'gone';
-  return active && b.sortOrder < active.sortOrder ? 'gone' : 'next';
-}
 function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presale: boolean; toVip?: () => void }) {
   if (!tk.load.ready) return <Loading error={tk.load.error} />;
   if (presale) {
@@ -285,15 +280,19 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
         {common.map((l) => (
           <ol key={l.t.id} aria-label={l.t.name} className="flex flex-col">
             {l.all.map((b) => {
-              const st = batchState(b, l.b);
+              const st = batchState(tk.db, b);
+              const rules = batchRules(l.t, b, money);
               const left = available(b);
-              if (st === 'now') return (
+              if (st === 'activa') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
                     <p className="flyer text-[28px]">{b.name}</p>
-                    <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b))}</p>
+                    <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b) + unitFee(b))}</p>
                   </div>
                   {b.description?.trim() && <p className="muted mt-1.5 text-[15px]">{b.description.trim()}</p>}
+                  {rules && <p className="muted mt-2 text-[14px]">{rules}</p>}
+                  {unitCredit(l.t, b) > 0 && <p className="muted mt-1 text-[13px]">El saldo vale solo esa noche.</p>}
+                  {unitFee(b) > 0 && <p className="muted mt-1 text-[13px]">Incluye {money(unitFee(b))} de cargo de servicio.</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
                       {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
@@ -301,18 +300,19 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
                 </Plate>
               );
               return (
-                <li key={b.id} className={`my-2 rounded-[14px] border px-4 py-3 ${st === 'gone' ? 'border-line bg-white/[0.02] opacity-60' : 'border-line-strong bg-white/[0.04]'}`}>
+                <li key={b.id} className={`my-2 rounded-[14px] border px-4 py-3 ${st === 'agotada' || st === 'cerrada' ? 'border-line bg-white/[0.02] opacity-60' : 'border-line-strong bg-white/[0.04]'}`}>
                   <div className="flex items-center justify-between gap-3">
                     <span>
-                      <span className={`flyer block text-[22px] ${st === 'gone' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{b.name}</span>
+                      <span className={`flyer block text-[22px] ${st === 'agotada' || st === 'cerrada' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{b.name}</span>
                     </span>
-                    <span className={`num shrink-0 text-[20px] font-extrabold ${st === 'gone' ? 'text-white/55' : 'text-white'}`}>{st === 'gone' ? 'Agotada' : money(unitPrice(b))}</span>
+                    <span className="num shrink-0 text-[20px] font-extrabold text-white">{st === 'agotada' ? 'Agotada' : st === 'cerrada' ? 'Cerrada' : b.free ? 'Gratis' : money(unitPrice(b) + unitFee(b))}</span>
                   </div>
                   {b.description?.trim() && <p className="mt-1 text-[13px] text-white/60">{b.description.trim()}</p>}
+                  {st === 'proxima' && <p className="mt-1 text-[13px] text-white/80">{b.opensAt ? `Abre el ${new Date(b.opensAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'Próxima tanda'}</p>}
                 </li>
               );
             })}
-            {!l.b && <li className="py-2 text-[15px] font-semibold text-white/70">{l.t.name}: agotado</li>}
+            {!l.b && <li className="py-2 text-[15px] font-semibold text-white/70">{l.t.name}: {l.all.some((b) => batchState(tk.db, b) === 'proxima') ? 'próximamente' : l.all.length > 0 && l.all.every((b) => available(b) <= 0) ? 'agotado' : 'sin tandas abiertas'}</li>}
           </ol>
         ))}
       </ScrollPane>
@@ -342,7 +342,7 @@ function ScrollPane({ label, className = '', children }: { label: string; classN
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={list} role="region" aria-label={label} className={`ticket-list h-full min-h-0 overflow-y-auto ${className}`}>{children}</div>
-      <button type="button" aria-label={`Ver más ${label.toLowerCase()}`} aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
+      <button type="button" aria-label={`Ver más ${label.toLowerCase()}`} aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
     </div>
   );
 }
@@ -364,9 +364,12 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? 'Vendida' : money(unitPrice(l.b!))}</span>
+                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? (l.all.length > 0 && l.all.every((b) => available(b) <= 0) ? l.t.kind === 'mesa' ? 'Vendida' : 'Agotada' : 'No disponible') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
+                {credit > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>El saldo vale solo esa noche.</span>}
+                {l.b?.entryUntil && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Entrás hasta las {l.b.entryUntil}.</span>}
               </span>
                 <span className="ml-auto flex shrink-0 flex-col items-end">
                 {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
@@ -385,7 +388,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
 function Stepper({ l, max, change, light = false }: { l: Line; max: number; change: (id: string, d: number) => void; light?: boolean }) {
   const tone = light ? 'bg-white text-black' : 'bg-black text-white';
   return l.q === 0 ? (
-    <button type="button" className={`h-11 cursor-pointer rounded-full px-5 text-[16px] font-bold ${tone}`} onClick={() => change(l.t.id, 1)} aria-label={`Agregar ${l.t.name}`}>Agregar</button>
+    <button type="button" disabled={max < 1} className={`h-11 cursor-pointer rounded-full px-5 text-[16px] font-bold disabled:opacity-30 ${tone}`} onClick={() => change(l.t.id, 1)} aria-label={`Agregar ${l.t.name}`}>Agregar</button>
   ) : (
     <span className={`flex h-11 items-center rounded-full ${tone}`}>
       <button type="button" className="grid size-11 cursor-pointer place-items-center text-xl font-bold" onClick={() => change(l.t.id, -1)} aria-label={`Quitar ${l.t.name}`}>−</button>

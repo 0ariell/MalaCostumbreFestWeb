@@ -19,7 +19,7 @@ export function activeBatch(db: DB, typeId: string, now = new Date()): Batch | u
   return batchesOf(db, typeId).find((b) => {
     if (available(b) <= 0) return false;
     if (b.opensAt && new Date(b.opensAt) > now) return false;
-    if (b.closesAt && new Date(b.closesAt) < now) return false;
+    if (b.closesAt && new Date(b.closesAt) <= now) return false;
     return true;
   });
 }
@@ -30,6 +30,8 @@ export function batchState(db: DB, b: Batch, now = new Date()): BatchState {
   const active = activeBatch(db, b.ticketTypeId, now);
   if (active?.id === b.id) return 'activa';
   if (available(b) <= 0 && b.quota > 0) return 'agotada';
+  if (b.closesAt && new Date(b.closesAt) <= now) return 'cerrada';
+  if (b.opensAt && new Date(b.opensAt) > now) return 'proxima';
   if (active && b.sortOrder > active.sortOrder) return 'proxima';
   return 'cerrada';
 }

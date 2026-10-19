@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '@/lib/data/mock/seed';
-import { activeBatch, available, peopleSold, purchaseLimit } from './batches';
+import { activeBatch, available, batchState, peopleSold, purchaseLimit } from './batches';
 import { dynamicToken, parseToken, staticToken, verifyToken, windowAt } from './qr';
 import { can, homeFor, PERMISSIONS } from './permissions';
 import { eventSummary, promoterRows, teamRows } from './reports';
@@ -33,6 +33,18 @@ describe('tandas', () => {
   });
   it('descuenta reservas del disponible', () => {
     expect(available({ quota: 10, sold: 4, reserved: 3 } as never)).toBe(3);
+  });
+  it('no llama agotada a una tanda futura o cerrada con cupo', () => {
+    const db = createSeed();
+    const now = new Date('2026-10-19T12:00:00Z');
+    const batch = db.batches.find((b) => b.id === 'b-gen-2')!;
+    batch.opensAt = '2026-10-20T12:00:00Z';
+    expect(batchState(db, batch, now)).toBe('proxima');
+    batch.opensAt = undefined;
+    batch.closesAt = '2026-10-18T12:00:00Z';
+    expect(batchState(db, batch, now)).toBe('cerrada');
+    batch.sold = batch.quota;
+    expect(batchState(db, batch, now)).toBe('agotada');
   });
 });
 
