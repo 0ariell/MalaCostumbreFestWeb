@@ -40,6 +40,8 @@ export function getRef(): string | null {
   if (Date.now() - r.at > REF_DAYS * 864e5) return null;
   return r.slug;
 }
+/** La pública dejó de poder vender: se olvida su link para que el cliente pueda comprar sin código. */
+export function clearRef() { try { localStorage.removeItem(REF_KEY); } catch { /* sin storage */ } }
 /** Lee ?r=slug de la URL (los links /r/slug redirigen acá). */
 export function captureRefFromUrl() {
   const url = new URL(location.href);
