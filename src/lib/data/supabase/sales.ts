@@ -90,6 +90,8 @@ export const sales = {
   },
   /** El comprador avisa que ya transfirió: la reserva no vence sola hasta que la revisen. */
   reportTransfer(orderId: string) { return rpc('report_transfer', { p_order: orderId }); },
+  /** El comprador cancela su compra pendiente (libera el lugar y el cupón) para empezar de nuevo. */
+  cancelPendingOrder(orderId: string) { return rpc('cancel_pending_order', { p_order: orderId }); },
   /** Un dueño confirma que la plata llegó: se emiten las entradas. */
   async confirmTransfer(orderId: string): Promise<Result<string>> {
     const r = await rpc<string>('confirm_transfer', { p_order: orderId });

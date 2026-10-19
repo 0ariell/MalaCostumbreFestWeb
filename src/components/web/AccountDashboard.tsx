@@ -7,6 +7,7 @@ import { MyBenefits } from './MyBenefits';
 import { api } from '@/lib/data';
 import { Icon } from '@/components/ui/Icon';
 import { MemberHeader, MemberEmptyState } from './MemberUI';
+import { isResumable, PendingPurchase } from './PendingPurchase';
 
 type Tab = 'entradas' | 'compras' | 'datos';
 const TABS: { id: Tab; label: string }[] = [{ id: 'entradas', label: 'Entradas' }, { id: 'compras', label: 'Compras' }, { id: 'datos', label: 'Datos' }];
@@ -137,6 +138,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
         return <details key={o.id} className="member-purchase group"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 [&::-webkit-details-marker]:hidden"><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold">{o.items.map((i) => `${i.quantity} × ${db.ticketTypes.find((t) => t.id === i.ticketTypeId)?.name ?? 'Entrada'}`).join(', ') || 'Compra de entradas'}</p><p className="mt-2 text-sm text-muted">{dateTime(o.createdAt)}</p></div><div className="text-right"><p className="num font-bold">{money(paid)}</p><p className={`mt-1 text-sm ${o.status === 'pagada' ? 'text-ok-ink' : 'text-muted'}`}>{o.status === 'pagada' && balance ? 'Reserva señada' : STATUS[o.status]}</p></div><Icon name="plus" size={18} className="text-chrome transition-transform group-open:rotate-45" /></summary>
           <div className="flex flex-col gap-4 border-t border-line p-5 text-sm"><dl className="grid gap-3"><div className="flex justify-between gap-4"><dt className="text-muted">Abonado</dt><dd className="num font-semibold">{money(paid)}</dd></div>{balance > 0 && <><div className="flex justify-between gap-4"><dt className="text-muted">Valor completo</dt><dd className="num">{money(total)}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted">Falta abonar</dt><dd className="num font-semibold text-chrome">{money(balance)}</dd></div></>}{o.shortCode && <div className="flex justify-between gap-4"><dt className="text-muted">Referencia</dt><dd>{o.shortCode}</dd></div>}</dl>
             {o.status === 'pendiente' && o.payMethod === 'transferencia' && <PillLink size="head" href={`/checkout?orden=${encodeURIComponent(o.id)}&estado=transferencia`}>{o.transferReportedAt ? 'En revisión' : 'Ver cómo transferir'}</PillLink>}
+            {isResumable(o) && <PendingPurchase order={o} compact />}
             {o.status === 'pendiente' && o.payMethod === 'mp' && <PillLink size="head" href={`/checkout?orden=${encodeURIComponent(o.id)}`}>Ver estado del pago</PillLink>}
             {o.status === 'pagada' && balance > 0 && <p className="text-xs leading-relaxed text-muted">Completá el saldo {o.balanceDueAt ? `hasta ${deadlineText(o.balanceDueAt)}` : 'antes del vencimiento de la reserva'}. Coordiná el pago con la organización.</p>}
           </div>
