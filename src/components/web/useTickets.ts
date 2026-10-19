@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch, TicketType } from '@/lib/domain/types';
-import { captureRefFromUrl, emptyCart, getCart, getRef, setCart, subscribeCart } from '@/lib/data/cart';
+import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
 import { remoteStore } from '@/lib/data/supabase/store';
 
 export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
@@ -18,6 +18,17 @@ export function useTickets() {
   const cart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
   const [ref, setRefState] = useState<string | null>(null);
   useEffect(() => { captureRefFromUrl(); setRefState(getRef()); }, []);
+  // Pagó en Mercado Pago y no volvió al sitio: si esa compra ya está pagada, el carrito se vacía solo.
+  useEffect(() => {
+    const id = pendingOrderId();
+    if (!id) return;
+    let live = true;
+    void api.orderStatus(id).then((r) => {
+      if (!live || !r.ok || r.value.status === 'pendiente') return;
+      if (r.value.status === 'pagada') clearCart(); else forgetPendingOrder();
+    });
+    return () => { live = false; };
+  }, []);
 
   const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
   const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
@@ -25,7 +36,8 @@ export function useTickets() {
     () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
     [db, cart],
   );
-  const count = lines.reduce((a, l) => a + l.q, 0);
+  // Una entrada que se agotó mientras estaba en el carrito ya no cuenta (ni figura como "gratis"): se puede sacar y no suma.
+  const count = lines.reduce((a, l) => a + (l.b ? l.q : 0), 0);
   const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
   // Venta cerrada (pausada) o terminada: se ve todo, pero no se puede agregar.
   const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
@@ -34,7 +46,8 @@ export function useTickets() {
   const maxFor = (l: Line) => (l.b ? purchaseLimit(l.t, l.b, owner) : 0);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
-    if (!l?.b || closed) return;
+    if (!l || closed) return;
+    if (!l.b) { if ((cart[typeId] ?? 0) > 0) setCart({ ...cart, [typeId]: 0 }); return; }   // se agotó: tocar la saca del carrito
     setCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 

@@ -26,7 +26,16 @@ const listeners = new Set<() => void>();
 
 export const getCart = (): Cart => (snapshot ??= read<Cart>('session', CART_KEY) ?? {});
 export const setCart = (c: Cart) => { snapshot = c; write('session', CART_KEY, c); listeners.forEach((fn) => fn()); };
-export const clearCart = () => setCart({});
+export const clearCart = () => { forgetPendingOrder(); setCart({}); };
+
+/**
+ * Al ir a pagar a Mercado Pago el carrito se queda guardado (por si vuelve con "atrás"). Si paga y nunca vuelve al sitio,
+ * después el carrito seguiría lleno: se anota qué compra se mandó a pagar para poder vaciarlo cuando ya esté pagada.
+ */
+const PENDING_KEY = 'mc-pending-order';
+export const rememberPendingOrder = (orderId: string) => write('session', PENDING_KEY, orderId);
+export const pendingOrderId = (): string | null => { const v = read<string>('session', PENDING_KEY); return typeof v === 'string' && validId(v) ? v : null; };
+export function forgetPendingOrder() { try { sessionStorage.removeItem(PENDING_KEY); } catch { /* sin storage */ } }
 export function subscribeCart(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 /** Para useSyncExternalStore en el servidor / antes de hidratar. */
 export const emptyCart = (): Cart => EMPTY;
