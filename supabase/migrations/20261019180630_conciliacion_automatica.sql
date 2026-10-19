@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versiones 20261019180630 a 20261019180942, en 5 partes).
 -- Conciliación automática con Mercado Pago, cada 10 minutos, y la base para el panel de Transacciones.
 --
 -- Cada transacción tiene dos cosas distintas:
@@ -273,31 +274,26 @@ revoke all on function private.order_summary(uuid) from public, anon, authentica
 -- Transacciones. p_scope: 'entradas' o 'barra'. Filtros: p_recon ('sin_conciliar','conciliada','error','manual','no_aplica'), p_method, p_q (texto), p_from / p_to.
 create function public.transactions_overview(p_event uuid, p_scope text, p_recon text default null, p_method text default null, p_q text default null,
   p_from timestamptz default null, p_to timestamptz default null, p_limit int default 200, p_offset int default 0) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare v_rows jsonb; v_totals jsonb; v_q text := nullif(btrim(coalesce(p_q, '')), '');
+language plpgsql stable security definer set search_path = public as $$
+declare v_out jsonb; v_q text := nullif(btrim(coalesce(p_q, '')), '');
 begin
   if auth.uid() is null or not private.is_owner(p_event) then raise exception 'Sin permiso' using errcode = '42501'; end if;
   if p_scope not in ('entradas', 'barra') then raise exception 'Sección inválida' using errcode = '22023'; end if;
   p_limit := least(greatest(coalesce(p_limit, 200), 1), 500); p_offset := greatest(coalesce(p_offset, 0), 0);
 
-  drop table if exists pg_temp._tx;
-  create temp table _tx (id uuid, at timestamptz, who text, detail text, method text, amount int, state text, recon text, note text,
-    payment_id text, mp_amount numeric, mp_fee numeric, mp_net numeric, mp_method text, mp_payer text, mp_at timestamptz, extra jsonb) on commit drop;
-
-  if p_scope = 'entradas' then
-    insert into _tx
-    select o.id, coalesce(o.paid_at, o.created_at), o.buyer_name, private.order_summary(o.id),
-      coalesce(o.pay_method, case when o.channel = 'efectivo' then 'efectivo' end, 'mp'), o.total,
-      case o.status when 'pagada' then 'verificada' when 'reembolsada' then 'devuelta' when 'pendiente' then 'pendiente' when 'expirada' then 'vencida' else 'anulada' end,
-      case when o.status in ('pagada', 'reembolsada') and coalesce(o.pay_method, 'mp') in ('mp', 'transferencia') and o.channel = 'online' then coalesce(ri.status, 'sin_conciliar') else 'no_aplica' end,
-      ri.note, coalesce(ri.payment_id, o.mp_payment_id), mp.amount, mp.fee, mp.net, mp.payment_method, coalesce(mp.payer_name, mp.payer_email), coalesce(mp.date_approved, mp.date_created),
-      jsonb_build_object('email', o.buyer_email, 'dni', o.buyer_dni, 'codigo', o.short_code, 'estado_compra', o.status)
+  with base as (
+    select o.id, coalesce(o.paid_at, o.created_at) as at, o.buyer_name as who, private.order_summary(o.id) as detail,
+      coalesce(o.pay_method, case when o.channel = 'efectivo' then 'efectivo' end, 'mp') as method, o.total as amount,
+      case o.status when 'pagada' then 'verificada' when 'reembolsada' then 'devuelta' when 'pendiente' then 'pendiente' when 'expirada' then 'vencida' else 'anulada' end as state,
+      case when o.status in ('pagada', 'reembolsada') and coalesce(o.pay_method, 'mp') in ('mp', 'transferencia') and o.channel = 'online' then coalesce(ri.status, 'sin_conciliar') else 'no_aplica' end as recon,
+      ri.note, coalesce(ri.payment_id, o.mp_payment_id) as payment_id, mp.amount as mp_amount, mp.fee as mp_fee, mp.net as mp_net, mp.payment_method as mp_method,
+      coalesce(mp.payer_name, mp.payer_email) as mp_payer, coalesce(mp.date_approved, mp.date_created) as mp_at,
+      jsonb_build_object('email', o.buyer_email, 'dni', o.buyer_dni, 'codigo', o.short_code, 'estado_compra', o.status) as extra
     from orders o
     left join recon_items ri on ri.kind = 'orden' and ri.ref_id = o.id
     left join mp_payments mp on mp.id = coalesce(ri.payment_id, o.mp_payment_id)
-    where o.event_id = p_event and (p_from is null or coalesce(o.paid_at, o.created_at) >= p_from) and (p_to is null or coalesce(o.paid_at, o.created_at) < p_to);
-  else
-    insert into _tx
+    where p_scope = 'entradas' and o.event_id = p_event and (p_from is null or coalesce(o.paid_at, o.created_at) >= p_from) and (p_to is null or coalesce(o.paid_at, o.created_at) < p_to)
+    union all
     select s.id, s.at, coalesce(u.name, 'Sin nombre'),
       (select coalesce(string_agg((i->>'quantity') || '× ' || coalesce(bp.name, 'Producto'), ', '), '') from jsonb_array_elements(s.items) i left join bar_products bp on bp.id = (i->>'product_id')::uuid),
       case when s.paid_extra = 0 then 'saldo' else case s.extra_method when 'qr_mp' then 'transferencia' else 'efectivo' end end, s.total,
@@ -311,23 +307,23 @@ begin
     left join bar_shifts sh on sh.id = s.shift_id
     left join recon_items ri on ri.kind = 'barra' and ri.ref_id = s.id
     left join mp_payments mp on mp.id = ri.payment_id
-    where s.event_id = p_event and (p_from is null or s.at >= p_from) and (p_to is null or s.at < p_to);
-  end if;
-
-  delete from _tx where (p_recon is not null and recon <> p_recon) or (p_method is not null and method <> p_method)
-    or (v_q is not null and not (who ilike '%' || v_q || '%' or detail ilike '%' || v_q || '%' or coalesce(payment_id, '') ilike '%' || v_q || '%' or coalesce(mp_payer, '') ilike '%' || v_q || '%' or coalesce(extra->>'email', '') ilike '%' || v_q || '%' or coalesce(extra->>'dni', '') ilike '%' || v_q || '%' or coalesce(extra->>'codigo', '') ilike '%' || v_q || '%'));
-
-  select jsonb_build_object('total', coalesce(sum(amount) filter (where state in ('verificada')), 0), 'cantidad', count(*) filter (where state = 'verificada'),
+    where p_scope = 'barra' and s.event_id = p_event and (p_from is null or s.at >= p_from) and (p_to is null or s.at < p_to)
+  ), tx as (
+    select * from base
+    where (p_recon is null or recon = p_recon) and (p_method is null or method = p_method)
+      and (v_q is null or who ilike '%' || v_q || '%' or detail ilike '%' || v_q || '%' or coalesce(payment_id, '') ilike '%' || v_q || '%' or coalesce(mp_payer, '') ilike '%' || v_q || '%' or coalesce(extra->>'email', '') ilike '%' || v_q || '%' or coalesce(extra->>'dni', '') ilike '%' || v_q || '%' or coalesce(extra->>'codigo', '') ilike '%' || v_q || '%')
+  )
+  select jsonb_build_object(
+    'filas', coalesce((select jsonb_agg(to_jsonb(t) order by t.at desc) from (select * from tx order by at desc limit p_limit offset p_offset) t), '[]'::jsonb),
+    'totales', (select jsonb_build_object('total', coalesce(sum(amount) filter (where state = 'verificada'), 0), 'cantidad', count(*) filter (where state = 'verificada'),
       'conciliado', coalesce(sum(amount) filter (where recon = 'conciliada'), 0), 'cantidad_conciliada', count(*) filter (where recon = 'conciliada'),
       'sin_conciliar', coalesce(sum(amount) filter (where recon = 'sin_conciliar'), 0), 'cantidad_sin_conciliar', count(*) filter (where recon = 'sin_conciliar'),
       'error', coalesce(sum(amount) filter (where recon = 'error'), 0), 'cantidad_error', count(*) filter (where recon = 'error'),
       'manual', coalesce(sum(amount) filter (where recon = 'manual'), 0), 'cantidad_manual', count(*) filter (where recon = 'manual'),
       'no_aplica', coalesce(sum(amount) filter (where recon = 'no_aplica' and state = 'verificada'), 0), 'cantidad_no_aplica', count(*) filter (where recon = 'no_aplica' and state = 'verificada'),
       'filas', count(*),
-      'comision', coalesce(sum(mp_fee) filter (where recon = 'conciliada'), 0)) into v_totals from _tx;
-
-  select coalesce(jsonb_agg(to_jsonb(t) order by t.at desc), '[]'::jsonb) into v_rows from (select * from _tx order by at desc limit p_limit offset p_offset) t;
-  return jsonb_build_object('filas', v_rows, 'totales', v_totals);
+      'comision', coalesce(sum(mp_fee) filter (where recon = 'conciliada'), 0)) from tx)) into v_out;
+  return v_out;
 end $$;
 revoke all on function public.transactions_overview(uuid, text, text, text, text, timestamptz, timestamptz, int, int) from public, anon;
 grant execute on function public.transactions_overview(uuid, text, text, text, text, timestamptz, timestamptz, int, int) to authenticated;
