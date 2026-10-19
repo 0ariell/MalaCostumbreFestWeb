@@ -23,8 +23,25 @@ type Key = 'name' | 'dni' | 'birth' | 'email' | 'phone' | 'password';
 
 const EVENT_DATE = new Date(EVENT_CONTENT.startsAt);
 
-function goNext(home: string) {
+/**
+ * Quien se registra desde el checkout y abre el link del mail (casi siempre en otra pestaña) no tiene el `next` de la URL:
+ * se guarda a dónde iba, un día, y se usa cuando la cuenta queda confirmada.
+ */
+const NEXT_KEY = 'mc-auth-next';
+function rememberNext() {
   const n = new URLSearchParams(location.search).get('next');
+  if (n) try { localStorage.setItem(NEXT_KEY, JSON.stringify({ n, at: Date.now() })); } catch { /* sin storage */ }
+}
+function takeNext(): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(NEXT_KEY) || 'null') as { n?: string; at?: number } | null;
+    localStorage.removeItem(NEXT_KEY);
+    return v?.n && Date.now() - Number(v.at) < 864e5 ? v.n : null;
+  } catch { return null; }
+}
+
+function goNext(home: string) {
+  const n = new URLSearchParams(location.search).get('next') ?? takeNext();
   const target = new URL(n || home, location.origin);
   // replace: después de ingresar, "atrás" no vuelve al formulario de ingreso (plan 13 · A.3).
   location.replace(target.origin === location.origin ? target.href : home);
@@ -53,6 +70,8 @@ function AuthForm({ mode }: { mode: Mode }) {
       return;
     }
     if (authStore.snapshot() && !q.has('cambiar') && !location.hash.includes('access_token')) goNext('/mi-cuenta');
+    // Llegó desde el link del mail de confirmación: cuando la sesión queda lista, sigue a donde iba (checkout, beneficio…).
+    if (location.hash.includes('access_token')) void auth.bootstrap().then(() => { if (authStore.snapshot()) goNext('/mi-cuenta'); });
   }, []);
   // "Olvidé mi contraseña" se cierra con el botón atrás (vuelve al ingreso, no sale de la página).
   useBackToClose(view === 'recover', () => setView('form'));
@@ -99,6 +118,7 @@ function AuthForm({ mode }: { mode: Mode }) {
         setView('recover-sent');
         return;
       }
+      if (mode === 'registro') rememberNext();
       const result = mode === 'login'
         ? await api.loginWithEmail(f.email, f.password, bots.take())
         : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined, captchaToken: bots.take() });
