@@ -70,3 +70,7 @@ verify_jwt = false
 # Solo acepta firmas temporales de la base, verificadas por RPC de service_role.
 [functions.enviar-mails]
 verify_jwt = false
+
+# La llama la base cada 10 minutos con una clave propia (recon_worker_authorize) o un dueño con su sesión.
+[functions.conciliar-auto]
+verify_jwt = false
