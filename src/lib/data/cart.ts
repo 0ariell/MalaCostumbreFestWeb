@@ -24,8 +24,21 @@ const EMPTY: Cart = {};
 let snapshot: Cart | null = null;
 const listeners = new Set<() => void>();
 
-export const getCart = (): Cart => (snapshot ??= read<Cart>('session', CART_KEY) ?? {});
-export const setCart = (c: Cart) => { snapshot = c; write('session', CART_KEY, c); listeners.forEach((fn) => fn()); };
+// Además de la pestaña, el carrito se guarda un día para todo el navegador: quien confirma su mail desde el link (otra pestaña)
+// o vuelve de Mercado Pago en otra ventana no lo pierde.
+const SHARED_CART_KEY = 'mc-cart-shared';
+const SHARED_CART_MS = 864e5;
+function readShared(): Cart | null {
+  const v = read<{ cart: Cart; at: number }>('local', SHARED_CART_KEY);
+  return v && v.cart && Date.now() - Number(v.at) < SHARED_CART_MS ? v.cart : null;
+}
+export const getCart = (): Cart => (snapshot ??= read<Cart>('session', CART_KEY) ?? readShared() ?? {});
+export const setCart = (c: Cart) => {
+  snapshot = c; write('session', CART_KEY, c);
+  if (Object.keys(c).length) write('local', SHARED_CART_KEY, { cart: c, at: Date.now() });
+  else try { localStorage.removeItem(SHARED_CART_KEY); } catch { /* sin storage */ }
+  listeners.forEach((fn) => fn());
+};
 export const clearCart = () => { forgetPendingOrder(); setCart({}); };
 
 /**

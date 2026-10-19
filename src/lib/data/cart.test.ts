@@ -55,3 +55,33 @@ describe('importación y vuelta desde login', () => {
     expect(cart.getRef()).toBe('juana');
   });
 });
+
+describe('carrito entre pestañas', () => {
+  const store = () => { const entries = new Map<string, string>(); return { entries, getItem: (k: string) => entries.get(k) ?? null, setItem: (k: string, v: string) => { entries.set(k, v); }, removeItem: (k: string) => { entries.delete(k); } }; };
+  beforeEach(() => { vi.resetModules(); vi.useRealTimers(); });
+  it('una pestaña nueva (link del mail de confirmación) recupera el carrito de la anterior', async () => {
+    const shared = store();
+    vi.stubGlobal('localStorage', shared);
+    vi.stubGlobal('sessionStorage', store());
+    const first = await import('./cart');
+    first.setCart({ entrada: 2 });
+    vi.resetModules();
+    vi.stubGlobal('sessionStorage', store());          // pestaña nueva: sin la sesión de la anterior
+    const second = await import('./cart');
+    expect(second.getCart()).toEqual({ entrada: 2 });
+  });
+  it('pasado un día ya no se recupera, y vaciarlo lo borra de todas las pestañas', async () => {
+    const shared = store();
+    vi.stubGlobal('localStorage', shared);
+    vi.stubGlobal('sessionStorage', store());
+    const first = await import('./cart');
+    first.setCart({ entrada: 1 });
+    shared.entries.set('mc-cart-shared', JSON.stringify({ cart: { entrada: 1 }, at: Date.now() - 25 * 3600e3 }));
+    vi.resetModules(); vi.stubGlobal('sessionStorage', store());
+    expect((await import('./cart')).getCart()).toEqual({});
+    vi.resetModules(); vi.stubGlobal('sessionStorage', store());
+    const again = await import('./cart');
+    again.setCart({ entrada: 3 }); again.clearCart();
+    expect(shared.entries.has('mc-cart-shared')).toBe(false);
+  });
+});
