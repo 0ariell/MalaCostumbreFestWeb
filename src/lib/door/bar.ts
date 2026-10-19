@@ -12,6 +12,7 @@ import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
 import { money } from '@/lib/domain/money';
+import { parseStock, type StockKind, type StockRow } from '@/lib/domain/barControl';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
 export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title: string; productId: string | null; productName: string | null; quantity: number; pct: number | null; amount: number | null; category: string | null }
@@ -465,6 +466,23 @@ export const bar = {
   async closeOther(shiftId: string, counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
     try { const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null, p_shift: shiftId }, 10000, currentUser()); return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia }); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: el cierre necesita señal.' : (e as Error).message); }
+  },
+  /** Encargado o dueño: inventario de los productos que se cuentan. */
+  async stock(): Promise<Result<StockRow[]>> {
+    try { return ok(parseStock(await rpc('bar_stock_status', { p_event: activeEventId }, 10000, currentUser()))); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
+  },
+  /** Cargar un conteo. `items[].ref` identifica cada renglón: reintentar nunca lo duplica. */
+  async countStock(kind: StockKind, items: { productId: string; qty: number; ref: string }[], note?: string): Promise<Result<{ saved: number }>> {
+    try {
+      const r = await rpc('bar_stock_count', { p_event: activeEventId, p_kind: kind, p_items: items.map((i) => ({ product_id: i.productId, qty: i.qty, ref: i.ref })), p_note: note?.trim() || null }, 15000, currentUser());
+      return ok({ saved: r.guardados });
+    } catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo (no se carga dos veces).' : (e as Error).message); }
+  },
+  /** Dueño: marcar qué productos se cuentan y cuántas unidades gasta cada venta. */
+  async setTracking(productId: string, track: boolean, units: number): Promise<Result> {
+    try { await rpc('set_bar_stock_tracking', { p_event: activeEventId, p_product: productId, p_track: track, p_units: units }, 10000, currentUser()); void remoteStore.sync(); return ok(undefined); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   /** Dueño: todas las cajas de la noche con los números para detectar problemas. */
   async control(): Promise<Result<Record<string, any>>> {

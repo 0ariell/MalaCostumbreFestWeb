@@ -217,6 +217,10 @@ export interface BarProduct {
   category: string;
   price: number;
   active: boolean;
+  /** Se cuentan las unidades al abrir y al cerrar para detectar faltantes. */
+  trackStock?: boolean;
+  /** Unidades físicas que gasta cada venta (una "botella x2" gasta 2). */
+  stockUnits?: number;
 }
 
 export interface BarSale {

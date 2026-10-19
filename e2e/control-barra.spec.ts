@@ -22,6 +22,10 @@ const control = {
     { shift_id: 'c1', hora: ago(100), motivo: 'Me equivoqué de producto', total: 8000, con_pedido: false },
   ],
   retiros: [{ shift_id: 'c2', monto: 60000, hora: ago(50), por: 'Encargada', nota: null }],
+  inventario: [
+    { id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: 12, apertura_a: ago(300), cierre: 4, cierre_a: ago(10), reposiciones: 2, mermas: 1, vendidas: 6, deberia: 7, faltan: 3 },
+    { id: 'p2', nombre: 'Cerveza', categoria: 'cervezas', precio: 5000, unidades: 2, apertura: 40, apertura_a: ago(300), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 20, deberia: 20, faltan: null },
+  ],
 };
 
 test('panel: control de barra con alertas, pedidos y cajas', async ({ page, context }) => {
@@ -43,6 +47,9 @@ test('panel: control de barra con alertas, pedidos y cajas', async ({ page, cont
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/panel/control-barra');
   // Una caja se abre y muestra anulaciones con motivo.
+  await expect(page.getByText('Faltan 3 de Fernet Branca')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Faltan 3 · $90.000' })).toBeVisible();
+  await expect(page.getByText('Inventario · faltan $90.000')).toBeVisible();
   await page.getByRole('button', { name: /Ana Gómez · Barra 1/ }).click();
   await expect(page.getByText('“Cliente se arrepintió”').first()).toBeVisible();
   await expect(page.getByText('Fuera de tiempo, aprobada')).toBeVisible();
@@ -57,10 +64,11 @@ test('panel: control de barra con alertas, pedidos y cajas', async ({ page, cont
 test('panel: sin cajas abiertas se explica qué falta', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
-  await page.route(/rpc\/bar_control/, (r) => r.fulfill(ok({ cajas: [], pedidos: [], anulaciones: [], retiros: [] })));
+  await page.route(/rpc\/bar_control/, (r) => r.fulfill(ok({ cajas: [], pedidos: [], anulaciones: [], retiros: [], inventario: [] })));
   await page.goto('/panel/control-barra');
   await expect(page.getByText('Todavía no se abrió ninguna caja')).toBeVisible();
   await expect(page.getByText('Sin alertas por ahora.')).toBeVisible();
+  await expect(page.getByText('No hay productos que se cuenten')).toBeVisible();
 });
 
 test('panel: si el servidor no responde, se muestra el error con reintento', async ({ page, context }) => {

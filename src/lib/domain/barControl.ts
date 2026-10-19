@@ -26,7 +26,20 @@ export interface ControlRequest {
 }
 export interface ControlVoid { shiftId: string | null; at: string; reason: string | null; total: number; withRequest: boolean }
 export interface ControlWithdrawal { shiftId: string; amount: number; at: string; by: string; note: string | null }
-export interface Control { shifts: ControlShift[]; requests: ControlRequest[]; voids: ControlVoid[]; withdrawals: ControlWithdrawal[] }
+/** Un producto que se cuenta: lo contado al abrir, lo que entró y se perdió, lo vendido y lo contado al cerrar. */
+export interface StockRow {
+  id: string; name: string; category: string; price: number; units: number;
+  opening: number | null; openingAt: string | null; closing: number | null; closingAt: string | null;
+  restocks: number; shrink: number; sold: number; should: number | null; missing: number | null;
+}
+export type StockKind = 'apertura' | 'reposicion' | 'merma' | 'cierre';
+export const parseStock = (list: any[] | null | undefined): StockRow[] => (list ?? []).map((r) => ({
+  id: r.id, name: r.nombre, category: r.categoria, price: r.precio, units: r.unidades ?? 1,
+  opening: r.apertura ?? null, openingAt: r.apertura_a ?? null, closing: r.cierre ?? null, closingAt: r.cierre_a ?? null,
+  restocks: r.reposiciones ?? 0, shrink: r.mermas ?? 0, sold: r.vendidas ?? 0, should: r.deberia ?? null, missing: r.faltan ?? null,
+}));
+
+export interface Control { shifts: ControlShift[]; requests: ControlRequest[]; voids: ControlVoid[]; withdrawals: ControlWithdrawal[]; stock: StockRow[] }
 
 export interface Flag { id: string; level: 'alta' | 'media'; shiftId: string | null; who: string; title: string; detail: string }
 
@@ -47,6 +60,7 @@ export function parseControl(raw: Record<string, any>): Control {
     })),
     voids: (raw.anulaciones ?? []).map((a: any): ControlVoid => ({ shiftId: a.shift_id ?? null, at: a.hora, reason: a.motivo ?? null, total: a.total, withRequest: !!a.con_pedido })),
     withdrawals: (raw.retiros ?? []).map((w: any): ControlWithdrawal => ({ shiftId: w.shift_id, amount: w.monto, at: w.hora, by: w.por ?? '—', note: w.nota ?? null })),
+    stock: parseStock(raw.inventario),
   };
 }
 
@@ -127,6 +141,22 @@ export function barFlags(c: Control, now = Date.now()): Flag[] {
         detail: `Lleva ${x.rate.toFixed(0)} ventas por hora y las demás cajas, ${typical.toFixed(0)}. Puede ser mala ubicación o ventas sin cargar.`,
       });
     }
+  }
+  for (const p of c.stock) {
+    if (p.missing === null || p.missing === 0) continue;
+    const value = Math.abs(p.missing) * p.price;
+    const n = Math.abs(p.missing);
+    out.push(p.missing > 0
+      ? {
+        id: `stock-${p.id}`, level: value >= 30_000 || n >= 5 ? 'alta' : 'media', shiftId: null, who: p.name,
+        title: `Faltan ${n} de ${p.name}`,
+        detail: `Salieron ${p.sold + p.missing} y se vendieron ${p.sold}: son ${money(value)} sin cobrar. Puede ser un trago cargado como otro más barato, un regalo o una rotura.`,
+      }
+      : {
+        id: `stock-${p.id}`, level: 'media', shiftId: null, who: p.name,
+        title: `Sobran ${n} de ${p.name}`,
+        detail: 'Hay más de las que debería: puede faltar cargar una reposición o haber una venta de más.',
+      });
   }
   for (const r of c.requests) {
     const minutes = (now - new Date(r.requestedAt).getTime()) / 60_000;

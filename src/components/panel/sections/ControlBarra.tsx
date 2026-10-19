@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/DataState';
-import { Badge, EmptyState, Field, ListBox, Modal, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
+import { Badge, EmptyState, Field, ListBox, Modal, SectionLabel, Stat, StatGrid, TableWrap } from '@/components/ui/primitives';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { toast } from '@/components/ui/toast';
 import { bar } from '@/lib/door/bar';
 import { barFlags, CASH_TOLERANCE, nightTotals, parseControl, type Control, type ControlRequest, type ControlShift, type Flag } from '@/lib/domain/barControl';
 import { money, time } from '@/lib/domain/money';
+import { StockCount } from '@/components/staff/bar/StockCount';
 import { PageHeader, SectionSkeleton } from './shared';
 
 const signed = (n: number) => (n === 0 ? '$0' : n > 0 ? `+${money(n)}` : money(n));
@@ -40,6 +41,7 @@ export default function ControlBarra() {
   const [rejecting, setRejecting] = useState<ControlRequest | null>(null);
   const [closing, setClosing] = useState<ControlShift | null>(null);
   const [showResolved, setShowResolved] = useState(false);
+  const [counting, setCounting] = useState(false);
 
   const load = useCallback(async () => {
     const r = await bar.control();
@@ -77,6 +79,7 @@ export default function ControlBarra() {
   if (error && !raw) return <><PageHeader title="Control de barra" /><ErrorState title="No pudimos cargar el control de barra." message={error} retry={() => void load()} /></>;
   if (!control || !totals) return <><PageHeader title="Control de barra" /><SectionSkeleton /></>;
 
+  const missingValue = control.stock.reduce((a, p) => a + (p.missing && p.missing > 0 ? p.missing * p.price : 0), 0);
   const ordered = [...control.shifts].sort((a, b) => Number(a.closed) - Number(b.closed) || b.openedAt.localeCompare(a.openedAt));
 
   return (
@@ -164,6 +167,38 @@ export default function ControlBarra() {
         )}
       </section>
 
+      <section aria-labelledby="control-stock" className="mt-8">
+        <SectionLabel id="control-stock" right={<button type="button" className="cursor-pointer underline underline-offset-4" onClick={() => setCounting(true)}>Contar inventario</button>}>
+          Inventario{missingValue > 0 ? ` · faltan ${money(missingValue)}` : ''}
+        </SectionLabel>
+        {control.stock.length === 0 ? (
+          <EmptyState title="No hay productos que se cuenten" action={<a href="/panel/barra" className="font-semibold text-chrome underline underline-offset-4">Elegir productos en Barra: carta y ventas</a>}>
+            Marcá cuáles (botellas, cervezas) y contalas al abrir y al cerrar: así se detecta un trago cobrado de menos.
+          </EmptyState>
+        ) : (
+          <ListBox className="!px-0 sm:!px-0">
+            <TableWrap>
+              <thead><tr><th>Producto</th><th className="text-right">Al abrir</th><th className="text-right">Entraron</th><th className="text-right">Rotas</th><th className="text-right">Vendidas</th><th className="text-right">Debería quedar</th><th className="text-right">Al cerrar</th><th className="text-right">Diferencia</th></tr></thead>
+              <tbody>
+                {control.stock.map((p) => (
+                  <tr key={p.id}>
+                    <td className="font-medium">{p.name}{p.units > 1 && <span className="ml-1.5 text-[13px] font-normal text-muted">gasta {p.units}</span>}</td>
+                    <td className="num text-right">{p.opening ?? '—'}</td>
+                    <td className="num text-right">{p.opening === null ? '—' : p.restocks}</td>
+                    <td className="num text-right">{p.opening === null ? '—' : p.shrink}</td>
+                    <td className="num text-right">{p.opening === null ? '—' : p.sold}</td>
+                    <td className="num text-right">{p.should ?? '—'}</td>
+                    <td className="num text-right">{p.closing ?? '—'}</td>
+                    <td className="text-right">{p.missing === null ? <span className="text-muted">—</span> : p.missing === 0 ? <Badge tone="ok">Justo</Badge> : <Badge tone={p.missing > 0 ? 'bad' : 'warn'}>{p.missing > 0 ? `Faltan ${p.missing} · ${money(p.missing * p.price)}` : `Sobran ${-p.missing}`}</Badge>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          </ListBox>
+        )}
+      </section>
+
+      <StockCount open={counting} onClose={() => setCounting(false)} onSaved={() => void load()} />
       <RejectModal request={rejecting} onClose={() => setRejecting(null)} onSubmit={(note) => rejecting ? decide(rejecting, false, note) : Promise.resolve()} />
       <CloseModal shift={closing} onClose={() => setClosing(null)} onDone={load} />
     </>

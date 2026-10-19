@@ -7,7 +7,7 @@ const shift = (over: Partial<ControlShift> = {}): ControlShift => ({
   closeNote: null, reviewNote: null, sales: 40, total: 400000, cash: 200000, digital: 200000, wallet: 0, voids: 0, voidsTotal: 0, voidsWithRequest: 0, withdrawn: 0,
   expected: 60000, counted: null, difference: null, ...over,
 });
-const night = (shifts: ControlShift[], requests: Control['requests'] = []): Control => ({ shifts, requests, voids: [], withdrawals: [] });
+const night = (shifts: ControlShift[], requests: Control['requests'] = [], stock: Control['stock'] = []): Control => ({ shifts, requests, voids: [], withdrawals: [], stock });
 
 describe('alertas del control de barra', () => {
   it('una caja justa o con diferencia dentro del vuelto no genera aviso', () => {
@@ -73,6 +73,22 @@ describe('alertas del control de barra', () => {
   });
 });
 
+describe('alertas del inventario', () => {
+  const row = (over: Record<string, unknown> = {}) => ({ id: 'p1', name: 'Fernet', category: 'botellas', price: 30000, units: 1, opening: 10, openingAt: 'x', closing: 4, closingAt: 'y', restocks: 0, shrink: 0, sold: 3, should: 7, missing: 3, ...over }) as Control['stock'][number];
+  it('faltan botellas: avisa con el valor y es grave desde $30.000', () => {
+    const f = barFlags(night([], [], [row()]), NOW);
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ level: 'alta', title: 'Faltan 3 de Fernet' });
+    expect(f[0].detail).toContain('$90.000');
+    expect(barFlags(night([], [], [row({ price: 5000, missing: 2 })]), NOW)[0].level).toBe('media');
+  });
+  it('sobran botellas es un aviso medio; sin conteo de cierre o justo no avisa', () => {
+    expect(barFlags(night([], [], [row({ missing: -1 })]), NOW)[0]).toMatchObject({ level: 'media', title: 'Sobran 1 de Fernet' });
+    expect(barFlags(night([], [], [row({ missing: null, closing: null })]), NOW)).toEqual([]);
+    expect(barFlags(night([], [], [row({ missing: 0 })]), NOW)).toEqual([]);
+  });
+});
+
 describe('totales de la noche', () => {
   it('separa cajas abiertas de cerradas y suma lo que faltó', () => {
     const t = nightTotals(night([
@@ -86,7 +102,7 @@ describe('totales de la noche', () => {
 
 describe('lectura de lo que manda el servidor', () => {
   it('convierte los nombres del servidor y no se rompe con listas vacías', () => {
-    expect(parseControl({})).toEqual({ shifts: [], requests: [], voids: [], withdrawals: [] });
+    expect(parseControl({})).toEqual({ shifts: [], requests: [], voids: [], withdrawals: [], stock: [] });
     const c = parseControl({ cajas: [{ id: 's', user_id: 'u', nombre: 'Ana', barra: 'Barra 1', abierta_a: 'x', fondo: 1, cerrada: false, ventas: 2, total: 3, efectivo: 4, transferencia: 5, saldo: 6, anuladas: 7, anuladas_total: 8, anuladas_con_pedido: 9, retiros: 10, esperado: 11 }] });
     expect(c.shifts[0]).toMatchObject({ name: 'Ana', station: 'Barra 1', float: 1, voids: 7, voidsWithRequest: 9, withdrawn: 10, expected: 11, counted: null, difference: null });
   });
