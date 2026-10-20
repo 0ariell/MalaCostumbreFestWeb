@@ -24,7 +24,7 @@ test('los capítulos se eligen por nombre con toque y teclado', async ({ page })
   await nav.getByRole('button', { name: 'VIP', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(nav.getByRole('button', { name: 'VIP', exact: true })).toHaveAttribute('aria-current', 'step');
-  await expect(page.getByRole('button', { name: 'Reservar Corral' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reservar LA MALA' })).toBeVisible();
   await capture(page, 'vip-mobile');
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await nav.getByRole('button').evaluateAll((buttons) => buttons.every((b) => b.getBoundingClientRect().right <= 320))).toBe(true);

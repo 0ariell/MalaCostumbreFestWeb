@@ -19,7 +19,7 @@ for (const vp of VP) {
     const n = vp.n === 'd' ? 1 : await page.locator('.story-track > *').count();
     for (let i = 0; i < n; i++) {
       if (i === 1) await page.getByRole('button', { name: /^Agregar/ }).first().click().catch(() => {});
-      if (i === 2) await page.getByRole('button', { name: 'Reservar Corral' }).click().catch(() => {});
+      if (i === 2) await page.getByRole('button', { name: 'Reservar LA MALA' }).click().catch(() => {});
       await page.waitForTimeout(300);
       await shot(page, `${vp.n}-home-${i}`, false);
       if (vp.n === 'm') await page.mouse.click(vp.w * 0.85, vp.h * 0.2);

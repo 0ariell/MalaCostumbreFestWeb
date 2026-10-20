@@ -13,14 +13,14 @@ test('una pública arma una mesa y el comprador recibe el carrito con código y 
   await page.goto('/panel/links');
   await expect(page.getByRole('link', { name: 'Links', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mesas y VIP', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Agregar Mesa 4', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Agregar Mesa 5', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Agregar Mesa 5', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Agregar RAKATA', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Agregar GASOLINA', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Agregar GASOLINA', exact: true })).toBeDisabled();
   const link = await page.getByLabel('Link de compra').inputValue();
   expect(new URL(link).searchParams.get('r')).toBe('juana');
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'Tu compra', exact: true })).toBeVisible();
-  await expect(page.getByText('1× Mesa 5', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('1× GASOLINA', { exact: false }).first()).toBeVisible();
   await expect(page.getByText(/un QR para 10/).first()).toBeVisible();
   await expect(page.getByText(/Código de pública: JUANA/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Pagar.*200.000.*Mercado Pago/ })).toBeVisible();
@@ -57,7 +57,7 @@ test('PC muestra entradas junto al flyer y el celular no lleva encuesta ni esqui
   const tickets = await page.getByRole('heading', { name: 'Entradas', exact: true }).boundingBox();
   expect(tickets!.x).toBeGreaterThan(title!.x + title!.width / 2);
   await page.getByRole('button', { name: 'Mesas y VIP', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Reservar Mesa 5', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reservar GASOLINA', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Encuesta', exact: true })).toHaveCount(0);
   const corners = await page.locator('.board-frame').first().evaluate((el) => getComputedStyle(el, '::before').display);
@@ -75,7 +75,7 @@ test('si una mesa deja de venderse mientras se arma el link, se puede limpiar la
   await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ user_id: USERS.owner.id, event_id: 'd7138412-78d0-4091-831a-7864c674dc00', slug: 'juana', code: 'JUANA', can_sell: true }]) }));
   await page.goto('/panel/links');
   await page.getByRole('button', { name: 'Mesas y VIP', exact: true }).click();
-  await page.getByRole('button', { name: 'Agregar Mesa 5', exact: true }).click();
+  await page.getByRole('button', { name: 'Agregar GASOLINA', exact: true }).click();
   removed = true;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('alert')).toContainText('Cambió la disponibilidad');

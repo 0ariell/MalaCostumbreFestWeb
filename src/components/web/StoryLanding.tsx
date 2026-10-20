@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { available, batchRules, batchState, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
@@ -10,6 +11,7 @@ import { ChapterRail, Flyer, Pill, PillLink, Plate } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
+import { VenueMap, tableKey, type MapTable } from './VenueMap';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 
 /**
@@ -143,7 +145,7 @@ function LandingContent({ tk }: { tk: Tk }) {
               className="relative h-full w-full shrink-0 snap-start snap-always"
               onClick={(e) => {
                 // Tocar a la izquierda vuelve; en el resto, avanza. Botones y links hacen lo suyo.
-                if ((e.target as HTMLElement).closest('a,button,input,select,label')) return;
+                if ((e.target as Element).closest('a,button,input,select,label,dialog,[role="button"]')) return;
                 const r = e.currentTarget.getBoundingClientRect();
                 step(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
               }}
@@ -347,12 +349,38 @@ function ScrollPane({ label, className = '', children }: { label: string; classN
   );
 }
 
+const isSoldOut = (l: Line) => !l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0);
+
+/** Estado de cada mesa para el mapa: elegida, libre, vendida o cerrada (sin tanda abierta). */
+function mapTables(lines: Line[]): Record<string, MapTable & { id: string }> {
+  const out: Record<string, MapTable & { id: string }> = {};
+  for (const l of lines) {
+    if (l.t.kind !== 'mesa') continue;
+    const state = isSoldOut(l) ? 'vendida' : !l.b ? 'cerrada' : l.q > 0 ? 'elegida' : 'libre';
+    const label = state === 'vendida' ? 'vendida' : state === 'cerrada' ? 'no disponible' : `${l.t.peoplePerUnit} personas, ${money(unitPrice(l.b!) + unitFee(l.b!))}${state === 'elegida' ? ', elegida' : ''}`;
+    out[tableKey(l.t.name)] = { id: l.t.id, state, label };
+  }
+  return out;
+}
+
 function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
+  const tables = mapTables(vip);
+  const mesas = vip.filter((l) => l.t.kind === 'mesa');
+  const left = mesas.filter((l) => !isSoldOut(l)).length;
+  const allSold = mesas.length > 0 && left === 0;
+  const othersOpen = vip.some((l) => l.t.kind !== 'mesa' && l.b);
+  const pick = (key: string) => {
+    const l = vip.find((x) => x.t.id === tables[key]?.id);
+    if (l && !tk.closed) tk.change(l.t.id, l.q > 0 ? -l.q : 1);
+  };
   return (
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
-      <p className="mt-2 text-[16px] text-white/75">Acceso al VIP y consumo incluido. Un QR para todo el grupo.</p>
+      {allSold
+        ? <p className="mt-2 text-[16px] text-white/75"><b className="text-white">Mesas agotadas.</b> {othersOpen ? 'Todavía quedan vouchers VIP.' : 'Gracias a todos los que reservaron.'}</p>
+        : <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <>Elegí tu mesa en el mapa. <b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
       <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
+      {mesas.length > 0 && <VenueMap tables={tables} onPick={tk.closed ? undefined : pick} className="mx-auto mb-2 max-w-[420px] pr-6" />}
       <ul className="flex flex-col gap-4 px-1 pt-3 pr-6">
         {vip.map((l) => {
           const credit = unitCredit(l.t, l.b);
@@ -364,7 +392,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? (l.all.length > 0 && l.all.every((b) => available(b) <= 0) ? l.t.kind === 'mesa' ? 'Vendida' : 'Agotada' : 'No disponible') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? isSoldOut(l) ? 'text-[#fca5a5]' : 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? (isSoldOut(l) ? l.t.kind === 'mesa' ? 'Vendida' : 'Agotada' : 'No disponible') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
                 {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
@@ -427,9 +455,30 @@ function Night({ tk }: { tk: Tk }) {
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}
         <div className="flex flex-wrap gap-2">
           <PillLink href={`https://instagram.com/${E.instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{E.instagram}</PillLink>
+          <MapButton tk={tk} />
           <PillLink href="#preguntas" tone="outline" size="md">Preguntas</PillLink>
         </div>
       </div>
+    </>
+  );
+}
+
+/** El mapa de Sucht en grande, para ubicar ingreso, barra, pista y mesas. Solo para mirar. */
+function MapButton({ tk }: { tk: Tk }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // El diálogo va fuera de la tira de capítulos: si no, al abrirse la tira se desplaza y lo oculta.
+  return (
+    <>
+      <Pill tone="outline" size="md" onClick={() => ref.current?.showModal()}>Mapa de Sucht</Pill>
+      {mounted && createPortal(<dialog ref={ref} aria-labelledby="venue-map-title" onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} className="m-auto w-[min(560px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[22px] border border-line-strong bg-black p-5 text-white backdrop:bg-black/80">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <Flyer as="h2" size="md" id="venue-map-title">Mapa de Sucht</Flyer>
+          <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10"><Icon name="close" size={20} /></button>
+        </div>
+        <VenueMap tables={mapTables(tk.lines)} />
+      </dialog>, document.body)}
     </>
   );
 }
