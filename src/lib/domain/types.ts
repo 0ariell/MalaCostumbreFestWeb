@@ -75,6 +75,8 @@ export interface TicketType {
   commissionPct?: number | null;
   /** Fecha de archivado. Conserva ventas y entradas, y permite reutilizar el nombre. */
   archivedAt?: ISODate | null;
+  /** Mesa vendida por fuera de la web: figura vendida y no se puede comprar (lo frena la base). */
+  soldOutside?: boolean;
 }
 
 export interface Batch {

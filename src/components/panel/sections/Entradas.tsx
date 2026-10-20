@@ -4,7 +4,7 @@ import { available, batchesOf, batchState, typesSorted } from '@/lib/domain/batc
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, DB, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card, EmptyState, Field, Progress, Stat, StatGrid, Switch } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, Field, Modal, Progress, Stat, StatGrid, Switch } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
@@ -128,7 +128,7 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
   const live = batches.find((b) => batchState(db, b) === 'activa');
   const sold = batches.reduce((a, b) => a + b.sold, 0);
   const quota = batches.reduce((a, b) => a + b.quota, 0);
-  const status = !batches.length ? 'Sin tandas: no se puede vender'
+  const status = type.soldOutside ? 'Vendida por fuera de la web' : !batches.length ? 'Sin tandas: no se puede vender'
     : live ? `${batches.length > 1 ? `${live.name} · ` : ''}${live.free ? 'Gratis' : money(live.price)} · quedan ${available(live)}`
     : 'Agotada';
   const bodyId = `tt-body-${type.id}`;
@@ -144,9 +144,10 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
               <span className="truncate text-[16px] font-bold [font-stretch:108%]">{type.name}</span>
               {(type.sector ?? 'comun') === 'vip' && <Badge tone="vio">VIP</Badge>}
               {type.sellable === false && <Badge>Solo se regala</Badge>}
+              {type.soldOutside && <Badge tone="ok">Vendida por fuera</Badge>}
               {dirty && <Badge tone="warn">Sin guardar</Badge>}
             </span>
-            <span className={`num mt-0.5 block truncate text-[13px] ${live ? 'text-muted' : 'text-warn-ink'}`}>{status}</span>
+            <span className={`num mt-0.5 block truncate text-[13px] ${live || type.soldOutside ? 'text-muted' : 'text-warn-ink'}`}>{status}</span>
           </span>
           <span className="hidden w-28 shrink-0 sm:block">
             <span className="num block text-right text-[13px] text-muted">{sold} / {quota}</span>
@@ -159,6 +160,7 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
       {open && (
         <div id={bodyId} className="flex flex-col border-t border-line px-4 pb-4 sm:px-5">
           {d.remote && <div className="mt-4"><RemoteChangeNotice who={last?.who} onDiscard={d.discard} /></div>}
+          {type.kind === 'mesa' && <div className="order-first"><SoldOutside type={type} soldOnline={sold + batches.reduce((a, b) => a + b.reserved, 0)} /></div>}
           <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[14px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
@@ -219,6 +221,52 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Mesa vendida por fuera de la web (en mano, por WhatsApp): queda "Vendida" en la web y en el mapa y nadie la puede comprar.
+ * Se puede volver a poner a la venta. Si ya se vendió por la web, no hace falta (ni se puede) marcarla.
+ */
+function SoldOutside({ type, soldOnline }: { type: TicketType; soldOnline: number }) {
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
+  if (!type.soldOutside && soldOnline > 0) return null;
+  async function mark() {
+    setBusy(true);
+    const ok = report(await api.setSoldOutside(type.id, true, note), `${type.name} quedó vendida. En la web ya figura así.`);
+    setBusy(false);
+    if (ok) { setAsking(false); setNote(''); }
+  }
+  async function unmark() {
+    if (!await confirm({ title: `¿Volver a poner ${type.name} a la venta?`, text: 'Vuelve a aparecer disponible en la web y en el mapa, y cualquiera la puede comprar.', ok: 'Ponerla a la venta' })) return;
+    setBusy(true);
+    report(await api.setSoldOutside(type.id, false), `${type.name} está otra vez a la venta.`);
+    setBusy(false);
+  }
+  return (
+    <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-ctl)] px-4 py-3 ${type.soldOutside ? 'bg-ok/10' : 'border border-line-strong'}`}>
+      <p className="min-w-0 flex-1 basis-60 text-[15px]">
+        {type.soldOutside
+          ? <><b className="text-ok-ink">Vendida por fuera de la web.</b> <span className="text-muted">En la web y en el mapa figura vendida y nadie la puede comprar.</span></>
+          : <><b>¿La vendiste por fuera de la web?</b> <span className="text-muted">Marcala y deja de estar disponible.</span></>}
+      </p>
+      {type.soldOutside
+        ? <Button size="sm" variant="ghost" loading={busy} onClick={() => void unmark()}>Volver a ponerla a la venta</Button>
+        : <Button size="sm" variant="secondary" onClick={() => setAsking(true)}>Marcar como vendida</Button>}
+      <Modal open={asking} onClose={() => setAsking(false)} title={`${type.name}: vendida por fuera`}>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void mark(); }}>
+          <p className="text-[15px] text-muted">En la web y en el mapa va a figurar <b className="text-ink">vendida</b> y nadie la va a poder comprar. No cambia la plata ni los cupos. Si después necesitás darle sus QR, regaláselos desde Beneficios.</p>
+          <Field label="¿A quién se la vendiste? (opcional)" hint="Queda anotado en la Auditoría, no se muestra en la web.">
+            <input autoFocus className="input" value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} placeholder="Ej. Juan Pérez, por WhatsApp" />
+          </Field>
+          <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setAsking(false)}>Cancelar</Button><Button type="submit" variant="primary" loading={busy}>Marcar como vendida</Button></div>
+        </form>
+      </Modal>
+      {dialog}
+    </div>
   );
 }
 
