@@ -5,6 +5,7 @@
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
+import { parseTxSummary, type Bucket, type TxSummary } from '@/lib/domain/insights';
 import { parseRows, parseStatus, parseTotals, parseUnmatched, type MpPayment, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxTotals } from '@/lib/domain/transactions';
 
 async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
@@ -30,6 +31,11 @@ export const transactions = {
       p_from: f.from || null, p_to: f.to || null, p_limit: f.limit ?? 200, p_offset: f.offset ?? 0,
     });
     return r.ok ? ok({ rows: parseRows(r.value.filas), totals: parseTotals(r.value.totales) }) : r;
+  },
+  /** Resumen del período: plata, serie por hora o día y desgloses (medios, tipos, públicas, productos, barras, barmans). */
+  async summary(scope: TxScope, from: string | null, to: string | null, bucket: Bucket): Promise<Result<TxSummary & { recon: TxTotals }>> {
+    const r = await rpc<Record<string, any>>('transactions_summary', { p_event: activeEventId, p_scope: scope, p_from: from, p_to: to, p_bucket: bucket });
+    return r.ok ? ok({ ...parseTxSummary(r.value), recon: parseTotals(r.value?.conciliacion) }) : r;
   },
   async status(): Promise<Result<ReconStatus>> {
     const r = await rpc<Record<string, any>>('recon_status', { p_event: activeEventId });

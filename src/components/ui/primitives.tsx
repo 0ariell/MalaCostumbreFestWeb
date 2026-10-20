@@ -82,10 +82,12 @@ export function StatGrid({ children }: { children: ReactNode }) {
 
 /** Celda de cifra: etiqueta, número y una línea de contexto. Si tiene href, se toca entera. */
 export function Stat({ label, value, sub, children, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode; tone?: 'warn' | 'ok'; href?: string }) {
+  // Montos largos ("$1.238.400") no entran a media pantalla del celular con la letra grande: se achica, no se corta.
+  const long = typeof value === 'string' && value.length > 8;
   const body = (
     <>
       <div className="stat-label text-[13px] font-medium text-muted">{label}</div>
-      <div className={`stat-value num mt-2 truncate text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] group-data-[n=4]/stats:lg:text-[28px] group-data-[n=5]/stats:lg:text-[24px] group-data-[n=6]/stats:lg:text-[22px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
+      <div className={`stat-value num mt-2 truncate ${long ? 'max-sm:!text-[21px]' : ''} text-[26px] leading-none font-bold tracking-tight [font-stretch:110%] sm:text-[32px] group-data-[n=4]/stats:lg:text-[28px] group-data-[n=5]/stats:lg:text-[24px] group-data-[n=6]/stats:lg:text-[22px] ${tone === 'warn' ? 'text-warn-ink' : tone === 'ok' ? 'text-ok-ink' : 'text-ink'}`}>{value}</div>
       {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
       {children && <div className="mt-2.5">{children}</div>}
     </>

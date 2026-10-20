@@ -1,6 +1,13 @@
 const ars = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 
 export const money = (n: number) => `${n < 0 ? '−' : ''}$${ars.format(Math.abs(Math.round(n)))}`;
+/** Para los ejes de los gráficos: "$12 mil", "$1,2 M". */
+export const compactMoney = (n: number) => {
+  const a = Math.abs(n);
+  if (a >= 1e6) return `$${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`;
+  if (a >= 1e3) return `$${(n / 1e3).toLocaleString('es-AR', { maximumFractionDigits: 0 })} mil`;
+  return money(n);
+};
 export const pct = (part: number, total: number) => (total > 0 ? Math.round((part * 100) / total) : 0);
 
 // Formateadores creados una sola vez (crear uno por fila trababa listas largas: plan 13 · A.8.11).

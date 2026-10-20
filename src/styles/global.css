@@ -43,6 +43,9 @@
   --color-ok-ink: #86efac;
   --color-bad-ink: #fca5a5;
   --color-warn-ink: #fcd38a;
+  /* Gráficos (validados con la skill dataviz: banda de luz, croma y daltonismo sobre la superficie oscura). */
+  --color-chart: #8f6ef0;
+  --color-chart-bad: #e5484d;
 
   --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -185,6 +188,8 @@
     --color-ok-ink: #11663a;
     --color-bad-ink: #a61f2e;
     --color-warn-ink: #7a4300;
+    --color-chart: #7646cc;
+    --color-chart-bad: #c43743;
     --shadow-float: 0 16px 45px -16px rgb(35 24 68 / 0.22);
     background: var(--color-bg);
     color: var(--color-ink);
