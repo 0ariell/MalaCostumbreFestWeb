@@ -378,9 +378,8 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
       <Flyer as="h2" className="text-white">VIP</Flyer>
       {allSold
         ? <p className="mt-2 text-[16px] text-white/75"><b className="text-white">Mesas agotadas.</b> {othersOpen ? 'Todavía quedan vouchers VIP.' : 'Gracias a todos los que reservaron.'}</p>
-        : <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <>Elegí tu mesa en el mapa. <b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
+        : <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
       <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
-      {mesas.length > 0 && <VenueMap tables={tables} onPick={tk.closed ? undefined : pick} className="mx-auto mb-2 max-w-[420px] pr-6" />}
       <ul className="flex flex-col gap-4 px-1 pt-3 pr-6">
         {vip.map((l) => {
           const credit = unitCredit(l.t, l.b);
@@ -408,6 +407,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
+      {mesas.length > 0 && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
       </ScrollPane>
     </>
   );
@@ -460,6 +460,34 @@ function Night({ tk }: { tk: Tk }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Mapa de mesas al final del VIP, cerrado de entrada: se despliega para ver dónde queda cada una. */
+function MapDisclosure({ tables, onPick }: { tables: Record<string, MapTable>; onPick?: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // Al abrir, la lista baja hasta el mapa (solo dentro de la lista, sin mover la página).
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => {
+      const el = box.current, pane = el?.closest('.ticket-list');
+      if (!el || !pane) return;
+      const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
+      pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }, 260);
+    return () => window.clearTimeout(id);
+  }, [open]);
+  return (
+    <div ref={box} className="mt-5 pr-6">
+      <button type="button" aria-expanded={open} aria-controls="vip-map" onClick={() => setOpen(!open)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
+        <span><span className="flyer block text-[22px]">Mapa de mesas</span><span className="text-[15px] text-white/70">Dónde queda cada una en Sucht</span></span>
+        <span className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40 transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}><Icon name="chevron" size={18} /></span>
+      </button>
+      <div id="vip-map" aria-hidden={!open} inert={!open || undefined} className={`disclosure-motion ${open ? 'is-open' : ''}`}>
+        <div className="min-h-0 overflow-hidden"><VenueMap tables={tables} onPick={onPick} className="mx-auto max-w-[420px] pt-4" /></div>
+      </div>
+    </div>
   );
 }
 
