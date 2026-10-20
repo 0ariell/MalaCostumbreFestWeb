@@ -1,4 +1,4 @@
-import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, mailOrigin, MAIL_FONT } from '../_shared/mail-design.ts';
+import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, mailOrigin, MAIL_FONT, gmailKeep } from '../_shared/mail-design.ts';
 export interface TicketMail {
   id: string;
   kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | NoticeKind;
@@ -140,7 +140,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const instruction = 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
   const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
-  const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;"><p style="margin:0 0 6px;font-size:18px;line-height:26px;font-weight:700;">${escape(mail.event.name)}</p><p style="margin:0;font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p></td></tr>`;
+  const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;">${gmailKeep(`<p style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:18px;line-height:26px;font-weight:700;color:#f1edfa;">${escape(mail.event.name)}</p><p style="margin:0;font-family:${MAIL_FONT};font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p>`)}</td></tr>`;
 
   const rows = (test || reminder || team ? [] : mail.passes).map((p, i) => {
     const link = ticketLink(siteUrl, p.token);

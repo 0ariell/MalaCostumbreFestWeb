@@ -170,6 +170,11 @@ export const catalog = {
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
   },
 
+  /** Mesa vendida por fuera de la web (o vuelta a la venta). La nota queda en la auditoría. */
+  async setSoldOutside(id: string, on: boolean, note?: string): Promise<Result> {
+    return rpc('set_sold_outside', { p_type: id, p_on: on, p_note: note?.trim() || null }, 'ticket_types');
+  },
+
   async restoreTicketType(id: string): Promise<Result> {
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { archived_at: null }));
   },

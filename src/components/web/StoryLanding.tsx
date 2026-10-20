@@ -349,7 +349,8 @@ function ScrollPane({ label, className = '', children }: { label: string; classN
   );
 }
 
-const isSoldOut = (l: Line) => !l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0);
+/** Vendida: se agotó en la web o el dueño la marcó como vendida por fuera. */
+const isSoldOut = (l: Line) => !!l.t.soldOutside || (!l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0));
 
 const vipNoteOf = (vip: Line[]) => {
   const v = vipSummary(vip);

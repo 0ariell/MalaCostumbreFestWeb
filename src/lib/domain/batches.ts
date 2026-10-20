@@ -16,6 +16,8 @@ export function batchesOf(db: DB, typeId: string): Batch[] {
  * Cuando una se agota o cierra, la siguiente pasa a ser la activa sola.
  */
 export function activeBatch(db: DB, typeId: string, now = new Date()): Batch | undefined {
+  // Mesa vendida por fuera de la web: no tiene tanda a la venta.
+  if (db.ticketTypes.find((t) => t.id === typeId)?.soldOutside) return undefined;
   return batchesOf(db, typeId).find((b) => {
     if (available(b) <= 0) return false;
     if (b.opensAt && new Date(b.opensAt) > now) return false;

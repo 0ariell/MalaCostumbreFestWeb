@@ -88,6 +88,11 @@ const PAYMENT: Record<string, (d: any) => string> = {
 };
 
 /** Avisos de la barra (los escribe el servidor). */
+const MESA: Record<string, (d: any) => string> = {
+  'mesa.vendida_por_fuera': (d) => `Marcó la mesa ${d.mesa ?? ''} como vendida por fuera de la web${d.nota ? ` (${d.nota})` : ''}`,
+  'mesa.a_la_venta': (d) => `Volvió a poner a la venta la mesa ${d.mesa ?? ''}${d.nota ? ` (${d.nota})` : ''}`,
+};
+
 const BARRA: Record<string, (d: any) => string> = {
   'barra.caja_abierta': (d) => `Abrió la caja de ${d.barra ?? 'la barra'} con ${money(Number(d.fondo) || 0)}`,
   'barra.caja_cerrada': (d) => `Cerró la caja de ${d.barra ?? 'la barra'}: debía haber ${money(Number(d.esperado) || 0)}, contó ${money(Number(d.contado) || 0)} (${Number(d.diferencia) === 0 ? 'justa' : Number(d.diferencia) < 0 ? `faltaron ${money(-Number(d.diferencia))}` : `sobraron ${money(Number(d.diferencia))}`})${d.por_encargado ? ', cerrada por el encargado' : ''}`,
@@ -105,7 +110,7 @@ export function describeAudit(a: { entity: string; action: string; detail: strin
   let d: any;
   try { d = JSON.parse(a.detail); } catch { return a.detail; }   // texto ya legible (datos viejos)
   if (!d || typeof d !== 'object') return a.detail;
-  const pay = PAYMENT[a.action] ?? BARRA[a.action];
+  const pay = PAYMENT[a.action] ?? BARRA[a.action] ?? MESA[a.action];
   if (pay) return pay(d);
   if (d.nuevo) return `Creó ${subject(a.entity, d.nuevo, db)}`;
   if (d.borrado) return `Borró ${subject(a.entity, d.borrado, db)}`;
