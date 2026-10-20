@@ -256,7 +256,10 @@ El botón abre el pase público mediante un token en el fragmento de la URL y no
 
 **Evidencia de esta actualización:** 14 capturas en `.impeccable/review/`: `home`, `catalog`, `links`, `links-stale`, `checkout`, `ticket-email` y `auth-email`, cada una en `mobile` y `desktop`. El alcance es el rediseño aprobado y los dos arreglos materiales revisados; no es una auditoría completa del sitio.
 
-### Primitivas Backstage (`src/components/ui/primitives.tsx`)
+### Selección múltiple (`src/components/panel/Bulk.tsx`)
+En las listas con varias cosas para cambiar (Entradas y archivadas, Accesos: invitaciones y personas, Públicas, Carta de barra, Bloqueados, Transferencias, links de Beneficios, QR de Compradores, recordatorios de Operación): casilla en cada fila, "Seleccionar todas" arriba y, con algo elegido, una barra fija abajo (arriba de la navegación en el celular) con las acciones y "Cancelar". Lo que borra, quita acceso o rechaza pide confirmar con la lista de nombres. Vos mismo no aparecés para elegir en Accesos. Con un solo ítem no hay casillas.
+
+## Primitivas Backstage (`src/components/ui/primitives.tsx`)
 - `Button` / `LinkButton`: los secundarios y ghost llevan borde visible `line-strong`; ghost conserva texto apagado y gana tinta y superficie al pasar el puntero. No depender de hover para que se reconozca una acción.
 - `StatGrid` + `Stat`: en staff, una franja dividida por líneas; en el panel, una grilla de tarjetas de cifras con espacios y jerarquía propia.
 - `ActionList` + `ActionCard`: filas tocables dentro de un bloque. Lo urgente lleva un punto `warn`, no un ícono en un círculo.

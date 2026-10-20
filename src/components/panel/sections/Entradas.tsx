@@ -12,12 +12,31 @@ import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { ConfirmButton } from '../ConfirmButton';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { TICKET_CARD_ICONS, TicketCardIcon } from '@/components/ui/TicketCardIcon';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
 
 export default function Entradas() {
   const db = useDB();
   const [adding, setAdding] = useState(false);
   const current = db.ticketTypes.filter((t) => !t.archivedAt);
   const archived = db.ticketTypes.filter((t) => !!t.archivedAt);
+  const sorted = typesSorted(db).filter((t) => !t.archivedAt);
+  const sel = useSelection(sorted.map((t) => t.id));
+  const { confirm, dialog } = useConfirm();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const picked = sorted.filter((t) => sel.has(t.id));
+  async function bulk(kind: 'mostrar' | 'ocultar' | 'vender' | 'regalar' | 'archivar') {
+    const n = picked.length;
+    if (kind === 'archivar' && !await confirm({ title: `¿Archivar ${n} ${n === 1 ? 'entrada' : 'entradas'}?`, text: `${picked.map((t) => t.name).join(', ')}. Salen de la venta; lo vendido sigue valiendo y se pueden recuperar.`, ok: 'Archivar', danger: true })) return;
+    if (kind === 'ocultar' && !await confirm({ title: `¿Ocultar ${n} en la web?`, text: 'Dejan de verse en la web. Siguen disponibles para links de públicas y premios.', ok: 'Ocultar' })) return;
+    setBulkBusy(true);
+    const ids = picked.map((t) => t.id);
+    const r = kind === 'archivar' ? await api.archiveTicketTypes(ids)
+      : await api.updateTicketTypes(ids, kind === 'mostrar' ? { active: true } : kind === 'ocultar' ? { active: false } : { sellable: kind === 'vender' });
+    setBulkBusy(false);
+    const msg = { mostrar: 'visibles en la web', ocultar: 'ocultas en la web', vender: 'a la venta', regalar: 'solo para regalar', archivar: 'archivadas' }[kind];
+    if (report(r, `Listo: ${n} ${n === 1 ? 'entrada' : 'entradas'} ${msg}.`)) sel.clear();
+  }
   return (
     <>
       <PageHeader title="Precios y entradas" description="Cada ítem tiene sus propias tandas y se habilita aparte. Los cambios de precio valen para las compras nuevas.">
@@ -31,9 +50,18 @@ export default function Entradas() {
             Empezá por la General con su primera tanda. Después sumás Entrada + Barra, VIP o Mesa, y más tandas con precios que suben.
           </EmptyState>
         )}
-        {typesSorted(db).filter((t) => !t.archivedAt).map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} />)}
+        <SelectAll sel={sel} noun="entradas" />
+        {sorted.map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} picked={sel.has(t.id)} onPick={sel.total > 1 ? () => sel.toggle(t.id) : undefined} />)}
         <Archived types={archived} />
       </div>
+      <BulkBar sel={sel} noun="entradas">
+        <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => bulk('mostrar')}>Mostrar</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('ocultar')}>Ocultar</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('vender')}>Vender</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('regalar')}>Solo regalar</Button>
+        <Button size="sm" variant="danger" disabled={bulkBusy} onClick={() => bulk('archivar')}>Archivar</Button>
+      </BulkBar>
+      {dialog}
     </>
   );
 }
@@ -66,7 +94,7 @@ function SectorSummary() {
  * Un ítem = una tarjeta compacta: nombre, cómo viene la venta y un interruptor para habilitarla.
  * Al abrirla aparecen sus propias tandas y todos los datos. Varios ítems pueden estar habilitados a la vez.
  */
-function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
+function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType; batches: Batch[]; picked?: boolean; onPick?: () => void }) {
   const db = useDB();
   const d = useDraft({
     name: type.name, kind: type.kind, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
@@ -105,8 +133,9 @@ function TypeCard({ type, batches }: { type: TicketType; batches: Batch[] }) {
     : 'Agotada';
   const bodyId = `tt-body-${type.id}`;
   return (
-    <section aria-label={type.name} className={`panel-ticket-card rounded-[var(--radius-box)] border bg-surface ${open ? 'border-line-strong' : 'border-line'}`}>
+    <section aria-label={type.name} className={`panel-ticket-card rounded-[var(--radius-box)] border bg-surface ${picked ? 'border-chrome/60 bg-chrome/5' : open ? 'border-line-strong' : 'border-line'}`}>
       <div className="flex items-center gap-2 pr-3 sm:pr-4">
+        {onPick && <span className="pl-3 sm:pl-4"><SelectBox checked={picked} onChange={onPick} label={`Seleccionar ${type.name}`} /></span>}
         <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}
           className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-box)] py-3 pl-3 text-left sm:pl-4">
           <Icon name="chevron" size={18} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -205,25 +234,33 @@ function DeleteType({ type, sold }: { type: TicketType; sold: number }) {
 function Archived({ types }: { types: TicketType[] }) {
   const db = useDB();
   if (!types.length) return null;
+  const sel = useSelection(types.map((t) => t.id));
   async function restore(t: TicketType) {
     report(await api.restoreTicketType(t.id), `${t.name} recuperada. Queda apagada: habilitala cuando quieras.`);
+  }
+  async function restoreMany() {
+    const n = sel.count;
+    if (report(await api.restoreTicketTypes(sel.list), `Listo: ${n} recuperadas. Quedan apagadas: habilitalas cuando quieras.`)) sel.clear();
   }
   return (
     <details className="group mt-3">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] text-muted hover:text-ink">
         <Icon name="chevron" size={16} className="transition-transform group-open:rotate-90" />Archivadas ({types.length})
       </summary>
-      <div className="mt-1 rounded-[var(--radius-box)] border border-dashed border-line-strong px-4">
+      <div className="mt-1 rounded-[var(--radius-box)] border border-dashed border-line-strong px-4 pt-2">
+        <SelectAll sel={sel} noun="archivadas" />
         {types.map((t) => {
           const sold = batchesOf(db, t.id).reduce((a, b) => a + b.sold, 0);
           return (
             <div key={t.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-2 last:border-b-0">
-              <span className="min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="num text-[13px] text-muted">{sold} vendidas · siguen valiendo</span></span>
+              {types.length > 1 && <SelectBox checked={sel.has(t.id)} onChange={() => sel.toggle(t.id)} label={`Seleccionar ${t.name}`} />}
+              <span className="mr-auto min-w-0"><span className="block truncate font-medium">{t.name}</span><span className="num text-[13px] text-muted">{sold} vendidas · siguen valiendo</span></span>
               <Button size="sm" variant="ghost" onClick={() => restore(t)}>Recuperar</Button>
             </div>
           );
         })}
       </div>
+      <BulkBar sel={sel} noun="archivadas"><Button size="sm" variant="primary" onClick={restoreMany}>Recuperar</Button></BulkBar>
     </details>
   );
 }

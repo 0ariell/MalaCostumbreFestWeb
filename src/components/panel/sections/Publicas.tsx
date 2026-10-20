@@ -10,6 +10,7 @@ import { Badge, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, 
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report } from '@/components/ui/toast';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { PageHeader } from './shared';
 import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
 
@@ -263,6 +264,17 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
   const [saving, setSaving] = useState<string | null>(null);
   const promoters = db.promoters.map((p) => ({ ...p, profile: db.profiles.find((x: Profile) => x.id === p.userId) }));
   const [confirming, setConfirming] = useState<{ promoterId: string; name: string; enabled: boolean } | null>(null);
+  const known = board.rows.filter((r) => promoters.some((x) => x.userId === r.promoterId));
+  const sel = useSelection(known.map((r) => r.promoterId));
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkOff, setBulkOff] = useState(false);
+  const nameOf = (id: string) => board.rows.find((r) => r.promoterId === id)?.name ?? 'Pública';
+  async function bulk(enabled: boolean) {
+    setBulkBusy(true); setBulkOff(false);
+    const n = await runBulk(sel.list, (id) => catalog.setPromoterSales(id, enabled), nameOf, enabled ? 'Ventas habilitadas' : 'Ventas deshabilitadas');
+    setBulkBusy(false);
+    if (n) sel.clear();
+  }
 
   async function toggle(promoterId: string, enabled: boolean) {
     const p = promoters.find((x) => x.userId === promoterId);
@@ -291,13 +303,15 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
       <SectionLabel id="permisos-venta">Permisos de venta</SectionLabel>
       <p className="mt-1 mb-4 text-[13px] text-muted">Decisión individual: quién puede generar links y vender entradas, mesas y vouchers. Las públicas deshabilitadas siguen viendo su historial pero no pueden crear ventas nuevas.</p>
       <ListBox>
+        <SelectAll sel={sel} noun="públicas" />
         {board.rows.map((r) => {
           const p = promoters.find((x) => x.userId === r.promoterId);
           const canSell = p ? p.canSell : null;
           const busy = saving === r.promoterId;
           return (
             <ListRow key={r.promoterId}>
-              <span className="flex min-w-0 items-baseline gap-2">
+              {canSell !== null && known.length > 1 && <SelectBox checked={sel.has(r.promoterId)} onChange={() => sel.toggle(r.promoterId)} label={`Seleccionar a ${r.name}`} />}
+              <span className="mr-auto flex min-w-0 items-baseline gap-2">
                 <b className="block truncate">{r.name}</b>
                 {canSell === null ? (
                   <span className="text-faint">Sin datos</span>
@@ -318,6 +332,17 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
           );
         })}
       </ListBox>
+      <BulkBar sel={sel} noun="públicas">
+        <Button size="sm" variant="primary" loading={bulkBusy} onClick={() => bulk(true)}>Habilitar ventas</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => setBulkOff(true)}>Deshabilitar ventas</Button>
+      </BulkBar>
+      <Modal open={bulkOff} onClose={() => setBulkOff(false)} title={`Deshabilitar ventas de ${sel.count}`}>
+        <p className="text-sm text-muted">{sel.list.map(nameOf).join(', ')}. Sus links dejan de permitir compras nuevas. El historial, los pagos y las comisiones se conservan, y al volver a habilitarlas recuperan el mismo link.</p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="ghost" onClick={() => setBulkOff(false)}>Cancelar</Button>
+          <Button variant="primary" loading={bulkBusy} onClick={() => bulk(false)}>Confirmar deshabilitación</Button>
+        </div>
+      </Modal>
       {confirming && (
         <Modal open onClose={() => setConfirming(null)} title={`Deshabilitar ventas de ${confirming.name}`}>
           <p className="text-sm text-muted">Cuando deshabilites, los links que ya compartió dejarán de permitir nuevas compras atribuidas a ella. Su historial, pagos y comisiones se conservan. Al volver a habilitarla, recupera el mismo link y código.</p>

@@ -6,6 +6,7 @@ import { dateTime, money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, ListRow } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 
 /**
  * Plan 14 · N1.3: transferencias por confirmar. Un dueño mira el banco, busca el código
@@ -16,10 +17,11 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   const { can } = useSession();
   const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
-  if (!can('config.edit')) return null;
   const items = db.orders
     .filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia')
     .sort((a, b) => Number(!!b.transferReportedAt) - Number(!!a.transferReportedAt) || a.createdAt.localeCompare(b.createdAt));
+  const sel = useSelection(compact ? [] : items.map((o) => o.id));
+  if (!can('config.edit')) return null;
   if (!items.length) return null;
 
   if (compact) return (
@@ -41,13 +43,28 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
     report(r, ok ? `Confirmada: ${who} ya tiene sus entradas.` : 'Rechazada: el lugar se liberó.');
   }
 
+  async function actMany(ok: boolean) {
+    const picked = items.filter((o) => sel.has(o.id));
+    const total = picked.reduce((a, o) => a + o.total, 0);
+    const asked = ok
+      ? await confirm({ title: `¿Ya viste la plata de las ${picked.length}?`, text: `Suman ${money(total)}: ${picked.map((o) => `${o.buyerName} (${o.shortCode})`).join(', ')}. Se emiten sus entradas y se las mandamos por mail.`, ok: `Confirmar ${picked.length}` })
+      : await confirm({ title: `¿Rechazar ${picked.length} transferencias?`, text: `${picked.map((o) => o.buyerName).join(', ')}. Se liberan sus lugares.`, ok: 'Rechazar', danger: true });
+    if (!asked) return;
+    setBusy('varias');
+    const n = await runBulk(picked, (o) => ok ? sales.confirmTransfer(o.id) : sales.rejectTransfer(o.id), (o) => o.buyerName, ok ? 'Confirmadas: ya tienen sus entradas' : 'Rechazadas: los lugares se liberaron');
+    setBusy(null);
+    if (n) sel.clear();
+  }
+
   return (
     <Card className="border-warn/50">
       <CardTitle right={<Badge tone="warn">{items.length}</Badge>}>Transferencias por confirmar</CardTitle>
       <p className="mb-2 text-sm text-muted">Buscá el código en el concepto de la transferencia y confirmá cuando veas la plata. Arriba, las que el comprador ya avisó.</p>
+      <SelectAll sel={sel} noun="transferencias" />
       {items.map((o) => (
         <ListRow key={o.id}>
-          <span className="min-w-0">
+          {items.length > 1 && <SelectBox checked={sel.has(o.id)} onChange={() => sel.toggle(o.id)} label={`Seleccionar la transferencia de ${o.buyerName}`} />}
+          <span className="mr-auto min-w-0">
             <b className="font-medium">{o.buyerName}</b> · <span className="code">{o.shortCode}</span> · <b className="num">{money(o.total)}</b>
             <span className="block text-xs text-muted">
               {o.transferReportedAt ? `Avisó que transfirió ${dateTime(o.transferReportedAt)}` : `Sin aviso todavía${o.reservedUntil ? ` · reserva hasta ${dateTime(o.reservedUntil)}` : ''}`}
@@ -59,6 +76,10 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
           </span>
         </ListRow>
       ))}
+      <BulkBar sel={sel} noun="transferencias">
+        <Button size="sm" variant="primary" loading={busy === 'varias'} disabled={!!busy} onClick={() => actMany(true)}>Confirmar</Button>
+        <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => actMany(false)}>Rechazar</Button>
+      </BulkBar>
       {dialog}
     </Card>
   );

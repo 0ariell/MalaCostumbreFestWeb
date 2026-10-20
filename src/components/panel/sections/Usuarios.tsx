@@ -10,6 +10,8 @@ import { Icon } from '@/components/ui/Icon';
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
+import { useConfirm } from '@/components/ui/useConfirm';
 
 const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra'];
 /** Qué hace cada rol, en una línea (para elegir sin dudar). */
@@ -43,6 +45,44 @@ export default function Usuarios() {
   const organizers = db.roles.filter((r) => r.role === 'organizador' && r.active).map((r) => db.profiles.find((p) => p.id === r.userId)).filter((p): p is NonNullable<typeof p> => !!p);
   const pending = (db.invitations ?? []).filter((i) => !i.acceptedAt && !i.revokedAt);
   const emailError = touched ? emailIssue(f.email) : '';
+  // Selección múltiple: invitaciones y personas (nunca vos mismo).
+  const invSel = useSelection(pending.map((i) => i.id));
+  const others = staff.filter((p) => p.id !== user?.id);
+  const memSel = useSelection(others.map((p) => p.id));
+  const { confirm, dialog } = useConfirm();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const nameOf = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? 'Alguien';
+  async function bulkInvites(kind: 'reenviar' | 'cancelar') {
+    const picked = pending.filter((i) => invSel.has(i.id));
+    if (kind === 'cancelar') {
+      if (!await confirm({ title: `¿Cancelar ${picked.length} ${picked.length === 1 ? 'invitación' : 'invitaciones'}?`, text: picked.map((i) => i.name || i.email).join(', '), ok: 'Cancelar invitaciones', danger: true })) return;
+      setBulkBusy(true);
+      if (report(await api.cancelInvitations(picked.map((i) => i.id)), `Listo: ${picked.length} canceladas.`)) invSel.clear();
+      setBulkBusy(false);
+      return;
+    }
+    const ready = picked.filter((i) => !(cooldowns[i.id] && Date.now() < cooldowns[i.id]));
+    if (!ready.length) return toast('Ya las reenviaste hace un momento. Esperá un par de minutos.', 'bad');
+    setBulkBusy(true);
+    await runBulk(ready, (i) => api.resendInvitation(i.id), (i) => i.email, 'Invitaciones reenviadas');
+    setCooldowns((c) => ({ ...c, ...Object.fromEntries(ready.map((i) => [i.id, Date.now() + 120_000])) }));
+    setBulkBusy(false);
+    invSel.clear();
+  }
+  async function bulkMembers(kind: 'quitar' | 'devolver' | 'encargado' | 'no_encargado') {
+    const ids = memSel.list;
+    if (kind === 'quitar' && !await confirm({ title: `¿Quitar el acceso a ${ids.length}?`, text: `${ids.map(nameOf).join(', ')}. Conservan su cuenta; se lo podés devolver cuando quieras.`, ok: 'Quitar acceso', danger: true })) return;
+    if (kind === 'devolver' && db.event.status === 'finalizado') return report({ ok: false, error: 'El evento ya está finalizado: no se devuelven accesos.' }, '');
+    setBulkBusy(true);
+    if (kind === 'quitar' || kind === 'devolver') {
+      if (report(await api.setUsersActive(ids, kind === 'devolver'), kind === 'devolver' ? `Listo: ${ids.length} con acceso de nuevo.` : `Listo: ${ids.length} sin acceso.`)) memSel.clear();
+    } else {
+      const bar_ = ids.filter((id) => db.roles.some((r) => r.userId === id && r.role === 'barra' && r.active));
+      if (!bar_.length) toast('Ninguna de las elegidas trabaja en la barra.', 'bad');
+      else if (await runBulk(bar_, (id) => bar.setLead(id, kind === 'encargado'), nameOf, kind === 'encargado' ? 'Ahora son encargados de barra' : 'Ya no son encargados de barra')) memSel.clear();
+    }
+    setBulkBusy(false);
+  }
 
   useEffect(() => {
     const now = Date.now();
@@ -156,6 +196,7 @@ export default function Usuarios() {
       {pending.length > 0 && (
         <Card as="section" className="mt-4">
           <CardTitle>Esperando que se registren</CardTitle>
+          <SelectAll sel={invSel} noun="invitaciones" />
           <ul className="flex flex-col">
             {pending.map((i) => {
               const inCooldown = !!(cooldowns[i.id] && Date.now() < cooldowns[i.id]);
@@ -163,7 +204,8 @@ export default function Usuarios() {
               const inviteDate = i.createdAt ? dateFormat.format(new Date(i.createdAt)) : '';
               return (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3.5 last:border-0">
-                  <div className="min-w-0">
+                  {pending.length > 1 && <SelectBox checked={invSel.has(i.id)} onChange={() => invSel.toggle(i.id)} label={`Seleccionar la invitación de ${i.name || i.email}`} />}
+                  <div className="mr-auto min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-[15px] font-medium">{i.name || i.email}</span>
                       {hasAccount ? (
@@ -211,11 +253,29 @@ export default function Usuarios() {
         {staff.length === 0 ? (
           <EmptyState title="Todavía no hay nadie más">Sumá a tus públicas, a quien controla la puerta y a la barra con el formulario de arriba.</EmptyState>
         ) : (
-          <ul className="flex flex-col">
-            {staff.map((p) => <Member key={p.id} profileId={p.id} self={p.id === user?.id} organizers={organizers} />)}
-          </ul>
+          <>
+            <SelectAll sel={memSel} noun="personas" />
+            <ul className="flex flex-col">
+              {staff.map((p) => <Member key={p.id} profileId={p.id} self={p.id === user?.id} organizers={organizers}
+                picked={memSel.has(p.id)} onPick={p.id !== user?.id && others.length > 1 ? () => memSel.toggle(p.id) : undefined} />)}
+            </ul>
+          </>
         )}
       </Card>
+
+      <BulkBar sel={invSel} noun="invitaciones">
+        <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => bulkInvites('reenviar')}>Reenviar</Button>
+        <Button size="sm" variant="danger" disabled={bulkBusy} onClick={() => bulkInvites('cancelar')}>Cancelar invitaciones</Button>
+      </BulkBar>
+      {!invSel.count && <BulkBar sel={memSel} noun="personas">
+        <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => bulkMembers('devolver')}>Dar acceso</Button>
+        <Button size="sm" variant="danger" disabled={bulkBusy} onClick={() => bulkMembers('quitar')}>Quitar acceso</Button>
+        {memSel.list.some((id) => db.roles.some((r) => r.userId === id && r.role === 'barra' && r.active)) && <>
+          <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulkMembers('encargado')}>Hacer encargados</Button>
+          <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => bulkMembers('no_encargado')}>Quitar encargado</Button>
+        </>}
+      </BulkBar>}
+      {dialog}
 
       <details className="card group mt-4 p-0">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-5 font-semibold">
@@ -240,7 +300,7 @@ export default function Usuarios() {
   );
 }
 
-function Member({ profileId, self, organizers }: { profileId: string; self: boolean; organizers: { id: string; name: string }[] }) {
+function Member({ profileId, self, organizers, picked = false, onPick }: { profileId: string; self: boolean; organizers: { id: string; name: string }[]; picked?: boolean; onPick?: () => void }) {
   const db = useDB();
   const p = db.profiles.find((x) => x.id === profileId)!;
   const rs = db.roles.filter((r) => r.userId === p.id && r.role !== 'cliente');
@@ -253,9 +313,10 @@ function Member({ profileId, self, organizers }: { profileId: string; self: bool
   const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
 
   return (
-    <li className={`border-b border-line py-3 last:border-0 ${active ? '' : 'opacity-60'}`}>
+    <li className={`border-b border-line py-3 last:border-0 ${active ? '' : 'opacity-60'} ${picked ? 'bg-chrome/5' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+        {onPick && <span className="pt-1"><SelectBox checked={picked} onChange={onPick} label={`Seleccionar a ${p.name}`} /></span>}
+        <div className="mr-auto min-w-0">
           <p className="truncate text-[15px] font-medium">{p.name}{self && <span className="ml-1.5 text-[13px] font-normal text-muted">(vos)</span>}</p>
           <p className="truncate text-[13px] text-muted">{p.email}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

@@ -11,6 +11,7 @@ import { PageHeader } from './shared';
 import { useDraft } from '../useDraft';
 import { ConfirmButton } from '../ConfirmButton';
 import { MoneyInput } from '@/components/ui/MoneyInput';
+import { BulkBar, runBulk, SelectBox, useSelection } from '../Bulk';
 
 export default function Barra() {
   const db = useDB();
@@ -21,6 +22,19 @@ export default function Barra() {
   const used = live.reduce((a, w) => a + w.initial - w.balance, 0);
   const units = new Map<string, number>();
   db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
+  const sel = useSelection(db.products.map((p) => p.id));
+  const [bulkBusy, setBulkBusy] = useState(false);
+  async function bulk(kind: 'disponible' | 'sin_stock' | 'contar' | 'no_contar') {
+    setBulkBusy(true);
+    const n = sel.count;
+    if (kind === 'disponible' || kind === 'sin_stock') {
+      if (report(await api.updateProducts(sel.list, { active: kind === 'disponible' }), kind === 'disponible' ? `Listo: ${n} disponibles.` : `Listo: ${n} sin stock.`)) sel.clear();
+    } else {
+      const items = db.products.filter((p) => sel.has(p.id));
+      if (await runBulk(items, (p) => bar.setTracking(p.id, kind === 'contar', p.stockUnits ?? 1), (p) => p.name, kind === 'contar' ? 'Se cuentan en el inventario' : 'Ya no se cuentan')) sel.clear();
+    }
+    setBulkBusy(false);
+  }
   return (
     <>
       <PageHeader title="Barra" />
@@ -37,22 +51,29 @@ export default function Barra() {
       <Card className="mt-4">
         <CardTitle>Carta</CardTitle>
         <TableWrap>
-          <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
-          <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} />)}</tbody>
+          <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
+          <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
         </TableWrap>
       </Card>
       )}
+      <BulkBar sel={sel} noun="productos">
+        <Button size="sm" variant="secondary" loading={bulkBusy} onClick={() => bulk('disponible')}>Disponibles</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('sin_stock')}>Sin stock</Button>
+        <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('contar')}>Contar</Button>
+        <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => bulk('no_contar')}>No contar</Button>
+      </BulkBar>
     </>
   );
 }
 
-function ProductRow({ p, sold }: { p: BarProduct; sold: number }) {
+function ProductRow({ p, sold, pick }: { p: BarProduct; sold: number; pick?: { on: boolean; toggle: () => void } }) {
   const d = useDraft({ price: p.price });
   const price = d.draft.price;
   const [busy, setBusy] = useState(false);
   const [units, setUnits] = useState(p.stockUnits ?? 1);
   return (
-    <tr className={p.active ? '' : 'opacity-50'}>
+    <tr className={`${p.active ? '' : 'opacity-50'} ${pick?.on ? 'bg-chrome/5' : ''}`}>
+      {pick && <td><SelectBox checked={pick.on} onChange={pick.toggle} label={`Seleccionar ${p.name}`} /></td>}
       <td>{p.name}</td>
       <td className="text-muted">{barCategoryLabel(p.category)}</td>
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>

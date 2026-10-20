@@ -7,6 +7,7 @@ import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { Badge, Card, CardTitle, EmptyState, Field, ListBox, ListRow, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 
 const severityLabel: Record<IncidentSeverity, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const severityTone: Record<IncidentSeverity, 'bad' | 'warn' | 'neutral'> = { alta: 'bad', media: 'warn', baja: 'neutral' };
@@ -23,6 +24,15 @@ export default function Operacion() {
 
   const activeIncidents = useMemo(() => data?.incidents.filter((item) => !item.resolvedAt) ?? [], [data]);
   const pendingReminders = useMemo(() => data?.reminders.filter((item) => !item.completedAt && !item.cancelledAt) ?? [], [data]);
+  const remSel = useSelection(pendingReminders.map((r) => r.id));
+  const [remBusy, setRemBusy] = useState(false);
+  async function completeMany() {
+    setRemBusy(true);
+    const picked = pendingReminders.filter((r) => remSel.has(r.id));
+    const n = await runBulk(picked, (r) => ownerOperations.completeReminder(r.id, true), (r) => r.title, 'Recordatorios completados');
+    setRemBusy(false);
+    if (n) { remSel.clear(); void load(); }
+  }
 
   return (
     <>
@@ -60,7 +70,12 @@ export default function Operacion() {
             {!data.reminders.length ? (
               <EmptyState title="Todavía no hay recordatorios">Programá un aviso por mail para una tarea que tenga que estar lista antes del evento.</EmptyState>
             ) : (
-              <ListBox>{data.reminders.map((reminder) => <ReminderRow key={reminder.id} reminder={reminder} onChange={load} />)}</ListBox>
+              <><ListBox>
+                <SelectAll sel={remSel} noun="recordatorios pendientes" />
+                {data.reminders.map((reminder) => <ReminderRow key={reminder.id} reminder={reminder} onChange={load}
+                  pick={pendingReminders.length > 1 && pendingReminders.some((r) => r.id === reminder.id) ? { on: remSel.has(reminder.id), toggle: () => remSel.toggle(reminder.id) } : undefined} />)}
+              </ListBox>
+              <BulkBar sel={remSel} noun="recordatorios"><Button size="sm" variant="primary" loading={remBusy} onClick={completeMany}>Completar</Button></BulkBar></>
             )}
             <ReminderForm eventStartsAt={data.event.startsAt} defaultEmail={user?.email ?? ''} onCreated={load} />
           </section>
@@ -129,14 +144,15 @@ function IncidentForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function ReminderRow({ reminder, onChange }: { reminder: EventReminder; onChange: () => void }) {
+function ReminderRow({ reminder, onChange, pick }: { reminder: EventReminder; onChange: () => void; pick?: { on: boolean; toggle: () => void } }) {
   const [busy, setBusy] = useState(false);
   const done = !!reminder.completedAt;
   const cancelled = !!reminder.cancelledAt;
   const state = cancelled ? 'Cancelado al cerrar' : done ? 'Completado' : reminder.queuedAt ? 'Aviso enviado' : new Date(reminder.remindAt) <= new Date() ? 'Por enviar' : 'Programado';
   return (
     <ListRow className="items-start py-4">
-      <div className="min-w-0">
+      {pick && <SelectBox checked={pick.on} onChange={pick.toggle} label={`Seleccionar ${reminder.title}`} />}
+      <div className="mr-auto min-w-0">
         <div className="flex flex-wrap items-center gap-2"><p className={`font-semibold ${done || cancelled ? 'text-muted line-through' : ''}`}>{reminder.title}</p><Badge tone={done ? 'ok' : cancelled ? 'neutral' : reminder.queuedAt ? 'vio' : 'warn'}>{state}</Badge></div>
         {reminder.detail && <p className="mt-1 text-sm text-muted">{reminder.detail}</p>}
         <p className="mt-1 text-xs text-faint">{dateTime(reminder.remindAt)} · {reminder.recipientEmail}</p>

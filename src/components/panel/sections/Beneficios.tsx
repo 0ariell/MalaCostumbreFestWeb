@@ -1,4 +1,5 @@
 import { useConfirm } from '@/components/ui/useConfirm';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useCallback, useEffect, useState } from 'react';
 import { useDB } from '@/lib/data';
 import { benefits, benefitLink, describeBenefit, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
@@ -126,6 +127,23 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
   const redeemed = b.links.filter((l) => l.redeemedAt).length;
   const free = b.links.filter((l) => !l.claimedBy && !l.revoked);
   const copy = (text: string, msg: string) => { void navigator.clipboard?.writeText(text).then(() => toast(msg)).catch(() => undefined); };
+  // Se eligen los que todavía se pueden anular o copiar (no anulados ni canjeados).
+  const live = b.links.filter((l) => !l.revoked && !l.redeemedAt);
+  const sel = useSelection(live.map((l) => l.id));
+  const [bulkBusy, setBulkBusy] = useState(false);
+  async function revokeMany() {
+    const picked = live.filter((l) => sel.has(l.id));
+    if (!await confirm({ title: `¿Anular ${picked.length} ${picked.length === 1 ? 'link' : 'links'}?`, text: 'Quien los tenga ya no va a poder reclamar el beneficio.', ok: 'Anular', danger: true })) return;
+    setBulkBusy(true);
+    const n = await runBulk(picked, (l) => benefits.revoke(l.id), (l) => l.token.slice(0, 8), 'Links anulados');
+    setBulkBusy(false);
+    if (n) { sel.clear(); onChange(); }
+  }
+  function copyMany() {
+    const picked = live.filter((l) => sel.has(l.id) && !l.claimedBy);
+    if (!picked.length) return toast('Los elegidos ya fueron reclamados: no hay links libres para copiar.', 'bad');
+    copy(picked.map((l) => benefitLink(l.token)).join('\n'), `${picked.length} links copiados`);
+  }
   return (
     <Card>
       <CardTitle right={<Badge tone="vio">{claimed}/{b.links.length} reclamados · {redeemed} canjeados</Badge>}>{b.title}</CardTitle>
@@ -134,9 +152,11 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
       {free.length > 0 && <Button className="mt-3" size="sm" onClick={() => copy(free.map((l) => benefitLink(l.token)).join('\n'), `${free.length} links copiados`)}>Copiar {free.length} {free.length === 1 ? 'link libre' : 'links libres'}</Button>}
       <details className="mt-3">
         <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">Ver cada link</summary>
+        <SelectAll sel={sel} noun="links" />
         {b.links.map((l) => (
           <ListRow key={l.id}>
-            <span className="code min-w-0 truncate text-xs">{l.token}</span>
+            {live.length > 1 && (!l.revoked && !l.redeemedAt ? <SelectBox checked={sel.has(l.id)} onChange={() => sel.toggle(l.id)} label={`Seleccionar el link ${l.token.slice(0, 8)}`} /> : <span className="w-7 shrink-0" aria-hidden />)}
+            <span className="code mr-auto min-w-0 truncate text-xs">{l.token}</span>
             <span className="flex items-center gap-2">
               {l.revoked ? <Badge tone="bad">Anulado</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
               {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copy(benefitLink(l.token), 'Link copiado')}>Copiar</Button>}
@@ -145,6 +165,10 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
           </ListRow>
         ))}
       </details>
+      <BulkBar sel={sel} noun="links">
+        <Button size="sm" variant="secondary" onClick={copyMany}>Copiar</Button>
+        <Button size="sm" variant="danger" loading={bulkBusy} onClick={revokeMany}>Anular</Button>
+      </BulkBar>
       {dialog}
     </Card>
   );
