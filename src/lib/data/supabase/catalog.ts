@@ -69,6 +69,9 @@ async function rest(method: 'POST' | 'PATCH' | 'DELETE', table: string, query: R
   return ok(rows);
 }
 
+/** Filtro "uno de estos" de PostgREST. Solo ids y DNI (sin comas ni paréntesis). */
+const inList = (ids: string[]) => `in.(${ids.filter((x) => /^[0-9a-zA-Z-]+$/.test(x)).join(',')})`;
+
 async function done(r: Result<unknown[]>): Promise<Result> {
   if (!r.ok) return r;
   // Solo lo que cambió (no toda la base): ahorra tráfico de Supabase.
@@ -258,6 +261,38 @@ export const catalog = {
   /** Owner habilita o deshabilita la venta de una pública individualmente. */
   async setPromoterSales(promoterId: string, enabled: boolean): Promise<Result> {
     return rpc('owner_set_promoter_sales', { p_event: activeEventId, p_promoter: promoterId, p_enabled: enabled });
+  },
+
+  // --- Varios a la vez (selección múltiple del panel) ---------------------------
+  // Un solo pedido para todos: la base aplica los mismos permisos que de a uno (RLS) y queda auditado igual.
+  async updateTicketTypes(ids: string[], patch: { active?: boolean; sellable?: boolean }): Promise<Result> {
+    if (!ids.length) return ok(undefined);
+    return done(await rest('PATCH', 'ticket_types', { id: inList(ids) }, toRow(patch, ['active', 'sellable'])));
+  },
+  async archiveTicketTypes(ids: string[]): Promise<Result> {
+    if (!ids.length) return ok(undefined);
+    return done(await rest('PATCH', 'ticket_types', { id: inList(ids) }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
+  },
+  async restoreTicketTypes(ids: string[]): Promise<Result> {
+    if (!ids.length) return ok(undefined);
+    return done(await rest('PATCH', 'ticket_types', { id: inList(ids) }, { archived_at: null }));
+  },
+  async updateProducts(ids: string[], patch: { active: boolean }): Promise<Result> {
+    if (!ids.length) return ok(undefined);
+    return done(await rest('PATCH', 'bar_products', { id: inList(ids) }, { active: patch.active }));
+  },
+  async setUsersActive(userIds: string[], active: boolean): Promise<Result> {
+    if (!userIds.length) return ok(undefined);
+    return done(await rest('PATCH', 'event_roles', { user_id: inList(userIds), event_id: `eq.${activeEventId}`, role: 'neq.cliente', select: 'role' }, { active }));
+  },
+  async cancelInvitations(ids: string[]): Promise<Result> {
+    if (!ids.length) return ok(undefined);
+    return done(await rest('DELETE', 'event_invitations', { id: inList(ids), select: 'id' }));
+  },
+  async unblockDnis(dnis: string[]): Promise<Result> {
+    const clean = dnis.map((d) => d.replace(/\D/g, '')).filter(Boolean);
+    if (!clean.length) return ok(undefined);
+    return done(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: inList(clean), select: 'dni' }));
   },
 
   // --- Borrar lo cargado por error -------------------------------------------

@@ -13,6 +13,7 @@ import { PageHeader, nameOf } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { ErrorState } from '@/components/ui/DataState';
+import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 
 export default function Compradores() {
   const db = useDB();
@@ -27,6 +28,18 @@ export default function Compradores() {
     .slice()
     .reverse()
     .slice(0, 80);
+  // Se eligen los QR que se pueden reenviar: entradas válidas que encabezan su grupo.
+  const resendable = can('buyers.manage') ? tickets.filter((t) => t.status === 'valida' && (t.passId ?? t.id) === t.id) : [];
+  const sel = useSelection(resendable.map((t) => t.id));
+  const { confirm: ask, dialog: askDialog } = useConfirm();
+  async function resendMany() {
+    const picked = resendable.filter((t) => sel.has(t.id));
+    if (!await ask({ title: `¿Reenviar el QR a ${picked.length}?`, text: picked.map((t) => t.holderName).join(', '), ok: 'Reenviar' })) return;
+    setMailBusy('varios');
+    const n = await runBulk(picked, (t) => api.resendTicketMail(t.id), (t) => t.holderName, 'Envíos solicitados');
+    setMailBusy(null);
+    if (n) sel.clear();
+  }
 
   return (
     <>
@@ -38,14 +51,19 @@ export default function Compradores() {
         <p className="mb-3 text-xs text-faint">Las devoluciones de pagos de Mercado Pago, abajo o desde Ventas; las anulaciones, desde Ventas. Un bloqueo no afecta a quien ya está adentro.</p>
         {tickets.length ? (
           <ul className="border-t border-line">
+            {resendable.length > 1 && <li className="pt-2"><SelectAll sel={sel} noun="QR para reenviar" /></li>}
             {tickets.map((t) => {
               const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
               const blocked = isBlacklisted(db, t.holderDni);
               return (
-                <li key={t.id} className="grid gap-x-4 gap-y-1 border-b border-line py-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] md:items-center">
-                  <div className="min-w-0">
+                <li key={t.id} className={`grid gap-x-4 gap-y-1 border-b border-line py-3 md:items-center ${resendable.length > 1 ? 'md:grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]' : 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]'} ${sel.has(t.id) ? 'bg-chrome/5' : ''}`}>
+                  {resendable.length > 1 && <div className="hidden md:block">{resendable.some((x) => x.id === t.id) && <SelectBox checked={sel.has(t.id)} onChange={() => sel.toggle(t.id)} label={`Seleccionar a ${t.holderName}`} />}</div>}
+                  <div className="flex min-w-0 items-start gap-2">
+                    {resendable.length > 1 && resendable.some((x) => x.id === t.id) && <span className="md:hidden"><SelectBox checked={sel.has(t.id)} onChange={() => sel.toggle(t.id)} label={`Seleccionar a ${t.holderName}`} /></span>}
+                    <div className="min-w-0">
                     <p className="truncate font-medium">{t.holderName}{t.transfers > 0 && <span className="text-xs font-normal text-faint"> · transferida</span>}</p>
                     <p className="num text-sm text-muted">DNI {t.holderDni}</p>
+                    </div>
                   </div>
                   <p className="min-w-0 text-sm">{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name}{db.batches.find((b) => b.id === t.batchId)?.name && <span className="text-faint"> · {db.batches.find((b) => b.id === t.batchId)?.name}</span>}
                     <span className="block text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}{wallet ? <> · saldo <span className="num">{money(wallet.balance)}</span></> : null}</span>
@@ -67,6 +85,8 @@ export default function Compradores() {
         ) : <Empty>No encontramos a nadie con “{q}”.</Empty>}
         <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {db.tickets.length} entradas emitidas.</p>
       </Card>
+      <BulkBar sel={sel} noun="entradas"><Button size="sm" variant="primary" loading={mailBusy === 'varios'} onClick={resendMany}>Reenviar QR</Button></BulkBar>
+      {askDialog}
 
     </>
   );

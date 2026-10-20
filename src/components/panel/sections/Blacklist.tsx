@@ -8,12 +8,22 @@ import { PageHeader, nameOf } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { dniIssue, normalizeDni } from '@/lib/domain/validation';
 import { useConfirm } from '@/components/ui/useConfirm';
+import { BulkBar, SelectBox, useSelection } from '../Bulk';
 
 export default function Blacklist() {
   const db = useDB();
   const [f, setF] = useState({ name: '', dni: '', reason: '' });
   const [busy, setBusy] = useState(false);
   const { confirm, dialog } = useConfirm();
+  const sel = useSelection(db.blacklist.map((b) => b.dni));
+  const [bulkBusy, setBulkBusy] = useState(false);
+  async function unblockMany() {
+    const people = db.blacklist.filter((b) => sel.has(b.dni));
+    if (!await confirm({ title: `¿Desbloquear a ${people.length}?`, text: `${people.map((b) => `${b.name} (${b.dni})`).join(', ')}. Van a poder comprar y entrar de nuevo.`, ok: 'Desbloquear' })) return;
+    setBulkBusy(true);
+    if (report(await api.unblockDnis(sel.list), `Listo: ${people.length} desbloqueados.`)) sel.clear();
+    setBulkBusy(false);
+  }
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     // Un DNI mal escrito bloquearía a otra persona en la puerta: se valida y se pide confirmar con nombre y DNI.
@@ -43,10 +53,11 @@ export default function Blacklist() {
         <CardTitle>Bloqueados</CardTitle>
         {db.blacklist.length ? (
           <TableWrap>
-            <thead><tr><th>Nombre</th><th>DNI</th><th>Motivo</th><th>Desde</th><th>Por</th><th /></tr></thead>
+            <thead><tr>{db.blacklist.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección' : 'Seleccionar a todos los bloqueados'} /></th>}<th>Nombre</th><th>DNI</th><th>Motivo</th><th>Desde</th><th>Por</th><th /></tr></thead>
             <tbody>
               {db.blacklist.map((b) => (
-                <tr key={b.dni}>
+                <tr key={b.dni} className={sel.has(b.dni) ? 'bg-chrome/5' : ''}>
+                  {db.blacklist.length > 1 && <td><SelectBox checked={sel.has(b.dni)} onChange={() => sel.toggle(b.dni)} label={`Seleccionar a ${b.name}`} /></td>}
                   <td>{b.name}</td><td className="num">{b.dni}</td><td className="text-muted">{b.reason}</td><td className="num text-muted">{dateTime(b.at)}</td><td className="text-muted">{nameOf(db, b.by)}</td>
                   <td className="text-right"><ConfirmButton label="Desbloquear" confirm={`¿Desbloquear a ${b.name}?`} onConfirm={async () => report(await api.unblockDni(b.dni), `${b.name} desbloqueado`)} /></td>
                 </tr>
@@ -55,6 +66,7 @@ export default function Blacklist() {
           </TableWrap>
         ) : <Empty>No hay nadie bloqueado.</Empty>}
       </Card>
+      <BulkBar sel={sel} noun="personas"><Button size="sm" variant="primary" loading={bulkBusy} onClick={unblockMany}>Desbloquear</Button></BulkBar>
       {dialog}
     </>
   );
