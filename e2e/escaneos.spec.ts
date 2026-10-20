@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
+import { scanSummary } from './fixtures/insights';
 
 const cors = { 'access-control-allow-origin': '*' };
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -20,6 +21,7 @@ async function server(page: import('@playwright/test').Page) {
     const rows = filas.filter((f) => (!b.p_place || f.lugar === b.p_place) && (!b.p_ticket || f.entrada === b.p_ticket) && (!b.p_result || (b.p_result === 'validos') === f.ok));
     return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ filas: rows, totales: { ...totales, filas: rows.length } }) });
   });
+  await page.route(/rpc\/qr_scans_summary$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(scanSummary(JSON.parse(r.request().postData() || '{}'))) }));
   return log;
 }
 
@@ -34,6 +36,10 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
     await expect(page.getByText('Ya había entrado').first()).toBeVisible();
     await expect(page.getByText('QR trucho').first()).toBeVisible();
     await expect(page.getByText('QR desconocido')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Adentro ahora' })).toBeVisible();
+    await expect(page.getByText('de 1.240 entradas vendidas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Por qué se rechazaron' })).toBeVisible();
+    await expect(page.getByRole('group', { name: /Ingresos y rechazos en la puerta/ })).toBeVisible();
     await expect(page.getByText(/sin señal/).first()).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
@@ -63,7 +69,42 @@ test('filtrar por lugar y resultado pide al servidor con los filtros', async ({ 
   await page.goto('/panel/escaneos');
   await page.getByRole('tab', { name: 'Barra' }).click();
   await expect.poll(() => log.some((b) => b.p_place === 'barra')).toBe(true);
-  await page.getByLabel('Resultado').selectOption('invalidos');
+  await expect(page.getByText('Saldo promedio')).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Resultado' }).getByRole('radio', { name: /Rechazados/ }).click();
   await expect.poll(() => log.some((b) => b.p_place === 'barra' && b.p_result === 'invalidos')).toBe(true);
   await expect(page.getByText('No hay escaneos con esos filtros')).toBeVisible();
+});
+
+test('el gráfico se recorre con el teclado y muestra el detalle; se ve bien en modo claro', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await server(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/escaneos');
+  const chart = page.getByRole('group', { name: /Ingresos y rechazos en la puerta/ });
+  await chart.focus();
+  await page.keyboard.press('End');
+  await expect(chart.getByRole('status')).toContainText('Entraron');
+  await expect(chart.getByRole('status')).toContainText('Rechazados');
+  await page.getByRole('button', { name: 'Modo claro' }).click();
+  await chart.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/escaneos-claro.png` : 'test-results/escaneos-claro.png', fullPage: true });
+});
+
+test('sin datos y con error: dice qué pasa y deja reintentar', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  let fail = true;
+  await page.route(/rpc\/qr_scans_overview$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ filas: [], totales: { total: 0, validos: 0, invalidos: 0, filas: 0, motivos: {} } }) }));
+  await page.route(/rpc\/qr_scans_summary$/, (r) => fail
+    ? r.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: JSON.stringify({ message: 'Se cortó la conexión con la base.' }) })
+    : r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ vendidas: 0, adentro: 0, serie: [], por_tipo: [], por_puesto: [], por_quien: [], motivos: {}, barra: {} }) }));
+  await page.goto('/panel/escaneos');
+  await expect(page.getByText('No pudimos cargar el resumen.')).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: /Reintentar|Probar de nuevo/ }).click();
+  await expect(page.getByText('Todavía no entró nadie en este período.')).toBeVisible();
+  await expect(page.getByText('No hay escaneos con esos filtros')).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/escaneos-vacio.png` : 'test-results/escaneos-vacio.png', fullPage: true });
 });

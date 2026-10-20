@@ -316,3 +316,13 @@ Cargando, vacío (que diga qué hacer), error (en palabras humanas y con un "rei
 - Don't usar una captura como prueba de todos los estados, roles o transacciones.
 
 Documentación del sistema construido actualizada el 19/10/2026. Evidencia visual: `.impeccable/review/dashboard/` (oscuro/claro, 390/1440 px; inicio, entradas, ventas y búsqueda) y `.impeccable/review/dashboard-tour/`. Veredicto independiente: **ship** al puntuar resueltas las cuatro correcciones del lote (selección, entrada repetida, tamaños móviles y foco), con recaptura secuencial 5/5 y pruebas específicas 10/10. No equivale a una nueva auditoría completa del producto. No se incorporó raster nuevo al producto.
+
+## Gráficos del panel
+Viven en `src/components/panel/Charts.tsx` (sin biblioteca): `TimeChart` (columnas en el tiempo, una o dos series apiladas), `RankBars` (ranking con barra fina) y `Segmented` (chips para elegir período o filtro).
+- Colores: `--color-chart` para la serie principal y `--color-chart-bad` para rechazos. Validados con la skill dataviz (banda de luz, croma, daltonismo y contraste) en oscuro (`#8f6ef0`, `#e5484d` sobre `#120c1c`) y en claro (`#7646cc`, `#c43743` sobre blanco). No usar verde y ámbar juntos en un mismo gráfico: se confunden con daltonismo.
+- Barras de 24 px como máximo, punta redondeada de 4 px y base recta, 2 px de aire entre partes apiladas, grilla de 1 px tenue con tres marcas (0, mitad, tope).
+- El texto nunca va del color de la serie. Con dos series hay leyenda; con una, el título dice qué se mide.
+- Detalle al pasar el dedo o el mouse, y con las flechas del teclado (Inicio/Fin para los extremos). Debajo hay una tabla oculta con lo mismo para lectores de pantalla.
+- Sin datos en el período: un recuadro con la frase de qué falta, nunca un gráfico vacío con ejes.
+- Estados (conciliación, rechazos) se muestran como filas con nombre y número; el color acompaña, no es lo único que distingue.
+

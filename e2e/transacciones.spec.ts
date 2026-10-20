@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
+import { txSummary } from './fixtures/insights';
 
 const cors = { 'access-control-allow-origin': '*' };
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
@@ -26,6 +27,7 @@ async function server(page: import('@playwright/test').Page, opts: { lastOk?: bo
   await track('transactions_overview', (b) => b.p_scope === 'barra'
     ? { filas: barra.filter((r) => (!b.p_recon || r.recon === b.p_recon) && (!b.p_q || (r.who + r.detail).toLowerCase().includes(String(b.p_q).toLowerCase()))), totales: totalesBarra }
     : { filas: entradas, totales: totalesEntradas });
+  await track('transactions_summary', (b) => txSummary(b));
   await track('recon_status', () => opts.lastOk === false
     ? { ultima: { hora: ago(12), ok: false, fuente: 'auto', traidos: 0, conciliadas: 0, errores: 0, mensaje: 'Mercado Pago no respondió.' }, ultima_ok: ago(40) }
     : { ultima: { hora: ago(4), ok: true, fuente: 'auto', traidos: 25, conciliadas: 3, errores: 1, mensaje: null }, ultima_ok: ago(4) });
@@ -46,16 +48,26 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
     await page.goto('/panel/transacciones');
     await expect(page.getByRole('heading', { name: 'Transacciones' })).toBeVisible();
     await expect(page.getByText(/Última conciliación hace 4 min: 3 conciliadas, 1 con error/)).toBeVisible();
+    // Antes de la noche de la fiesta abre en Entradas; durante la fiesta, en Barra.
+    await expect(page.getByRole('tab', { name: 'Entradas' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Barra' }).click();
     await expect(page.getByRole('tab', { name: 'Barra' })).toHaveAttribute('aria-selected', 'true');
+    // Resumen: plata, curva, desgloses y lo que hay que revisar.
+    await expect(page.getByText('Neto estimado')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lo más vendido' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Por barman' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Para revisar' })).toBeVisible();
+    await expect(page.getByRole('group', { name: /Ventas de barra por día/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     // Cada fila muestra "Verificada" aparte de la conciliación.
     await expect(page.getByText('Conciliada', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Sin conciliar', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Error en conciliación', { exact: true })).toBeVisible();
+    await expect(page.locator('li').getByText('Error en conciliación', { exact: true }).first()).toBeVisible();
     await expect(page.locator('li').getByText('No aplica', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Anulada', { exact: true })).toBeVisible();
+    await expect(page.getByText('Anulada', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Pagos en Mercado Pago sin transacción · 1 · $9.000')).toBeVisible();
     await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/transacciones-barra-${size.width}.png` : `test-results/transacciones-barra-${size.width}.png`, fullPage: true });
-    expect(log.find((l) => l.fn === 'transactions_overview')?.body).toMatchObject({ p_scope: 'barra' });
+    expect(log.some((l) => l.fn === 'transactions_overview' && l.body.p_scope === 'barra')).toBe(true);
   });
 }
 
@@ -64,6 +76,7 @@ test('un error de conciliación se abre, explica y se resuelve a mano', async ({
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const log = await server(page);
   await page.goto('/panel/transacciones');
+  await page.getByRole('tab', { name: 'Barra' }).click();
   await page.getByRole('button', { name: /Beto Ruiz.*1× Cerveza.*\$5\.000/ }).first().click();
   await expect(page.getByText('No encontramos un pago de ese monto en Mercado Pago.')).toBeVisible();
   await expect(page.getByText('Mercado Pago no tiene un pago para esta transacción.')).toBeVisible();
@@ -82,6 +95,7 @@ test('dar por buena sin pago y descartar un pago suelto piden nota', async ({ pa
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const log = await server(page);
   await page.goto('/panel/transacciones');
+  await page.getByRole('tab', { name: 'Barra' }).click();
   await page.getByRole('button', { name: /Cora Páez/ }).click();
   await page.getByRole('button', { name: 'Dar por buena sin pago' }).click();
   await expect(page.getByRole('button', { name: 'Dar por buena', exact: true })).toBeDisabled();
@@ -99,8 +113,9 @@ test('entradas: compra de Mercado Pago conciliada con su comisión y transferenc
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   await server(page);
   await page.goto('/panel/transacciones');
-  await page.getByRole('tab', { name: 'Entradas' }).click();
   await expect(page.getByText('Lucía Fernández')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Por tipo de entrada' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Por pública' })).toBeVisible();
   await page.getByRole('button', { name: /Lucía Fernández/ }).click();
   await expect(page.getByRole('heading', { name: 'Pago en Mercado Pago' })).toBeVisible();
   await expect(page.getByText('MP-1', { exact: true })).toBeVisible();
@@ -124,7 +139,8 @@ test('buscar y filtrar por conciliación llama al servidor con los filtros', asy
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const log = await server(page);
   await page.goto('/panel/transacciones');
-  await page.getByLabel('Conciliación').selectOption('error');
+  await page.getByRole('tab', { name: 'Barra' }).click();
+  await page.getByRole('radiogroup', { name: 'Conciliación' }).getByRole('radio', { name: /Con error/ }).click();
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_recon === 'error')).toBe(true);
   await page.getByRole('searchbox', { name: 'Buscar', exact: true }).fill('cerveza');
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_q === 'cerveza')).toBe(true);

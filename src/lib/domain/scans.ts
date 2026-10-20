@@ -28,6 +28,17 @@ export const REASON_LABEL: Record<string, string> = {
   no_existe: 'Entrada que no existe',
   desconocido: 'Error desconocido',
 };
+/** Qué hacer con cada motivo de rechazo, para el resumen de la puerta. */
+export const REASON_HINT: Record<string, string> = {
+  usada: 'Alguien mostró un QR que ya entró: puede ser una captura compartida.',
+  anulada: 'La compra se anuló o se devolvió.',
+  blacklist: 'Está en la lista de bloqueados.',
+  horario: 'Entrada gratis o con horario que se usó fuera de hora.',
+  vencido: 'Mostró una captura vieja: que abra Mis entradas.',
+  firma_invalida: 'El QR fue modificado o inventado.',
+  formato: 'Leyeron otro QR (no de la fiesta).',
+  no_existe: 'El QR tiene formato nuestro pero la entrada no existe.',
+};
 export const ACTION_LABEL: Record<ScanAction, string> = {
   ingreso: 'Escaneo en puerta',
   grupo: 'QR de grupo leído',
