@@ -12,7 +12,12 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
     await page.goto('/');
     if (size.width < 1024) await page.getByRole('button', { name: 'VIP', exact: true }).click();
     else await page.getByRole('button', { name: 'Mesas y VIP' }).click();
-    const map = page.getByRole('group', { name: 'Mapa de Sucht con las mesas' }).first();
+    const toggle = page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const map = page.getByRole('group', { name: 'Mapa de Sucht con las mesas' }).filter({ visible: true }).first();
+    await page.waitForTimeout(700);
     await expect(map).toBeVisible();
     await expect(page.getByText('Quedan 5 de 7 mesas').first()).toBeVisible();
     await expect(map.getByRole('img', { name: 'Mesa RAKATA, vendida' })).toBeVisible();
@@ -30,6 +35,7 @@ test('todas las mesas vendidas: el mapa se apaga y dice sold out', async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
+  await page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true }).click();
   await expect(page.getByRole('group', { name: 'Mapa de Sucht: todas las mesas están vendidas' })).toBeVisible();
   await expect(page.getByText('Mesas agotadas.')).toBeVisible();
   await expect(page.getByText('Todavía quedan vouchers VIP.')).toBeVisible();
