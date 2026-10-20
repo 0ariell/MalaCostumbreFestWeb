@@ -183,6 +183,7 @@ Estado de la implementación:
 - [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
 
 ### Barra: cajas y control
+- **En vivo:** la cabecera muestra con quién está conectada la caja ("En vivo con 1 celular"). Menú → "Conectar un celular" muestra un QR grande con tres pasos. El celular-escáner tiene una sola acción grande ("Escanear QR del cliente") y abajo el pedido de la caja, solo para mirar; avisa "Cobrado" cuando la caja cobra. Sin señal, cada equipo sigue solo.
 - **Una caja por persona.** Antes de cobrar se abre con el fondo (pantalla "Abrí tu caja"); con $0 hay que marcarlo a propósito. Sin caja abierta no hay carta.
 - **Cierre a ciegas:** el barman cuenta y carga; recién después ve "Faltan / Sobran / Justa" con lo que debía haber. No hay segundo intento. No hay totales acumulados de efectivo en su pantalla.
 - **Deshacer:** siempre con motivo; los comunes son un toque ("Me equivoqué de producto"…), "Otro motivo" abre el campo. Pasados los 5 minutos el botón dice "Pedir anulación al encargado".
