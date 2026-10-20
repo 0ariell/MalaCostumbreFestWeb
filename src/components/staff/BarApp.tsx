@@ -15,6 +15,10 @@ import { LeadBoard } from './bar/LeadBoard';
 import { MySales } from './bar/MySales';
 import { OpenShift } from './bar/OpenShift';
 import { ReasonModal } from './bar/ReasonModal';
+import { PairDialog } from './bar/PairDialog';
+import { RemoteScanner } from './bar/RemoteScanner';
+import { useBarLive } from './bar/useBarLive';
+import { isNewer, parsePair, peersLabel, type LiveSale } from '@/lib/door/barLive';
 
 /**
  * Barra simple (plan 14 · §8): tocar lo que se llevó → Efectivo o Transferencia → listo.
@@ -45,6 +49,9 @@ export default function BarApp() {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ ref: string; text: string; at: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  const [pairing, setPairing] = useState(false);
+  const [scanMode, setScanMode] = useState<'cliente' | 'vincular'>('cliente');
+  const [remote, setRemote] = useState<string | null>(null);
   const station = shift?.station ?? lastStation;
   const saleRef = useRef(newRef());
   const scannerDialog = useRef<HTMLDialogElement>(null);
@@ -110,11 +117,46 @@ export default function BarApp() {
   // El QR fijo del mail se puede reenviar o capturar: para gastar saldo hay que ver el DNI.
   const needsDni = !!client?.fijo && fromWallet > 0 && !dniOk;
 
+  // En vivo: el pedido en curso se comparte con los otros equipos de esta caja (celular que escanea, otra pantalla).
+  const saleAt = useRef(0);
+  const remoteKey = useRef('');
+  const keyOf = (c: Record<string, number>, cl: BarClient | null, perkId: string | null, dni: boolean, ref: string) => JSON.stringify([Object.entries(c).filter(([, q]) => q > 0).sort(), cl?.ticketId ?? null, cl?.balance ?? null, perkId, dni, ref]);
+  const live = useBarLive({
+    shiftId: shift?.id ?? null, role: 'caja', name: station,
+    current: () => ({ cart, client, perkId: perk?.linkId ?? null, dniOk, ref: saleRef.current, at: saleAt.current, from: '' }),
+    onSale: (s: LiveSale) => {
+      if (busy || !isNewer(s, { at: saleAt.current, from: live.me }, live.me)) return;
+      saleAt.current = s.at; saleRef.current = s.ref as ReturnType<typeof newRef>;
+      const nextPerk = s.client?.perks.find((p) => p.linkId === s.perkId) ?? null;
+      remoteKey.current = keyOf(s.cart, s.client, nextPerk?.linkId ?? null, s.dniOk, s.ref);
+      setCart(s.cart); setClient(s.client); setPerk(nextPerk); setDniOk(s.dniOk);
+      if (s.client && s.client.ticketId !== client?.ticketId) { try { navigator.vibrate?.(60); } catch { /* */ } }
+    },
+    onDone: (text) => setLast({ ref: '', text, at: Date.now() }),
+  });
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    const key = keyOf(cart, client, perk?.linkId ?? null, dniOk, saleRef.current);
+    if (key === remoteKey.current) return;
+    remoteKey.current = key;
+    saleAt.current = Date.now();
+    live.publish({ cart, client, perkId: perk?.linkId ?? null, dniOk, ref: saleRef.current, at: saleAt.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart, client, perk, dniOk]);
+  const liveLabel = live.status === 'conectado' ? peersLabel(live.peers, 'caja') : null;
+
   function add(id: string, d: number) { if (busy) return; saleRef.current = newRef(); setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) })); }
   function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); setDniOk(false); }
 
   async function identify(raw: string) {
     setScanning(false);
+    const pair = parsePair(raw);
+    if (scanMode === 'vincular') {
+      if (!pair) return toast('Ese no es el código de una caja. En la compu de la caja: menú → Conectar un celular.', 'bad');
+      return setRemote(pair);
+    }
+    if (pair) return toast('Ese código es para conectar otro celular a una caja. Acá escaneá el QR del cliente.', 'bad');
     const r = await bar.lookup(raw);
     if (!r.ok) return toast(r.error, 'bad');
     saleRef.current = newRef();
@@ -137,6 +179,7 @@ export default function BarApp() {
       ? `Registrado sin señal · ${money(total)} en ${METHOD_LABEL[method]} (se sube solo)`
       : `Listo ${money(s.total)}${s.discount ? ` · beneficio −${money(s.discount)}` : ''}${s.fromWallet ? ` · saldo −${money(s.fromWallet)}` : ''}${s.extra ? ` · ${money(s.extra)} en ${METHOD_LABEL[method]}` : ''}${s.balance !== null && client?.walletId ? ` · le quedan ${money(s.balance)}` : ''}`;
     setLast({ ref, text, at: Date.now() });
+    live.done(text);
     try { navigator.vibrate?.(60); } catch { /* */ }
     reset();
   }
@@ -153,18 +196,22 @@ export default function BarApp() {
   const count = lines.reduce((a, l) => a + l.q, 0);
   const perkText = (p: BarPerk) => p.kind === 'producto' ? `${p.quantity} × ${p.productName} gratis` : `${p.pct ? `${p.pct}%` : money(p.amount ?? 0)} off${p.category ? ` en ${barCategoryLabel(p.category)}` : ''}`;
 
+  if (remote) return <RemoteScanner shiftId={remote} onExit={() => setRemote(null)} />;
+
   return (
     <StaffShell
       title={station}
       perm="bar.charge"
       status={<>
         <StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{pending ? ` · ${pending} por subir` : ''}</StatusPill>
+        {liveLabel && <StatusPill tone="ok">{liveLabel}</StatusPill>}
         {me?.lead && me.toResolve > 0 && (
           <button type="button" onClick={() => setBoardOpen(true)} className="min-h-9 cursor-pointer rounded-full bg-warn/20 px-3 text-sm font-bold text-warn-ink">{me.toResolve} {me.toResolve === 1 ? 'pedido' : 'pedidos'}</button>
         )}
       </>}
       menu={<>
         <FullscreenItem />
+        {shift?.id && <button type="button" className={MENU_ITEM} onClick={() => setPairing(true)}>Conectar un celular</button>}
         {shift && <button type="button" className={MENU_ITEM} onClick={() => setSalesOpen(true)}>Mis ventas</button>}
         {me?.lead && <button type="button" className={MENU_ITEM} onClick={() => setBoardOpen(true)}>Cajas y pedidos{me.toResolve ? ` (${me.toResolve})` : ''}</button>}
         {shift && <button type="button" className={MENU_ITEM} onClick={() => setClosing(true)}>Cerrar mi caja</button>}
@@ -183,6 +230,10 @@ export default function BarApp() {
               void refresh();
               return null;
             }} />
+            <div className="mx-auto mt-8 flex max-w-md flex-col gap-2 border-t border-line pt-6">
+              <p className="text-[16px] text-muted">¿Este celular solo va a escanear para la caja de otra persona?</p>
+              <Button variant="secondary" size="lg" onClick={() => { setScanMode('vincular'); setScanning(true); }}><Icon name="scan" size={18} /> Usar como escáner de una caja</Button>
+            </div>
           </>
         )
       ) : (
@@ -212,11 +263,11 @@ export default function BarApp() {
         </div>
 
         {/* Ticket y cobro: abajo fijo en el celular, columna en la compu */}
-        <aside aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] lg:sticky lg:top-20 lg:rounded-[var(--radius-box)] lg:border lg:pb-4">
+        <aside aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] lg:z-0 lg:sticky lg:top-20 lg:rounded-[var(--radius-box)] lg:border lg:pb-4">
           {last && (
             <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-ok-soft px-3 py-2 text-sm font-semibold text-ok-ink">
               <span className="min-w-0">{last.text}</span>
-              <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-ok/50 px-4 font-semibold hover:bg-ok/10" onClick={() => setUndoLast(true)}>Deshacer</button>
+              {last.ref && <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-ok/50 px-4 font-semibold hover:bg-ok/10" onClick={() => setUndoLast(true)}>Deshacer</button>}
             </div>
           )}
 
@@ -247,7 +298,7 @@ export default function BarApp() {
 
           <div className="mb-2 flex items-center justify-between gap-2 whitespace-nowrap">
             {!client ? (
-              <button type="button" onClick={() => setScanning(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 text-sm font-semibold hover:bg-surface-2">
+              <button type="button" onClick={() => { setScanMode('cliente'); setScanning(true); }} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong px-3 text-sm font-semibold hover:bg-surface-2">
                 <Icon name="scan" size={18} /> QR del cliente
               </button>
             ) : <span />}
@@ -296,11 +347,12 @@ export default function BarApp() {
         className="m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-ink backdrop:bg-black/70 open:flex open:flex-col"
       >
         {scanning && <div className="flex min-h-0 flex-1 flex-col p-4">
-          <p className="mb-3 text-center text-lg font-semibold">Escaneá el QR de la entrada o del beneficio</p>
+          <p className="mb-3 text-center text-lg font-semibold">{scanMode === 'vincular' ? 'Escaneá el código que muestra la caja (menú → Conectar un celular)' : 'Escaneá el QR de la entrada o del beneficio'}</p>
           <div className="min-h-0 flex-1"><Scanner onScan={identify} fill /></div>
           <Button variant="secondary" size="lg" className="mt-3" onClick={() => setScanning(false)}>Cancelar</Button>
         </div>}
       </dialog>
+      {shift?.id && <PairDialog open={pairing} onClose={() => setPairing(false)} shiftId={shift.id} station={station} />}
       <CloseShift open={closing} onClose={() => setClosing(false)} shift={shift} onClosed={() => { setLast(null); reset(); void refresh(); }} />
       <MySales open={salesOpen} onClose={() => setSalesOpen(false)} nameOf={(id) => db.products.find((p) => p.id === id)?.name ?? 'Producto'} shift={shift} me={me} onChanged={() => void refresh()} />
       {me?.lead && <LeadBoard open={boardOpen} onClose={() => setBoardOpen(false)} onChanged={() => void refresh()} />}
