@@ -37,7 +37,8 @@ test('todas las mesas vendidas: el mapa se apaga y dice sold out', async ({ page
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
   await page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true }).click();
   await expect(page.getByRole('group', { name: 'Mapa de Sucht: todas las mesas están vendidas' })).toBeVisible();
-  await expect(page.getByText('Mesas agotadas.')).toBeVisible();
+  await expect(page.getByText('Se vendieron todas las mesas.')).toBeVisible();
+  await expect(page.getByText('Sold').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Todavía quedan vouchers VIP.')).toBeVisible();
   await page.waitForTimeout(1900);
   await page.screenshot({ path: shot('mapa-sold-out-390') });

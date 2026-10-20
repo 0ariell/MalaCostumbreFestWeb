@@ -85,7 +85,7 @@ function LandingContent({ tk }: { tk: Tk }) {
 
   const chapters: { name: string; node: ReactNode }[] = [
     { name: 'Fecha', node: <Cover tk={tk} common={common} vip={vip} next={() => go(1)} /> },
-    { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} /> },
+    { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} vipNote={vipNoteOf(vip)} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
     { name: 'La noche', node: <Night tk={tk} /> },
   ];
@@ -261,7 +261,7 @@ function Countdown({ to }: { to: string }) {
   );
 }
 
-function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presale: boolean; toVip?: () => void }) {
+function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line[]; presale: boolean; toVip?: () => void; vipNote?: string }) {
   if (!tk.load.ready) return <Loading error={tk.load.error} />;
   if (presale) {
     return (
@@ -320,7 +320,7 @@ function Batches({ tk, common, presale, toVip }: { tk: Tk; common: Line[]; presa
       </ScrollPane>
       {toVip && (
         <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
-          <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">Mesas y vouchers VIP, con consumo incluido</span></span>
+          <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">{vipNote ?? 'Mesas y vouchers VIP, con consumo incluido'}</span></span>
           <span className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40"><Icon name="chevron" size={18} /></span>
         </button>
       )}
@@ -351,6 +351,11 @@ function ScrollPane({ label, className = '', children }: { label: string; classN
 
 const isSoldOut = (l: Line) => !l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0);
 
+const vipNoteOf = (vip: Line[]) => {
+  const v = vipSummary(vip);
+  return !v.allSold ? undefined : v.othersOpen ? 'Mesas sold out. Quedan vouchers VIP' : 'VIP sold out';
+};
+
 /** Estado de cada mesa para el mapa: elegida, libre, vendida o cerrada (sin tanda abierta). */
 function mapTables(lines: Line[]): Record<string, MapTable & { id: string }> {
   const out: Record<string, MapTable & { id: string }> = {};
@@ -363,12 +368,20 @@ function mapTables(lines: Line[]): Record<string, MapTable & { id: string }> {
   return out;
 }
 
-function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
-  const tables = mapTables(vip);
+/** Resumen del VIP para el botón de Entradas y la cabecera: cuántas mesas quedan y si queda algo para vender. */
+function vipSummary(vip: Line[]) {
   const mesas = vip.filter((l) => l.t.kind === 'mesa');
   const left = mesas.filter((l) => !isSoldOut(l)).length;
-  const allSold = mesas.length > 0 && left === 0;
   const othersOpen = vip.some((l) => l.t.kind !== 'mesa' && l.b);
+  return { mesas, left, allSold: mesas.length > 0 && left === 0, othersOpen };
+}
+
+function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
+  const tables = mapTables(vip);
+  const { mesas, left, allSold, othersOpen } = vipSummary(vip);
+  // Ordenado: primero lo que se puede comprar; lo vendido queda abajo, junto y compacto.
+  const open = vip.filter((l) => !isSoldOut(l));
+  const gone = vip.filter((l) => isSoldOut(l));
   const pick = (key: string) => {
     const l = vip.find((x) => x.t.id === tables[key]?.id);
     if (l && !tk.closed) tk.change(l.t.id, l.q > 0 ? -l.q : 1);
@@ -376,22 +389,28 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
   return (
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
-      {allSold
-        ? <p className="mt-2 text-[16px] text-white/75"><b className="text-white">Mesas agotadas.</b> {othersOpen ? 'Todavía quedan vouchers VIP.' : 'Gracias a todos los que reservaron.'}</p>
-        : <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
+      {!allSold && <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
       <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
+      {allSold && (
+        <div role="status" className="mr-6 mb-2 rounded-[18px] border border-chrome/25 bg-black px-5 pt-7 pb-6 text-center">
+          <p className="flyer neon-sign text-[clamp(72px,22vw,104px)] leading-[.85]">Sold<br />out</p>
+          <p className="mt-5 text-[17px] font-semibold text-white">{othersOpen ? 'Se vendieron todas las mesas.' : 'Se vendió todo el VIP.'}</p>
+          <p className="mt-1 text-[15px] text-white/70">{othersOpen ? 'Todavía quedan vouchers VIP.' : 'Gracias a todos los que reservaron. Nos vemos en la pista.'}</p>
+        </div>
+      )}
+      {open.length > 0 && (
       <ul className="flex flex-col gap-4 px-1 pt-3 pr-6">
-        {vip.map((l) => {
+        {open.map((l) => {
           const credit = unitCredit(l.t, l.b);
-          const sold = !l.b;
+          const off = !l.b;
           const chosen = l.q > 0;
           const icon = ticketCardIcon(l.t.cardIcon);
           return (
-            <li key={l.t.id} className={`relative flex min-h-[112px] flex-wrap items-end justify-between gap-x-3 gap-y-2 rounded-[18px] border-2 px-4 py-4 transition-transform ${sold ? 'border-white/10 bg-[#100d16] opacity-65' : chosen ? 'border-chrome bg-chrome text-black' : 'border-white/20 bg-[#17111f] hover:-translate-y-0.5'}`}>
+            <li key={l.t.id} className={`relative flex min-h-[112px] flex-wrap items-end justify-between gap-x-3 gap-y-2 rounded-[18px] border-2 px-4 py-4 transition-transform ${off ? 'border-white/10 bg-[#100d16] opacity-65' : chosen ? 'border-chrome bg-chrome text-black' : 'border-white/20 bg-[#17111f] hover:-translate-y-0.5'}`}>
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
-                <span className={`flyer block text-[22px] leading-none ${sold ? 'text-white/40 line-through decoration-2' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`num mt-1.5 block text-[17px] font-extrabold ${sold ? isSoldOut(l) ? 'text-[#fca5a5]' : 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{sold ? (isSoldOut(l) ? l.t.kind === 'mesa' ? 'Vendida' : 'Agotada' : 'No disponible') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                <span className={`flyer block text-[22px] leading-none ${off ? 'text-white/50' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
+                <span className={`num mt-1.5 block text-[17px] font-extrabold ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? 'No disponible' : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
                 {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
@@ -399,7 +418,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
                 {l.b?.entryUntil && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Entrás hasta las {l.b.entryUntil}.</span>}
               </span>
                 <span className="ml-auto flex shrink-0 flex-col items-end">
-                {!sold && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
+                {!off && !tk.closed && (l.t.kind === 'mesa' && !tk.owner
                   ? <Pill size="sm" tone={chosen ? 'dark' : 'solid'} onClick={() => tk.change(l.t.id, chosen ? -1 : 1)} aria-pressed={chosen} aria-label={`${chosen ? 'Quitar' : 'Reservar'} ${l.t.name}`}>{chosen ? 'Elegida' : 'Reservar'}</Pill>
                   : <Stepper l={l} max={tk.maxFor(l)} change={tk.change} light={!chosen} />)}
               </span>
@@ -407,6 +426,23 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
           );
         })}
       </ul>
+      )}
+      {gone.length > 0 && (
+        <section aria-label={allSold ? 'Mesas vendidas' : 'Vendidas'} className="pt-6 pr-6">
+          <p className="flyer mb-3 px-1 text-[20px] text-white/60">{allSold && !othersOpen ? 'Todo vendido' : gone.length === 1 ? 'Ya se vendió' : `Ya se vendieron ${gone.length}`}</p>
+          <ul className="grid grid-cols-2 gap-3">
+            {gone.map((l) => (
+              <li key={l.t.id} className="sold-card flex min-h-[92px] flex-col justify-between rounded-[16px] border border-white/10 px-4 py-3">
+                <span className="flyer block text-[20px] leading-none text-white/55">{l.t.name}</span>
+                <span className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-white/45">{l.t.peoplePerUnit} pers.</span>
+                  <span className="flyer rounded-full border border-chrome/45 px-2.5 pt-1 pb-[3px] text-[14px] text-chrome">{l.t.kind === 'mesa' ? 'Vendida' : 'Agotado'}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {mesas.length > 0 && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
       </ScrollPane>
     </>

@@ -45,6 +45,9 @@ export function VenueMap({ tables, onPick, className = '' }: { tables: Record<st
             <feGaussianBlur stdDeviation="7" result="b" />
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
+          <pattern id="sold-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="12" className="venue-hatch" />
+          </pattern>
         </defs>
         <g className="venue-walls" filter="url(#neon)" fill="none" strokeLinecap="square" strokeLinejoin="miter">
           {WALLS.map((d) => <path key={d} d={d} />)}
@@ -56,7 +59,7 @@ export function VenueMap({ tables, onPick, className = '' }: { tables: Record<st
           <text x="880" y="612" fontSize="54" transform="rotate(90 880 612)">DJ</text>
           <text x="300" y="1322" fontSize="76" className="venue-bar">BARRA</text>
           {soldOut
-            ? <text x="470" y="840" fontSize="150" className="venue-soldout" transform="rotate(-90 470 840)">SOLD OUT</text>
+            ? <g className="venue-soldout"><text x="468" y="800" fontSize="164">SOLD</text><text x="468" y="962" fontSize="164">OUT</text></g>
             : <text x="505" y="610" fontSize="84" className="venue-pista">{[...'PISTA'].map((c, i) => <tspan key={i} x="505" dy={i ? 100 : 0}>{c}</tspan>)}</text>}
         </g>
         {TABLES.map((t) => {
@@ -77,15 +80,16 @@ export function VenueMap({ tables, onPick, className = '' }: { tables: Record<st
               onKeyDown={(e: KeyboardEvent) => { if (can && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } }}
             >
               <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={big ? 14 : 8} className="venue-plate" />
+              {state === 'vendida' && <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={big ? 14 : 8} fill="url(#sold-hatch)" />}
               {big ? (
                 <>
-                  <text x={t.x + t.w / 2} y={t.y + 86} textAnchor="middle" fontSize="70" className="flyer venue-name">LA MALA</text>
-                  {state === 'vendida' && <text x={t.x + t.w / 2} y={t.y + 120} textAnchor="middle" fontSize="26" className="flyer venue-sold">Vendida</text>}
+                  <text x={t.x + t.w / 2} y={t.y + (state === 'vendida' ? 72 : 86)} textAnchor="middle" fontSize="70" className="flyer venue-name">LA MALA</text>
+                  {state === 'vendida' && <text x={t.x + t.w / 2} y={t.y + 110} textAnchor="middle" fontSize="24" className="flyer venue-sold">Vendida</text>}
                 </>
               ) : (
                 <>
                   <text x={t.x + t.w / 2} y={t.y + 42} textAnchor="middle" fontSize="38" className="flyer venue-num">{t.n}</text>
-                  <text x={t.x + t.w / 2} y={t.y + 70} textAnchor="middle" fontSize={state === 'vendida' ? 20 : 17} className="flyer venue-name">{state === 'vendida' ? 'VENDIDA' : t.key}</text>
+                  <text x={t.x + t.w / 2} y={t.y + 70} textAnchor="middle" fontSize="17" className={`flyer ${state === 'vendida' ? 'venue-sold' : 'venue-name'}`}>{state === 'vendida' ? 'VENDIDA' : t.key}</text>
                 </>
               )}
             </g>
