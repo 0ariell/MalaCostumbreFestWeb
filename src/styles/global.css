@@ -284,3 +284,32 @@ details[open] > .account-menu { animation: account-menu-in .18s cubic-bezier(.2,
 @keyframes nudge { 0%, 100% { translate: 0; opacity: .65; } 50% { translate: calc(var(--dir, 1) * 4px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .genre-marquee, .rail-nudge-r, .rail-nudge-l { animation: none; } .story-track { scroll-behavior: auto; } }
 @media (prefers-reduced-motion: reduce) { .genre-marquee { animation: none; } .story-track { scroll-behavior: auto; } }
+
+/* Mapa de Sucht (VenueMap): el plano en neón. Es el arte del lugar, por eso es el único brillo de la web junto al humo. */
+.venue-map { margin: 0; }
+.venue-walls path { stroke: #8b5cf6; stroke-width: 7; transition: stroke .4s ease; }
+.venue-labels text { fill: #d6ccff; font-weight: 800; }
+.venue-labels .venue-pista { fill: rgb(214 204 255 / .55); }
+.venue-labels .venue-bar { fill: #fff; font-style: italic; }
+.venue-arrow { fill: #8b5cf6; }
+.venue-plate { fill: #120c1c; stroke: #8b5cf6; stroke-width: 3; transition: fill .2s ease, stroke .2s ease; }
+.venue-table text { fill: #f1edfa; pointer-events: none; }
+.venue-table .venue-num { font-size: 38px; }
+.venue-table.is-pickable { cursor: pointer; }
+.venue-table.is-pickable:not(.is-elegida):hover .venue-plate { fill: #251a38; stroke: #c4b5fd; }
+.venue-table.is-pickable:focus-visible { outline: none; }
+.venue-table.is-pickable:focus-visible .venue-plate { stroke: #fff; stroke-width: 6; }
+.venue-table.is-elegida .venue-plate { fill: #d6ccff; stroke: #fff; }
+.venue-table.is-elegida text { fill: #120a1f; }
+/* Vendida: el neón de la mesa se apaga. */
+.venue-table.is-vendida .venue-plate { fill: #0a0710; stroke: rgb(214 204 255 / .16); stroke-dasharray: 6 6; }
+.venue-table.is-vendida .venue-num { fill: rgb(214 204 255 / .28); text-decoration: line-through; }
+.venue-table.is-vendida .venue-name, .venue-table.is-vendida .venue-sold { fill: #fca5a5; }
+.venue-table.is-cerrada .venue-plate { stroke: rgb(214 204 255 / .25); }
+.venue-table.is-cerrada text { fill: rgb(214 204 255 / .45); }
+/* Todo vendido: se apaga el lugar y se prende "Sold out" en la pista, con un parpadeo de neón al aparecer. */
+.venue-off .venue-walls path { stroke: rgb(139 92 246 / .35); }
+.venue-off .venue-labels text:not(.venue-soldout) { fill: rgb(214 204 255 / .35); }
+.venue-soldout { fill: #fff !important; font-style: italic; letter-spacing: .02em; filter: drop-shadow(0 0 10px #8b5cf6) drop-shadow(0 0 26px #8b5cf6); animation: neon-on 1.6s steps(1, end) .2s both; }
+@keyframes neon-on { 0% { opacity: 0 } 12% { opacity: 1 } 18% { opacity: .2 } 26% { opacity: 1 } 34% { opacity: .35 } 46%, 100% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .venue-soldout { animation: none; } .venue-walls path, .venue-plate { transition: none; } }

@@ -226,6 +226,7 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
   - no avanza sola;
   - “La noche se nos hizo mala costumbre…” es la única frase de marca de la portada, una vez por composición;
   - "que se agota" solo con datos reales.
+- **Mapa de Sucht** (`VenueMap`): el plano del lugar dibujado en neón violeta (el arte que mandó la organización, rehecho en SVG). Es el único brillo de la web además del humo. En el capítulo VIP, arriba de la lista: tocar una mesa la elige (igual que "Reservar"); la elegida queda cromo con texto negro. Vendida: el neón de esa mesa se apaga (borde punteado, número tachado, "Vendida" en rojo suave). Todas vendidas: se apaga el lugar entero y en la pista se prende "Sold out" con un parpadeo de neón (quieto con `prefers-reduced-motion`), y el texto dice "Mesas agotadas". También se abre en grande desde La noche ("Mapa de Sucht"), solo para mirar. Las mesas se ubican por nombre: LA MALA, RAKATA, GASOLINA, SAFAERA, PERREO, ROMPE, REPLAY.
 - **Tira de géneros:** Reggaeton · Perreo · Bellakeo sobre cromo, con Pausar / Reanudar visible; recorrido lineal de 32 s. Con `prefers-reduced-motion` queda quieta, y el carrusel cambia sin desplazamiento suave.
 - **Debajo de la portada:** tira de géneros y preguntas; sin encuesta de portada.
 - **Checkout preparado:** código de pública visible; la selección inválida, sin disponibilidad suficiente o con venta cerrada muestra “Revisá tu selección” antes del formulario, con “Elegir entradas” y “Vaciar carrito”.

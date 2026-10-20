@@ -5,7 +5,7 @@ import { realCatalog, EVENT_ID, EVENT_ROW, TYPES } from './fixtures/catalog';
 const headers = { 'access-control-allow-origin': '*' };
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
 const token = '99999999-1111-4111-8111-111111111111';
-const preview = { token, total: 500000, payNow: 200000, balance: 300000, promoterCode: 'ariel', items: [{ ticketTypeId: 't-cor', quantity: 1, name: 'Corral', fullAmount: 500000 }] };
+const preview = { token, total: 500000, payNow: 200000, balance: 300000, promoterCode: 'ariel', items: [{ ticketTypeId: 't-cor', quantity: 1, name: 'LA MALA', fullAmount: 500000 }] };
 
 test('el resumen aparece al elegir y la seña se guarda en el servidor antes de compartir', async ({page,context}) => {
   await login(context,'rrpp');
@@ -16,7 +16,7 @@ test('el resumen aparece al elegir y la seña se guarda en el servidor antes de 
   await page.goto('/panel/links');
   await expect(page.getByText('El cliente recibe esto')).toHaveCount(0);
   await page.getByRole('button',{name:'Mesas y VIP',exact:true}).click();
-  await page.getByRole('button',{name:'Agregar Corral',exact:true}).click();
+  await page.getByRole('button',{name:'Agregar LA MALA',exact:true}).click();
   await expect(page.getByText('El cliente recibe esto')).toBeVisible();
   await page.getByLabel('Cobrar una seña').check();
   await expect(page.getByLabel(/A cobrar ahora por unidad/)).toHaveValue('200.000');

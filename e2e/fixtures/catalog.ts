@@ -16,10 +16,13 @@ export const TYPES = [
     { name: 'Entrada sola', price: 10000, quota: 100, sold: 0 },
   ]),
   T('t-vou', 'Voucher VIP', { sector: 'vip', vip: true, people_per_unit: 5, bar_credit: 80000, max_per_order: 2, sort_order: 2 }, [{ price: 100000, quota: 5, sold: 2 }]),
-  T('t-cor', 'Corral', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 25, bar_credit: 450000, max_per_order: 1, sort_order: 3 }, [{ price: 500000, quota: 1, sold: 0 }]),
-  T('t-m4', 'Mesa 4', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 4, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 1 }]),
-  T('t-m5', 'Mesa 5', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 5, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 0 }]),
-  T('t-ra', 'Mesa Roja A', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 8 }, [{ price: 160000, quota: 1, sold: 0 }]),
+  T('t-cor', 'LA MALA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 25, bar_credit: 450000, max_per_order: 1, sort_order: 3 }, [{ price: 500000, quota: 1, sold: 0 }]),
+  T('t-m4', 'RAKATA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 4, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 1 }]),
+  T('t-m5', 'GASOLINA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 5, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 0 }]),
+  T('t-ra', 'PERREO', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 8 }, [{ price: 160000, quota: 1, sold: 0 }]),
+  T('t-rm', 'ROMPE', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 6 }, [{ price: 200000, quota: 1, sold: 0 }]),
+  T('t-rp', 'REPLAY', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 7 }, [{ price: 200000, quota: 1, sold: 1 }]),
+  T('t-sf', 'SAFAERA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 9 }, [{ price: 160000, quota: 1, sold: 0 }]),
 ];
 export const EVENT_ROW = { id: EVENT_ID, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: iso,
   settings: { sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
