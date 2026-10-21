@@ -175,7 +175,7 @@ test('si abre la caja sin señal, queda abierta y se avisa sola al volver', asyn
   expect(log.find((l) => l.fn === 'bar_shift_open')?.body).toMatchObject({ p_float: 10000 });
 });
 
-test('el cobro flota abajo al medio y la carta usa todo el ancho', async ({ page, context }) => {
+test('el cobro flota abajo a la derecha, angosto, y la carta usa todo el ancho', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 });
   await barServer(page);
@@ -194,8 +194,9 @@ test('el cobro flota abajo al medio y la carta usa todo el ancho', async ({ page
   await page.getByRole('button', { name: /^Chandon/ }).click();
   const dock = page.getByRole('complementary', { name: 'Pedido y cobro' });
   const box = (await dock.boundingBox())!;
-  // Centrado abajo, y la carta ocupa más ancho que el widget.
-  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThan(4);
+  // Abajo a la derecha y angosto; la carta ocupa más ancho que el widget.
+  expect(1440 - (box.x + box.width)).toBeLessThan(40);
+  expect(box.width).toBeLessThanOrEqual(400);
   expect(900 - (box.y + box.height)).toBeLessThan(40);
   const grid = (await page.getByRole('heading', { name: 'Tragos', exact: true }).locator('xpath=..').boundingBox())!;
   expect(grid.width).toBeGreaterThan(box.width);
