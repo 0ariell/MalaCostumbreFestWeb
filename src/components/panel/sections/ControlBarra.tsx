@@ -9,6 +9,7 @@ import { barFlags, CASH_TOLERANCE, nightTotals, parseControl, type Control, type
 import { money, time } from '@/lib/domain/money';
 import { StockCount } from '@/components/staff/bar/StockCount';
 import { PageHeader, SectionSkeleton } from './shared';
+import { BarMarginSection } from './BarMarginSection';
 
 const signed = (n: number) => (n === 0 ? '$0' : n > 0 ? `+${money(n)}` : money(n));
 const itemsText = (items: { name: string; quantity: number }[]) => items.map((i) => `${i.quantity}× ${i.name}`).join(', ') || 'Sin detalle';
@@ -166,6 +167,8 @@ export default function ControlBarra() {
           </ul>
         )}
       </section>
+
+      <BarMarginSection refresh={updatedAt} />
 
       <section aria-labelledby="control-stock" className="mt-8">
         <SectionLabel id="control-stock" right={<button type="button" className="cursor-pointer underline underline-offset-4" onClick={() => setCounting(true)}>Contar inventario</button>}>

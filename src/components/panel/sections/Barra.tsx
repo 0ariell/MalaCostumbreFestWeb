@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel, type BarProduct } from '@/lib/domain/types';
 import { BarSummary } from './BarSummary';
 import { bar } from '@/lib/door/bar';
+import { barMargin } from '@/lib/data/supabase/barMargin';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
@@ -24,6 +25,10 @@ export default function Barra() {
   db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   const sel = useSelection(db.products.map((p) => p.id));
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Lo que nos sale cada bebida cerrada (solo lo ven los dueños). Sin costo = trago o algo que no se mide.
+  const [costs, setCosts] = useState<Record<string, number> | null>(null);
+  const loadCosts = useCallback(async () => { const r = await barMargin.costs(); if (r.ok) setCosts(r.value); }, []);
+  useEffect(() => { void loadCosts(); }, [loadCosts]);
   async function bulk(kind: 'disponible' | 'sin_stock' | 'contar' | 'no_contar') {
     setBulkBusy(true);
     const n = sel.count;
@@ -51,8 +56,8 @@ export default function Barra() {
       <Card className="mt-4">
         <CardTitle>Carta</CardTitle>
         <TableWrap>
-          <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
-          <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
+          <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th><span className="block">Nos sale</span><span className="block text-[12px] font-normal text-faint">solo bebidas cerradas</span></th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
+          <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
         </TableWrap>
       </Card>
       )}
@@ -66,7 +71,7 @@ export default function Barra() {
   );
 }
 
-function ProductRow({ p, sold, pick }: { p: BarProduct; sold: number; pick?: { on: boolean; toggle: () => void } }) {
+function ProductRow({ p, sold, cost, onCost, pick }: { p: BarProduct; sold: number; cost?: number | null; onCost: () => Promise<void>; pick?: { on: boolean; toggle: () => void } }) {
   const d = useDraft({ price: p.price });
   const price = d.draft.price;
   const [busy, setBusy] = useState(false);
@@ -77,6 +82,7 @@ function ProductRow({ p, sold, pick }: { p: BarProduct; sold: number; pick?: { o
       <td>{p.name}</td>
       <td className="text-muted">{barCategoryLabel(p.category)}</td>
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
+      <td><CostCell p={p} cost={cost} onSaved={onCost} /></td>
       <td className="num text-right">{sold}</td>
       <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
       <td className="whitespace-nowrap">
@@ -91,6 +97,26 @@ function ProductRow({ p, sold, pick }: { p: BarProduct; sold: number; pick?: { o
       </td>
       <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar? Si una barra tiene una venta sin señal con este producto, no se va a poder cargar." onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
     </tr>
+  );
+}
+
+/** "Nos sale": se guarda al salir del campo. Vacío = sin costo (no entra en la ganancia de lo cerrado). */
+function CostCell({ p, cost, onSaved }: { p: BarProduct; cost?: number | null; onSaved: () => Promise<void> }) {
+  const [value, setValue] = useState<string>(cost == null ? '' : String(cost));
+  useEffect(() => { setValue(cost == null ? '' : String(cost)); }, [cost]);
+  if (cost === undefined) return <span className="text-faint">…</span>;
+  async function save() {
+    const next = value === '' ? null : Number(value);
+    if (next === cost) return;
+    if (report(await barMargin.setCost(p.id, next), next == null ? `${p.name}: sin costo` : `${p.name}: nos sale ${money(next)}`)) await onSaved();
+  }
+  const over = cost != null && cost >= p.price;
+  return (
+    <span className="block">
+      <MoneyInput aria-label={`Cuánto nos sale ${p.name}`} placeholder="—" className="input num w-28 py-1.5" value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => void save()}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+      {over && <span className="mt-1 block text-[12px] font-semibold text-warn-ink">Sale más de lo que cobramos</span>}
+    </span>
   );
 }
 

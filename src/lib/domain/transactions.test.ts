@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRows, parseStatus, parseTotals, parseUnmatched, reconHealth } from './transactions';
+import { mergeMethods, mergeRows, parseRows, parseStatus, parseTotals, parseUnmatched, reconHealth, transferTotals, type TxRow } from './transactions';
 
 const NOW = new Date('2026-11-21T02:00:00-03:00').getTime();
 const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -43,5 +43,26 @@ describe('estado de la conciliación automática', () => {
   });
   it('muestra los errores de la última corrida', () => {
     expect(reconHealth({ last: { ...ok(2), errors: 2 }, lastOk: at(2) }, NOW).text).toContain('2 con error');
+  });
+});
+
+describe('entradas y barra juntas', () => {
+  const row = (o: Partial<TxRow>): TxRow => ({ id: 'x', at: '2026-11-21T03:00:00Z', who: 'a', detail: '', method: 'transferencia', amount: 0, state: 'verificada', recon: 'no_aplica', note: null, paymentId: null, mp: null, extra: {}, ...o });
+  it('suma los medios de pago con el mismo nombre', () => {
+    expect(mergeMethods([{ name: 'efectivo', amount: 100, count: 1 }, { name: 'mp', amount: 500, count: 2 }], [{ name: 'efectivo', amount: 300, count: 3 }]))
+      .toEqual([{ name: 'mp', amount: 500, count: 2 }, { name: 'efectivo', amount: 400, count: 4 }]);
+  });
+  it('transferencias: en la barra cuenta solo lo pagado por transferencia; las pendientes van aparte', () => {
+    const t = transferTotals([
+      { scope: 'entradas', row: row({ amount: 20000 }) },
+      { scope: 'entradas', row: row({ amount: 15000, state: 'pendiente' }) },
+      { scope: 'barra', row: row({ amount: 30000, extra: { transferencia: 10000, saldo: 20000 } }) },
+      { scope: 'barra', row: row({ amount: 8000, state: 'anulada', extra: { transferencia: 8000 } }) },
+    ]);
+    expect(t).toMatchObject({ entradas: { amount: 20000, count: 1 }, barra: { amount: 10000, count: 1 }, pending: { amount: 15000, count: 1 }, total: 30000, count: 2 });
+  });
+  it('mezcla las dos listas por fecha', () => {
+    const m = mergeRows([row({ id: 'e', at: '2026-11-21T01:00:00Z' })], [row({ id: 'b', at: '2026-11-21T02:00:00Z' })]);
+    expect(m.map((x) => `${x.scope}:${x.row.id}`)).toEqual(['barra:b', 'entradas:e']);
   });
 });
