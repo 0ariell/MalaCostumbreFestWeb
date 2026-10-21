@@ -91,6 +91,17 @@ select pg_temp.check((select used_at is null from tickets where id = :'tkreal'),
 select pg_temp.check(pg_temp.err(format($q$insert into mp_payments (id, event_id, status, amount) values ('X1', %L, 'approved', 1)$q$, :'sb')) like '%no se usan pagos reales%', 'no entra un pago real en la prueba');
 select pg_temp.check(not (recon_worker_events() @> to_jsonb(array[:'sb'])), 'la prueba no se concilia');
 
+-- QR uno por uno para probar el escáner: solo en la prueba y con la misma firma que el QR real.
+set role authenticated;
+select pg_temp.as_user(:'owner');
+select sandbox_qr_list(:'sb') as qrs \gset
+select pg_temp.check(pg_temp.err(format('select sandbox_qr_list(%L)', :'ev')) like 'Sin permiso%', 'la clave de la fiesta real no sale');
+select pg_temp.as_user(:'c4');
+select pg_temp.check(pg_temp.err(format('select sandbox_qr_list(%L)', :'sb')) like 'Sin permiso%', 'solo dueños ven los QR');
+reset role;
+select pg_temp.check(exists (select 1 from jsonb_array_elements(:'qrs'::jsonb) q where q->>'id' = :'tk'
+  and 'MC1.' || (q->>'id') || '.S.' || left(encode(extensions.hmac((q->>'id') || '.S', q->>'clave', 'sha256'), 'hex'), 12) = pg_temp.token(:'tk')), 'el QR de la lista es el mismo que el del comprador');
+
 -- Reiniciar: cierra la anterior y abre otra limpia.
 set role authenticated;
 select pg_temp.as_user(:'owner');

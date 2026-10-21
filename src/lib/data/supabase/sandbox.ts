@@ -36,6 +36,8 @@ export interface SandboxCoupon { code: string; kind: 'porcentaje' | 'monto'; val
 export interface SandboxGift { id: string; title: string; kind: string; free: string[] }
 export interface SandboxOverview { accounts: SandboxAccount[]; mails: SandboxMail[]; pending: SandboxPending[]; coupons: SandboxCoupon[]; gifts: SandboxGift[]; blocked: { dni: string; name: string }[] }
 
+export interface SandboxQr { id: string; key: string; name: string; dni: string; type: string; kind: string; status: string; usedAt: string | null; people: number; inside: number; balance: number | null; blocked: boolean }
+
 /** Guardado al "entrar como": quién es el usuario de prueba, para la franja. */
 const AS_KEY = 'mc-prueba-como';
 const OWNER_KEY = 'mc-prueba-dueno';
@@ -62,6 +64,12 @@ export const sandbox = {
       gifts: (r.value.regalos ?? []).map((g: any) => ({ id: g.id, title: g.titulo, kind: g.tipo, free: g.libres ?? [] })),
       blocked: (r.value.bloqueados ?? []).map((b: any) => ({ dni: b.dni, name: b.nombre })),
     });
+  },
+  async qrList(): Promise<Result<SandboxQr[]>> {
+    const r = await call<any[]>('/rest/v1/rpc/sandbox_qr_list', { p_event: activeEventId });
+    if (!r.ok) return r;
+    return ok((r.value ?? []).map((q) => ({ id: q.id, key: q.clave, name: q.nombre ?? '', dni: q.dni ?? '', type: q.tipo, kind: q.clase, status: q.estado, usedAt: q.entro ?? null,
+      people: Number(q.personas) || 1, inside: Number(q.adentro) || 0, balance: q.saldo == null ? null : Number(q.saldo), blocked: !!q.bloqueado })));
   },
   simulatePayment: (orderId: string, approved: boolean) => call<string>('/rest/v1/rpc/sandbox_simulate_payment', { p_order: orderId, p_approved: approved }),
   markPaid: (orderId: string) => call<null>('/rest/v1/rpc/sandbox_mark_paid', { p_order: orderId }),
