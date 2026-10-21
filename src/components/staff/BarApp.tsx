@@ -331,16 +331,16 @@ export default function BarApp() {
               <span className="text-sm text-muted">{count ? (fromWallet || discount ? 'A cobrar' : `${count} ${count === 1 ? 'ítem' : 'ítems'}`) : 'Total'}</span>
               {(discount > 0 || fromWallet > 0) && <span className="num text-xs text-muted">{money(total)}{discount ? ` − benef. ${money(discount)}` : ''}{fromWallet ? ` − saldo ${money(fromWallet)}` : ''}</span>}
             </div>
-            <b className="num text-[32px] leading-none font-bold [font-stretch:110%]">{money(toPay)}</b>
+            <b className="num text-[32px] leading-none font-bold [font-stretch:110%] lg:text-[26px]">{money(toPay)}</b>
           </div>
 
           {toPay > 0 || !lines.length ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
+              <Button variant="primary" className="h-16 text-lg lg:h-12 lg:text-base" disabled={!lines.length} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
+              <Button variant="primary" className="h-16 text-lg lg:h-12 lg:text-base" disabled={!lines.length} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
             </div>
           ) : (
-            <Button variant="primary" className="h-16 w-full text-lg" loading={busy} onClick={() => charge('efectivo')}>Listo · lo cubre {discount && !fromWallet ? 'el beneficio' : 'su saldo'}</Button>
+            <Button variant="primary" className="h-16 w-full text-lg lg:h-12 lg:text-base" loading={busy} onClick={() => charge('efectivo')}>Listo · lo cubre {discount && !fromWallet ? 'el beneficio' : 'su saldo'}</Button>
           )}
           </div>
           </div>
