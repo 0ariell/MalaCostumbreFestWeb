@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   if (!created.ok) return json({ error: (created.data as { message?: string })?.message || 'No se pudo crear la compra.' }, 400, origin);
   const orderId = created.data as string;
 
-  const order = await db(`orders?id=eq.${orderId}&select=id,total,pay_method,short_code,reserved_until,buyer_email,buyer_name,order_items(quantity,ticket_types(name))`);
+  const order = await db(`orders?id=eq.${orderId}&select=id,total,pay_method,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name))`);
   const o = (order.data as any[])?.[0];
   if (!o) return json({ error: 'No se pudo leer la compra.' }, 500, origin);
   const cancel = () => db('rpc/confirm_mp_payment', { p_order: orderId, p_payment_id: null, p_status: 'cancelled', p_amount: 0, p_currency: 'ARS' });
@@ -86,6 +86,12 @@ Deno.serve(async (req) => {
     const t = await db('rpc/set_order_transfer', { p_order: orderId });
     if (!t.ok) { await cancel(); return json({ error: (t.data as { message?: string })?.message || 'No se pudo reservar.' }, 400, origin); }
     return json({ orderId, transfer: t.data, total: o.total }, 200, origin);
+  }
+
+  // Fiesta de prueba: Mercado Pago se simula en la web (nunca un pago real).
+  if (o.events?.is_sandbox) {
+    const base = origin && ALLOWED.has(origin) ? origin : SITE_URL;
+    return json({ orderId, initPoint: `${base}/prueba/pagar?orden=${orderId}`, total: o.total, reservedUntil: o.reserved_until, sandbox: true }, 200, origin);
   }
 
   const accessToken = Deno.env.get('MP_ACCESS_TOKEN');

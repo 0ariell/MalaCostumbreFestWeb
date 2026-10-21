@@ -26,7 +26,7 @@ export interface DoorEntry {
 export interface GroupInfo { passId: string; size: number; used: number; remaining: number }
 export interface GroupAdmission { ticketId: string; at: string }
 
-export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario';
+export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario' | 'otra_fiesta';
 export type DoorVerdict =
   | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean; balanceDue?: number;
       /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
@@ -107,4 +107,5 @@ export const REASON_TEXT: Record<DoorReason, string> = {
   error: 'No se pudo verificar. Probá de nuevo.',
   almacenamiento: 'El celular no pudo guardar este ingreso. Liberá espacio del navegador antes de continuar.',
   horario: 'Fuera de horario: esta entrada (QR gratis) ya no vale para entrar.',
+  otra_fiesta: 'QR de otra fiesta: los de la fiesta de prueba no valen en la real (ni al revés).',
 };

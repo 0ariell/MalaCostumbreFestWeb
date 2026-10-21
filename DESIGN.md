@@ -326,3 +326,6 @@ Viven en `src/components/panel/Charts.tsx` (sin biblioteca): `TimeChart` (column
 - Sin datos en el período: un recuadro con la frase de qué falta, nunca un gráfico vacío con ejes.
 - Estados (conciliación, rechazos) se muestran como filas con nombre y número; el color acompaña, no es lo único que distingue.
 
+
+## Modo prueba
+Mientras el navegador está en la fiesta de prueba, arriba de todo hay una franja amarilla (`.prueba-franja`, `#f5b544` con texto casi negro) que dice "MODO PRUEBA · nada de esto es real" y, si corresponde, "estás como …", con "Volver a mi cuenta" / "Herramientas" y "Salir de la prueba". Además un marco amarillo de 3 px rodea la pantalla. El amarillo es exclusivo de este modo: no usarlo en otra cosa.

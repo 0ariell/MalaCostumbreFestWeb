@@ -56,6 +56,13 @@ Deno.serve(async (req) => {
   const release = () => reservationToken
     ? rpc('release_order_refund', { p_order: input.orderId, p_payment_id: paymentId, p_token: reservationToken })
     : Promise.resolve({ ok: true, data: true });
+  // Fiesta de prueba: el pago fue simulado, así que la devolución también (sin Mercado Pago).
+  if (/^PRUEBA-/.test(paymentId ?? '')) {
+    const ev = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${input.orderId}&select=events(is_sandbox)`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } }).then((r) => r.json()).catch(() => null) as { events?: { is_sandbox?: boolean } }[] | null;
+    if (!ev?.[0]?.events?.is_sandbox) { await release(); return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin); }
+    const done = await rpc('mark_order_refunded', { p_order: input.orderId, p_actor: user.id, p_payment_id: paymentId });
+    return done.ok ? json({ ok: true, prueba: true }, 200, origin) : json({ error: (done.data as { message?: string })?.message || 'No se pudo anotar la devolución.' }, 400, origin);
+  }
   if (!/^\d+$/.test(paymentId)) {
     await release();
     return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin);
