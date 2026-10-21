@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { available, batchRules, batchState, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { EVENT_CONTENT as E } from '@/config/event';
@@ -363,7 +363,8 @@ function mapTables(lines: Line[]): Record<string, MapTable & { id: string }> {
   for (const l of lines) {
     if (l.t.kind !== 'mesa') continue;
     const state = isSoldOut(l) ? 'vendida' : !l.b ? 'cerrada' : l.q > 0 ? 'elegida' : 'libre';
-    const label = state === 'vendida' ? 'vendida' : state === 'cerrada' ? 'no disponible' : `${l.t.peoplePerUnit} personas, ${money(unitPrice(l.b!) + unitFee(l.b!))}${state === 'elegida' ? ', elegida' : ''}`;
+    const was = soldPrice(l.all);
+    const label = state === 'vendida' ? `vendida${was ? ` a ${money(was)}` : ''}` : state === 'cerrada' ? 'no disponible' : `${l.t.peoplePerUnit} personas, ${money(unitPrice(l.b!) + unitFee(l.b!))}${state === 'elegida' ? ', elegida' : ''}`;
     out[tableKey(l.t.name)] = { id: l.t.id, state, label };
   }
   return out;
@@ -435,8 +436,11 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
             {gone.map((l) => (
               <li key={l.t.id} className="sold-card flex min-h-[92px] flex-col justify-between rounded-[16px] border border-white/10 px-4 py-3">
                 <span className="flyer block text-[20px] leading-none text-white/55">{l.t.name}</span>
-                <span className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-[13px] text-white/45">{l.t.peoplePerUnit} pers.</span>
+                <span className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                  <span className="flex flex-col text-[13px] leading-tight text-white/45">
+                    {soldPrice(l.all) !== undefined && <span className="num text-[15px] font-bold text-white/70">{money(soldPrice(l.all)!)}</span>}
+                    <span>{l.t.peoplePerUnit} pers.</span>
+                  </span>
                   <span className="flyer rounded-full border border-chrome/45 px-2.5 pt-1 pb-[3px] text-[14px] text-chrome">{l.t.kind === 'mesa' ? 'Vendida' : 'Agotado'}</span>
                 </span>
               </li>
