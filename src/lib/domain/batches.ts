@@ -55,6 +55,15 @@ export function sellableTypes(db: DB): TicketType[] {
 /** Precio que se cobra por unidad (las tandas gratis no se cobran). */
 export const unitPrice = (b: Batch) => (b.free ? 0 : b.price);
 export const unitFee = (b: Batch) => (b.free ? 0 : b.serviceFee);
+/**
+ * Precio final (con cargo) que tenía algo ya vendido: el de la última tanda que vendió;
+ * si no vendió ninguna (mesa vendida por fuera), el de la primera tanda.
+ */
+export function soldPrice(batches: Batch[]): number | undefined {
+  const sorted = [...batches].sort((a, b) => a.sortOrder - b.sortOrder);
+  const b = sorted.filter((x) => x.sold > 0).at(-1) ?? sorted[0];
+  return b ? unitPrice(b) + unitFee(b) : undefined;
+}
 /** Consumición incluida por unidad (la de la tanda, o la del tipo de entrada). */
 export const unitCredit = (t: TicketType, b?: Batch) => (b?.barCredit ?? null) ?? t.barCredit;
 

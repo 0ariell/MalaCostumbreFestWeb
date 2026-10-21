@@ -18,9 +18,14 @@ test('mesa vendida por fuera: en el mapa y en la lista figura vendida y no se pu
   // Ya no se cuenta entre las que quedan (RAKATA ya estaba vendida por la web).
   await expect(page.getByText('Quedan 4 de 7 mesas').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reservar GASOLINA' })).toHaveCount(0);
+  // Vendida: igual dice el precio que tenía.
+  const sold = page.getByRole('region', { name: /Vendidas/ }).filter({ visible: true }).first();
+  await expect(sold.getByText(/^\$[\d.]+$/).first()).toBeVisible();
+  await sold.scrollIntoViewIfNeeded();
+  await sold.screenshot({ path: shot('mesas-vendidas-precio-390') });
   await page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true }).click();
   const map = page.getByRole('group', { name: 'Mapa de Sucht con las mesas' }).filter({ visible: true }).first();
-  await expect(map.getByRole('img', { name: 'Mesa GASOLINA, vendida' })).toBeVisible();
+  await expect(map.getByRole('img', { name: /^Mesa GASOLINA, vendida a \$[\d.]+$/ })).toBeVisible();
   await page.waitForTimeout(700);
   await page.screenshot({ path: shot('mesa-por-fuera-web-390') });
 });

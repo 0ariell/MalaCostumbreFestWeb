@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchRules, unitCredit } from './batches';
+import { batchRules, soldPrice, unitCredit } from './batches';
 import type { Batch, TicketType } from './types';
 
 const t = { barCredit: 0 } as TicketType;
@@ -20,5 +20,15 @@ describe('reglas de la tanda en la web', () => {
   });
   it('sin reglas, no muestra nada', () => {
     expect(batchRules(t, b({}), fmt)).toBe('');
+  });
+});
+
+describe('precio de lo ya vendido', () => {
+  it('usa la última tanda que vendió, con cargo', () => {
+    expect(soldPrice([b({ sortOrder: 1, price: 100, serviceFee: 10, sold: 1 }), b({ sortOrder: 2, price: 200, serviceFee: 20, sold: 1 }), b({ sortOrder: 3, price: 300, sold: 0 })])).toBe(220);
+  });
+  it('vendida por fuera (sin ventas en la web): la primera tanda', () => {
+    expect(soldPrice([b({ sortOrder: 2, price: 200 }), b({ sortOrder: 1, price: 150, serviceFee: 5 })])).toBe(155);
+    expect(soldPrice([])).toBeUndefined();
   });
 });
