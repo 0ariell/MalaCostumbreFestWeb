@@ -170,6 +170,11 @@ export const catalog = {
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
   },
 
+  /** Orden de las entradas (en la web y en el panel): la lista completa, en el orden nuevo. Las tandas no cambian. */
+  async reorderTicketTypes(ids: string[]): Promise<Result> {
+    return rpc('reorder_ticket_types', { p_event: activeEventId, p_ids: ids }, 'ticket_types');
+  },
+
   /** Mesa vendida por fuera de la web (o vuelta a la venta). La nota queda en la auditoría. */
   async setSoldOutside(id: string, on: boolean, note?: string): Promise<Result> {
     return rpc('set_sold_outside', { p_type: id, p_on: on, p_note: note?.trim() || null }, 'ticket_types');
