@@ -60,7 +60,7 @@ test('carta de barra: varios productos sin stock de una', async ({ page, context
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const now = new Date().toISOString();
   const log = await writes(page, 'bar_products', [
-    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: now },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: now },
     { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: now },
     { id: 'p3', event_id: EVENT, name: 'Agua', category: 'sin_alcohol', price: 3000, active: true, updated_at: now },
   ]);

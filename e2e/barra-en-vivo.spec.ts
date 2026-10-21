@@ -45,7 +45,7 @@ async function server(page: Page, caja: boolean) {
   const log: { fn: string; body: any }[] = [];
   const track = (fn: string, h: (b: any) => unknown) => page.route(new RegExp(`rpc/${fn}$`), (r) => { const b = JSON.parse(r.request().postData() || '{}'); log.push({ fn, body: b }); return r.fulfill(ok(h(b))); });
   await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([
-    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: new Date().toISOString() },
     { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: new Date().toISOString() },
   ])));
   await track('bar_me', () => ({ encargado: false, caja: caja ? { id: SHIFT, station: 'Barra 1', opening_float: 0, opened_at: new Date().toISOString(), ventas: 0, retiros: [] } : null, pedidos: [], por_resolver: 0 }));

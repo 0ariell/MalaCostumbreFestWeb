@@ -16,7 +16,7 @@ async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; 
     return r.fulfill(ok(handler(b)));
   });
   await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([
-    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: new Date().toISOString() },
     { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: new Date().toISOString() },
   ])));
   await track('bar_me', () => ({ encargado: !!opts.lead, caja, pedidos: [], por_resolver: opts.lead ? 1 : 0 }));
@@ -173,4 +173,39 @@ test('si abre la caja sin señal, queda abierta y se avisa sola al volver', asyn
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => log.filter((l) => l.fn === 'bar_shift_open').length).toBeGreaterThan(0);
   expect(log.find((l) => l.fn === 'bar_shift_open')?.body).toMatchObject({ p_float: 10000 });
+});
+
+test('el cobro flota abajo al medio y la carta usa todo el ancho', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  await barServer(page);
+  const now = new Date().toISOString();
+  const menu: [string, string, number][] = [
+    ['Fernet con Coca', 'tragos', 15000], ['Destornillador', 'tragos', 10000], ['Gin Tonic', 'tragos', 10000], ['Vodka c/ speed', 'tragos', 10000], ['Campari', 'tragos', 10000], ['Fernet Branca', 'tragos', 10000],
+    ['2 Tragos a elección', 'promos', 15000],
+    ['Smirnoff + 4 Speed', 'combos', 80000], ['Absolut + 4 Speed', 'combos', 150000], ['2 Federico Alvear', 'combos', 70000], ['2 Absolut + 8 Speed', 'combos', 280000],
+    ['Chandon', 'botellas', 60000], ['Nuvo', 'botellas', 300000], ['Federico Alvear', 'botellas', 45000],
+    ['Lata Cerveza 473ml', 'cervezas', 10000], ['Porrón Corona', 'cervezas', 10000], ['Botella Agua 500ml', 'sin_alcohol', 5000],
+  ];
+  await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok(menu.map(([name, category, price], i) => ({ id: i ? `m${i}` : 'p1', event_id: EVENT, name, category, price, active: true, updated_at: now })))));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCaja(page);
+  await page.getByRole('button', { name: /^Fernet con Coca/ }).click();
+  await page.getByRole('button', { name: /^Chandon/ }).click();
+  const dock = page.getByRole('complementary', { name: 'Pedido y cobro' });
+  const box = (await dock.boundingBox())!;
+  // Centrado abajo, y la carta ocupa más ancho que el widget.
+  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThan(4);
+  expect(900 - (box.y + box.height)).toBeLessThan(40);
+  const grid = (await page.getByRole('heading', { name: 'Tragos', exact: true }).locator('xpath=..').boundingBox())!;
+  expect(grid.width).toBeGreaterThan(box.width);
+  await expect(dock.getByText('$75.000')).toBeVisible();
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-flotante-1440.png` : 'test-results/barra-flotante-1440.png' });
+  // Lo último de la carta se puede tocar: no queda tapado por el widget.
+  await page.mouse.wheel(0, 5000);
+  await page.getByRole('button', { name: /^Botella Agua/ }).click();
+  await expect(dock.getByText('$80.000')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-flotante-390.png` : 'test-results/barra-flotante-390.png' });
 });

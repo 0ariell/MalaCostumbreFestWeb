@@ -46,6 +46,15 @@ export default function BarApp() {
   const [client, setClient] = useState<BarClient | null>(null);
   const [perk, setPerk] = useState<BarPerk | null>(null);
   const [scanning, setScanning] = useState(false);
+  // Alto del widget de cobro: la carta deja ese espacio abajo para que nada quede tapado.
+  const [dockEl, dock] = useState<HTMLElement | null>(null);
+  const [dockH, setDockH] = useState(240);
+  useEffect(() => {
+    if (!dockEl) return;
+    const ro = new ResizeObserver(() => setDockH(dockEl.offsetHeight));
+    ro.observe(dockEl);
+    return () => ro.disconnect();
+  }, [dockEl]);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ ref: string; text: string; at: number } | null>(null);
   const [closing, setClosing] = useState(false);
@@ -198,6 +207,7 @@ export default function BarApp() {
 
   return (
     <StaffShell
+      wide
       title={station}
       perm="bar.charge"
       status={<>
@@ -235,7 +245,7 @@ export default function BarApp() {
           </>
         )
       ) : (
-      <div className="grid items-start gap-6 pb-[var(--dock,240px)] lg:grid-cols-[1fr_360px] lg:pb-0">
+      <div className="grid items-start gap-6" style={{ paddingBottom: dockH + 24 }}>
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
           {review > 0 && <ReviewBanner count={review} />}
@@ -261,7 +271,10 @@ export default function BarApp() {
         </div>
 
         {/* Ticket y cobro: abajo fijo en el celular, columna en la compu */}
-        <aside aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] lg:z-0 lg:sticky lg:top-20 lg:rounded-[var(--radius-box)] lg:border lg:pb-4">
+        {/* Cobro: widget flotante abajo al medio; la carta usa todo el ancho de la pantalla. */}
+        <aside ref={dock} aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[var(--shadow-float)] lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:w-[min(980px,calc(100%-2rem))] lg:-translate-x-1/2 lg:rounded-[var(--radius-box)] lg:border lg:px-5 lg:pt-4 lg:pb-4">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-end lg:gap-6">
+          <div className="min-w-0">
           {last && (
             <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-ok-soft px-3 py-2 text-sm font-semibold text-ok-ink">
               <span className="min-w-0">{last.text}</span>
@@ -298,7 +311,7 @@ export default function BarApp() {
           </div>
 
           {lines.length > 0 && (
-            <ul className="mb-2 max-h-32 overflow-y-auto lg:max-h-none">
+            <ul className="mb-2 max-h-32 overflow-y-auto lg:mb-0 lg:max-h-28">
               {lines.map((l) => (
                 <li key={l.p.id} className="flex items-center justify-between gap-2 text-[16px]">
                   <span className="min-w-0 truncate"><span className="num font-semibold">{l.q}×</span> {l.p.name}</span>
@@ -311,6 +324,8 @@ export default function BarApp() {
             </ul>
           )}
 
+          </div>
+          <div>
           <div className="mb-3 flex items-end justify-between gap-3 whitespace-nowrap">
             <div className="flex flex-col items-start">
               <span className="text-sm text-muted">{count ? (fromWallet || discount ? 'A cobrar' : `${count} ${count === 1 ? 'ítem' : 'ítems'}`) : 'Total'}</span>
@@ -327,6 +342,8 @@ export default function BarApp() {
           ) : (
             <Button variant="primary" className="h-16 w-full text-lg" loading={busy} onClick={() => charge('efectivo')}>Listo · lo cubre {discount && !fromWallet ? 'el beneficio' : 'su saldo'}</Button>
           )}
+          </div>
+          </div>
         </aside>
       </div>
 

@@ -24,6 +24,10 @@ export default function Barra() {
   const units = new Map<string, number>();
   db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   const sel = useSelection(db.products.map((p) => p.id));
+  // La carta, por sección (Tragos, Promos, Combos, Botellas…) y por nombre: igual que en la barra.
+  const order = BAR_CATEGORIES.map((c) => c.id);
+  const rank = (c: string) => (order.indexOf(c) === -1 ? 99 : order.indexOf(c));
+  const sortedProducts = [...db.products].sort((a, b) => rank(a.category) - rank(b.category) || a.name.localeCompare(b.name));
   const [bulkBusy, setBulkBusy] = useState(false);
   // Lo que nos sale cada bebida cerrada (solo lo ven los dueños). Sin costo = trago o algo que no se mide.
   const [costs, setCosts] = useState<Record<string, number> | null>(null);
@@ -57,7 +61,7 @@ export default function Barra() {
         <CardTitle>Carta</CardTitle>
         <TableWrap>
           <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th><span className="block">Nos sale</span><span className="block text-[12px] font-normal text-faint">solo bebidas cerradas</span></th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
-          <tbody>{db.products.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
+          <tbody>{sortedProducts.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
         </TableWrap>
       </Card>
       )}
