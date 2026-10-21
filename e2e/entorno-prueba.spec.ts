@@ -103,6 +103,33 @@ test('en la prueba, en compu: las herramientas entran sin desbordar', async ({ p
   await page.screenshot({ path: shot('prueba-web-1440') });
 });
 
+test('QR para escanear: uno por uno, con filtros y flechas', async ({ page, context }) => {
+  await login(context, 'owner'); await inSandbox(page);
+  await install(page, { persona: 'owner', latency: 0 });
+  const key = 'a'.repeat(64);
+  const QRS = [
+    { id: 'aaaaaaaa-0000-4000-8000-000000000001', clave: key, nombre: 'Lola Romero', dni: '35111222', tipo: 'ENTRADA GENERAL', clase: 'barra', estado: 'valida', entro: null, personas: 1, adentro: 0, saldo: 10000, bloqueado: false },
+    { id: 'aaaaaaaa-0000-4000-8000-000000000002', clave: key, nombre: 'Thiago Sosa', dni: '36222333', tipo: 'ENTRADA GENERAL', clase: 'barra', estado: 'usada', entro: new Date().toISOString(), personas: 1, adentro: 1, saldo: 0, bloqueado: false },
+    { id: 'aaaaaaaa-0000-4000-8000-000000000003', clave: key, nombre: 'Mesa Rakata', dni: '37333444', tipo: 'RAKATA', clase: 'mesa', estado: 'valida', entro: null, personas: 10, adentro: 0, saldo: 180000, bloqueado: false },
+  ];
+  await page.route(/rpc\/sandbox_overview$/, (r) => r.fulfill(json(OVERVIEW)));
+  await page.route(/rpc\/sandbox_qr_list$/, (r) => r.fulfill(json(QRS)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/panel/pruebas');
+  await expect(page.getByText('1 de 3')).toBeVisible();
+  await expect(page.getByText('Lola Romero')).toBeVisible();
+  const token = await page.locator('[data-qr-token]').first().getAttribute('data-qr-token');
+  expect(token).toMatch(/^MC1\.aaaaaaaa-0000-4000-8000-000000000001\.S\.[0-9a-f]{12}$/);
+  await page.getByRole('button', { name: 'QR siguiente' }).click();
+  await expect(page.getByText('Thiago Sosa')).toBeVisible();
+  await expect(page.getByText(/Ya entró a las/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Grupo o mesa' }).or(page.getByRole('button', { name: 'Grupo o mesa' })).first().click();
+  await expect(page.getByText('1 de 1')).toBeVisible();
+  await expect(page.getByText(/Grupo de 10/)).toBeVisible();
+  await page.getByText('1 de 1').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: shot('pruebas-qr-390') });
+});
+
 test('Mercado Pago simulado: aprobar vuelve al checkout como un pago real', async ({ page, context }) => {
   await login(context, 'cliente'); await inSandbox(page);
   await install(page, { persona: 'cliente', latency: 0 });

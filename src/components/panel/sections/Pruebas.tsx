@@ -7,6 +7,7 @@ import { report, toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { benefitLink } from '@/lib/data/supabase/benefits';
+import { QrDeck } from './PruebasQR';
 
 const MAIL_KIND: Record<string, string> = { compra: 'Compra', recibida: 'Entrada recibida', reenvio: 'Reenvío', prueba: 'Mail de prueba' };
 const METHOD: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', beneficio: 'Beneficio' };
@@ -143,6 +144,8 @@ function InsideSandbox() {
         ) : <Empty>Todavía no creaste usuarios. Creá un cliente para probar una compra.</Empty>}
         <p className="mt-3 text-xs text-faint">Tocá el mail o la contraseña para copiarlos (sirven para ingresar desde otro celular). Para volver a tu cuenta, usá la franja amarilla.</p>
       </Card>
+
+      <div className="mt-4"><QrDeck /></div>
 
       <Card className="mt-4">
         <CardTitle right={<Button size="sm" variant="ghost" onClick={load}>Actualizar</Button>}>Compras pendientes</CardTitle>
