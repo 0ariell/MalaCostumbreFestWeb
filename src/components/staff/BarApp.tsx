@@ -271,9 +271,9 @@ export default function BarApp() {
         </div>
 
         {/* Ticket y cobro: abajo fijo en el celular, columna en la compu */}
-        {/* Cobro: widget flotante abajo al medio; la carta usa todo el ancho de la pantalla. */}
-        <aside ref={dock} aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[var(--shadow-float)] lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:w-[min(980px,calc(100%-2rem))] lg:-translate-x-1/2 lg:rounded-[var(--radius-box)] lg:border lg:px-5 lg:pt-4 lg:pb-4">
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-end lg:gap-6">
+        {/* Cobro: widget flotante abajo a la derecha; la carta usa todo el ancho de la pantalla. */}
+        <aside ref={dock} aria-label="Pedido y cobro" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[var(--shadow-float)] lg:inset-x-auto lg:right-4 lg:bottom-4 lg:w-[380px] lg:rounded-[var(--radius-box)] lg:border lg:px-4 lg:pt-3 lg:pb-4">
+          <div>
           <div className="min-w-0">
           {last && (
             <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded-[var(--radius-ctl)] bg-ok-soft px-3 py-2 text-sm font-semibold text-ok-ink">
