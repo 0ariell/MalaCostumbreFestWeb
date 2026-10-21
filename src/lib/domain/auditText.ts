@@ -90,6 +90,7 @@ const PAYMENT: Record<string, (d: any) => string> = {
 /** Avisos de la barra (los escribe el servidor). */
 const MESA: Record<string, (d: any) => string> = {
   'mesa.vendida_por_fuera': (d) => `Marcó la mesa ${d.mesa ?? ''} como vendida por fuera de la web${d.nota ? ` (${d.nota})` : ''}`,
+  'entradas.orden': (d) => `Cambió el orden de las entradas: ${Array.isArray(d.orden) ? d.orden.join(' · ') : ''}`,
   'mesa.a_la_venta': (d) => `Volvió a poner a la venta la mesa ${d.mesa ?? ''}${d.nota ? ` (${d.nota})` : ''}`,
 };
 

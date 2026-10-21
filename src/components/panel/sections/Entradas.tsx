@@ -18,6 +18,7 @@ import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
 export default function Entradas() {
   const db = useDB();
   const [adding, setAdding] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const current = db.ticketTypes.filter((t) => !t.archivedAt);
   const archived = db.ticketTypes.filter((t) => !!t.archivedAt);
   const sorted = typesSorted(db).filter((t) => !t.archivedAt);
@@ -40,18 +41,20 @@ export default function Entradas() {
   return (
     <>
       <PageHeader title="Precios y entradas" description="Cada ítem tiene sus propias tandas y se habilita aparte. Los cambios de precio valen para las compras nuevas.">
-        {!adding && current.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}>Agregar ítem</Button>}
+        {!adding && !ordering && current.length > 1 && <Button size="sm" variant="secondary" onClick={() => setOrdering(true)}><Icon name="list" size={16} /> Ordenar</Button>}
+        {!adding && !ordering && current.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}>Agregar ítem</Button>}
       </PageHeader>
       <SectorSummary />
       <div className="flex flex-col gap-3">
         {adding && <NewTypeForm onDone={() => setAdding(false)} />}
+        {ordering && <OrderEditor types={sorted} onDone={() => setOrdering(false)} />}
         {current.length === 0 && !adding && (
           <EmptyState title="Todavía no hay entradas cargadas" action={<Button variant="primary" onClick={() => setAdding(true)}>Cargar la primera entrada</Button>}>
             Empezá por la General con su primera tanda. Después sumás Entrada + Barra, VIP o Mesa, y más tandas con precios que suben.
           </EmptyState>
         )}
-        <SelectAll sel={sel} noun="entradas" />
-        {sorted.map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} picked={sel.has(t.id)} onPick={sel.total > 1 ? () => sel.toggle(t.id) : undefined} />)}
+        {!ordering && <SelectAll sel={sel} noun="entradas" />}
+        {!ordering && sorted.map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} picked={sel.has(t.id)} onPick={sel.total > 1 ? () => sel.toggle(t.id) : undefined} />)}
         <Archived types={archived} />
       </div>
       <BulkBar sel={sel} noun="entradas">
@@ -221,6 +224,81 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
         </div>
       )}
     </section>
+  );
+}
+
+const SECTORS = [{ id: 'comun', label: 'Sala común' }, { id: 'vip', label: 'VIP' }] as const;
+
+/**
+ * Ordenar las entradas como aparecen en la web: cada sector por separado (la web los muestra en secciones distintas).
+ * Flechas para subir y bajar (andan con el dedo y con el teclado). Recién al guardar se aplica, en una sola vez.
+ */
+function OrderEditor({ types, onDone }: { types: TicketType[]; onDone: () => void }) {
+  const [order, setOrder] = useState(() => types.map((t) => t.id));
+  const [busy, setBusy] = useState(false);
+  const byId = new Map(types.map((t) => [t.id, t]));
+  const sectorOf = (id: string) => (byId.get(id)?.sector ?? 'comun');
+  const changed = order.join() !== types.map((t) => t.id).join();
+  function move(id: string, dir: -1 | 1) {
+    const sector = sectorOf(id);
+    const ids = order.filter((x) => sectorOf(x) === sector);
+    const i = ids.indexOf(id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    // Un sector después del otro: así el panel también queda agrupado como la web.
+    setOrder(SECTORS.flatMap((s) => (s.id === sector ? ids : order.filter((x) => sectorOf(x) === s.id))));
+    // El foco sigue a la entrada que se movió.
+    requestAnimationFrame(() => {
+      const same = document.getElementById(`ord-${dir < 0 ? 'up' : 'down'}-${id}`) as HTMLButtonElement | null;
+      (same && !same.disabled ? same : document.getElementById(`ord-${dir < 0 ? 'down' : 'up'}-${id}`))?.focus();
+    });
+  }
+  async function save() {
+    setBusy(true);
+    const ok = report(await api.reorderTicketTypes(SECTORS.flatMap((s) => order.filter((x) => sectorOf(x) === s.id))), 'Listo: la web ya muestra las entradas en este orden.');
+    setBusy(false);
+    if (ok) onDone();
+  }
+  return (
+    <Card as="section" className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-[17px] font-semibold tracking-tight">Orden en la web</h2>
+        <p className="mt-1 text-[15px] text-muted">Movelas con las flechas. Así aparecen en la web, de arriba hacia abajo. Las tandas de cada una no cambian.</p>
+      </div>
+      {SECTORS.map((s) => {
+        const ids = order.filter((x) => sectorOf(x) === s.id);
+        if (!ids.length) return null;
+        return (
+          <div key={s.id}>
+            <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{s.label}</h3>
+            <ol aria-label={`Orden de ${s.label}`} className="overflow-hidden rounded-[var(--radius-ctl)] border border-line">
+              {ids.map((id, i) => {
+                const t = byId.get(id)!;
+                return (
+                  <li key={id} className="flex min-h-14 items-center gap-3 border-b border-line bg-surface px-3 py-2 last:border-b-0">
+                    <span className="num w-6 shrink-0 text-center text-[14px] font-semibold text-faint">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{t.name}</span>
+                      {(t.active === false || t.sellable === false) && <span className="block text-[13px] text-muted">{t.active === false ? 'Oculta en la web' : 'Solo se regala: no aparece en la web'}</span>}
+                    </span>
+                    <span className="flex shrink-0 gap-1">
+                      <button id={`ord-up-${id}`} type="button" disabled={i === 0} onClick={() => move(id, -1)} aria-label={`Subir ${t.name}`}
+                        className="grid size-11 cursor-pointer place-items-center rounded-[var(--radius-ctl)] border border-line-strong text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-30"><Icon name="chevron" size={18} className="-rotate-90" /></button>
+                      <button id={`ord-down-${id}`} type="button" disabled={i === ids.length - 1} onClick={() => move(id, 1)} aria-label={`Bajar ${t.name}`}
+                        className="grid size-11 cursor-pointer place-items-center rounded-[var(--radius-ctl)] border border-line-strong text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-30"><Icon name="chevron" size={18} className="rotate-90" /></button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" loading={busy} disabled={!changed} onClick={() => void save()}>Guardar orden</Button>
+        <Button variant="ghost" onClick={onDone}>Cancelar</Button>
+      </div>
+    </Card>
   );
 }
 
