@@ -44,7 +44,6 @@ export default function BarApp() {
   const [undoLast, setUndoLast] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [client, setClient] = useState<BarClient | null>(null);
-  const [dniOk, setDniOk] = useState(false);
   const [perk, setPerk] = useState<BarPerk | null>(null);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,22 +114,20 @@ export default function BarApp() {
   const afterDiscount = Math.max(total - discount, 0);
   const fromWallet = client?.walletId ? Math.min(client.balance ?? 0, afterDiscount) : 0;
   const toPay = afterDiscount - fromWallet;
-  // El QR fijo del mail se puede reenviar o capturar: para gastar saldo hay que ver el DNI.
-  const needsDni = !!client?.fijo && fromWallet > 0 && !dniOk;
 
   // En vivo: el pedido en curso se comparte con los otros equipos de esta caja (celular que escanea, otra pantalla).
   const saleAt = useRef(0);
   const remoteKey = useRef('');
-  const keyOf = (c: Record<string, number>, cl: BarClient | null, perkId: string | null, dni: boolean, ref: string) => JSON.stringify([Object.entries(c).filter(([, q]) => q > 0).sort(), cl?.ticketId ?? null, cl?.balance ?? null, perkId, dni, ref]);
+  const keyOf = (c: Record<string, number>, cl: BarClient | null, perkId: string | null, ref: string) => JSON.stringify([Object.entries(c).filter(([, q]) => q > 0).sort(), cl?.ticketId ?? null, cl?.balance ?? null, perkId, ref]);
   const live = useBarLive({
     shiftId: shift?.id ?? null, role: 'caja', name: station,
-    current: () => ({ cart, client, perkId: perk?.linkId ?? null, dniOk, ref: saleRef.current, at: saleAt.current, from: '' }),
+    current: () => ({ cart, client, perkId: perk?.linkId ?? null, ref: saleRef.current, at: saleAt.current, from: '' }),
     onSale: (s: LiveSale) => {
       if (busy || !isNewer(s, { at: saleAt.current, from: live.me }, live.me)) return;
       saleAt.current = s.at; saleRef.current = s.ref as ReturnType<typeof newRef>;
       const nextPerk = s.client?.perks.find((p) => p.linkId === s.perkId) ?? null;
-      remoteKey.current = keyOf(s.cart, s.client, nextPerk?.linkId ?? null, s.dniOk, s.ref);
-      setCart(s.cart); setClient(s.client); setPerk(nextPerk); setDniOk(s.dniOk);
+      remoteKey.current = keyOf(s.cart, s.client, nextPerk?.linkId ?? null, s.ref);
+      setCart(s.cart); setClient(s.client); setPerk(nextPerk);
       if (s.client && s.client.ticketId !== client?.ticketId) { try { navigator.vibrate?.(60); } catch { /* */ } }
     },
     onDone: (text) => setLast({ ref: '', text, at: Date.now() }),
@@ -138,17 +135,17 @@ export default function BarApp() {
   const mounted = useRef(false);
   useEffect(() => {
     if (!mounted.current) { mounted.current = true; return; }
-    const key = keyOf(cart, client, perk?.linkId ?? null, dniOk, saleRef.current);
+    const key = keyOf(cart, client, perk?.linkId ?? null, saleRef.current);
     if (key === remoteKey.current) return;
     remoteKey.current = key;
     saleAt.current = Date.now();
-    live.publish({ cart, client, perkId: perk?.linkId ?? null, dniOk, ref: saleRef.current, at: saleAt.current });
+    live.publish({ cart, client, perkId: perk?.linkId ?? null, ref: saleRef.current, at: saleAt.current });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cart, client, perk, dniOk]);
+  }, [cart, client, perk]);
   const liveLabel = live.status === 'conectado' ? peersLabel(live.peers, 'caja') : null;
 
   function add(id: string, d: number) { if (busy) return; saleRef.current = newRef(); setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) })); }
-  function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); setDniOk(false); }
+  function reset() { saleRef.current = newRef(); setCart({}); setClient(null); setPerk(null); }
 
   async function identify(raw: string) {
     setScanning(false);
@@ -163,7 +160,6 @@ export default function BarApp() {
     if (!r.ok) return toast(r.error, 'bad');
     saleRef.current = newRef();
     setClient(r.value);
-    setDniOk(false);
     setPerk(null);
     if (!r.value.walletId && !r.value.perks.length) toast(`${r.value.name} no tiene saldo ni beneficios: se cobra todo aparte.`);
   }
@@ -277,14 +273,8 @@ export default function BarApp() {
             <div className="mb-3 border-b border-line pb-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate"><b>{client.name}</b>{client.walletId && <span className="num text-muted"> · saldo {money(client.balance ?? 0)}</span>}</p>
-                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { saleRef.current = newRef(); setClient(null); setPerk(null); setDniOk(false); }}>Quitar</button>
+                <button type="button" className="min-h-10 shrink-0 cursor-pointer px-1 text-sm text-muted underline underline-offset-4" onClick={() => { saleRef.current = newRef(); setClient(null); setPerk(null); }}>Quitar</button>
               </div>
-              {client.fijo && client.walletId && (
-                <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-sm font-semibold text-warn-ink">
-                  <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={dniOk} onChange={(e) => setDniOk(e.target.checked)} />
-                  <span>QR del mail (no cambia): pedí el DNI físico{client.dni ? <> y confirmá que termina en <b className="num">{client.dni.slice(-3)}</b></> : ''}.</span>
-                </label>
-              )}
               {client.perks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {client.perks.map((p) => (
@@ -331,8 +321,8 @@ export default function BarApp() {
 
           {toPay > 0 || !lines.length ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length || needsDni} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
-              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length || needsDni} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
+              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('efectivo')}>Efectivo</Button>
+              <Button variant="primary" className="h-16 text-lg" disabled={!lines.length} loading={busy} onClick={() => charge('qr_mp')}>Transferencia</Button>
             </div>
           ) : (
             <Button variant="primary" className="h-16 w-full text-lg" loading={busy} onClick={() => charge('efectivo')}>Listo · lo cubre {discount && !fromWallet ? 'el beneficio' : 'su saldo'}</Button>
