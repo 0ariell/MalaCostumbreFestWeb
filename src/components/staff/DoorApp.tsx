@@ -11,6 +11,7 @@ import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useSession } from '@/lib/data';
 import { usePrompt } from '@/components/ui/useConfirm';
 import { useWakeLock } from './appMode';
+import { scanFeedback, scanNudge } from './feedback';
 
 /**
  * Control de ingreso (plan 13 · C.2 / C.3).
@@ -55,9 +56,9 @@ export default function DoorApp() {
   function show(v: DoorVerdict) {
     setShown(v);
     // Un grupo a la espera de "¿cuántos entran?" todavía no es un ingreso: no va al historial.
-    if (v.ok && v.group?.pending) { setGroupCount(v.group.remaining); try { navigator.vibrate?.(40); } catch { /* */ } return; }
+    if (v.ok && v.group?.pending) { setGroupCount(v.group.remaining); scanNudge(); return; }
     setLog((l) => [{ at: new Date().toISOString(), v }, ...l].slice(0, 15));
-    try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* sin vibración */ }
+    scanFeedback(v.ok);
   }
   async function scan(raw: string) { if (busy) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
   async function admit(id: string) {
@@ -126,7 +127,6 @@ export default function DoorApp() {
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}</div>
                 {shown.typeName && <div className="text-muted">{shown.typeName}</div>}
-                {(shown.fijo || shown.manual) && <div className="mt-1 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-1.5 text-sm font-semibold text-warn-ink">Pedí el DNI y controlá que coincida</div>}
                 {shown.offline && <div className="text-xs text-faint">Registrado sin señal · se sube solo</div>}
               </>
             ) : (

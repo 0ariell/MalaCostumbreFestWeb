@@ -10,6 +10,7 @@ import { toast } from '@/components/ui/toast';
 import { Scanner } from '../Scanner';
 import { StaffShell } from '../StaffShell';
 import { useWakeLock } from '../appMode';
+import { scanFeedback } from '../feedback';
 import { useBarLive } from './useBarLive';
 
 /**
@@ -45,6 +46,7 @@ export function RemoteScanner({ shiftId, onExit }: { shiftId: string; onExit: ()
     setBusy(true);
     const r = await bar.lookup(raw);
     setBusy(false);
+    scanFeedback(r.ok);
     if (!r.ok) return toast(r.error, 'bad');
     send(r.value);
   }
