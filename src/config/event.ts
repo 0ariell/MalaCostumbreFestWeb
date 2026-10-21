@@ -13,7 +13,7 @@ export const EVENT_CONTENT = {
   venue: 'Sucht',
   address: 'Dirección a confirmar',
   doors: 'Horario a confirmar',
-  genres: ['Reggaetón', 'Trap', 'Perreo'],
+  genres: ['Reggaetón', 'Perreo', 'Bellakeo'],
   lineup: [
     { name: 'Camitty', role: '3 sets distintos en la noche', instagram: 'camittyyy' },
   ],

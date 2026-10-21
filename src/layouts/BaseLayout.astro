@@ -18,10 +18,10 @@ const { title, description: customDescription, noindex = false, bodyClass = '', 
 // no los lleva: con la web cerrada, compartir /registro o /login no puede revelarlos.
 const home = title === 'Mala Costumbre';
 const description = customDescription ?? (home
-  ? 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, trap y perreo. Entradas online.'
-  : 'Mala Costumbre by TTF. Reggaetón, trap y perreo.');
+  ? 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, perreo y bellakeo. Entradas online.'
+  : 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.');
 const fullTitle = home ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
-const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg', Astro.site).toString();
+const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg?v=2', Astro.site).toString();
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
 const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
 const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
