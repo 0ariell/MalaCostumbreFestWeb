@@ -17,7 +17,7 @@ export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2
  * Dirección "Backstage": la cabecera es una sola línea (nombre + estado) y todo lo que no se usa
  * en cada venta/ingreso vive en el menú. La pantalla queda para la tarea.
  */
-export function StaffShell({ title, perm, right, status, menu, children }: { title: string; perm: Permission; right?: ReactNode; status?: ReactNode; menu?: ReactNode; children: ReactNode }) {
+export function StaffShell({ title, perm, right, status, menu, wide, children }: { title: string; perm: Permission; right?: ReactNode; status?: ReactNode; menu?: ReactNode; /** Usa todo el ancho (la carta de la barra). */ wide?: boolean; children: ReactNode }) {
   const session = useSession();
   const { confirm, dialog } = useConfirm();
   const installation = useAppInstall();
@@ -76,7 +76,7 @@ export function StaffShell({ title, perm, right, status, menu, children }: { tit
           </details>
         </div>
       </header>
-      <main id="contenido" className="mx-auto max-w-6xl px-4 pt-4 pb-24"><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
+      <main id="contenido" className={`mx-auto px-4 pt-4 pb-24 ${wide ? 'max-w-[1920px] lg:px-6' : 'max-w-6xl'}`}><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
       {dialog}
       <Toaster />
     </div>

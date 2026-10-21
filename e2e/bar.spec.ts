@@ -8,7 +8,7 @@ test('barra simple: efectivo o transferencia, sin señal queda en cola y se sube
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([
-    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'aperitivos', price: 10000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: new Date().toISOString() },
     { id: 'p2', event_id: EVENT, name: 'Absolut + 4 Speed', category: 'botellas', price: 150000, active: true, updated_at: new Date().toISOString() },
   ]) }));
   const calls: Record<string, any>[] = [];

@@ -307,10 +307,11 @@ export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const fail = (error: string): Result<never> => ({ ok: false, error });
 
 /** Categorías de la carta, en el orden en que se muestran (las que no estén acá van al final). */
+/** Secciones de la carta, en el orden en que se ven en la barra (una columna cada una). */
 export const BAR_CATEGORIES: { id: string; label: string }[] = [
-  { id: 'promos', label: 'Promos' }, { id: 'tragos', label: 'Tragos' }, { id: 'vodka', label: 'Vodka' }, { id: 'gin', label: 'Gin' },
-  { id: 'ron', label: 'Ron' }, { id: 'aperitivos', label: 'Aperitivos' }, { id: 'cervezas', label: 'Cervezas' }, { id: 'shots', label: 'Shots' },
-  { id: 'sin_alcohol', label: 'Sin alcohol' }, { id: 'espumantes', label: 'Espumantes y vinos' }, { id: 'botellas', label: 'Botellas' },
-  { id: 'botellas_x2', label: 'Botellas x2' },
+  { id: 'tragos', label: 'Tragos' }, { id: 'promos', label: 'Promos' }, { id: 'combos', label: 'Combos' }, { id: 'botellas', label: 'Botellas' },
+  { id: 'cervezas', label: 'Cervezas' }, { id: 'shots', label: 'Shots' }, { id: 'sin_alcohol', label: 'Sin alcohol' },
 ];
-export const barCategoryLabel = (id: string) => BAR_CATEGORIES.find((c) => c.id === id)?.label ?? id.replace(/_/g, ' ');
+/** Nombres de secciones viejas (antes había una por bebida base): por si queda algún producto sin pasar. */
+const OLD_CATEGORIES: Record<string, string> = { vodka: 'Vodka', gin: 'Gin', ron: 'Ron', aperitivos: 'Aperitivos', espumantes: 'Espumantes y vinos', botellas_x2: 'Botellas x2' };
+export const barCategoryLabel = (id: string) => BAR_CATEGORIES.find((c) => c.id === id)?.label ?? OLD_CATEGORIES[id] ?? id.replace(/_/g, ' ');
