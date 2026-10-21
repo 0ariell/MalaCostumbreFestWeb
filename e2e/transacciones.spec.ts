@@ -25,8 +25,8 @@ async function server(page: import('@playwright/test').Page, opts: { lastOk?: bo
   const log: { fn: string; body: any }[] = [];
   const track = (fn: string, h: (b: any) => unknown) => page.route(new RegExp(`(rpc|functions/v1)/${fn}$`), (r) => { const b = JSON.parse(r.request().postData() || '{}'); log.push({ fn, body: b }); return r.fulfill(ok(h(b))); });
   await track('transactions_overview', (b) => b.p_scope === 'barra'
-    ? { filas: barra.filter((r) => (!b.p_recon || r.recon === b.p_recon) && (!b.p_q || (r.who + r.detail).toLowerCase().includes(String(b.p_q).toLowerCase()))), totales: totalesBarra }
-    : { filas: entradas, totales: totalesEntradas });
+    ? { filas: barra.filter((r) => (!b.p_recon || r.recon === b.p_recon) && (!b.p_method || r.method === b.p_method) && (!b.p_q || (r.who + r.detail).toLowerCase().includes(String(b.p_q).toLowerCase()))), totales: totalesBarra }
+    : { filas: entradas.filter((r) => !b.p_method || r.method === b.p_method), totales: totalesEntradas });
   await track('transactions_summary', (b) => txSummary(b));
   await track('recon_status', () => opts.lastOk === false
     ? { ultima: { hora: ago(12), ok: false, fuente: 'auto', traidos: 0, conciliadas: 0, errores: 0, mensaje: 'Mercado Pago no respondió.' }, ultima_ok: ago(40) }
@@ -144,4 +144,39 @@ test('buscar y filtrar por conciliación llama al servidor con los filtros', asy
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_recon === 'error')).toBe(true);
   await page.getByRole('searchbox', { name: 'Buscar', exact: true }).fill('cerveza');
   await expect.poll(() => log.filter((l) => l.fn === 'transactions_overview').some((l) => l.body.p_q === 'cerveza')).toBe(true);
+});
+
+const shotT = (name: string) => process.env.OUT ? `${process.env.OUT}/${name}.png` : `test-results/${name}.png`;
+
+test('Todo: entradas y barra juntas, con el detalle de cada sección', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await server(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/transacciones');
+  await page.getByRole('tab', { name: 'Todo' }).click();
+  await expect(page.getByText('Cobrado en total')).toBeVisible();
+  const list = page.getByRole('region', { name: 'Entradas y barra' }).last();
+  await expect(page.getByText('Lucía Fernández')).toBeVisible();
+  await expect(page.getByText('Cora Páez')).toBeVisible();
+  await expect(page.getByText('Barra', { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: shotT('transacciones-todo-1280'), fullPage: true });
+  void list;
+});
+
+test('Transferencias: las de entradas y las de barra, con el total para el banco', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  const log = await server(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/panel/transacciones');
+  await page.getByRole('tab', { name: 'Transferencias' }).click();
+  // Entradas: Marcos 100.000 · Barra: Ana 20.000 + Beto 5.000 + Cora 18.000 = 43.000.
+  await expect(page.getByText('$143.000').first()).toBeVisible();
+  await expect(page.getByText('$43.000').first()).toBeVisible();
+  await expect(page.getByText('Marcos Gil')).toBeVisible();
+  await expect(page.getByText('Lucía Fernández')).toHaveCount(0);
+  expect(log.filter((l) => l.fn === 'transactions_overview').slice(-2).map((l) => [l.body.p_scope, l.body.p_method])).toEqual(expect.arrayContaining([['entradas', 'transferencia'], ['barra', 'transferencia']]));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: shotT('transacciones-transferencias-390'), fullPage: true });
 });

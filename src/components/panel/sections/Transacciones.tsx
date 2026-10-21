@@ -3,10 +3,10 @@ import { transactions, type TxFilters } from '@/lib/data/supabase/transactions';
 import { useDB } from '@/lib/data';
 import { downloadCsv } from '@/lib/csv';
 import { compactMoney, dateTime, money, pct } from '@/lib/domain/money';
-import { BUCKET_NOUN, averageOf, bucketLabel, defaultPeriod, fillSeries, netOf, peakOf, periods, type TxSummary } from '@/lib/domain/insights';
+import { BUCKET_NOUN, averageOf, bucketLabel, defaultPeriod, fillSeries, netOf, peakOf, periods, type Bucket, type TxSummary } from '@/lib/domain/insights';
 import {
-  METHOD_LABEL, RECON_LABEL, STATE_LABEL, reconHealth,
-  type MpPayment, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxState, type TxTotals,
+  METHOD_LABEL, RECON_LABEL, STATE_LABEL, mergeMethods, mergeRows, reconHealth, transferAmount, transferTotals,
+  type MpPayment, type ReconState, type ReconStatus, type ScopedRow, type TxRow, type TxScope, type TxState, type TxTotals,
 } from '@/lib/domain/transactions';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/DataState';
@@ -20,6 +20,9 @@ const RECON_ORDER: ReconState[] = ['sin_conciliar', 'error', 'conciliada', 'manu
 const RECON_CHIP: Record<ReconState, string> = { sin_conciliar: 'Sin conciliar', error: 'Con error', conciliada: 'Conciliadas', manual: 'A mano', no_aplica: 'No aplica' };
 const METHODS: Record<TxScope, string[]> = { entradas: ['mp', 'transferencia', 'gratis', 'beneficio', 'efectivo'], barra: ['efectivo', 'transferencia', 'saldo'] };
 const PAGE = 100;
+/** Pestañas: todo junto, cada sección y las transferencias de las dos. */
+type View = TxScope | 'todo' | 'transferencias';
+const VIEWS: { id: View; label: string }[] = [{ id: 'todo', label: 'Todo' }, { id: 'entradas', label: 'Entradas' }, { id: 'barra', label: 'Barra' }, { id: 'transferencias', label: 'Transferencias' }];
 
 const stateTone: Record<TxState, 'ok' | 'neutral' | 'warn'> = { verificada: 'ok', pendiente: 'neutral', vencida: 'neutral', devuelta: 'warn', anulada: 'neutral' };
 const reconTone: Record<ReconState, 'ok' | 'warn' | 'bad' | 'vio' | 'neutral'> = { conciliada: 'ok', sin_conciliar: 'warn', error: 'bad', manual: 'vio', no_aplica: 'neutral' };
@@ -43,7 +46,10 @@ export default function Transacciones() {
   const eventDate = useDB((db) => db.event.date);
   const periodList = useMemo(() => periods(eventDate), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '7d'));
-  const [scope, setScope] = useState<TxScope>(() => (period === 'fiesta' ? 'barra' : 'entradas'));
+  const [view, setView] = useState<View>(() => (period === 'fiesta' ? 'barra' : 'entradas'));
+  // Entradas y Barra tienen su vista completa; "Todo" y "Transferencias" juntan las dos.
+  const single = view === 'entradas' || view === 'barra';
+  const scope: TxScope = view === 'barra' ? 'barra' : 'entradas';
   const [recon, setRecon] = useState<ReconState | ''>('');
   const [method, setMethod] = useState('');
   const [q, setQ] = useState('');
@@ -68,7 +74,7 @@ export default function Transacciones() {
 
   // El texto de búsqueda se manda recién cuando se deja de escribir.
   useEffect(() => { const id = setTimeout(() => setQuery(q), 300); return () => clearTimeout(id); }, [q]);
-  useEffect(() => { setLimit(PAGE); setOpenId(null); }, [scope, recon, method, period, query]);
+  useEffect(() => { setLimit(PAGE); setOpenId(null); }, [view, recon, method, period, query]);
 
   // El período se calcula en cada pedido: "últimas 24 horas" siempre es hasta ahora.
   const span = useCallback(() => periods(eventDate).find((x) => x.id === period) ?? periodList[0], [eventDate, period, periodList]);
@@ -80,21 +86,28 @@ export default function Transacciones() {
   const request = useRef(0);
   const load = useCallback(async () => {
     const mine = ++request.current;
+    if (!single) {
+      const st = await transactions.status();
+      if (mine === request.current && st.ok) setStatus(st.value);
+      setNow(Date.now());
+      return;
+    }
     const [list, st, loose] = await Promise.all([transactions.overview(scope, filters()), transactions.status(), transactions.unmatched()]);
     if (mine !== request.current) return;
     if (list.ok) { setRows(list.value.rows); setTotals(list.value.totals); setError(''); } else setError(list.error);
     if (st.ok) setStatus(st.value);
     if (loose.ok) setUnmatched(loose.value);
     setNow(Date.now());
-  }, [scope, filters]);
+  }, [scope, single, filters]);
   const sumRequest = useRef(0);
   const loadSummary = useCallback(async () => {
     const mine = ++sumRequest.current;
+    if (!single) return;
     const p = span();
     const r = await transactions.summary(scope, p.from, p.to, p.bucket);
     if (mine !== sumRequest.current) return;
     if (r.ok) { setSummary(r.value); setSumError(''); } else setSumError(r.error);
-  }, [scope, span]);
+  }, [scope, single, span]);
   useEffect(() => { setRows(null); void load(); }, [load]);
   useEffect(() => { setSummary(null); setSumError(''); void loadSummary(); }, [loadSummary]);
   useEffect(() => {
@@ -153,21 +166,21 @@ export default function Transacciones() {
   return (
     <>
       <PageHeader title="Transacciones">
-        <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Icon name="download" size={18} /> Descargar</Button>
+        {single && <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Icon name="download" size={18} /> Descargar</Button>}
         <Button variant="primary" loading={busy} onClick={() => void reconcileNow()}>Conciliar ahora</Button>
       </PageHeader>
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label="Sección" className="inline-flex self-start rounded-[var(--radius-ctl)] border border-line-strong p-1">
-          {(['entradas', 'barra'] as const).map((s) => (
-            <button key={s} id={`tab-${s}`} type="button" role="tab" aria-selected={scope === s} aria-controls="tx-panel" onClick={() => { setScope(s); setMethod(''); setRecon(''); }}
-              className={`min-h-10 cursor-pointer rounded-[8px] px-5 text-[15px] font-semibold ${scope === s ? 'bg-chrome text-on-chrome' : 'text-muted hover:text-ink'}`}>{s === 'barra' ? 'Barra' : 'Entradas'}</button>
+        <div role="tablist" aria-label="Sección" className="inline-flex max-w-full self-start overflow-x-auto rounded-[var(--radius-ctl)] border border-line-strong p-1 [scrollbar-width:none]">
+          {VIEWS.map((v) => (
+            <button key={v.id} id={`tab-${v.id}`} type="button" role="tab" aria-selected={view === v.id} aria-controls="tx-panel" onClick={() => { setView(v.id); setMethod(''); setRecon(''); }}
+              className={`min-h-10 cursor-pointer rounded-[8px] px-3 text-[15px] font-semibold sm:px-5 ${view === v.id ? 'bg-chrome text-on-chrome' : 'text-muted hover:text-ink'}`}>{v.label}</button>
           ))}
         </div>
         <Segmented label="Período" value={period} onChange={setPeriod} options={periodList.map((x) => ({ id: x.id, label: x.short }))} />
       </div>
 
-      <div id="tx-panel" role="tabpanel" aria-labelledby={`tab-${scope}`} className="flex flex-col gap-6">
+      <div id="tx-panel" role="tabpanel" aria-labelledby={`tab-${view}`} className="flex flex-col gap-6">
         {health && (
           <p role={health.tone === 'ok' ? 'status' : 'alert'} className={`flex items-start gap-2.5 rounded-[var(--radius-ctl)] px-4 py-2.5 text-[14px] font-medium ${health.tone === 'ok' ? 'bg-ok/12 text-ok-ink' : health.tone === 'warn' ? 'bg-warn/14 text-warn-ink' : 'bg-bad/12 text-bad-ink'}`}>
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${health.tone === 'ok' ? 'bg-ok' : health.tone === 'warn' ? 'bg-warn' : 'bg-bad'}`} />
@@ -175,6 +188,7 @@ export default function Transacciones() {
           </p>
         )}
 
+        {!single ? <Together kind={view as 'todo' | 'transferencias'} span={span} now={now} /> : <>
         {pending.length > 0 && (
           <section aria-labelledby="tx-todo">
             <SectionLabel id="tx-todo">Para revisar</SectionLabel>
@@ -291,6 +305,7 @@ export default function Transacciones() {
             )}
           </section>
         )}
+        </>}
       </div>
 
       <LinkModal row={linking} scope={scope} payments={unmatched} onClose={() => setLinking(null)} onDone={async () => { setLinking(null); await reload(); }} />
@@ -308,14 +323,14 @@ export default function Transacciones() {
   );
 }
 
-function TxItem({ r, scope, now, open, onToggle, onLink, onAccept }: { r: TxRow; scope: TxScope; now: number; open: boolean; onToggle: () => void; onLink: () => void; onAccept: () => void }) {
-  const canAct = r.state === 'verificada' && (r.recon === 'sin_conciliar' || r.recon === 'error');
+function TxItem({ r, scope, now, open, onToggle, onLink, onAccept, tag }: { r: TxRow; scope: TxScope; now: number; open: boolean; onToggle: () => void; onLink?: () => void; onAccept?: () => void; tag?: string }) {
+  const canAct = !!onLink && r.state === 'verificada' && (r.recon === 'sin_conciliar' || r.recon === 'error');
   const voided = r.state === 'anulada' || r.state === 'vencida';
   return (
     <li className="border-b border-line last:border-b-0">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full cursor-pointer flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-surface-2">
         <span className="min-w-0 flex-1 basis-56">
-          <span className="block truncate text-[15px] font-semibold">{r.who}</span>
+          <span className="flex min-w-0 items-center gap-2"><span className="truncate text-[15px] font-semibold">{r.who}</span>{tag && <Badge tone={scope === 'barra' ? 'vio' : 'neutral'}>{tag}</Badge>}</span>
           <span className="block truncate text-[14px] text-muted">{r.detail || '—'}</span>
           <span className="mt-0.5 block text-[13px] text-faint">{dateTime(r.at)} · {METHOD_LABEL[r.method] ?? r.method}</span>
         </span>
@@ -359,12 +374,123 @@ function TxItem({ r, scope, now, open, onToggle, onLink, onAccept }: { r: TxRow;
           {canAct && (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={onLink}>Conciliar con un pago de Mercado Pago</Button>
-              <Button variant="ghost" onClick={onAccept}>Dar por buena sin pago</Button>
+              <Button variant="ghost" onClick={onAccept!}>Dar por buena sin pago</Button>
             </div>
           )}
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * "Todo" y "Transferencias": entradas y barra juntas, con el detalle separado por sección.
+ * Para conciliar a mano o devolver se entra a la pestaña de cada sección.
+ */
+function Together({ kind, span, now }: { kind: 'todo' | 'transferencias'; span: () => { from: string | null; to: string | null; bucket: Bucket }; now: number }) {
+  const [sums, setSums] = useState<{ entradas: TxSummary; barra: TxSummary } | null>(null);
+  const [rows, setRows] = useState<ScopedRow[] | null>(null);
+  const [error, setError] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const request = useRef(0);
+  const load = useCallback(async () => {
+    const mine = ++request.current;
+    const p = span();
+    const method = kind === 'transferencias' ? 'transferencia' : null;
+    const f: TxFilters = { from: p.from, to: p.to, method, limit: 1000 };
+    const [se, sb, le, lb] = await Promise.all([
+      transactions.summary('entradas', p.from, p.to, p.bucket), transactions.summary('barra', p.from, p.to, p.bucket),
+      transactions.overview('entradas', f), transactions.overview('barra', f),
+    ]);
+    if (mine !== request.current) return;
+    const bad = [se, sb, le, lb].find((r) => !r.ok);
+    if (bad && !bad.ok) { setError(bad.error); return; }
+    if (se.ok && sb.ok) setSums({ entradas: se.value, barra: sb.value });
+    if (le.ok && lb.ok) setRows(mergeRows(le.value.rows, lb.value.rows));
+    setError('');
+  }, [kind, span]);
+  useEffect(() => { setRows(null); setSums(null); setLimit(PAGE); void load(); }, [load]);
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 30_000);
+    return () => clearInterval(id);
+  }, [load]);
+
+  function exportCsv() {
+    if (!rows) return;
+    downloadCsv(`${kind}-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ['Fecha', 'Sección', 'Quién', 'Detalle', 'Medio', kind === 'transferencias' ? 'Transferencia' : 'Monto', 'Estado', 'Conciliación'],
+      ...rows.map((x) => [dateTime(x.row.at), x.scope === 'barra' ? 'Barra' : 'Entradas', x.row.who, x.row.detail, METHOD_LABEL[x.row.method] ?? x.row.method,
+        kind === 'transferencias' ? transferAmount(x) : x.row.amount, STATE_LABEL[x.row.state], RECON_LABEL[x.row.recon]]),
+    ]);
+  }
+
+  if (error && !rows) return <ErrorState title="No pudimos cargar las transacciones." message={error} retry={() => void load()} />;
+  if (!sums || !rows) return <SectionSkeleton />;
+  const e = sums.entradas, b = sums.barra;
+  const t = transferTotals(rows);
+  const shown = rows.slice(0, limit);
+  const sectionRows: RankRow[] = kind === 'todo'
+    ? [{ key: 'entradas', label: 'Entradas', value: e.gross, display: money(e.gross), sub: `${e.count} ${e.count === 1 ? 'compra' : 'compras'}` },
+       { key: 'barra', label: 'Barra', value: b.gross, display: money(b.gross), sub: `${b.count} ${b.count === 1 ? 'venta' : 'ventas'}` }]
+    : [{ key: 'entradas', label: 'Entradas', value: t.entradas.amount, display: money(t.entradas.amount), sub: `${t.entradas.count} ${t.entradas.count === 1 ? 'transferencia' : 'transferencias'}` },
+       { key: 'barra', label: 'Barra', value: t.barra.amount, display: money(t.barra.amount), sub: `${t.barra.count} ${t.barra.count === 1 ? 'venta' : 'ventas'} con transferencia` }];
+  return (
+    <>
+      {kind === 'todo' ? (
+        <StatGrid>
+          <Stat label="Cobrado en total" value={money(e.gross + b.gross)} sub={`Entradas ${money(e.gross)} · Barra ${money(b.gross)}`} />
+          <Stat label="Neto estimado" value={money(netOf(e) + netOf(b))} sub={e.mpFees + b.mpFees ? `Después de ${money(e.mpFees + b.mpFees)} de comisión de Mercado Pago` : 'Sin comisiones de Mercado Pago'} />
+          <Stat label="Devuelto o anulado" value={money(e.refunded + b.refunded)} tone={e.refundedCount + b.refundedCount ? 'warn' : undefined} sub={e.refundedCount + b.refundedCount ? `${e.refundedCount} ${e.refundedCount === 1 ? 'compra' : 'compras'} · ${b.refundedCount} ${b.refundedCount === 1 ? 'venta' : 'ventas'}` : 'Nada'} />
+        </StatGrid>
+      ) : (
+        <StatGrid>
+          <Stat label="Transferencias cobradas" value={money(t.total)} sub={`${t.count} en total`} />
+          <Stat label="De entradas" value={money(t.entradas.amount)} sub={`${t.entradas.count} ${t.entradas.count === 1 ? 'compra' : 'compras'}`} />
+          <Stat label="De la barra" value={money(t.barra.amount)} sub={`${t.barra.count} ${t.barra.count === 1 ? 'venta' : 'ventas'}`} />
+          {t.pending.count > 0 && <Stat label="Por confirmar" value={money(t.pending.amount)} tone="warn" sub={`${t.pending.count} de entradas: revisá el banco en Todas las ventas`} href="/panel/ventas" />}
+        </StatGrid>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card as="section">
+          <CardTitle>{kind === 'todo' ? 'Entradas y barra' : 'Transferencias por sección'}</CardTitle>
+          <RankBars label={kind === 'todo' ? 'Cobrado por sección' : 'Transferencias por sección'} rows={sectionRows} />
+        </Card>
+        {kind === 'todo' ? (
+          <Card as="section">
+            <CardTitle>Medios de pago (las dos juntas)</CardTitle>
+            <RankBars label="Medios de pago" rows={mergeMethods(e.methods, b.methods).map((m, _i, all) => ({ key: m.name, label: METHOD_LABEL[m.name] ?? m.name, value: m.amount, display: money(m.amount), sub: `${pct(m.amount, all.reduce((a, x) => a + x.amount, 0))}% · ${m.count}` }))} />
+          </Card>
+        ) : (
+          <Card as="section">
+            <CardTitle>Para comparar con el banco</CardTitle>
+            <p className="text-[15px] text-muted">La suma de transferencias de entradas y barra del período tiene que coincidir con lo que entró a la cuenta. En la barra cuenta solo lo pagado por transferencia (si una parte se pagó con saldo, esa parte no).</p>
+            <p className="mt-3 text-[15px]">Total del período: <b className="num">{money(t.total)}</b></p>
+          </Card>
+        )}
+      </div>
+
+      <section aria-labelledby="tx-together" className="scroll-mt-24">
+        <SectionLabel id="tx-together" right={<span className="flex items-center gap-3"><span className="num">{rows.length} {rows.length === 1 ? 'resultado' : 'resultados'}</span><button type="button" className="cursor-pointer underline underline-offset-4" onClick={exportCsv}>Descargar</button></span>}>
+          {kind === 'todo' ? 'Entradas y barra' : 'Transferencias de entradas y barra'}
+        </SectionLabel>
+        {rows.length === 0 ? (
+          <EmptyState title={kind === 'todo' ? 'Todavía no hay transacciones en este período' : 'No hay transferencias en este período'}>Probá con otro período.</EmptyState>
+        ) : (
+          <ListBox className="!px-0 sm:!px-0">
+            <ul>
+              {shown.map((x) => (
+                <TxItem key={`${x.scope}-${x.row.id}`} r={kind === 'transferencias' && x.scope === 'barra' ? { ...x.row, amount: transferAmount(x) } : x.row} scope={x.scope} now={now}
+                  tag={x.scope === 'barra' ? 'Barra' : 'Entradas'} open={openId === `${x.scope}-${x.row.id}`} onToggle={() => setOpenId(openId === `${x.scope}-${x.row.id}` ? null : `${x.scope}-${x.row.id}`)} />
+              ))}
+            </ul>
+          </ListBox>
+        )}
+        {rows.length > limit && <div className="mt-3 flex justify-center"><Button variant="ghost" onClick={() => setLimit(limit + PAGE)}>Ver más</Button></div>}
+        <p className="mt-2 text-[13px] text-muted">Para conciliar a mano una transacción, abrila en su pestaña (Entradas o Barra).</p>
+      </section>
+    </>
   );
 }
 

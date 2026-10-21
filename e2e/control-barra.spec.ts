@@ -79,3 +79,51 @@ test('panel: si el servidor no responde, se muestra el error con reintento', asy
   await expect(page.getByText('No pudimos cargar el control de barra.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
 });
+
+const shot = (name: string) => process.env.OUT ? `${process.env.OUT}/${name}.png` : `test-results/${name}.png`;
+const margin = {
+  cobrado: 860000, costo: 410000, unidades: 14,
+  productos: [
+    { id: 'p1', nombre: 'Fernet Branca', vendidas: 6, cobrado: 180000, costo: 90000, costo_unidad: 15000 },
+    { id: 'p3', nombre: 'Nuvo', vendidas: 2, cobrado: 600000, costo: 280000, costo_unidad: 140000 },
+    { id: 'p2', nombre: 'Cerveza', vendidas: 6, cobrado: 80000, costo: 40000, costo_unidad: 6667 },
+  ],
+  por_caja: [{ caja: 'c1', barra: 'Barra 1', barman: 'Ana Gómez', cobrado: 500000, costo: 240000 }, { caja: 'c2', barra: 'Barra 2', barman: 'Beto Ruiz', cobrado: 360000, costo: 170000 }],
+  sin_costo: ['Speed'],
+};
+
+test('panel: bebidas cerradas con lo cobrado, lo que nos salió y la ganancia', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await page.route(/rpc\/bar_control/, (r) => r.fulfill(ok(control)));
+  await page.route(/rpc\/bar_margin/, (r) => r.fulfill(ok(margin)));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/control-barra');
+  const sec = page.getByRole('region', { name: 'Bebidas cerradas: cuánto ganamos' });
+  await expect(sec.getByText('+$450.000')).toBeVisible();
+  await expect(sec.getByText('52% de lo cobrado')).toBeVisible();
+  await expect(sec.getByRole('cell', { name: /Nuvo/ })).toBeVisible();
+  await expect(sec.getByText('Beto Ruiz')).toBeVisible();
+  await expect(sec.getByText('Speed')).toBeVisible();
+  await sec.scrollIntoViewIfNeeded();
+  await sec.screenshot({ path: shot('control-barra-ganancia-1280') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sec.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await sec.screenshot({ path: shot('control-barra-ganancia-390') });
+});
+
+test('panel: en la carta se carga cuánto nos sale cada bebida', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  const saved: any[] = [];
+  await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([{ id: 'p1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', name: 'Fernet Branca', category: 'botellas', price: 30000, active: true, track_stock: true, stock_units: 1, updated_at: new Date().toISOString() }])));
+  await page.route(/rest\/v1\/bar_product_costs/, (r) => r.fulfill(ok([])));
+  await page.route(/rpc\/set_bar_product_cost/, (r) => { saved.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 204, headers: cors, body: '' }); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/barra');
+  const input = page.getByLabel(/^Cuánto nos sale /).first();
+  await input.fill('15000');
+  await input.press('Enter');
+  await expect.poll(() => saved[0]?.p_cost).toBe(15000);
+});

@@ -64,3 +64,36 @@ export function reconHealth(s: ReconStatus, now = Date.now()): { tone: 'ok' | 'w
   if (s.lastOk && mins(s.lastOk) > 30) return { tone: 'warn', text: `Hace más de 30 minutos que no se concilia (última ${ago(s.lastOk)}).` };
   return { tone: 'ok', text: `Última conciliación ${ago(s.last.at)}: ${s.last.matched} ${s.last.matched === 1 ? 'conciliada' : 'conciliadas'}${s.last.errors ? `, ${s.last.errors} con error` : ''}.` };
 }
+
+// ─── Entradas y barra juntas ─────────────────────────────────────────────────
+/** Una transacción con la sección de la que viene (para las vistas "Todo" y "Transferencias"). */
+export interface ScopedRow { scope: TxScope; row: TxRow }
+
+/** Suma por medio de pago (mismo nombre = mismo medio), de mayor a menor. */
+export function mergeMethods(...lists: { name: string; amount: number; count: number }[][]) {
+  const by = new Map<string, { name: string; amount: number; count: number }>();
+  for (const list of lists) for (const m of list) {
+    const cur = by.get(m.name) ?? { name: m.name, amount: 0, count: 0 };
+    by.set(m.name, { name: m.name, amount: cur.amount + m.amount, count: cur.count + m.count });
+  }
+  return [...by.values()].sort((a, b) => b.amount - a.amount);
+}
+
+/** Cuánto entró por transferencia en esa transacción: en la barra, solo la parte pagada con transferencia (el resto pudo ser saldo). */
+export const transferAmount = ({ scope, row }: ScopedRow) => (scope === 'barra' ? Number(row.extra?.transferencia) || 0 : row.amount);
+
+/** Totales de transferencias: lo cobrado (verificadas) de entradas y de barra, y lo que todavía falta confirmar. */
+export function transferTotals(rows: ScopedRow[]) {
+  const out = { entradas: { amount: 0, count: 0 }, barra: { amount: 0, count: 0 }, pending: { amount: 0, count: 0 } };
+  for (const r of rows) {
+    const amount = transferAmount(r);
+    if (r.row.state === 'verificada' && amount > 0) { out[r.scope].amount += amount; out[r.scope].count += 1; }
+    else if (r.row.state === 'pendiente') { out.pending.amount += r.row.amount; out.pending.count += 1; }
+  }
+  return { ...out, total: out.entradas.amount + out.barra.amount, count: out.entradas.count + out.barra.count };
+}
+
+/** Las dos secciones en una sola lista, lo más nuevo primero. */
+export const mergeRows = (entradas: TxRow[], barra: TxRow[]): ScopedRow[] =>
+  [...entradas.map((row) => ({ scope: 'entradas' as const, row })), ...barra.map((row) => ({ scope: 'barra' as const, row }))]
+    .sort((a, b) => b.row.at.localeCompare(a.row.at));
