@@ -329,3 +329,9 @@ Viven en `src/components/panel/Charts.tsx` (sin biblioteca): `TimeChart` (column
 
 ## Modo prueba
 Mientras el navegador está en la fiesta de prueba, arriba de todo hay una franja amarilla (`.prueba-franja`, `#f5b544` con texto casi negro) que dice "MODO PRUEBA · nada de esto es real" y, si corresponde, "estás como …", con "Volver a mi cuenta" / "Herramientas" y "Salir de la prueba". Además un marco amarillo de 3 px rodea la pantalla. El amarillo es exclusivo de este modo: no usarlo en otra cosa.
+
+## Aviso al escanear (puerta y barra)
+Cada escaneo suena y vibra, para no tener que mirar la pantalla en la fila (`src/components/staff/feedback.ts`):
+aprobado = dos tonos cortos que suben y una vibración corta; rechazado = un zumbido grave y tres vibraciones.
+Un grupo esperando "¿cuántos entran?" solo da un toque corto. En iPhone el sonido arranca después del primer toque a la pantalla
+y la vibración no existe en Safari (solo en Android).

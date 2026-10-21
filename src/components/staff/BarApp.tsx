@@ -10,6 +10,7 @@ import { toast } from '@/components/ui/toast';
 import { Scanner } from './Scanner';
 import { MENU_ITEM, StaffShell } from './StaffShell';
 import { useFullscreen, useWakeLock } from './appMode';
+import { scanFeedback } from './feedback';
 import { CloseShift } from './bar/CloseShift';
 import { LeadBoard } from './bar/LeadBoard';
 import { MySales } from './bar/MySales';
@@ -158,6 +159,7 @@ export default function BarApp() {
     }
     if (pair) return toast('Ese código es para conectar otro celular a una caja. Acá escaneá el QR del cliente.', 'bad');
     const r = await bar.lookup(raw);
+    scanFeedback(r.ok);
     if (!r.ok) return toast(r.error, 'bad');
     saleRef.current = newRef();
     setClient(r.value);

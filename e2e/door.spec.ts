@@ -27,6 +27,8 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
     return json({ ok: true, name: 'Lucía Fernández', dni: '40123456', manual: true });
   });
 
+  // Vibración espiada: aprobado = una corta; rechazado = tres.
+  await page.addInitScript(() => { (window as any).__vib = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p: unknown) => { (window as any).__vib.push(p); return true; } }); });
   await page.goto('/staff/puerta');
   await expect(page.getByText('Lista con 5 entradas')).toBeVisible();
 
@@ -39,6 +41,8 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await page.getByRole('button', { name: 'Dar ingreso' }).click();
   await expect(page.getByText('PASA', { exact: true })).toBeVisible();
   expect(calls).toContain('door_admit');
+  expect(await page.evaluate(() => (window as any).__vib)).toEqual([80]);
+  await expect(page.getByText(/Pedí el DNI/)).toHaveCount(0);
 
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));

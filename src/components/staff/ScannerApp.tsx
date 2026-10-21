@@ -7,6 +7,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Scanner } from './Scanner';
 import { HoldButton, useFullscreen, useWakeLock } from './appMode';
 import { InstallApp, useAppInstall } from './InstallApp';
+import { scanFeedback, scanNudge } from './feedback';
 
 /**
  * Escáner solo (plan 14 · §7): toda la pantalla es la cámara. Resultado gigante 1,5 s y sigue
@@ -15,17 +16,6 @@ import { InstallApp, useAppInstall } from './InstallApp';
  */
 const getDoor = () => door.get();
 const SHOW_MS = 1500;
-
-function beep(ok: boolean) {
-  try {
-    const ctx = new AudioContext();
-    const o = ctx.createOscillator(); const g = ctx.createGain();
-    o.frequency.value = ok ? 880 : 220; o.type = ok ? 'sine' : 'square';
-    g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + (ok ? 0.15 : 0.4));
-    o.addEventListener('ended', () => { void ctx.close(); }, { once: true });
-  } catch { /* sin audio */ }
-}
 
 export default function ScannerApp() {
   const session = useSession();
@@ -66,7 +56,7 @@ export default function ScannerApp() {
     setShown(v);
     const pending = v.ok && v.group?.pending;
     if (pending) setGroupCount(v.group!.remaining);
-    if (!pending) { beep(v.ok); try { navigator.vibrate?.(v.ok ? 80 : [120, 80, 120]); } catch { /* */ } }
+    if (pending) scanNudge(); else scanFeedback(v.ok);
     if (!pending) timer.current = window.setTimeout(() => setShown(null), v.ok ? SHOW_MS : SHOW_MS + 1000);
   }
   async function scan(raw: string) { if (busy || shown) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
@@ -171,7 +161,6 @@ export default function ScannerApp() {
               {!!shown.balanceDue && <p className="rounded-xl bg-warn/25 px-4 py-2 text-xl font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</p>}
               <p className="text-3xl font-bold">{shown.name}</p>
               {g?.admitted ? <p className="text-2xl font-bold">Entran {g.admitted}{g.remaining ? ` · quedan ${g.remaining}` : ''}</p> : null}
-              {(shown.fijo || shown.manual) && <p className="rounded-xl bg-black/30 px-4 py-2 text-lg font-semibold">Pedí el DNI {shown.dni}</p>}
             </>
           ) : (
             <>
