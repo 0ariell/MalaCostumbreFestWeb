@@ -46,5 +46,22 @@ set role authenticated;
 select pg_temp.as_user(:'owner');
 select pg_temp.check(pg_temp.err(format('select set_sold_outside(%L, true)', :'mesa')) like '%ya tiene una compra en la web%', 'con una compra en la web no se marca');
 reset role;
+-- Vendida por fuera y regalada por Beneficios: el comprador recibe el QR de la mesa (con su consumo).
+insert into ticket_types (event_id, name, kind, description, people_per_unit, bar_credit, max_per_order, sector, vip, active, sellable)
+  values (:'ev', 'MESA REGALADA', 'mesa', '', 10, 180000, 1, 'vip', true, true, true) returning id as m2 \gset
+insert into batches (ticket_type_id, name, price, service_fee, quota, sort_order) values (:'m2', 'Mesa', 200000, 0, 1, 1);
+update profiles set dni = '30111222' where id = :'c3';
+set role authenticated;
+select pg_temp.as_user(:'owner');
+select set_sold_outside(:'m2', true, 'Vendida en mano');
+select (create_benefit(:'ev', 'Mesa vendida en mano', 'entrada', 1, :'m2', 1))[1] as tk \gset
+select pg_temp.as_user(:'c3');
+select claim_benefit(:'tk') as link \gset
+select redeem_benefit(:'link') as r \gset
+reset role;
+select pg_temp.check((select status = 'pagada' and pay_method = 'beneficio' from orders where id = (:'r'::jsonb->>'order_id')::uuid), 'la mesa vendida por fuera se entrega por Beneficios');
+select pg_temp.check((select count(*) = 10 from tickets where order_id = (:'r'::jsonb->>'order_id')::uuid), 'QR para las 10 personas de la mesa');
+select pg_temp.check((select sold = 1 from batches where ticket_type_id = :'m2'), 'la mesa queda vendida');
+select pg_temp.check((select max(w.balance) = 180000 from tickets k join wallets w on w.id = k.wallet_id where k.order_id = (:'r'::jsonb->>'order_id')::uuid), 'con el consumo de la mesa');
 \echo 'OK: mesas vendidas por fuera'
 rollback;
