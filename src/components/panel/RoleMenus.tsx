@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { RoleMenu } from './nav';
 import { useSlidingSelection } from './useSlidingSelection';
 
 export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMenu[]; section: string; mobile?: boolean }) {
   const activeGroup = groups.find((g) => g.links.some((link) => link.section === section))?.id;
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([activeGroup ?? groups[0]?.id ?? '']));
+  // Al abrir el menú, todos los grupos (Dueño, Pública, Organizador…) arrancan cerrados: se abre el que se toca.
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const selectionRef = useSlidingSelection<HTMLDivElement>(`${section}:${[...expanded].join(',')}`);
-  useEffect(() => {
-    if (activeGroup) setExpanded((current) => new Set([...current, activeGroup]));
-  }, [activeGroup]);
   const linkCls = `panel-nav-link flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome ${mobile ? 'min-h-12' : 'min-h-10'}`;
   /** Los links, con un subtítulo cada vez que cambia de grupo (Día a día, Configuración…). */
   const links = (list: RoleMenu['links']) => list.map((link, i) => (
