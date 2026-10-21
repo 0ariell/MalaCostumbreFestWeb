@@ -32,7 +32,9 @@ export const SANDBOX_ROLES: { id: SandboxRole; label: string; hint: string }[] =
 export interface SandboxAccount { id: string; email: string; password: string; name: string; role: SandboxRole; createdAt: string }
 export interface SandboxMail { id: string; kind: string; to: string; at: string; orderId: string | null }
 export interface SandboxPending { id: string; code: string; buyer: string; method: string | null; total: number; at: string; transferReported: boolean }
-export interface SandboxOverview { accounts: SandboxAccount[]; mails: SandboxMail[]; pending: SandboxPending[] }
+export interface SandboxCoupon { code: string; kind: 'porcentaje' | 'monto'; value: number; uses: number; max: number; active: boolean }
+export interface SandboxGift { id: string; title: string; kind: string; free: string[] }
+export interface SandboxOverview { accounts: SandboxAccount[]; mails: SandboxMail[]; pending: SandboxPending[]; coupons: SandboxCoupon[]; gifts: SandboxGift[]; blocked: { dni: string; name: string }[] }
 
 /** Guardado al "entrar como": quién es el usuario de prueba, para la franja. */
 const AS_KEY = 'mc-prueba-como';
@@ -56,6 +58,9 @@ export const sandbox = {
       accounts: (r.value.usuarios ?? []).map((u: any) => ({ id: u.id, email: u.email, password: u.password, name: u.nombre, role: u.rol, createdAt: u.creado })),
       mails: (r.value.mails ?? []).map((m: any) => ({ id: m.id, kind: m.tipo, to: m.para, at: m.hora, orderId: m.orden ?? null })),
       pending: (r.value.pendientes ?? []).map((o: any) => ({ id: o.id, code: o.codigo, buyer: o.comprador, method: o.medio ?? null, total: Number(o.total) || 0, at: o.hora, transferReported: !!o.transferencia_avisada })),
+      coupons: (r.value.cupones ?? []).map((c: any) => ({ code: c.codigo, kind: c.tipo, value: Number(c.valor) || 0, uses: Number(c.usos) || 0, max: Number(c.maximo) || 0, active: !!c.activo })),
+      gifts: (r.value.regalos ?? []).map((g: any) => ({ id: g.id, title: g.titulo, kind: g.tipo, free: g.libres ?? [] })),
+      blocked: (r.value.bloqueados ?? []).map((b: any) => ({ dni: b.dni, name: b.nombre })),
     });
   },
   simulatePayment: (orderId: string, approved: boolean) => call<string>('/rest/v1/rpc/sandbox_simulate_payment', { p_order: orderId, p_approved: approved }),

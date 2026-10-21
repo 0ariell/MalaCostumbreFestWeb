@@ -10,6 +10,9 @@ const ACCOUNT = { id: '44444444-4444-4444-4444-444444444444', email: 'prueba-k3m
 const OVERVIEW = {
   usuarios: [ACCOUNT, { ...ACCOUNT, id: '55555555-5555-5555-5555-555555555555', email: 'prueba-p2x8wd4m@prueba.malacostumbrefest.com.ar', nombre: 'Prueba Puerta', rol: 'puerta' }],
   mails: [{ id: 'm1', tipo: 'compra', para: ACCOUNT.email, hora: new Date().toISOString(), orden: ORDER }],
+  cupones: [{ codigo: 'PRUEBA10', tipo: 'porcentaje', valor: 10, usos: 0, maximo: 100, activo: true }, { codigo: 'AGOTADO', tipo: 'porcentaje', valor: 20, usos: 1, maximo: 1, activo: true }, { codigo: 'MENOS5000', tipo: 'monto', valor: 5000, usos: 2, maximo: 50, activo: true }],
+  regalos: [{ id: 'g1', titulo: 'Prueba · $10.000 de saldo en la barra', tipo: 'saldo', libres: ['abc123', 'def456'] }, { id: 'g2', titulo: 'LA MALA - Mili', tipo: 'entrada', libres: [] }],
+  bloqueados: [{ dni: '11111111', nombre: 'Persona bloqueada (ejemplo)' }],
   pendientes: [{ id: ORDER, codigo: 'MC-00042', comprador: 'Prueba Cliente', medio: 'mp', total: 39000, hora: new Date().toISOString(), transferencia_avisada: false }],
 };
 const inSandbox = (page: Page) => page.addInitScript((id) => { try { localStorage.setItem('mc-prueba', id); } catch (e) { /* */ } }, SANDBOX);
@@ -54,6 +57,10 @@ test('en la prueba: crear usuario, simular pago, dar por pagada y entrar como un
   await page.goto('/panel/pruebas');
   await expect(page.locator('.prueba-franja')).toContainText('MODO PRUEBA');
   await expect(page.getByText('Prueba Puerta')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copiar código AGOTADO' })).toBeVisible();
+  await expect(page.getByText('Agotado', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ya se reclamaron todos los links')).toBeVisible();
+  await expect(page.getByText('DNI 11111111')).toBeVisible();
   // Cada pedido a la base dice en qué fiesta está.
   expect(headers[0]).toBe(SANDBOX);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

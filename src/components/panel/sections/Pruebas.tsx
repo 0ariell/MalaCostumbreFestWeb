@@ -6,9 +6,11 @@ import { Badge, Card, CardTitle, Empty, Field, ListBox, ListRow } from '@/compon
 import { report, toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
+import { benefitLink } from '@/lib/data/supabase/benefits';
 
 const MAIL_KIND: Record<string, string> = { compra: 'Compra', recibida: 'Entrada recibida', reenvio: 'Reenvío', prueba: 'Mail de prueba' };
 const METHOD: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', beneficio: 'Beneficio' };
+const GIFT_KIND: Record<string, string> = { entrada: 'Entrada', saldo: 'Saldo', producto: 'Producto', descuento: 'Descuento' };
 const roleLabel = (r: string) => SANDBOX_ROLES.find((x) => x.id === r)?.label ?? r;
 /** Adonde va cada rol al "entrar como": la pantalla donde trabaja. */
 const LANDING: Partial<Record<SandboxRole, string>> = { puerta: '/staff/puerta', barra: '/staff/barra', rrpp: '/panel', organizador: '/panel', owner: '/panel' };
@@ -165,6 +167,57 @@ function InsideSandbox() {
         ) : <Empty>No hay compras esperando pago.</Empty>}
         <p className="mt-3 text-xs text-faint">"Dar por pagada" confirma sin chequear nada. Las transferencias también se pueden aprobar como siempre, desde Todas las ventas.</p>
       </Card>
+
+      <Card className="mt-4">
+        <CardTitle>Códigos de descuento</CardTitle>
+        {data.coupons.length ? (
+          <ListBox>
+            {data.coupons.map((c) => {
+              const spent = c.uses >= c.max || !c.active;
+              return (
+                <ListRow key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <button type="button" className="code cursor-pointer text-left font-semibold underline decoration-line-strong underline-offset-4 hover:text-ink" onClick={() => copy(c.code, 'Código')} aria-label={`Copiar código ${c.code}`}>{c.code}</button>
+                  <span className="min-w-0 flex-1 text-sm text-muted">{c.kind === 'monto' ? `${money(c.value)} menos` : `${c.value}% menos`} · <span className="num">{c.uses}/{c.max}</span> usos</span>
+                  {spent ? <Badge tone="warn">Agotado</Badge> : <Badge tone="ok">Sirve</Badge>}
+                </ListRow>
+              );
+            })}
+          </ListBox>
+        ) : <Empty>No hay códigos de descuento.</Empty>}
+        <p className="mt-3 text-xs text-faint">Se escriben en la compra, en "¿Tenés un cupón?". "AGOTADO" está para ver qué pasa con un código sin usos.</p>
+      </Card>
+
+      <Card className="mt-4">
+        <CardTitle>Regalos (beneficios)</CardTitle>
+        {data.gifts.length ? (
+          <ListBox>
+            {data.gifts.map((g) => (
+              <ListRow key={g.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">{g.title} <Badge tone="vio">{GIFT_KIND[g.kind] ?? g.kind}</Badge></p>
+                  <p className="mt-1 text-sm text-muted">{g.free.length ? `${g.free.length} ${g.free.length === 1 ? 'link libre' : 'links libres'}` : 'Ya se reclamaron todos los links'}</p>
+                </div>
+                {g.free.length > 0 && <Button size="sm" onClick={() => copy(benefitLink(g.free[0]), 'Link del regalo')} aria-label={`Copiar un link de ${g.title}`}>Copiar un link</Button>}
+              </ListRow>
+            ))}
+          </ListBox>
+        ) : <Empty>No hay regalos.</Empty>}
+        <p className="mt-3 text-xs text-faint">Abrí el link con un usuario de prueba (entrando como esa persona) para reclamarlo y canjearlo en "Mis beneficios". Para crear más, usá Beneficios y premios.</p>
+      </Card>
+
+      {data.blocked.length > 0 && (
+        <Card className="mt-4">
+          <CardTitle>Personas bloqueadas</CardTitle>
+          <ListBox>
+            {data.blocked.map((b) => (
+              <ListRow key={b.dni} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className="min-w-0">{b.name}</span><span className="num text-sm text-muted">DNI {b.dni}</span>
+              </ListRow>
+            ))}
+          </ListBox>
+          <p className="mt-3 text-xs text-faint">Probá comprar con uno de estos DNI: la compra no pasa y en la puerta sale en rojo.</p>
+        </Card>
+      )}
 
       <Card className="mt-4">
         <CardTitle>Mails que se hubieran mandado</CardTitle>
