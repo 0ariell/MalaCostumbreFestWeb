@@ -27,7 +27,7 @@ La marca ya existe y manda: el board de **Mala Costumbre by TTF** (`public/brand
 - **Cromo lila**: el color está en las letras (el logo), no en los fondos.
 - **"COSTUMBRE" en una sans muy ancha** y "MALA" en una serif con remates filosos.
 - **El destello de 4 puntas** sobre el logo y en la elipse de TTF.
-- **Marcas en las esquinas** con texto chico ("La fiesta que no se explica", "Reggaetón · Trap · Perreo"): el lenguaje del flyer.
+- **Marcas en las esquinas** con texto chico ("La fiesta que no se explica", "Reggaetón · Perreo · Bellakeo"): el lenguaje del flyer.
 
 El otro referente es **el flyer de fiesta urbana**: line-up apilado y centrado con tamaños distintos, fecha enorme, la info clave en bloque, texto que corre. Y para la venta, lo que hacen DICE, Shotgun y Resident Advisor: **listas** limpias de entradas con precio a la derecha, no grillas de tarjetas.
 
@@ -74,7 +74,7 @@ El **ancho** es la firma tipográfica: expandido para la voz de la fiesta, conde
 
 ## 2.5 Composición
 
-- **Web**: hero con el logo sobre humo y las marcas de esquina del board; la fecha enorme en display ancho; una banda que corre con "Reggaetón · Trap · Perreo · Vie 20 Nov · Sucht". **Entradas como lista de precios** (fila: nombre, qué incluye, escalera de tandas, precio, cantidad). La escalera de tandas muestra la tanda vendida tachada, la actual y la próxima con su precio: urgencia real, no inventada. Line-up como flyer. Info como lista de datos, no tarjetas.
+- **Web**: hero con el logo sobre humo y las marcas de esquina del board; la fecha enorme en display ancho; una banda que corre con "Reggaetón · Perreo · Bellakeo · Vie 20 Nov · Sucht". **Entradas como lista de precios** (fila: nombre, qué incluye, escalera de tandas, precio, cantidad). La escalera de tandas muestra la tanda vendida tachada, la actual y la próxima con su precio: urgencia real, no inventada. Line-up como flyer. Info como lista de datos, no tarjetas.
 - **Panel**: riel lateral teñido con la marca, título de página sin etiqueta arriba, una banda de cifras, y debajo tablas. Tarjetas solo para agrupar un formulario o una tabla.
 - **Noche**: nada que no sea la decisión.
 
