@@ -100,3 +100,20 @@ for (const width of [390, 1440]) test(`la selección viaja entre destinos y se d
   expect(await page.locator('.panel-route').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   console.log(JSON.stringify({ viewport: width, before, moving, reduced }));
 });
+
+test('con varios roles, el menú abre con todos los grupos cerrados', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const json = (b: unknown) => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+  await page.route(/rest\/v1\/event_roles/, (r) => r.fulfill(json(new URL(r.request().url()).searchParams.get('select') === 'role' ? [{ role: 'owner' }, { role: 'rrpp' }] : [])));
+  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill(json([{ user_id: '22222222-2222-2222-2222-222222222222', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', code: 'TOMMY', slug: 'tommy', active: true, can_sell: true }])));
+  await page.goto('/panel/mi-actividad');
+  const groups = page.locator('aside button[aria-controls^="role-menu-desktop-"]');
+  await expect(groups.first()).toBeVisible();
+  expect(await groups.count()).toBeGreaterThan(1);
+  for (const g of await groups.all()) await expect(g).toHaveAttribute('aria-expanded', 'false');
+  // Se abre el que se toca.
+  await groups.first().click();
+  await expect(groups.first()).toHaveAttribute('aria-expanded', 'true');
+});
