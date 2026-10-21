@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { door } from '@/lib/door/door';
-import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
+import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { dateTime, money, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid, StatusPill } from '@/components/ui/primitives';
@@ -77,6 +77,7 @@ export default function DoorApp() {
 
   const total = state.entries.filter((e) => e.status !== 'anulada').length;
   const inside = state.entries.filter((e) => e.status === 'usada').length;
+  const qr = qrCounts(state.entries);
   const results = door.search(q);
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
 
@@ -163,7 +164,8 @@ export default function DoorApp() {
             {syncProblem && <p role="alert" className="mb-3 rounded-[var(--radius-ctl)] bg-bad/15 px-3 py-2.5 text-sm font-semibold text-bad-ink">{syncProblem}</p>}
             <SectionLabel id="door-stats">Ingresos (según la lista de este celular)</SectionLabel>
             <StatGrid>
-              <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="entradas" />
+              <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="personas" />
+              <Stat label="QR escaneados" value={<>{qr.scanned}<span className="text-base font-semibold text-muted"> / {qr.total}</span></>} sub="un grupo o mesa es un QR" />
             </StatGrid>
             <p className={`mt-3 text-sm ${listAge === null || listAge > 30 ? 'font-semibold text-bad-ink' : 'text-muted'}`}>
               {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.${listAge > 30 ? ' Está vieja: actualizala apenas tengas señal.' : ''}`}

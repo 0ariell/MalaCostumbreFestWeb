@@ -114,7 +114,7 @@ export interface ScanPoint { t: string; ok: number; rejected: number }
 export interface DoorRow { name: string; ok: number; rejected: number; reads?: number }
 export interface TypeAttendance { name: string; vip: boolean; sold: number; inside: number }
 export interface ScanSummary {
-  sold: number; inside: number; capacity: number | null; byType: TypeAttendance[]; last15: number; entered: number; rejected: number; reads: number;
+  sold: number; inside: number; qrTotal: number; qrScanned: number; capacity: number | null; byType: TypeAttendance[]; last15: number; entered: number; rejected: number; reads: number;
   first: string | null; last: string | null; series: ScanPoint[]; byGate: DoorRow[]; byStaff: DoorRow[]; reasons: Record<string, number>;
   offline: number; offlineMaxDelay: number; manual: number;
   bar: { lookups: number; valid: number; rejected: number; people: number; avgBalance: number; reasons: Record<string, number>; series: ScanPoint[] };
@@ -124,7 +124,7 @@ const parseDoor = (list: any[] | null | undefined): DoorRow[] => (list ?? []).ma
 export function parseScanSummary(r: Record<string, any> | null | undefined): ScanSummary {
   const b = r?.barra ?? {};
   return {
-    sold: n(r?.vendidas), inside: n(r?.adentro), capacity: r?.capacidad == null ? null : n(r.capacidad),
+    sold: n(r?.vendidas), inside: n(r?.adentro), qrTotal: n(r?.qr_total), qrScanned: n(r?.qr_escaneados), capacity: r?.capacidad == null ? null : n(r.capacidad),
     byType: (r?.por_tipo ?? []).map((x: any) => ({ name: String(x.nombre ?? ''), vip: !!x.vip, sold: n(x.vendidas), inside: n(x.adentro) })),
     last15: n(r?.ultimos_15), entered: n(r?.entraron), rejected: n(r?.rechazos), reads: n(r?.lecturas), first: r?.primera ?? null, last: r?.ultima ?? null,
     series: parseScanPoints(r?.serie), byGate: parseDoor(r?.por_puesto), byStaff: parseDoor(r?.por_quien), reasons: r?.motivos ?? {},

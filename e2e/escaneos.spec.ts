@@ -37,6 +37,7 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
     await expect(page.getByText('QR trucho').first()).toBeVisible();
     await expect(page.getByText('QR desconocido')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Adentro ahora' })).toBeVisible();
+    await expect(page.getByText('QR escaneados')).toBeVisible();
     await expect(page.getByText('de 1.240 entradas vendidas')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Por qué se rechazaron' })).toBeVisible();
     await expect(page.getByRole('group', { name: /Ingresos y rechazos en la puerta/ })).toBeVisible();
