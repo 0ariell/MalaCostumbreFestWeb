@@ -85,9 +85,12 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
           return withoutHtml.replace(/\/+$/, '') || '/';
         };
         const runtimePath = normalizePath(location.pathname);
-        const runtimeAllowed = runtimePath === '/'
+        let sandbox = false;
+        try { sandbox = !!localStorage.getItem('mc-prueba'); } catch (e) { /* sin almacenamiento */ }
+        // En la fiesta de prueba no hay cuenta regresiva.
+        const runtimeAllowed = sandbox || runtimePath === '/'
           || ['/login', '/registro', '/restablecer'].includes(runtimePath)
-          || /^\/(panel|staff)(\/|$)/.test(runtimePath);
+          || /^\/(panel|staff|prueba)(\/|$)/.test(runtimePath);
         // Cortacircuito: una ruta permitida nunca consulta ni puede redirigirse a sí misma.
         if (runtimeAllowed) {
           reveal();
@@ -113,6 +116,50 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
         }
       })();
     </script>}
+    <script is:inline>
+      // Franja fija del modo prueba: que nunca se confunda con la fiesta real.
+      (function () {
+        var ev = null, who = null;
+        try { ev = localStorage.getItem('mc-prueba'); who = JSON.parse(localStorage.getItem('mc-prueba-como') || 'null'); } catch (e) { return; }
+        if (!ev) return;
+        document.documentElement.classList.add('modo-prueba');
+        var bar = document.createElement('div');
+        bar.className = 'prueba-franja'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Modo prueba');
+        var text = document.createElement('span');
+        text.innerHTML = '<b>MODO PRUEBA</b> · nada de esto es real' + (who && who.name ? ' · estás como <b></b>' : '');
+        if (who && who.name) text.querySelector('b:last-child').textContent = who.name + ' (' + who.role + ')';
+        bar.appendChild(text);
+        var actions = document.createElement('span');
+        actions.className = 'prueba-acciones';
+        if (who) {
+          var back = document.createElement('button'); back.type = 'button'; back.textContent = 'Volver a mi cuenta';
+          back.onclick = function () { window.__mcPruebaVolver && window.__mcPruebaVolver(); };
+          actions.appendChild(back);
+        } else {
+          var tools = document.createElement('a'); tools.href = '/panel/pruebas'; tools.textContent = 'Herramientas';
+          actions.appendChild(tools);
+        }
+        var exit = document.createElement('button'); exit.type = 'button'; exit.textContent = 'Salir de la prueba';
+        exit.onclick = function () { window.__mcPruebaSalir && window.__mcPruebaSalir(); };
+        actions.appendChild(exit);
+        bar.appendChild(actions);
+        // Volver a la cuenta del dueño y salir: se hacen acá para que anden en cualquier pantalla.
+        var restore = function () {
+          try {
+            var saved = localStorage.getItem('mc-prueba-dueno');
+            if (saved) localStorage.setItem('mc-auth-session', saved); else localStorage.removeItem('mc-auth-session');
+            localStorage.removeItem('mc-prueba-dueno'); localStorage.removeItem('mc-prueba-como'); localStorage.removeItem('mc-auth-roles');
+          } catch (e) { /* sin almacenamiento */ }
+        };
+        window.__mcPruebaVolver = function () { restore(); location.href = '/panel/pruebas'; };
+        window.__mcPruebaSalir = function () {
+          if (who) restore();
+          try { localStorage.removeItem('mc-prueba'); localStorage.removeItem('mc-auth-roles'); sessionStorage.clear(); } catch (e) { /* sin almacenamiento */ }
+          location.href = '/';
+        };
+        document.body.prepend(bar);
+      })();
+    </script>
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-ctl)] focus:bg-chrome focus:px-4 focus:py-3 focus:font-semibold focus:text-on-chrome">Saltar al contenido</a>
     <slot />
 

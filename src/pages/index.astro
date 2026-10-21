@@ -7,7 +7,7 @@ const catalog = catalogUrl();
 ---
 <WebLayout title="Mala Costumbre" marquee>
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
-  <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
+  <script is:inline define:vars={{ catalog }}>try{if(!localStorage.getItem('mc-auth-session')&&!localStorage.getItem('mc-prueba'))window.__mcCatalog=fetch(catalog);}catch(e){}</script>
 
   <StoryLanding client:only="react">
     <section slot="fallback" aria-label="Cargando Mala Costumbre" class="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden bg-black px-5 py-16">

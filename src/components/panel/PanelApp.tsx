@@ -37,6 +37,7 @@ const HELP: Record<string, string> = {
   auditoria: 'Revisá quién hizo cada cambio y cuándo.',
   operacion: 'Incidentes, recordatorios previos y cierre seguro del evento, en un solo lugar.',
   developer: 'Errores técnicos capturados por la aplicación, con contexto y detalle para resolverlos.',
+  pruebas: 'Una copia de la fiesta para probar compras, pagos, puerta y barra sin tocar nada real.',
   bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para el owner.',
 };
 
@@ -52,6 +53,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   escaneos: () => import('./sections/Escaneos'),
   developer: () => import('./sections/Developer'),
   bandeja: () => import('./sections/Bandeja'),
+  pruebas: () => import('./sections/Pruebas'),
   estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),
   'mi-actividad': () => import('./sections/MiActividad'),
   'mis-ventas': () => import('./sections/MisVentas'),

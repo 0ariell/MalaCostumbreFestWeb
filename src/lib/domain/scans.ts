@@ -26,6 +26,7 @@ export const REASON_LABEL: Record<string, string> = {
   firma_invalida: 'QR trucho',
   formato: 'No es un QR de la fiesta',
   no_existe: 'Entrada que no existe',
+  otra_fiesta: 'QR de otra fiesta (prueba)',
   desconocido: 'Error desconocido',
 };
 /** Qué hacer con cada motivo de rechazo, para el resumen de la puerta. */
@@ -38,6 +39,7 @@ export const REASON_HINT: Record<string, string> = {
   firma_invalida: 'El QR fue modificado o inventado.',
   formato: 'Leyeron otro QR (no de la fiesta).',
   no_existe: 'El QR tiene formato nuestro pero la entrada no existe.',
+  otra_fiesta: 'Mostraron un QR de la fiesta de prueba en la real, o al revés.',
 };
 export const ACTION_LABEL: Record<ScanAction, string> = {
   ingreso: 'Escaneo en puerta',
