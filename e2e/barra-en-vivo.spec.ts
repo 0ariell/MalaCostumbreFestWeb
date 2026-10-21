@@ -103,6 +103,18 @@ test('un celular escanea y la compu de la caja lo ve al instante; al cobrar, el 
   await expect(phone.getByText(/^Cobrado/)).toBeVisible();
   await expect(phone.getByText('Sin cliente escaneado.')).toBeVisible();
   expect(live.sent.some((p) => p.event === 'done')).toBe(true);
+
+  // Escáner fijo: la cámara queda abierta y lee sola, sin tocar "Escanear".
+  await phone.getByRole('switch', { name: 'Escáner fijo' }).click();
+  await expect(phone.getByRole('button', { name: 'Escanear QR del cliente' })).toHaveCount(0);
+  await expect(phone.getByText('Apuntá al QR del cliente: se lee solo.')).toBeVisible();
+  await phone.evaluate(() => { (window as any).__scan = 'MC1.11111111-2222-3333-4444-555555555555.124.abcdefabcdef'; });
+  await expect(phone.getByText(/Lucía Fernández: enviado a/)).toBeVisible();
+  await expect(pc.getByText('Lucía Fernández')).toBeVisible();
+  await phone.screenshot({ path: shot('barra-vivo-fijo') });
+  // Se recuerda en este celular.
+  await phone.reload();
+  expect(await phone.evaluate(() => localStorage.getItem('mc-bar-escaner-fijo'))).toBe('1');
   await pcCtx.close(); await phoneCtx.close();
 });
 

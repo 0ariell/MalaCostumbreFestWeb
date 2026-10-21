@@ -4,7 +4,7 @@ import { bar, type BarClient } from '@/lib/door/bar';
 import { parsePair, peersLabel, type LiveSale } from '@/lib/door/barLive';
 import { money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
-import { StatusPill } from '@/components/ui/primitives';
+import { StatusPill, Switch } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { Scanner } from '../Scanner';
@@ -17,12 +17,21 @@ import { useBarLive } from './useBarLive';
  * Celular como escáner de una caja: escanea el QR del cliente y la caja lo ve al instante.
  * Muestra el pedido que se está armando en la caja y avisa cuando se cobró. No cobra: cobra la caja.
  */
+const FIXED_KEY = 'mc-bar-escaner-fijo';
+
 export function RemoteScanner({ shiftId, onExit }: { shiftId: string; onExit: () => void }) {
   const db = useDB();
   const [sale, setSale] = useState<LiveSale | null>(null);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [doneText, setDoneText] = useState<string | null>(null);
+  // Escáner fijo: la cámara queda abierta y lee un cliente tras otro, sin tocar nada (se recuerda en este celular).
+  const [fixed, setFixed] = useState(() => { try { return localStorage.getItem(FIXED_KEY) === '1'; } catch { return false; } });
+  const [last, setLast] = useState<string | null>(null);
+  function toggleFixed(on: boolean) {
+    setFixed(on);
+    try { localStorage.setItem(FIXED_KEY, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   useWakeLock(true);
   const live = useBarLive({
@@ -51,10 +60,11 @@ export function RemoteScanner({ shiftId, onExit }: { shiftId: string; onExit: ()
     send(r.value);
   }
   function send(client: BarClient | null) {
-    const next: LiveSale = { cart: sale?.cart ?? {}, client, perkId: null, dniOk: false, ref: sale?.ref ?? crypto.randomUUID(), at: Date.now(), from: live.me };
+    const next: LiveSale = { cart: sale?.cart ?? {}, client, perkId: null, ref: sale?.ref ?? crypto.randomUUID(), at: Date.now(), from: live.me };
     setSale(next);
     live.publish(next);
-    if (client) toast(`${client.name}: enviado a ${station}.`);
+    if (client && fixed) setLast(`${client.name}: enviado a ${station}.`);
+    else if (client) toast(`${client.name}: enviado a ${station}.`);
   }
 
   const connected = live.status === 'conectado' && live.peers.some((p) => p.role === 'caja');
@@ -76,9 +86,22 @@ export function RemoteScanner({ shiftId, onExit }: { shiftId: string; onExit: ()
 
         {doneText && <p role="status" className="rounded-[var(--radius-ctl)] bg-ok-soft px-4 py-3 text-[16px] font-semibold text-ok-ink">Cobrado · {doneText}</p>}
 
-        <Button variant="primary" className="h-24 text-xl" loading={busy} disabled={live.status === 'sin_permiso'} onClick={() => setScanning(true)}>
-          <Icon name="scan" size={26} /> Escanear QR del cliente
-        </Button>
+        {fixed ? (
+          <section aria-label="Escáner fijo" className="flex flex-col gap-2">
+            <div className="relative h-[min(56vh,440px)] overflow-hidden rounded-[var(--radius-box)] bg-black">
+              <Scanner onScan={scanned} fill paused={busy || live.status === 'sin_permiso'} />
+            </div>
+            <p role="status" className="min-h-6 text-center text-[15px] font-semibold">{busy ? 'Buscando…' : last ?? 'Apuntá al QR del cliente: se lee solo.'}</p>
+          </section>
+        ) : (
+          <Button variant="primary" className="h-24 text-xl" loading={busy} disabled={live.status === 'sin_permiso'} onClick={() => setScanning(true)}>
+            <Icon name="scan" size={26} /> Escanear QR del cliente
+          </Button>
+        )}
+        <div className="flex items-center justify-between gap-3 rounded-[var(--radius-box)] border border-line bg-surface px-4 py-3">
+          <span className="min-w-0"><b className="block text-[16px]">Escáner fijo</b><span className="text-sm text-muted">La cámara queda abierta y lee un cliente tras otro. Ideal con el celular parado en la barra y la caja en la compu.</span></span>
+          <Switch checked={fixed} onChange={toggleFixed} label="Escáner fijo" on="Sí" off="No" />
+        </div>
 
         <section aria-labelledby="remote-sale" className="rounded-[var(--radius-box)] border border-line bg-surface p-4">
           <h3 id="remote-sale" className="text-sm font-semibold text-muted">Pedido en la caja</h3>

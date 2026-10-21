@@ -6,7 +6,7 @@ import type { BarClient } from './bar';
 
 export type LiveRole = 'caja' | 'escaner';
 /** El pedido en curso. Gana el cambio más nuevo; los equipos lo reemplazan entero. */
-export interface LiveSale { cart: Record<string, number>; client: BarClient | null; perkId: string | null; dniOk: boolean; ref: string; at: number; from: string }
+export interface LiveSale { cart: Record<string, number>; client: BarClient | null; perkId: string | null; ref: string; at: number; from: string }
 export interface LivePeer { device: string; role: LiveRole; name: string; seen: number }
 
 /** Un equipo deja de contar como conectado si no se reporta en este tiempo. */
@@ -40,7 +40,7 @@ export function parseSale(p: Record<string, any>): LiveSale | null {
   for (const [k, v] of Object.entries(p.cart)) { const n = Math.floor(Number(v)); if (n > 0 && n < 1000) cart[k] = n; }
   const c = p.client;
   const client: BarClient | null = c && typeof c.ticketId === 'string' && typeof c.name === 'string' ? c : null;
-  return { cart, client, perkId: typeof p.perkId === 'string' ? p.perkId : null, dniOk: !!p.dniOk, ref: p.ref, at: p.at, from: p.from };
+  return { cart, client, perkId: typeof p.perkId === 'string' ? p.perkId : null, ref: p.ref, at: p.at, from: p.from };
 }
 
 export function upsertPeer(peers: LivePeer[], peer: LivePeer): LivePeer[] {

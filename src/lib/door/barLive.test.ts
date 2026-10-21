@@ -21,7 +21,6 @@ describe('barra en vivo', () => {
     const s = parseSale({ ref: 'r', at: 1, from: 'x', cart: { a: 2, b: 0, c: -1, d: '3' }, client: { nope: 1 }, dniOk: 1 })!;
     expect(s.cart).toEqual({ a: 2, d: 3 });
     expect(s.client).toBeNull();
-    expect(s.dniOk).toBe(true);
   });
   it('sabe quién está conectado', () => {
     let peers = upsertPeer([], { device: 'cel', role: 'escaner', name: 'Ana', seen: 1000 });
