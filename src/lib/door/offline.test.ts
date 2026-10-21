@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicToken, signToken, staticToken, windowAt } from '@/lib/domain/qr';
-import { applyConfirmedGroupAdmissions, checkOffline, groupInfo, shouldRecordOffline, type DoorEntry } from './offline';
+import { applyConfirmedGroupAdmissions, checkOffline, groupInfo, qrCounts, shouldRecordOffline, type DoorEntry } from './offline';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const base: DoorEntry = { ticketId: 't1', holderName: 'Ana', holderDni: '40111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: K, usedAt: null };
@@ -58,5 +58,12 @@ describe('puerta sin señal', () => {
     expect(await checkOffline(await dynamicToken('t1', K, now), late, now)).toMatchObject({ ok: false, reason: 'horario' });
     const early = list({ deadline: new Date(now + 60_000).toISOString() });
     expect(await checkOffline(await dynamicToken('t1', K, now), early, now)).toMatchObject({ ok: true });
+  });
+});
+
+describe('QR escaneados', () => {
+  const e = (ticketId: string, status: 'valida' | 'usada' | 'anulada', passId?: string) => ({ ticketId, status, passId, holderName: '', holderDni: '', typeName: '', blocked: false, verifyKey: '', usedAt: null });
+  it('un grupo cuenta como un QR, y basta que entre uno para que esté escaneado', () => {
+    expect(qrCounts([e('a', 'usada'), e('b', 'valida'), e('g', 'valida', 'g'), e('g2', 'usada', 'g'), e('g3', 'valida', 'g'), e('x', 'anulada')])).toEqual({ total: 3, scanned: 2 });
   });
 });

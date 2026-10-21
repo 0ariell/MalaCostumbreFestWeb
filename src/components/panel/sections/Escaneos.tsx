@@ -170,6 +170,8 @@ function DoorSummary({ s, p, now }: { s: ScanSummary; p: P; now: number }) {
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3"><span className="num text-[52px] leading-none font-bold tracking-tight [font-stretch:110%]">{s.inside.toLocaleString('es-AR')}</span><span className="text-[16px] text-muted">de {s.sold.toLocaleString('es-AR')} entradas vendidas</span></p>
           <div className="mt-4"><Progress thick value={s.inside} max={Math.max(1, s.sold)} tone="chrome" label={`${share}% de las entradas vendidas ya entraron`} /></div>
           <p className="mt-2 text-[14px] text-muted"><b className="num text-ink">{share}%</b> ya entró{s.sold > s.inside ? ` · faltan ${people(s.sold - s.inside)}` : ''}{s.capacity ? ` · capacidad ${s.capacity.toLocaleString('es-AR')}` : ''}</p>
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-2 border-t border-line pt-4"><span className="text-[15px] font-semibold text-muted">QR escaneados</span><span className="num text-[28px] leading-none font-bold">{s.qrScanned.toLocaleString('es-AR')}</span><span className="text-[15px] text-muted">de {s.qrTotal.toLocaleString('es-AR')} QR</span></p>
+          <p className="mt-1 text-[13px] text-muted">Un grupo o una mesa es un solo QR para varias personas.{s.reads ? <> En total se leyeron <b className="num text-ink">{s.reads.toLocaleString('es-AR')}</b> veces (con rechazos y repetidos).</> : ''}</p>
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
           <Figure label="Últimos 15 minutos" value={`+${s.last15}`} sub={s.last15 ? `${(s.last15 / 15).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por minuto` : 'Nadie entró'} />

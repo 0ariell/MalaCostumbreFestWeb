@@ -43,7 +43,7 @@ export function scanSummary(body: any) {
   const entraron = serie.reduce((a, p) => a + p.entraron, 0);
   const rechazos = serie.reduce((a, p) => a + p.rechazos, 0);
   return {
-    vendidas: 1240, adentro: Math.min(1240, entraron), capacidad: 1500, ultimos_15: serie.at(-1)?.entraron ?? 0, entraron, rechazos, lecturas: entraron + rechazos,
+    vendidas: 1240, adentro: Math.min(1240, entraron), qr_total: 1105, qr_escaneados: Math.min(1105, Math.round(entraron * 0.9)), capacidad: 1500, ultimos_15: serie.at(-1)?.entraron ?? 0, entraron, rechazos, lecturas: entraron + rechazos,
     primera: serie[0]?.t ?? null, ultima: serie.at(-1)?.t ?? null, serie,
     por_tipo: [['ENTRADA GENERAL', 640, 0.71, false], ['ENTRADA + BARRA', 280, 0.64, false], ['VOUCHER VIP', 120, 0.48, true], ['MESA RAKATA', 80, 0.9, true], ['FREE PASS', 120, 0.35, false]].map(([n, v, f, vip]) => ({ nombre: n, vip, vendidas: v, adentro: Math.round((v as number) * (f as number)) })),
     por_puesto: [{ nombre: 'Puerta 1', entraron: Math.round(entraron * 0.62), rechazos: Math.round(rechazos * 0.7) }, { nombre: 'Puerta VIP', entraron: Math.round(entraron * 0.38), rechazos: Math.round(rechazos * 0.3) }],

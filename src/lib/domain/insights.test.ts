@@ -44,8 +44,9 @@ describe('lectura de resúmenes', () => {
     expect(s.byStaff[0].voided).toBe(1);
   });
   it('escaneos: asistencia y barra', () => {
-    const s = parseScanSummary({ vendidas: 200, adentro: 50, serie: [{ t: 'a', entraron: 3, rechazos: 1 }], barra: { consultas: 4 } });
+    const s = parseScanSummary({ vendidas: 200, adentro: 50, qr_total: 180, qr_escaneados: 40, serie: [{ t: 'a', entraron: 3, rechazos: 1 }], barra: { consultas: 4 } });
     expect(pct(s.inside, s.sold)).toBe(25);
+    expect([s.qrScanned, s.qrTotal]).toEqual([40, 180]);
     expect(s.series[0]).toEqual({ t: 'a', ok: 3, rejected: 1 });
     expect(s.bar.lookups).toBe(4);
   });

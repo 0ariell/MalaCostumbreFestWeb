@@ -42,6 +42,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await expect(page.getByText('PASA', { exact: true })).toBeVisible();
   expect(calls).toContain('door_admit');
   expect(await page.evaluate(() => (window as any).__vib)).toEqual([80]);
+  await expect(page.getByText('QR escaneados')).toBeVisible();
   await expect(page.getByText(/Pedí el DNI/)).toHaveCount(0);
 
   await context.setOffline(true);

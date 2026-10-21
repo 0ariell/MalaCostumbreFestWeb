@@ -39,6 +39,19 @@ export function shouldRecordOffline(v: DoorVerdict): v is Extract<DoorVerdict, {
 }
 
 /** Los del grupo (incluido el titular), en el mismo orden en que la base los hace entrar. */
+/** QR de la lista: uno por entrada suelta y uno por grupo o mesa. Escaneado = ya entró alguien con ese QR. */
+export function qrCounts(entries: Iterable<DoorEntry>): { total: number; scanned: number } {
+  const qr = new Map<string, boolean>();
+  for (const e of entries) {
+    if (e.status === 'anulada') continue;
+    const id = e.passId ?? e.ticketId;
+    qr.set(id, (qr.get(id) ?? false) || e.status === 'usada');
+  }
+  let scanned = 0;
+  for (const v of qr.values()) if (v) scanned++;
+  return { total: qr.size, scanned };
+}
+
 export function groupMembers(entries: Iterable<DoorEntry>, passId: string): DoorEntry[] {
   const out: DoorEntry[] = [];
   for (const e of entries) if ((e.passId ?? e.ticketId) === passId && e.status !== 'anulada') out.push(e);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';
-import { REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
+import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { money, time } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Scanner } from './Scanner';
@@ -72,6 +72,7 @@ export default function ScannerApp() {
     );
 
   const inside = state.entries.filter((e) => e.status === 'usada').length;
+  const qr = qrCounts(state.entries);
   const pending = state.queue.length;
   const g = shown?.ok ? shown.group : undefined;
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
@@ -122,7 +123,7 @@ export default function ScannerApp() {
       {/* Tira mínima arriba */}
       <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-3 pt-[calc(8px+env(safe-area-inset-top,0px))] pb-2 text-sm">
         <span className="font-semibold">{state.gate}</span>
-        <span className="num">Adentro: <b>{inside}</b></span>
+        <span className="num">Adentro: <b>{inside}</b> · QR: <b>{qr.scanned}</b></span>
         <span className={online ? 'text-ok' : 'text-warn'}>● {online ? 'Señal' : 'Sin señal'}{pending ? ` · ${pending}` : ''}</span>
       </div>
 
