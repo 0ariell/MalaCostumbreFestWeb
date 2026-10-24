@@ -63,3 +63,33 @@ test('dueño: una entrada de regalo para varias personas (se puede borrar el 1 y
   expect(body.p_quantity).toBe(3);
   expect(body.p_links).toBe(1);
 });
+
+test('dueño: el mensaje va adelante del link; copiando varios, uno por párrafo y sin el mensaje', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  let body: Record<string, unknown> = {};
+  const now = new Date().toISOString();
+  const link = (id: string, token: string) => ({ id, benefit_id: 'b1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', token, claimed_by: null, claimed_at: null, redeemed_at: null, revoked: false, created_at: now });
+  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([{ id: 'b1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', title: 'Sorteo IG', kind: 'entrada', quantity: 1, note: 'Felicitaciones, este es el QR que ganaste', created_at: now, ticket_types: { name: 'FREE PASS' }, benefit_links: [link('l1', 'aaa111'), link('l2', 'bbb222')] }])));
+  await page.route(/rpc\/create_benefit/, (r) => { body = JSON.parse(r.request().postData() || '{}'); return r.fulfill(json(['ccc333'])); });
+  await page.goto('/panel/beneficios');
+  // Crear uno con mensaje: se copia "Mensaje: link".
+  await page.fill('#bn-title', 'Ganador story');
+  await page.locator('#bn-type').selectOption({ index: 1 });
+  await page.locator('#bn-links').fill('1');
+  await page.fill('#bn-message', 'Felicitaciones, este es el QR que ganaste');
+  await page.getByRole('button', { name: 'Crear y copiar links' }).click();
+  await expect.poll(() => body.p_note).toBe('Felicitaciones, este es el QR que ganaste');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Felicitaciones, este es el QR que ganaste: http.*\/beneficio\?c=ccc333$/);
+  // En la tarjeta: copiar los 2 libres → uno por párrafo, sin el mensaje, y avisa.
+  await expect(page.getByText('“Felicitaciones, este es el QR que ganaste”')).toBeVisible();
+  await expect(page.getByText(/Copiando más de uno, el mensaje no se incluye/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Copiar 2 links libres' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http\S*aaa111\n\nhttp\S*bbb222$/);
+  // Uno solo desde la lista: con el mensaje.
+  await page.getByText('Ver cada link').click();
+  await page.getByRole('button', { name: 'Copiar', exact: true }).first().click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Felicitaciones, este es el QR que ganaste: http\S*aaa111$/);
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/beneficios-mensaje.png` : 'test-results/beneficios-mensaje.png', fullPage: true });
+});

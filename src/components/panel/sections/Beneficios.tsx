@@ -2,7 +2,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useCallback, useEffect, useState } from 'react';
 import { useDB } from '@/lib/data';
-import { benefits, benefitLink, describeBenefit, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
+import { benefits, benefitLink, describeBenefit, shareText, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
 import { dateTime } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, EmptyState, Field, ListRow } from '@/components/ui/primitives';
@@ -45,7 +45,7 @@ export default function Beneficios() {
 
 function NewBenefit({ onCreated }: { onCreated: () => void }) {
   const db = useDB();
-  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '' });
+  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '', message: '' });
   const [busy, setBusy] = useState(false);
   const types = db.ticketTypes.filter((t) => !t.archivedAt);
   const products = db.products.filter((p) => p.active);
@@ -57,16 +57,16 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
     setBusy(true);
     const r = await benefits.create({
       title: f.title, kind: f.kind, links, ticketTypeId: f.ticketTypeId || undefined, quantity,
-      amount: f.amount || undefined, productId: f.productId || undefined, pct: f.pct || undefined, category: f.category || undefined,
+      amount: f.amount || undefined, productId: f.productId || undefined, pct: f.pct || undefined, category: f.category || undefined, note: f.message.trim() || undefined,
       claimUntil: f.claimUntil ? new Date(f.claimUntil).toISOString() : undefined,
     });
     setBusy(false);
     if (r.ok) {
-      const text = r.value.map(benefitLink).join('\n');
+      const share = shareText(f.message, r.value.map(benefitLink));
       const n = `${r.value.length} ${r.value.length === 1 ? 'link creado' : 'links creados'}`;
-      try { await navigator.clipboard.writeText(text); toast(`${n} y copiados`); }
+      try { await navigator.clipboard.writeText(share.text); toast(r.value.length === 1 ? (f.message.trim() ? `${n} y copiado con el mensaje` : `${n} y copiado`) : `${n} y copiados, uno por párrafo${share.withoutMessage ? '. Copiando más de uno, el mensaje no se incluye' : ''}`); }
       catch { toast(`${n}. No pudimos copiarlos solos: buscalos en la lista de abajo.`); }
-      setF({ ...f, title: '' });
+      setF({ ...f, title: '', message: '' });
       onCreated();
     } else report(r, '');
   }
@@ -115,6 +115,9 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
             </Field>
           </>
         )}
+        <Field label="Mensaje para el cliente (opcional)" className="sm:col-span-2" hint="Va adelante del link al copiarlo. Si copiás más de un link, el mensaje no se incluye.">
+          <textarea id="bn-message" className="input min-h-20 py-2" maxLength={300} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} placeholder="¡Felicitaciones! Este es el QR que ganaste" />
+        </Field>
         <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" inputMode="numeric" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: e.target.value.replace(/\D/g, '').slice(0, 3) })} onBlur={() => setF((x) => ({ ...x, links: String(links) }))} /></Field>
         <Field label="Se puede reclamar hasta (opcional)" clear={() => setF({ ...f, claimUntil: '' })}><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
       </div>
@@ -145,14 +148,21 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
   function copyMany() {
     const picked = live.filter((l) => sel.has(l.id) && !l.claimedBy);
     if (!picked.length) return toast('Los elegidos ya fueron reclamados: no hay links libres para copiar.', 'bad');
-    copy(picked.map((l) => benefitLink(l.token)).join('\n'), `${picked.length} links copiados`);
+    copyLinks(picked.map((l) => benefitLink(l.token)));
+  }
+  /** Uno solo: con el mensaje adelante. Varios: uno por párrafo y sin el mensaje (avisa). */
+  function copyLinks(links: string[]) {
+    const share = shareText(b.note, links);
+    copy(share.text, links.length === 1 ? (b.note ? 'Link copiado con el mensaje' : 'Link copiado') : `${links.length} links copiados, uno por párrafo${share.withoutMessage ? '. Copiando más de uno, el mensaje no se incluye' : ''}`);
   }
   return (
     <Card>
       <CardTitle right={<Badge tone="vio">{claimed}/{b.links.length} reclamados · {redeemed} canjeados</Badge>}>{b.title}</CardTitle>
       <p className="text-[15px]">{describeBenefit(b)}</p>
+      {b.note && <p className="mt-1 text-[14px]"><span className="text-muted">Mensaje:</span> “{b.note}”</p>}
       <p className="text-[13px] text-muted">Creado {dateTime(b.createdAt)}{b.claimUntil ? ` · se reclama hasta ${dateTime(b.claimUntil)}` : ''}</p>
-      {free.length > 0 && <Button className="mt-3" size="sm" onClick={() => copy(free.map((l) => benefitLink(l.token)).join('\n'), `${free.length} links copiados`)}>Copiar {free.length} {free.length === 1 ? 'link libre' : 'links libres'}</Button>}
+      {free.length > 0 && <Button className="mt-3" size="sm" onClick={() => copyLinks(free.map((l) => benefitLink(l.token)))}>Copiar {free.length} {free.length === 1 ? 'link libre' : 'links libres'}</Button>}
+      {free.length > 1 && b.note && <p className="mt-1.5 text-[13px] text-muted">Copiando más de uno, el mensaje no se incluye: para mandarlo, copiá cada link por separado.</p>}
       <details className="mt-3">
         <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted hover:text-ink">Ver cada link</summary>
         <SelectAll sel={sel} noun="links" />
@@ -162,7 +172,7 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
             <span className="code mr-auto min-w-0 truncate text-xs">{l.token}</span>
             <span className="flex items-center gap-2">
               {l.revoked ? <Badge tone="bad">Anulado</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
-              {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copy(benefitLink(l.token), 'Link copiado')}>Copiar</Button>}
+              {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copyLinks([benefitLink(l.token)])}>Copiar</Button>}
               {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: '¿Anular este link?', text: 'Quien lo tenga ya no va a poder reclamar el beneficio.', ok: 'Anular', danger: true }) && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
             </span>
           </ListRow>
