@@ -41,3 +41,25 @@ test('dueño: crea un beneficio y copia los links', async ({ page, context }) =>
   expect(body.p_amount).toBe(20000);
   expect(body.p_links).toBe(2);
 });
+
+test('dueño: una entrada de regalo para varias personas (se puede borrar el 1 y escribir otro número)', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  let body: Record<string, unknown> = {};
+  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([])));
+  await page.route(/rpc\/create_benefit/, (r) => { body = JSON.parse(r.request().postData() || '{}'); return r.fulfill(json(['t1'])); });
+  await page.goto('/panel/beneficios');
+  await page.fill('#bn-title', 'Free para 3');
+  await page.locator('#bn-type').selectOption({ index: 1 });
+  const qty = page.locator('#bn-qty');
+  await qty.click();
+  await qty.press('Backspace');
+  await expect(qty).toHaveValue('');
+  await qty.pressSequentially('3');
+  await expect(qty).toHaveValue('3');
+  await page.locator('#bn-links').fill('1');
+  await page.getByRole('button', { name: 'Crear y copiar links' }).click();
+  await expect.poll(() => body.p_kind).toBe('entrada');
+  expect(body.p_quantity).toBe(3);
+  expect(body.p_links).toBe(1);
+});
