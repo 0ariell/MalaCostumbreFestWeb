@@ -45,15 +45,18 @@ export default function Beneficios() {
 
 function NewBenefit({ onCreated }: { onCreated: () => void }) {
   const db = useDB();
-  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: 5, ticketTypeId: '', quantity: 1, amount: 0, productId: '', pct: 0, category: '', claimUntil: '' });
+  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '' });
   const [busy, setBusy] = useState(false);
   const types = db.ticketTypes.filter((t) => !t.archivedAt);
   const products = db.products.filter((p) => p.active);
   const categories = [...new Set(products.map((p) => p.category))];
+  // Los números se escriben libres (se puede borrar el 1 y poner 3) y se acotan recién al crear.
+  const links = Math.max(1, Math.min(200, Math.floor(Number(f.links)) || 1));
+  const quantity = Math.max(1, Math.min(50, Math.floor(Number(f.quantity)) || 1));
   async function create() {
     setBusy(true);
     const r = await benefits.create({
-      title: f.title, kind: f.kind, links: f.links, ticketTypeId: f.ticketTypeId || undefined, quantity: f.quantity,
+      title: f.title, kind: f.kind, links, ticketTypeId: f.ticketTypeId || undefined, quantity,
       amount: f.amount || undefined, productId: f.productId || undefined, pct: f.pct || undefined, category: f.category || undefined,
       claimUntil: f.claimUntil ? new Date(f.claimUntil).toISOString() : undefined,
     });
@@ -97,7 +100,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
           </Field>
         )}
         {(f.kind === 'entrada' || f.kind === 'producto') && (
-          <Field label="Cantidad por link"><input id="bn-qty" className="input num" type="number" min={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: Math.max(1, Number(e.target.value) || 1) })} /></Field>
+          <Field label="Cantidad por link"><input id="bn-qty" className="input num" type="number" inputMode="numeric" min={1} max={50} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, '').slice(0, 2) })} onBlur={() => setF((x) => ({ ...x, quantity: String(quantity) }))} /></Field>
         )}
         {f.kind === 'saldo' && <Field label="Saldo por link"><MoneyInput id="bn-amount" className="input num" value={f.amount} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>}
         {f.kind === 'descuento' && (
@@ -112,7 +115,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
             </Field>
           </>
         )}
-        <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} /></Field>
+        <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" inputMode="numeric" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: e.target.value.replace(/\D/g, '').slice(0, 3) })} onBlur={() => setF((x) => ({ ...x, links: String(links) }))} /></Field>
         <Field label="Se puede reclamar hasta (opcional)" clear={() => setF({ ...f, claimUntil: '' })}><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
       </div>
       <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} onClick={create}>Crear y copiar links</Button>
