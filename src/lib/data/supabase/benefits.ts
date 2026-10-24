@@ -35,6 +35,16 @@ async function call<T>(method: string, path: string, body?: unknown, needAuth = 
 
 export const benefitLink = (token: string) => `${location.origin}/beneficio?c=${token}`;
 
+/**
+ * Texto para pegar en el chat con el cliente. Un solo link: "Mensaje: link" (si hay mensaje).
+ * Varios links: solo los links, cada uno en su párrafo (el mensaje no va, para no repetirlo).
+ */
+export function shareText(message: string | null | undefined, links: string[]): { text: string; withoutMessage: boolean } {
+  const msg = (message ?? '').trim();
+  if (links.length === 1) return { text: msg ? `${msg}${/[:.!?¡¿]$/.test(msg) ? ' ' : ': '}${links[0]}` : links[0], withoutMessage: false };
+  return { text: links.join('\n\n'), withoutMessage: !!msg };
+}
+
 export const benefits = {
   async create(input: { title: string; kind: BenefitKind; links: number; ticketTypeId?: string; quantity?: number; amount?: number; productId?: string; pct?: number; category?: string; note?: string; claimUntil?: string }): Promise<Result<string[]>> {
     return call<string[]>('POST', 'rpc/create_benefit', {
