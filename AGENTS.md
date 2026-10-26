@@ -72,7 +72,8 @@ temporal, sin red, sin pedir aprobaciones. La regla `~/.codex/rules/orca-orquest
   rodeos, reportalo como bloqueo.
 - **Cómo lo lanza el director** (Orca todavía no permite cambiar los argumentos en `worker-start`):
   1. `orca orchestration task-create --spec '<spec>' --json`
-  2. `orca terminal create --worktree <wt> --title <t> --command "codex --sandbox workspace-write --ask-for-approval never -m <modelo> -c model_reasoning_effort=<nivel>" --json`
+  2. `orca terminal create --worktree <wt> --title <t> --command "codex --sandbox workspace-write --ask-for-approval never -m <modelo> -c model_reasoning_effort=<nivel> -c service_tier=default" --json`
+     (`service_tier=default`: el modo "fast"/"priority" gasta el doble de cupo. La barra de Codex no debe decir "fast".)
   3. `orca terminal wait --terminal <h> --for tui-idle --timeout-ms 60000 --json`
   4. `orca orchestration worker-start --task <id> --terminal <h> --worktree <wt> --json`
   5. Al terminar: `worker-release` (queda `retained external_terminal`) y después `orca terminal close --terminal <h>`.
@@ -121,6 +122,8 @@ barra de estado de Codex o en su registro (`~/.codex/sessions`, campo `effort`).
 - `worker-release` puede devolver `retained` por `user_takeover`: la terminal queda abierta, no es un error.
 - En Windows PowerShell 5.1, un `--spec` con comillas dobles adentro se parte y Orca lo rechaza sin crear nada:
   escribí los specs sin comillas dobles (o mandá los detalles en un archivo y el spec solo lo nombra).
+- Desde Git Bash, `orca terminal send --text "/algo"` llega como una ruta (`C:/Program Files/Git/algo`): anteponé
+  `MSYS_NO_PATHCONV=1`.
 - `worker-start --agent codex` abre Codex con los argumentos por defecto de Orca, que hoy son
   `--dangerously-bypass-approvals-and-sandbox`. No uses esa vía: lanzá Codex como dice "Codex con sandbox".
 - Una regla "permitir siempre" amplia en `~/.codex/rules/` anula el sandbox. Ya se quitaron

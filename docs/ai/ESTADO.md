@@ -18,8 +18,27 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
 - [ ] R5. Revisión independiente de lo que toca plata o permisos; informe `docs/18-auditoria-rrpp.md`.
 - [ ] R6. Integración (PR, merge, migraciones y deploy) con registro de cambios en producción.
 
+- [x] R1 hecho: plan de Sonnet (1 USD, 7 turnos) aprobado: A auditoría servidor (Codex sol high) ∥ B auditoría
+  navegador (Sonnet medium) → C filtro (director) → D arreglos (Codex sol high crítico / luna low UI) → E revisión
+  (Opus high, solo plata/permisos). Al spec de servidor se sumaron áreas 8 (consistencia SQL↔front) y 9 (devoluciones).
+
+### En curso
+- Worktree `C:/Users/arlmp/orca/workspaces/MalaCostumbreFestWeb/rrpp`, rama `0ariell/rrpp` (desde main `265ef1a`),
+  `npm ci` hecho, `npm test` 245/245.
+- Run `run_7ab92816596f`. A: tarea `task_342d09be9156`, dispatch `ctx_e7b508edad07`, terminal
+  `term_1af366bd-92b7-4095-ab30-9e1facffe36f` → informe `C:/Users/arlmp/AppData/Local/Temp/mc-rrpp/informe-B.md`.
+- B: `claude -p` sonnet en segundo plano → `informe-F` en el scratchpad del director.
+
+### Bloqueos de esta misión
+- **No hay PostgreSQL local** y bajarlo fue denegado por el clasificador de permisos de Claude Code. GitHub Actions
+  falla al iniciar (`startup_failure`, desde antes) → `scripts/test-db` no corre en ningún lado. Consecuencia: las
+  migraciones de arreglo quedan en `supabase/pendientes/` sin aplicar a producción. Para destrabar: instalar
+  PostgreSQL 15+ (dueño) o arreglar Actions (Settings → Billing) y pasar `PGBIN`.
+- **Cloudflare Workers Builds falla en main y en todos los PR** (desde antes de esta misión): `main` no se publica
+  sola. Revisar el log en el panel de Cloudflare antes de dar por publicado algo.
+
 ### Próximo paso
-Lanzar el planificador Sonnet (`claude -p`, solo lectura).
+Esperar A (`check --wait`) y B; filtrar hallazgos (C) contra el código.
 
 ## Pendiente del dueño (no frena nada)
 Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-bypass-approvals-and-sandbox` por
@@ -28,6 +47,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
 
 ## Cambios en producción
 - (ninguno todavía)
+
+## Cambios en la máquina del dueño
+- 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
+  al apagar `/fast` en una terminal de Codex. Volver atrás: poner `service_tier = "priority"`.
 
 ## Orca
 - "Nested worker depth" = 2. Workers activos: ninguno (todo liberado y terminales cerradas).

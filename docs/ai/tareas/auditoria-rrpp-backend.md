@@ -1,6 +1,6 @@
 # Tarea: auditoría del sistema RRPP · base de datos y funciones (solo lectura)
 
-Asignada a: Codex líder (sandbox, `gpt-6.1-sol` · `high`). Coordinador: director (Claude). 2026-10-24.
+Asignada a: Codex (sandbox, `gpt-6.1-sol` · `high`) en el worktree `rrpp`. Coordinador: director (Claude). 2026-10-26.
 
 ## Objetivo
 Encontrar errores, huecos de seguridad y diferencias con las reglas de negocio en la parte de servidor del
@@ -29,6 +29,10 @@ sistema de públicas (RRPP). No arreglar nada: solo informar con evidencia.
    no plata ni datos de compradores ajenos. Revisá `promoter_board`, vistas y funciones `security definer`.
 6. **Links de venta, reservas y señas:** creación, reserva, seña → saldo, vencimiento y liberación de cupos.
 7. **Permisos:** quién puede ejecutar cada RPC del sistema y si la verificación de rol está dentro de la función.
+8. **Consistencia entre capas:** cómo calculan comisiones, objetivos y ranking el SQL y `src/lib/domain/reports.ts`
+   e `insights.ts`. Si difieren, el panel muestra un monto distinto del que se liquida.
+9. **Devoluciones:** en `mp-webhook` y `devolver-pago`, ¿una devolución total o parcial descuenta comisión y conteo de
+   objetivos? ¿Qué pasa si se devuelve después de marcar pagado (saldo negativo, saldo a favor del evento)?
 
 ## Permitido / prohibido
 - Permitido: leer archivos, `git log`/`git show`, `rg`. Escribir solo tu informe en tu carpeta temporal.
@@ -36,13 +40,15 @@ sistema de públicas (RRPP). No arreglar nada: solo informar con evidencia.
 
 ## Resultado esperado
 Informe en un archivo de tu carpeta temporal (lo pasás con `--report-path`) con:
-- Una fila por hallazgo: id (B1, B2…), severidad (crítica/alta/media/baja), área (1–7), archivo:línea de la
+- Una fila por hallazgo: id (B1, B2…), severidad (crítica/alta/media/baja), área (1–9), archivo:línea de la
   definición vigente, escenario concreto (quién hace qué y qué pasa), regla de negocio afectada y recomendación.
+- Columna "reproducible": el SQL o los pasos mínimos para un test que falle por el hallazgo.
+- Tabla "función o política → última definición (archivo:línea) → quién puede ejecutarla".
 - Lo que verificaste y está bien (breve), para no re-auditarlo.
 - Huecos de pruebas en `supabase/tests`.
 
 ## Aceptación
-Las 7 áreas revisadas; cada hallazgo con evidencia citable y escenario; sin cambios en el repo (`git status --short` vacío).
+Las 9 áreas revisadas; cada hallazgo con evidencia citable y escenario; sin cambios en el repo (`git status --short` vacío).
 
 ## Bloqueos
 Si algo depende de datos reales o de correr la base, marcalo como "a confirmar" con el motivo y seguí.

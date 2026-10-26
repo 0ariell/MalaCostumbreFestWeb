@@ -14,7 +14,7 @@ Vos redactás las instrucciones siguientes: el dueño no tiene que escribirte el
 ## Al empezar una sesión
 1. Leé el estado (ya importado arriba). Si hay una misión en curso, retomá desde "Próximo paso".
 2. Si figuran workers activos, consultalos antes de lanzar nada:
-   `orca orchestration run-use --run <id>`, `worker-list --run <id> --json`, `check --json`.
+   `orca orchestration run-use --id <id>`, `worker-list --run <id> --json`, `check --json`.
 3. Si el dueño trae un objetivo nuevo, reemplazá la sección de misión vigente (lo viejo va resumido al historial).
 
 ## Bucle operativo
