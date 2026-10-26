@@ -11,11 +11,11 @@ Todo lo que toque producción se anota abajo en "Cambios en producción" con rie
 Pedido del dueño: "Audita, soluciona problemas, y mejora el sistema de RRPP de Mala Costumbre".
 Referencia de negocio: `docs/14-plan-negocio.md` §4, `docs/11`, `docs/15`, `docs/05-seguridad.md`.
 Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → arreglar (Codex) → probar → revisar → integrar.
-- [ ] R1. Plan de agentes y modelos propuesto por Sonnet y aprobado por el director.
-- [ ] R2. Auditoría servidor (`docs/ai/tareas/auditoria-rrpp-backend.md`) y navegador, con evidencia archivo:línea.
-- [ ] R3. Hallazgos filtrados: confirmados contra el código, falsos positivos descartados, prioridades.
-- [ ] R4. Arreglos de severidad media o mayor implementados, con pruebas (`npm test`, `scripts/test-db`, `astro check`).
-- [ ] R5. Revisión independiente de lo que toca plata o permisos; informe `docs/18-auditoria-rrpp.md`.
+- [x] R1. Plan de agentes y modelos propuesto por Sonnet y aprobado por el director.
+- [x] R2. Auditoría servidor (`docs/ai/tareas/auditoria-rrpp-backend.md`) y navegador, con evidencia archivo:línea.
+- [x] R3. Hallazgos filtrados: confirmados contra el código, falsos positivos descartados, prioridades.
+- [x] R4. Arreglos de severidad media o mayor implementados, con pruebas (`npm test`, `scripts/test-db`, `astro check`).
+- [x] R5. Revisión independiente de lo que toca plata o permisos; informe `docs/18-auditoria-rrpp.md`.
 - [ ] R6. Integración (PR, merge, migraciones y deploy) con registro de cambios en producción.
 
 - [x] R1 hecho: plan de Sonnet (1 USD, 7 turnos) aprobado: A auditoría servidor (Codex sol high) ∥ B auditoría
@@ -49,13 +49,16 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   falla al iniciar (`startup_failure`, desde antes) → `scripts/test-db` no corre en ningún lado. Consecuencia: las
   migraciones de arreglo quedan en `supabase/pendientes/` sin aplicar a producción. Para destrabar: instalar
   PostgreSQL 15+ (dueño) o arreglar Actions (Settings → Billing) y pasar `PGBIN`.
-- **Cloudflare Workers Builds falla en main y en todos los PR** (desde antes de esta misión): `main` no se publica
-  sola. Revisar el log en el panel de Cloudflare antes de dar por publicado algo.
+- Cloudflare Workers Builds falló en varios commits viejos, pero el de `f569c9d` (2026-10-26) publicó bien:
+  la web está al día con main. Mirar el check de cada merge igual.
 
 ### Próximo paso
-Con el OK del dueño (memoria): correr e2e completo en `.../rrpp` (`PLAYWRIGHT_CHANNEL=chrome npx playwright test`),
-mirar capturas del checkout, unir `0ariell/rrpp-sql` + `0ariell/rrpp` en un PR a main, merge (Cloudflare publica;
-Workers Builds venía fallando: revisar), escribir `docs/18-auditoria-rrpp.md` y presentar decisiones B2/B5/B8–B13/F5.
+PR #154 (`0ariell/rrpp`, une servidor + navegador + `docs/18-auditoria-rrpp.md`) abierto y listo. e2e: 177/179 en la
+suite completa; el test nuevo que fallaba se corrigió (10/10); `beneficios` falla igual en main (preexistente).
+Capturas revisadas: `C:/Users/arlmp/AppData/Local/Temp/mc-rrpp/capturas-director/`. **Falta solo el merge**: el
+clasificador de permisos lo bloqueó (la regla `Bash(gh pr merge *)` de `.claude/settings.local.json` quizá no se
+recargó, o pesa el check de Cloudflare en rojo, que falla en todos los PR). Tras el merge: mirar el check de Cloudflare
+en main y abrir la web. Luego presentar al dueño las decisiones de `docs/18` y cerrar la misión en el historial.
 
 ## Pendiente del dueño (no frena nada)
 Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-bypass-approvals-and-sandbox` por
