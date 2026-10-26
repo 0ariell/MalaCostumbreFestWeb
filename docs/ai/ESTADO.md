@@ -32,14 +32,17 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   comisión; B13 organizador con código vende pero no se liquida; F5 autocompra con el propio código; B11 (fallo al
   preparar pago deja cupo retenido) queda para una segunda tanda.
 
-### En curso (R4)
-- Run `run_7ab92816596f`. Auditoría A liberada (`ctx_e7b508edad07`, terminal cerrada).
-- Servidor: worktree `C:/Users/arlmp/orca/workspaces/MalaCostumbreFestWeb/rrpp-sql` (rama `0ariell/rrpp-sql`),
-  tarea `task_b0367b543864`, dispatch `ctx_49b22469892c`, terminal `term_f464c1f8-630f-4237-84c1-dab151a695c9`,
-  spec `docs/ai/tareas/rrpp-arreglos-servidor.md` (B1, B3, B4, B6, B7, B14, B15 + RPC `promoter_public`).
-- Navegador: worktree `.../rrpp` (rama `0ariell/rrpp`), tarea `task_db4f45b48f05`, dispatch `ctx_47a02258affc`,
-  terminal `term_b3052013-a219-4b33-b975-cfa23f975572`, spec `docs/ai/tareas/rrpp-arreglos-navegador.md`.
-- Después: revisión independiente Opus (solo servidor y pago), juntar ambas ramas en un PR.
+### R4/R5: hecho salvo e2e completo (2026-10-26)
+- **Servidor: APLICADO en producción** (ver "Cambios en producción"). Rama `0ariell/rrpp-sql` (`c12721a`), pruebas
+  173/173 con PostgreSQL 18 local, revisión Opus aprobada con cambios ya aplicados. Workers liberados, terminales cerradas.
+- **Navegador:** rama `0ariell/rrpp` (`12be43e`), worktree `.../rrpp`. Codex hizo F1–F4, F6–F9, F12. El director
+  corrigió: link de seña no se bloquea por pública inactiva; "Quitar código" pasó de botón grande arriba a link chico
+  (invitaba a sacarle la venta a la pública). `npm test` 247/247, build OK, 9 e2e nuevos OK (según Codex, antes del
+  ajuste). **Falta:** suite e2e completa tras el ajuste del director (se cortó por falta de memoria de la PC) y
+  capturas nuevas del checkout. `e2e/beneficios.spec.ts` (portapapeles) falla también en main: preexistente, no es RRPP.
+- **Ejecutar pruebas de base local:** `scratchpad/test-db-local.ps1 -Repo <worktree>` (copia en este estado abajo) con
+  PostgreSQL 18 portable en `%LOCALAPPDATA%\mc-tools\pg\pgsqlin`. `scripts/test-db.ps1` se cuelga si se captura su
+  salida (pg_ctl hereda el handle): arrancar el servidor con `Start-Process -WindowStyle Hidden` y `WaitForExit()`.
 
 ### Bloqueos de esta misión
 - **No hay PostgreSQL local** y bajarlo fue denegado por el clasificador de permisos de Claude Code. GitHub Actions
@@ -50,7 +53,9 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   sola. Revisar el log en el panel de Cloudflare antes de dar por publicado algo.
 
 ### Próximo paso
-Esperar los dos `worker_done` (`check --wait`), verificar diffs y pruebas, revisión Opus del SQL.
+Con el OK del dueño (memoria): correr e2e completo en `.../rrpp` (`PLAYWRIGHT_CHANNEL=chrome npx playwright test`),
+mirar capturas del checkout, unir `0ariell/rrpp-sql` + `0ariell/rrpp` en un PR a main, merge (Cloudflare publica;
+Workers Builds venía fallando: revisar), escribir `docs/18-auditoria-rrpp.md` y presentar decisiones B2/B5/B8–B13/F5.
 
 ## Pendiente del dueño (no frena nada)
 Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-bypass-approvals-and-sandbox` por
