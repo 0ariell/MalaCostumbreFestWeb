@@ -28,9 +28,19 @@ test('anonimo: muestra el nombre publico en portada y checkout sin perfiles priv
   await page.goto('/checkout');
   await expect(page.getByText('De parte de Juana Publica.')).toBeVisible();
   await capture(page, 'checkout-nombre');
+});
+
+test('codigo valido por link: quitarlo es una accion discreta y anda con teclado', async ({ page, context }) => {
+  await login(context, 'cliente'); await cart(context);
+  await install(page, { latency: 0 }); await realCatalog(page);
+  await promoterPublic(page, { name: 'Juana', can_sell: true });
+  await page.goto('/checkout?r=juana');
+  await expect(page.getByText('De parte de Juana.')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'no existe' })).toHaveCount(0);
+  await capture(page, 'checkout-codigo-valido');
   await page.getByRole('button', { name: 'Quitar c\u00f3digo' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('De parte de Juana Publica.')).toHaveCount(0);
+  await expect(page.getByText('De parte de Juana.')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
 });
 
