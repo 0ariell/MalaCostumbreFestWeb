@@ -22,12 +22,24 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   navegador (Sonnet medium) → C filtro (director) → D arreglos (Codex sol high crítico / luna low UI) → E revisión
   (Opus high, solo plata/permisos). Al spec de servidor se sumaron áreas 8 (consistencia SQL↔front) y 9 (devoluciones).
 
-### En curso
-- Worktree `C:/Users/arlmp/orca/workspaces/MalaCostumbreFestWeb/rrpp`, rama `0ariell/rrpp` (desde main `265ef1a`),
-  `npm ci` hecho, `npm test` 245/245.
-- Run `run_7ab92816596f`. A: tarea `task_342d09be9156`, dispatch `ctx_e7b508edad07`, terminal
-  `term_1af366bd-92b7-4095-ab30-9e1facffe36f` → informe `C:/Users/arlmp/AppData/Local/Temp/mc-rrpp/informe-B.md`.
-- B: `claude -p` sonnet en segundo plano → `informe-F` en el scratchpad del director.
+- [x] R2 hecho: informe servidor (Codex, 15 hallazgos: 5 altos, 10 medios) en `C:/Users/arlmp/AppData/Local/Temp/mc-rrpp/informe-B.md`;
+  informe navegador (Sonnet, 13 hallazgos, 1 USD) en la misma carpeta, `informe-F.md`.
+- [x] R3 hecho: confirmados por el director B1, B4, B6, B7, B14, B15 (código leído), B3 plausible; F1, F3, F4, F6
+  confirmados, F7 bajado a baja. Filtro en `.../mc-rrpp/filtro-front.md`.
+  **Necesitan decisión del dueño (no se tocan):** B2 contracargo/ajuste manual sigue comisionando; B5 premio canjeado
+  y después ventas devueltas; B8 cambiar el % de comisión cambia lo histórico (recomendado: guardar % al vender);
+  B9 devolución parcial no descuenta comisión; B10 reportes no suman el saldo de la seña; B12 seña vencida pierde
+  comisión; B13 organizador con código vende pero no se liquida; F5 autocompra con el propio código; B11 (fallo al
+  preparar pago deja cupo retenido) queda para una segunda tanda.
+
+### En curso (R4)
+- Run `run_7ab92816596f`. Auditoría A liberada (`ctx_e7b508edad07`, terminal cerrada).
+- Servidor: worktree `C:/Users/arlmp/orca/workspaces/MalaCostumbreFestWeb/rrpp-sql` (rama `0ariell/rrpp-sql`),
+  tarea `task_b0367b543864`, dispatch `ctx_49b22469892c`, terminal `term_f464c1f8-630f-4237-84c1-dab151a695c9`,
+  spec `docs/ai/tareas/rrpp-arreglos-servidor.md` (B1, B3, B4, B6, B7, B14, B15 + RPC `promoter_public`).
+- Navegador: worktree `.../rrpp` (rama `0ariell/rrpp`), tarea `task_db4f45b48f05`, dispatch `ctx_47a02258affc`,
+  terminal `term_b3052013-a219-4b33-b975-cfa23f975572`, spec `docs/ai/tareas/rrpp-arreglos-navegador.md`.
+- Después: revisión independiente Opus (solo servidor y pago), juntar ambas ramas en un PR.
 
 ### Bloqueos de esta misión
 - **No hay PostgreSQL local** y bajarlo fue denegado por el clasificador de permisos de Claude Code. GitHub Actions
@@ -38,7 +50,7 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   sola. Revisar el log en el panel de Cloudflare antes de dar por publicado algo.
 
 ### Próximo paso
-Esperar A (`check --wait`) y B; filtrar hallazgos (C) contra el código.
+Esperar los dos `worker_done` (`check --wait`), verificar diffs y pruebas, revisión Opus del SQL.
 
 ## Pendiente del dueño (no frena nada)
 Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-bypass-approvals-and-sandbox` por
