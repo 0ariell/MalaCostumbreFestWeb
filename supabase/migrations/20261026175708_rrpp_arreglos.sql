@@ -1,4 +1,5 @@
--- Pendiente: B1, B3, B4, B6, B7, B14 y B15 de la auditoría RRPP.
+-- APLICADA en Supabase (versión 20261026175708). Arregla B1, B3, B4, B6, B7, B14 y B15 de la auditoría RRPP.
+-- Para volver atrás: supabase/volver-atras/20261026175708_rrpp_arreglos.sql (probado).
 -- Aditiva e idempotente: no modifica ventas ni pagos históricos. Aplicar completa.
 
 -- B1. Definición vigente: 20261018195125_pagar_publica_con_tope_y_auditoria.

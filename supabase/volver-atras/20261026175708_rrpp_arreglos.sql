@@ -1,5 +1,5 @@
--- VOLVER ATRÁS de 20261026_rrpp_arreglos (solo si hace falta). Restaura las definiciones
--- de producción tomadas el 2026-10-26 antes de aplicar. No toca datos.
+-- VOLVER ATRÁS de 20261026175708_rrpp_arreglos (solo si hace falta, NO es una migración). Restaura
+-- las definiciones de producción tomadas el 2026-10-26 antes de aplicar. No toca datos.
 do $d$
 declare v text; a text; b text;
 begin

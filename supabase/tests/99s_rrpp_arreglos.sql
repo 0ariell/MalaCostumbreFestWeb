@@ -48,7 +48,7 @@ select p.oid, pg_get_functiondef(p.oid) as def, p.proacl
     'public.promoter_board(uuid)'::regprocedure, 'private.visible_promoters(uuid)'::regprocedure,
     'public.create_order_for(uuid,uuid,jsonb,jsonb,text,text)'::regprocedure,
     'public.add_guest(uuid,text,text,guest_kind)'::regprocedure, 'public.promoter_public(uuid,text)'::regprocedure);
-\ir ../pendientes/20261026_rrpp_arreglos.sql
+\ir ../migrations/20261026175708_rrpp_arreglos.sql
 select pg_temp.check(not exists(select 1 from rrpp_defs d join pg_proc p on p.oid=d.oid
   where d.def <> pg_get_functiondef(p.oid) or d.proacl is distinct from p.proacl), 'reaplicación conserva definiciones y ACL');
 
