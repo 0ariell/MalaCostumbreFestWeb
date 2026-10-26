@@ -40,7 +40,7 @@ Cadena: planificar (Claude Sonnet) → auditar → filtrar (director/Opus) → a
   (invitaba a sacarle la venta a la pública). `npm test` 247/247, build OK, 9 e2e nuevos OK (según Codex, antes del
   ajuste). **Falta:** suite e2e completa tras el ajuste del director (se cortó por falta de memoria de la PC) y
   capturas nuevas del checkout. `e2e/beneficios.spec.ts` (portapapeles) falla también en main: preexistente, no es RRPP.
-- **Ejecutar pruebas de base local:** `scratchpad/test-db-local.ps1 -Repo <worktree>` (copia en este estado abajo) con
+- **Ejecutar pruebas de base local:** `docs/ai/herramientas/test-db-local.ps1 -Repo <worktree>` con
   PostgreSQL 18 portable en `%LOCALAPPDATA%\mc-tools\pg\pgsqlin`. `scripts/test-db.ps1` se cuelga si se captura su
   salida (pg_ctl hereda el handle): arrancar el servidor con `Start-Process -WindowStyle Hidden` y `WaitForExit()`.
 
