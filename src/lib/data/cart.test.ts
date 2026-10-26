@@ -47,6 +47,13 @@ describe('importación y vuelta desde login', () => {
     expect(cart.getCart()).toEqual({ vieja: 2 });
     expect(cart.getRef()).toBeNull();
   });
+  it('recorta barras finales del slug sin perder el retorno del pago', async () => {
+    vi.stubGlobal('location', { href: 'https://example.com/checkout?r=juani///&orden=order-id' });
+    const cart = await import('./cart');
+    cart.captureRefFromUrl();
+    expect(cart.getRef()).toBe('juani');
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', '/checkout?orden=order-id');
+  });
   it('capturar una pública conserva los parámetros de retorno del pago', async () => {
     vi.stubGlobal('location', { href: 'https://example.com/checkout?orden=order-id&r=juana&estado=aprobado' });
     const cart = await import('./cart');

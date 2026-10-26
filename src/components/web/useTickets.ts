@@ -1,3 +1,4 @@
+import { usePromoterPublic } from './usePromoterPublic';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
@@ -30,8 +31,7 @@ export function useTickets() {
     return () => { live = false; };
   }, []);
 
-  const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
-  const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
+  const { name: promoterName } = usePromoterPublic(ref);
   const lines = useMemo<Line[]>(
     () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
     [db, cart],
