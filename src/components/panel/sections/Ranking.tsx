@@ -14,6 +14,7 @@ export function useBoard(every = 30_000) {
   const load = useCallback(async () => {
     const r = await sales.promoterBoard();
     if (r.ok) { setBoard(r.value); setError(''); } else setError(r.error);
+    return r.ok ? r.value : null;
   }, []);
   useEffect(() => { void load(); const id = setInterval(load, every); return () => clearInterval(id); }, [load, every]);
   return { board, error, reload: load };
@@ -22,7 +23,7 @@ export function useBoard(every = 30_000) {
 const medal = (i: number) => `${i + 1}º`;
 
 export function RankingCard({ board, error, reload, showMoney = false }: { board: Board | null; error: string; reload: () => void; showMoney?: boolean | 'own' }) {
-  if (error && !board) return <ErrorState message={error} retry={reload} />;
+  if (error) return <ErrorState message={error} retry={reload} />;
   if (!board) return <SkeletonGroup className="flex flex-col gap-2"><Skeleton className="h-8 w-40" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</SkeletonGroup>;
   return (
     <Card>
@@ -41,7 +42,7 @@ export function RankingCard({ board, error, reload, showMoney = false }: { board
 
 function Row({ r, pos, basis, showMoney }: { r: BoardRow; pos: number; basis: Board['basis']; showMoney: boolean }) {
   // El objetivo se cobra sobre la base elegida (pagadas o ingresadas): el "faltan" usa la misma.
-  const counted = basis === 'ingresadas' ? r.checkedIn : r.entries;
+  const counted = goalCount(basis, r);
   const left = r.nextGoal ? r.nextGoal - counted : 0;
   return (
     <li className={`flex flex-col gap-1.5 border-b border-line py-3 last:border-0 ${r.me ? 'rounded-[var(--radius-ctl)] bg-violet/10 px-2' : ''}`}>
@@ -75,9 +76,13 @@ function Row({ r, pos, basis, showMoney }: { r: BoardRow; pos: number; basis: Bo
 /** Objetivos del evento (los activos se aplican a todos o a una pública puntual). */
 export function useGoals() {
   const [goals, setGoals] = useState<Goal[] | null>(null);
-  const load = useCallback(async () => { const r = await sales.goals(); setGoals(r.ok ? r.value : []); }, []);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    const r = await sales.goals();
+    if (r.ok) { setGoals(r.value); setError(''); } else setError(r.error);
+  }, []);
   useEffect(() => { void load(); }, [load]);
-  return { goals, reload: load };
+  return { goals, error, reload: load };
 }
 
 export interface Milestone { count: number; reward: number }
@@ -134,4 +139,8 @@ export function goalLine(entries: number, milestones: Milestone[], who: 'vos' | 
   const left = next.count - entries;
   const falta = who === 'vos' ? (left === 1 ? '¡Te falta 1!' : `Te faltan ${left}`) : (left === 1 ? '¡Le falta 1!' : `Le faltan ${left}`);
   return `${falta} para ${next.count} → ${money(next.reward)}`;
+}
+
+export function goalCount(basis: Board['basis'], row: Pick<BoardRow, 'entries' | 'checkedIn'>) {
+  return basis === 'ingresadas' ? row.checkedIn : row.entries;
 }

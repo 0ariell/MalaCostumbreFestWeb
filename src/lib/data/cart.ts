@@ -67,7 +67,7 @@ export function clearRef() { try { localStorage.removeItem(REF_KEY); } catch { /
 /** Lee ?r=slug de la URL (los links /r/slug redirigen acá). */
 export function captureRefFromUrl() {
   const url = new URL(location.href);
-  const p = url.searchParams.get('r');
+  const p = url.searchParams.get('r')?.replace(/\/+$/, '');
   if (p && validRef(p)) {
     setRef(p);
     url.searchParams.delete('r');

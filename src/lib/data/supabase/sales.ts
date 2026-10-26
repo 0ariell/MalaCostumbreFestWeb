@@ -49,6 +49,9 @@ async function rest<T>(method: string, path: string, body?: unknown): Promise<Re
 }
 
 export const sales = {
+  promoterPublic(code: string): Promise<Result<{ name: string; can_sell: boolean } | null>> {
+    return rpc('promoter_public', { p_event: activeEventId, p_code: code }, { anon: true, sync: false });
+  },
   /** Ranking de públicas (todos ven cantidades; la plata, cada uno la suya y los dueños todo). */
   async promoterBoard(): Promise<Result<Board>> {
     const r = await rpc<{ mode: Board['mode']; basis: Board['basis']; rows: Record<string, any>[] }>('promoter_board', { p_event: activeEventId }, { sync: false });
