@@ -58,7 +58,15 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
-- (ninguno todavía)
+- **2026-10-26 · Supabase, migración `20261026175708_rrpp_arreglos`** (rama `0ariell/rrpp-sql`): B1 pagos simultáneos,
+  B3 comisión neta de cupón, B4 privacidad de pública revocada, B6 atribución solo con rol comercial y código inválido
+  rechazado (salvo links de seña), B7 premios ajenos ocultos, B14 escalón mayor, B15 lista exige rol activo, y
+  `promoter_public` (solo nombre de pila). Pruebas: 173/173 con PostgreSQL 18 local; revisión Opus (aprobada con
+  cambios, aplicados). Antes de aplicar: 0 pagos a públicas, 0 ventas VIP con cupón atribuidas, modo acumulado → sin
+  efecto sobre liquidaciones. Verificado después: funciones nuevas, permisos, sin tildes rotas.
+  **Volver atrás:** `supabase/volver-atras/20261026175708_rrpp_arreglos.sql` (probado: tras aplicar y deshacer pasa la
+  suite vieja). **Riesgo:** el navegador viejo, ante un código inválido, ahora recibe error y suelta el código (antes
+  compraba sin atribución en silencio).
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
