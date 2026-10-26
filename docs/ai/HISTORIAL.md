@@ -20,3 +20,11 @@ leyéndola de `ESTADO.md` (Run `run_b94729df7613`, `task_d825b8838142` / `ctx_8e
 Hallazgo: el recorrido de capturas no cubre `/premios`, `/qr` ni `/staff/escaner` (sí deberían estar);
 `/r/[slug]` y `/prueba*` quedan afuera con motivo. El worker Claude por Orca (`ctx_e4fd65334a81`) se cerró
 sin aceptar el modo Bypass.
+
+## 2026-10-23 · Misión 4: configuración segura (S1–S3; S4 pasó a decisiones del dueño)
+Quitados de `.claude/settings.json` los permisos automáticos de SQL, migraciones, deploy y secretos. Codex con sandbox
+probado con workers reales (Run `run_1754a5af2a38`): el primer worker anuló el sandbox por una regla "permitir
+siempre" de `powershell.exe -Command` en `~/.codex/rules/default.rules` (respaldo `.bak-20261023`); quitada esa regla
+y la de `curl.exe -L --fail`, el segundo worker quedó bien encerrado. Regla `~/.codex/rules/orca-orquestacion.rules`
+(copia en `docs/ai/codex/`). Lección: los mensajes de Codex a Orca van entre comillas simples y en texto plano.
+Commit local `4219f19`.

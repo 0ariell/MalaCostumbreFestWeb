@@ -100,8 +100,11 @@ barra de estado de Codex o en su registro (`~/.codex/sessions`, campo `effort`).
 | Trivial (pocos comandos, una línea) | quien la detecta, sin agente | — | — |
 | Simple (1–2 archivos, sin ambigüedad) | un worker o el líder | `gpt-6-luna` · `low` | `sonnet` · `low` |
 | Mediana (varios archivos, pruebas) | líder | `gpt-6.1-sol` · `medium` | `sonnet` · `medium` |
-| Compleja (diseño, refactor amplio) | líder | `gpt-6.1-sol` · `high`; `gpt-6-astra` · `high` si falla o es muy difícil | `opus` · `high` |
-| Crítica (pagos, auth, RLS/SQL, arquitectura) | líder + verificación independiente | `gpt-6-astra` · `high` (`xhigh` solo si se justifica) | revisor `opus` · `high` |
+| Compleja (diseño, refactor amplio) | líder | `gpt-6.1-sol` · `high` | `opus` · `high` |
+| Crítica (pagos, auth, RLS/SQL, arquitectura) | líder + verificación independiente | `gpt-6.1-sol` · `high` (`xhigh` solo si se justifica) | revisor `opus` · `high` |
+
+- **Nunca `gpt-6-astra`** (decisión del dueño, 2026-10-26): gasta demasiado cupo y frena el trabajo. Si `gpt-6.1-sol`
+  no alcanza, se divide la tarea o se escala al director; no se sube a astra.
 
 - Los workers de Orca son Codex. Claude no se lanza como worker de Orca: Orca lo abre con
   `--dangerously-skip-permissions` y ese aviso no se acepta. Una revisión independiente con Claude va sin interfaz:
