@@ -2,13 +2,17 @@
  * Usuarios registrados (solo dueños): cada cuenta creada en la web y qué tiene en esta fiesta.
  * El servidor arma la lista; acá se lee, se filtra y se resume en palabras simples.
  */
+export type Vibe = 'cornudo' | 'infiel';
+export const VIBE_LABEL: Record<Vibe, string> = { cornudo: 'Cornudo', infiel: 'Infiel' };
 export interface PersonTicket { type: string; status: 'valida' | 'usada' | string; holder: string }
 export interface Person {
   id: string; name: string; email: string; dni: string | null; phone: string | null; birthDate: string | null;
   news: boolean; createdAt: string; lastSignIn: string | null; verified: boolean;
   purchases: number; spent: number; lastPurchase: string | null; pending: number; refunded: number;
   tickets: number; inside: number; ticketList: PersonTicket[]; balance: number | null;
-  gifts: number; giftList: string[]; roles: string[]; blocked: boolean; lastVisit: string | null; views: number;
+  gifts: number; giftList: string[]; roles: string[];
+  /** Lo que eligió al comprar: cornudo o infiel (null si nunca eligió). */
+  vibe: Vibe | null; blocked: boolean; lastVisit: string | null; views: number;
 }
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
@@ -24,6 +28,7 @@ export function parsePeople(rows: unknown): Person[] {
     ticketList: Array.isArray(r.detalle) ? r.detalle.map((t: any) => ({ type: str(t?.tipo) ?? 'Entrada', status: str(t?.estado) ?? 'valida', holder: str(t?.titular) ?? '' })) : [],
     balance: r.saldo == null ? null : num(r.saldo), gifts: num(r.regalos),
     giftList: Array.isArray(r.regalos_detalle) ? r.regalos_detalle.filter((g: unknown) => typeof g === 'string') : [],
+    vibe: r.bando === 'cornudo' || r.bando === 'infiel' ? r.bando : null,
     roles: Array.isArray(r.roles) ? r.roles.filter((x: unknown) => typeof x === 'string') : [],
     blocked: !!r.bloqueado, lastVisit: str(r.ultima_visita), views: num(r.vistas),
   }));
@@ -32,13 +37,15 @@ export function parsePeople(rows: unknown): Person[] {
 /** Tiene entrada: compró, se la pasaron o la reclamó con un regalo. */
 export const hasTicket = (p: Person) => p.tickets > 0;
 
-export type PeopleFilter = 'todos' | 'con-entrada' | 'sin-entrada' | 'pendiente' | 'regalos' | 'equipo';
+export type PeopleFilter = 'todos' | 'con-entrada' | 'sin-entrada' | 'pendiente' | 'regalos' | 'cornudos' | 'infieles' | 'equipo';
 export const PEOPLE_FILTERS: { id: PeopleFilter; label: string }[] = [
   { id: 'todos', label: 'Todos' },
   { id: 'con-entrada', label: 'Con entrada' },
   { id: 'sin-entrada', label: 'Sin entrada' },
   { id: 'pendiente', label: 'Pago pendiente' },
   { id: 'regalos', label: 'Con regalos' },
+  { id: 'cornudos', label: 'Cornudos' },
+  { id: 'infieles', label: 'Infieles' },
   { id: 'equipo', label: 'Equipo' },
 ];
 const MATCH: Record<PeopleFilter, (p: Person) => boolean> = {
@@ -47,6 +54,8 @@ const MATCH: Record<PeopleFilter, (p: Person) => boolean> = {
   'sin-entrada': (p) => !hasTicket(p) && !p.roles.length,
   pendiente: (p) => p.pending > 0 && !hasTicket(p),
   regalos: (p) => p.gifts > 0,
+  cornudos: (p) => p.vibe === 'cornudo',
+  infieles: (p) => p.vibe === 'infiel',
   equipo: (p) => p.roles.length > 0,
 };
 

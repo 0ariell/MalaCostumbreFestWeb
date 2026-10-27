@@ -52,6 +52,7 @@ select pg_temp.check(track_page_events(:'ev', 'visitante-spam-1', 'sesion-spam-1
 reset role;
 
 \echo '99s. Usuarios registrados'
+update orders set vibe = 'infiel' where buyer_id = :'client' and status = 'pagada';
 select count(*) as reales from profiles p where not exists (select 1 from sandbox_accounts s where s.user_id = p.id) \gset
 set role authenticated;
 select pg_temp.as_user(:'door');
@@ -61,6 +62,8 @@ select registered_users(:'ev') as u \gset
 select pg_temp.check(jsonb_array_length(:'u'::jsonb) = :reales, 'están todas las cuentas reales (sin las de prueba)');
 select pg_temp.check((select (x->>'compras')::int >= 1 and (x->>'entradas')::int >= 1 and (x->>'gastado')::int > 0 from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'client'), 'el cliente compró');
 select pg_temp.check((select (x->>'vistas')::int = 1 and x->>'ultima_visita' is not null from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'client'), 'sus visitas a la web');
+select pg_temp.check((select x->>'bando' = 'infiel' from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'client'), 'cornudo o infiel');
+select pg_temp.check((select x->'bando' = 'null'::jsonb from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'other'), 'sin elegir bando');
 select pg_temp.check((select (x->>'compras')::int = 0 and (x->>'entradas')::int = 0 from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'other'), 'otro no compró');
 select pg_temp.check((select x->'roles' = '["owner"]'::jsonb from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'owner'), 'roles del equipo');
 select pg_temp.check((select x->'roles' = '[]'::jsonb from jsonb_array_elements(:'u'::jsonb) x where x->>'id' = :'client'), 'cliente no es equipo');
