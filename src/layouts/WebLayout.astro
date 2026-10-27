@@ -38,4 +38,9 @@ const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
       </nav>
     </div>
   </footer>
+  <!-- Analíticas propias: visitas, clics y hasta dónde baja la gente (ver src/lib/analytics). -->
+  <script>
+    import { startTracking } from '@/lib/analytics/track';
+    startTracking();
+  </script>
 </BaseLayout>

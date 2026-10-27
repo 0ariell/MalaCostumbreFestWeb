@@ -2,6 +2,7 @@
 -- esquema auth, auth.uid() leído del JWT simulado, y los roles anon/authenticated/service_role.
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}');
+alter table auth.users add column if not exists created_at timestamptz default now(), add column if not exists last_sign_in_at timestamptz, add column if not exists email_confirmed_at timestamptz;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

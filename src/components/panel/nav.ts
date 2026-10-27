@@ -37,6 +37,8 @@ export const NAV: NavItem[] = [
   { section: 'ventas-equipo', label: 'Ventas de mi equipo', icon: 'receipt', perms: ['sales.view_team'], roles: ['organizador'], group: 'Mi actividad' },
   { section: 'publicas', label: 'Públicas', short: 'Públicas', icon: 'users', perms: ['sales.view_all'], group: 'Día a día' },
   { section: 'beneficios', label: 'Beneficios y premios', icon: 'star', perms: ['config.edit'], group: 'Día a día' },
+  { section: 'personas', label: 'Usuarios registrados', short: 'Usuarios', icon: 'users', perms: ['users.manage'], roles: ['owner'], group: 'Día a día' },
+  { section: 'analiticas', label: 'Analíticas de la web', short: 'Analíticas', icon: 'chart', perms: ['users.manage'], roles: ['owner'], group: 'Día a día' },
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
   { section: 'entradas', label: 'Precios y entradas', icon: 'ticket', perms: ['config.edit'], group: 'Configuración' },
