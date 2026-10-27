@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'rea
 import { audience } from '@/lib/data/supabase/audience';
 import { downloadCsv } from '@/lib/csv';
 import { dateTime, money, pct } from '@/lib/domain/money';
-import { filterPeople, PEOPLE_FILTERS, PEOPLE_SORTS, ROLE_LABEL, summarizePeople, type PeopleFilter, type PeopleSort, type Person } from '@/lib/domain/people';
+import { filterPeople, PEOPLE_FILTERS, PEOPLE_SORTS, ROLE_LABEL, summarizePeople, VIBE_LABEL, type PeopleFilter, type PeopleSort, type Person } from '@/lib/domain/people';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/DataState';
 import { Icon } from '@/components/ui/Icon';
@@ -43,9 +43,9 @@ export default function Personas() {
 
   function exportCsv() {
     downloadCsv('usuarios-registrados.csv', [
-      ['Nombre', 'Mail', 'DNI', 'Teléfono', 'Se registró', 'Último ingreso', 'Última visita', 'Entradas', 'Compras pagadas', 'Gastó', 'Pendientes', 'Regalos', 'Saldo barra', 'Equipo', 'Acepta novedades'],
+      ['Nombre', 'Mail', 'DNI', 'Teléfono', 'Se registró', 'Último ingreso', 'Última visita', 'Entradas', 'Compras pagadas', 'Gastó', 'Pendientes', 'Regalos', 'Saldo barra', 'Equipo', 'Cornudo o infiel', 'Acepta novedades'],
       ...shown.map((p) => [p.name, p.email, p.dni ?? '', p.phone ?? '', p.createdAt ? dateTime(p.createdAt) : '', p.lastSignIn ? dateTime(p.lastSignIn) : '', p.lastVisit ? dateTime(p.lastVisit) : '',
-        p.tickets, p.purchases, p.spent, p.pending, p.gifts, p.balance ?? '', p.roles.map((r) => ROLE_LABEL[r] ?? r).join(', '), p.news ? 'Sí' : 'No']),
+        p.tickets, p.purchases, p.spent, p.pending, p.gifts, p.balance ?? '', p.roles.map((r) => ROLE_LABEL[r] ?? r).join(', '), p.vibe ? VIBE_LABEL[p.vibe] : '', p.news ? 'Sí' : 'No']),
     ]);
   }
   async function copyMails() {
@@ -127,6 +127,7 @@ function PersonRow({ p, open, toggle }: { p: Person; open: boolean; toggle: () =
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate font-medium">{p.name}</span>
             {p.roles.map((r) => <Badge key={r} tone="vio">{ROLE_LABEL[r] ?? r}</Badge>)}
+            {p.vibe && <Badge>{VIBE_LABEL[p.vibe]}</Badge>}
             {p.blocked && <Badge tone="bad">Bloqueado</Badge>}
           </span>
           <span className="block truncate text-sm text-muted">{p.email}</span>
@@ -148,6 +149,7 @@ function PersonRow({ p, open, toggle }: { p: Person; open: boolean; toggle: () =
           <Item label="Teléfono" value={p.phone ?? 'Sin cargar'} num />
           <Item label="Mail" value={p.verified ? 'Confirmado' : 'Sin confirmar'} />
           <Item label="Novedades" value={p.news ? 'Acepta recibir' : 'No acepta'} />
+          <Item label="Cornudo o infiel" value={p.vibe ? VIBE_LABEL[p.vibe] : 'No eligió'} />
         </dl>
         <dl className="grid content-start gap-y-1.5">
           <Item label="Se registró" value={when(p.createdAt || null)} />

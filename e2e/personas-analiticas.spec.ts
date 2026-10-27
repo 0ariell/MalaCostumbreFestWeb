@@ -9,8 +9,8 @@ const dayStart = (d: number) => new Date(Math.floor((Date.now() - 3 * 36e5) / 86
 const usuarios = [
   { id: 'u1', nombre: 'Ana Gómez', email: 'ana@mail.com', dni: '40111222', telefono: '1155550000', alta: ago(30), ultimo_ingreso: ago(2), verificado: true, novedades: true,
     compras: 1, gastado: 45000, entradas: 2, adentro: 1, detalle: [{ tipo: 'ENTRADA GENERAL', estado: 'usada', titular: 'Ana Gómez' }, { tipo: 'ENTRADA GENERAL', estado: 'valida', titular: 'Sofi Ruiz' }],
-    saldo: 8000, regalos: 1, regalos_detalle: ['Trago de bienvenida'], roles: [], ultima_visita: ago(1), vistas: 12 },
-  { id: 'u2', nombre: 'Bruno Paz', email: 'bruno@mail.com', alta: ago(200), verificado: true, novedades: true, compras: 0, entradas: 0, pendientes: 1, roles: [], ultima_visita: ago(50), vistas: 4 },
+    saldo: 8000, bando: 'infiel', regalos: 1, regalos_detalle: ['Trago de bienvenida'], roles: [], ultima_visita: ago(1), vistas: 12 },
+  { id: 'u2', nombre: 'Bruno Paz', email: 'bruno@mail.com', alta: ago(200), verificado: true, novedades: true, compras: 0, entradas: 0, pendientes: 1, bando: 'cornudo', roles: [], ultima_visita: ago(50), vistas: 4 },
   { id: 'u3', nombre: 'Carla Ríos', email: 'carla@mail.com', alta: ago(5), verificado: false, novedades: false, compras: 0, entradas: 0, roles: [] },
   { id: 'u4', nombre: 'Rami Puerta', email: 'rami@mail.com', alta: ago(400), verificado: true, roles: ['puerta'] },
 ];
@@ -53,6 +53,11 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     await expect(page.getByRole('button', { name: /Ana Gómez/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Rami Puerta/ })).toHaveCount(0);
     await expect(page.getByText(/1 persona aceptó recibir novedades/)).toBeVisible();
+    await page.getByRole('radio', { name: /Cornudos/ }).click();
+    await expect(page.getByRole('button', { name: /Bruno Paz/ })).toContainText('Cornudo');
+    await page.getByRole('radio', { name: /Infieles/ }).click();
+    await expect(page.getByRole('button', { name: /Ana Gómez/ })).toContainText('Infiel');
+    await expect(page.getByRole('button', { name: /Bruno Paz/ })).toHaveCount(0);
     await page.getByRole('radio', { name: /Todos/ }).click();
     await page.getByRole('searchbox').fill('sofi');
     await expect(page.getByText('Nadie con esos filtros')).toBeVisible();
