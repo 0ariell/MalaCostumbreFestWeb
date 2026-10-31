@@ -4,6 +4,7 @@ import type { InboundEmail } from '@/lib/data/supabase/inbox';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, Empty, Stat, StatGrid } from '@/components/ui/primitives';
 import { PageHeader } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 
@@ -30,6 +31,7 @@ export default function Bandeja() {
   }, []);
 
   useEffect(() => { if (can('inbox.view')) void load(); }, [can, load]);
+  useLiveRefresh(['inbound_emails'], () => { if (can('inbox.view')) void load(); }, 60_000);
 
   async function selectEmail(email: InboundEmail) {
     setSelectedId(email.id);

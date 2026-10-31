@@ -12,6 +12,7 @@ import { Badge, Card, CardTitle, EmptyState, Field, ListBox, Progress, SectionLa
 import { toast } from '@/components/ui/toast';
 import { RankBars, Segmented, TimeChart } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const PLACES: { id: ScanPlace | ''; label: string }[] = [{ id: 'puerta', label: 'Puerta' }, { id: 'barra', label: 'Barra' }, { id: '', label: 'Todos' }];
 const RESULTS = [{ id: '' as const, label: 'Todos' }, { id: 'validos' as const, label: 'Válidos' }, { id: 'invalidos' as const, label: 'Rechazados' }];
@@ -73,11 +74,8 @@ export default function Escaneos() {
   }, [span]);
   useEffect(() => { setRows(null); void load(); }, [load]);
   useEffect(() => { void loadSummary(); }, [loadSummary]);
-  // De noche se mira en vivo: se actualiza solo cada 15 segundos.
-  useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') { void load(); void loadSummary(); } }, 15_000);
-    return () => clearInterval(id);
-  }, [load, loadSummary]);
+  // De noche se mira en vivo: cada QR leído aparece al instante (con respaldo cada 15 s si se corta la señal).
+  useLiveRefresh(['qr_scans', 'tickets', 'checkins'], () => { void load(); void loadSummary(); }, 15_000);
 
   async function exportCsv() {
     setExporting(true);

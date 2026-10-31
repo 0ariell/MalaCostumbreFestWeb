@@ -20,6 +20,8 @@ import { PairDialog } from './bar/PairDialog';
 import { RemoteScanner } from './bar/RemoteScanner';
 import { useBarLive } from './bar/useBarLive';
 import { isNewer, parsePair, peersLabel, type LiveSale } from '@/lib/door/barLive';
+import { useLiveRefresh } from '@/lib/realtime/changes';
+import { stockLevel, stockText, type StockLeft } from '@/lib/domain/barControl';
 
 /**
  * Barra simple (plan 14 · §8): tocar lo que se llevó → Efectivo o Transferencia → listo.
@@ -79,9 +81,15 @@ export default function BarApp() {
     if (!session.user) return;
     void refresh();
     const early = setTimeout(() => setReady(true), 4000);
-    const id = setInterval(() => { if (navigator.onLine) void refresh(); }, 30_000);
-    return () => { clearTimeout(early); clearInterval(id); };
+    return () => { clearTimeout(early); };
   }, [session.user, refresh]);
+  // En vivo: un pedido resuelto, una caja cerrada o un precio nuevo se nota al instante (respaldo cada 30 s sin señal).
+  useLiveRefresh(['bar_shifts', 'bar_void_requests', 'bar_products', 'bar_closings'], () => { if (session.user && navigator.onLine) void refresh(); }, 30_000);
+  // Stock en vivo: "Quedan 3" o "Agotado" en los productos que se cuentan (se actualiza con cada venta y cada conteo).
+  const [stock, setStock] = useState<Record<string, StockLeft>>({});
+  const loadStock = useCallback(async () => { const r = await bar.stockLeft(); if (r.ok) setStock(r.value); }, []);
+  useEffect(() => { if (session.user) void loadStock(); }, [session.user, loadStock]);
+  useLiveRefresh(['bar_sales', 'bar_stock_counts', 'bar_products'], () => { if (session.user && navigator.onLine) void loadStock(); }, 30_000);
   useEffect(() => { if (online && session.user) void refresh(); }, [online, session.user, refresh]);
   // Avisa cuando el encargado resolvió un pedido, o cuando le llega uno nuevo a un encargado.
   const seen = useRef<{ status: Map<string, string>; toResolve: number } | null>(null);
@@ -256,11 +264,16 @@ export default function BarApp() {
               <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))]">
                 {products.filter((p) => p.category === c).map((p) => {
                   const q = cart[p.id] ?? 0;
+                  const level = stockLevel(stock[p.id]);
+                  const left = stockText(stock[p.id]);
                   return (
-                    <button key={p.id} type="button" onClick={() => add(p.id, 1)} aria-label={`${p.name}, ${money(p.price)}${q ? `, ${q} en el pedido` : ''}`}
+                    <button key={p.id} type="button" onClick={() => add(p.id, 1)} aria-label={`${p.name}, ${money(p.price)}${left ? `, ${left.toLowerCase()}` : ''}${q ? `, ${q} en el pedido` : ''}`}
                       className={`relative flex min-h-[88px] cursor-pointer flex-col justify-between gap-2 rounded-[var(--radius-ctl)] p-3 text-left transition-colors duration-150 active:bg-surface-3 ${q ? 'bg-chrome/15 ring-2 ring-chrome ring-inset' : 'bg-surface hover:bg-surface-2'}`}>
                       <span className="pr-9 text-[17px] leading-tight font-semibold">{p.name}</span>
-                      <span className="num text-[15px] text-muted">{money(p.price)}</span>
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <span className="num text-[15px] text-muted">{money(p.price)}</span>
+                        {left && level !== 'ok' && <span className={`text-[13px] font-semibold ${level === 'agotado' ? 'text-bad-ink' : 'text-warn-ink'}`}>{left}</span>}
+                      </span>
                       {q ? <span className="num absolute top-2.5 right-2.5 grid min-w-8 place-items-center rounded-full bg-chrome px-1.5 py-0.5 text-base font-bold text-on-chrome">{q}</span> : null}
                     </button>
                   );

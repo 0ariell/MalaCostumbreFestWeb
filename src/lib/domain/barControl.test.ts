@@ -107,3 +107,39 @@ describe('lectura de lo que manda el servidor', () => {
     expect(c.shifts[0]).toMatchObject({ name: 'Ana', station: 'Barra 1', float: 1, voids: 7, voidsWithRequest: 9, withdrawn: 10, expected: 11, counted: null, difference: null });
   });
 });
+
+describe('stock en vivo', () => {
+  it('lee cuántas quedan y avisa cuando se acaba', async () => {
+    const { parseStockLeft, stockLevel, stockText, lowThreshold } = await import('./barControl');
+    const m = parseStockLeft([{ id: 'a', quedan: 11, base: 16 }, { id: 'b', quedan: 0, base: 12 }, { id: 'c', quedan: 2, base: 40 }, { id: 'x' }]);
+    expect(Object.keys(m)).toEqual(['a', 'b', 'c']);
+    expect(lowThreshold(40)).toBe(6);
+    expect(lowThreshold(4)).toBe(2);
+    expect(stockLevel(m.a)).toBe('ok');
+    expect(stockLevel(m.b)).toBe('agotado');
+    expect(stockLevel(m.c)).toBe('bajo');
+    expect(stockLevel({ left: -3, base: 10 })).toBe('agotado');
+    expect(stockLevel(undefined)).toBeNull();
+    expect(stockText(m.b)).toBe('Agotado');
+    expect(stockText(m.c)).toBe('Quedan 2');
+  });
+});
+
+describe('carga de stock', () => {
+  const row = (x: Partial<import('./barControl').StockRow> = {}) => ({ id: 'a', name: 'Fernet', category: 'botellas', price: 50000, units: 1, opening: 10, openingAt: null, closing: null, closingAt: null, restocks: 6, shrink: 1, sold: 4, should: 11, missing: null, ...x });
+  it('el cierre es a ciegas: nunca dice cuántas deberían quedar', async () => {
+    const { stockHint } = await import('./barControl');
+    expect(stockHint(row(), 'cierre')).not.toMatch(/11|deber/i);
+    expect(stockHint(row(), 'reposicion')).toBe('Ya entraron 6 · quedan 11');
+    expect(stockHint(row(), 'merma')).toBe('Ya cargaste 1 · quedan 11');
+    expect(stockHint(row({ opening: null, should: null }), 'apertura')).toBe('Sin contar todavía');
+    expect(stockHint(row({ units: 2 }), 'apertura')).toBe('Contaste 10 al abrir · cada venta gasta 2');
+  });
+  it('arranca con lo ya contado y muestra las diferencias del cierre', async () => {
+    const { startValue, stockDifferences } = await import('./barControl');
+    expect(startValue(row(), 'apertura')).toBe(10);
+    expect(startValue(row(), 'reposicion')).toBeNull();
+    const diffs = stockDifferences([row({ closing: 8, missing: 3 }), row({ id: 'b', name: 'Gin', closing: 5, missing: 0 }), row({ id: 'c', name: 'Vodka', price: 10000, closing: 7, missing: -1 })]);
+    expect(diffs).toEqual([{ id: 'a', name: 'Fernet', missing: 3, value: 150000 }, { id: 'c', name: 'Vodka', missing: -1, value: -10000 }]);
+  });
+});

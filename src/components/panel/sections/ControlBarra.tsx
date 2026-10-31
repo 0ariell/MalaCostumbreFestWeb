@@ -5,12 +5,15 @@ import { Badge, EmptyState, Field, ListBox, Modal, SectionLabel, Stat, StatGrid,
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { toast } from '@/components/ui/toast';
 import { bar } from '@/lib/door/bar';
-import { barFlags, CASH_TOLERANCE, nightTotals, parseControl, type Control, type ControlRequest, type ControlShift, type Flag } from '@/lib/domain/barControl';
+import { barFlags, CASH_TOLERANCE, nightTotals, parseControl, stockLevel, type Control, type ControlRequest, type ControlShift, type Flag } from '@/lib/domain/barControl';
 import { money, time } from '@/lib/domain/money';
 import { StockCount } from '@/components/staff/bar/StockCount';
 import { PageHeader, SectionSkeleton } from './shared';
 import { BarMarginSection } from './BarMarginSection';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
+/** Todo lo que cambia el control de la barra. */
+const BAR_TABLES = ['bar_sales', 'bar_shifts', 'bar_closings', 'bar_withdrawals', 'bar_void_requests', 'bar_stock_counts', 'bar_products', 'bar_product_costs', 'wallet_txns'];
 const signed = (n: number) => (n === 0 ? '$0' : n > 0 ? `+${money(n)}` : money(n));
 const itemsText = (items: { name: string; quantity: number }[]) => items.map((i) => `${i.quantity}× ${i.name}`).join(', ') || 'Sin detalle';
 function ago(iso: string, now: number) {
@@ -49,11 +52,8 @@ export default function ControlBarra() {
     if (r.ok) { setRaw(r.value); setError(''); setUpdatedAt(Date.now()); } else setError(r.error);
     setNow(Date.now());
   }, []);
-  useEffect(() => {
-    void load();
-    const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 20_000);
-    return () => clearInterval(id);
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(BAR_TABLES, () => { void load(); }, 20_000);
 
   const control: Control | null = useMemo(() => (raw ? parseControl(raw) : null), [raw]);
   const flags = useMemo(() => (control ? barFlags(control, now) : []), [control, now]);
@@ -80,6 +80,8 @@ export default function ControlBarra() {
   if (error && !raw) return <><PageHeader title="Control de barra" /><ErrorState title="No pudimos cargar el control de barra." message={error} retry={() => void load()} /></>;
   if (!control || !totals) return <><PageHeader title="Control de barra" /><SectionSkeleton /></>;
 
+  // Durante la noche (abierto y sin cierre), lo que se está acabando va arriba de la tabla.
+  const running = control.stock.filter((p) => p.should !== null && p.closing === null && stockLevel({ left: p.should, base: (p.opening ?? 0) + p.restocks }) !== 'ok');
   const missingValue = control.stock.reduce((a, p) => a + (p.missing && p.missing > 0 ? p.missing * p.price : 0), 0);
   const ordered = [...control.shifts].sort((a, b) => Number(a.closed) - Number(b.closed) || b.openedAt.localeCompare(a.openedAt));
 
@@ -179,9 +181,16 @@ export default function ControlBarra() {
             Marcá cuáles (botellas, cervezas) y contalas al abrir y al cerrar: así se detecta un trago cobrado de menos.
           </EmptyState>
         ) : (
+          <>
+          {running.length > 0 && (
+            <p role="status" className="mb-3 rounded-[var(--radius-ctl)] bg-warn/12 px-4 py-2.5 text-[15px]">
+              <b>Se están acabando:</b> {running.map((p, i) => <span key={p.id}>{i ? ', ' : ' '}{p.name} <span className="num font-semibold">({stockLevel({ left: p.should!, base: (p.opening ?? 0) + p.restocks }) === 'agotado' ? 'agotado' : `quedan ${p.should}`})</span></span>)}.
+              <span className="text-muted"> Avisale al depósito o cargá lo que entró.</span>
+            </p>
+          )}
           <ListBox className="!px-0 sm:!px-0">
             <TableWrap>
-              <thead><tr><th>Producto</th><th className="text-right">Al abrir</th><th className="text-right">Entraron</th><th className="text-right">Rotas</th><th className="text-right">Vendidas</th><th className="text-right">Debería quedar</th><th className="text-right">Al cerrar</th><th className="text-right">Diferencia</th></tr></thead>
+              <thead><tr><th>Producto</th><th className="text-right">Al abrir</th><th className="text-right">Entraron</th><th className="text-right">Rotas</th><th className="text-right">Vendidas</th><th className="text-right">Quedan</th><th className="text-right">Al cerrar</th><th className="text-right">Diferencia</th></tr></thead>
               <tbody>
                 {control.stock.map((p) => (
                   <tr key={p.id}>
@@ -190,7 +199,7 @@ export default function ControlBarra() {
                     <td className="num text-right">{p.opening === null ? '—' : p.restocks}</td>
                     <td className="num text-right">{p.opening === null ? '—' : p.shrink}</td>
                     <td className="num text-right">{p.opening === null ? '—' : p.sold}</td>
-                    <td className="num text-right">{p.should ?? '—'}</td>
+                    <td className="num text-right">{p.should === null ? '—' : p.closing === null ? <StockLeftCell left={p.should} base={(p.opening ?? 0) + p.restocks} /> : p.should}</td>
                     <td className="num text-right">{p.closing ?? '—'}</td>
                     <td className="text-right">{p.missing === null ? <span className="text-muted">—</span> : p.missing === 0 ? <Badge tone="ok">Justo</Badge> : <Badge tone={p.missing > 0 ? 'bad' : 'warn'}>{p.missing > 0 ? `Faltan ${p.missing} · ${money(p.missing * p.price)}` : `Sobran ${-p.missing}`}</Badge>}</td>
                   </tr>
@@ -198,6 +207,7 @@ export default function ControlBarra() {
               </tbody>
             </TableWrap>
           </ListBox>
+          </>
         )}
       </section>
 
@@ -358,4 +368,11 @@ function CloseModal({ shift, onClose, onDone }: { shift: ControlShift | null; on
       )}
     </Modal>
   );
+}
+
+/** "Quedan" en vivo: en amarillo si se está acabando, en rojo si se terminó. */
+function StockLeftCell({ left, base }: { left: number; base: number }) {
+  const level = stockLevel({ left, base });
+  if (level === 'ok') return <>{left}</>;
+  return <Badge tone={level === 'agotado' ? 'bad' : 'warn'}>{level === 'agotado' ? 'Agotado' : `Quedan ${left}`}</Badge>;
 }

@@ -8,6 +8,7 @@ import { Badge, Card, CardTitle, EmptyState, Field, ListBox, ListRow, SectionLab
 import { report, toast } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const severityLabel: Record<IncidentSeverity, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const severityTone: Record<IncidentSeverity, 'bad' | 'warn' | 'neutral'> = { alta: 'bad', media: 'warn', baja: 'neutral' };
@@ -21,6 +22,7 @@ export default function Operacion() {
     if (result.ok) { setData(result.value); setError(''); } else setError(result.error);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['event_incidents', 'event_reminders', 'orders', 'events'], () => { void load(); }, 60_000);
 
   const activeIncidents = useMemo(() => data?.incidents.filter((item) => !item.resolvedAt) ?? [], [data]);
   const pendingReminders = useMemo(() => data?.reminders.filter((item) => !item.completedAt && !item.cancelledAt) ?? [], [data]);

@@ -3,6 +3,7 @@ import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { bar } from '@/lib/door/bar';
 import { dateTime, money } from '@/lib/domain/money';
 import { Card, CardTitle, ListRow, Stat, StatGrid } from '@/components/ui/primitives';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /** Resumen de la barra (plan 14 · §8.3): cuánto se vendió, cómo se pagó, por barra y lo más vendido. */
 export function BarSummary() {
@@ -27,9 +28,9 @@ export function BarSummary() {
   useEffect(() => {
     mounted.current = true;
     void load();
-    const id = setInterval(load, 30_000);
-    return () => { mounted.current = false; clearInterval(id); };
+    return () => { mounted.current = false; };
   }, [load]);
+  useLiveRefresh(['bar_sales', 'bar_shifts', 'bar_closings', 'bar_withdrawals', 'wallet_txns'], () => { void load(); }, 30_000);
   if (error && !s) return <ErrorState className="mb-6" title="No pudimos cargar el resumen de la barra." message={error} retry={load} />;
   if (!s) return <SkeletonGroup label="Cargando resumen de la barra" className="mb-6"><Skeleton className="h-24" /></SkeletonGroup>;
   return (

@@ -184,6 +184,9 @@ body.panel.panel-light {
 .panel-vibe > div:last-child > div:last-child { background: var(--color-surface-2); }
 @keyframes panel-dialog-enter { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: none; } }
 @keyframes panel-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+/* Punto de "En vivo": late suave para mostrar que la conexión está activa. */
+.live-dot { animation: live-pulse 2.4s ease-in-out infinite; }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 45%, transparent); } 50% { box-shadow: 0 0 0 5px transparent; } }
 @media (hover: hover) {
   .panel-nav-link:not([aria-current="page"]):hover { translate: 2px 0; }
   .panel-shell a.stat-card:hover, .overview-metrics > a:hover { transform: translateY(-3px); border-color: var(--color-line-strong); box-shadow: var(--panel-hover-shadow); }
@@ -241,6 +244,7 @@ body.panel.panel-light {
   .panel-shell .ui-modal > div { padding-inline: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
   .panel-shell *, .panel-shell *::before, .panel-shell *::after, .panel-shell dialog::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .panel-shell a.stat-card:hover, .overview-metrics > a:hover { transform: none; }
   .panel-nav-link:hover, .panel-shell .action-card:hover > svg:last-child { translate: none; }

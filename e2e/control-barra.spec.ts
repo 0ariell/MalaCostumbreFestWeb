@@ -25,6 +25,7 @@ const control = {
   inventario: [
     { id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: 12, apertura_a: ago(300), cierre: 4, cierre_a: ago(10), reposiciones: 2, mermas: 1, vendidas: 6, deberia: 7, faltan: 3 },
     { id: 'p2', nombre: 'Cerveza', categoria: 'cervezas', precio: 5000, unidades: 2, apertura: 40, apertura_a: ago(300), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 20, deberia: 20, faltan: null },
+    { id: 'p3', nombre: 'Gin Bombay', categoria: 'botellas', precio: 60000, unidades: 1, apertura: 10, apertura_a: ago(300), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 9, deberia: 1, faltan: null },
   ],
 };
 
@@ -50,6 +51,9 @@ test('panel: control de barra con alertas, pedidos y cajas', async ({ page, cont
   await expect(page.getByText('Faltan 3 de Fernet Branca')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Faltan 3 · $90.000' })).toBeVisible();
   await expect(page.getByText('Inventario · faltan $90.000')).toBeVisible();
+  // Lo que se está acabando durante la noche, arriba y marcado en la tabla.
+  await expect(page.getByRole('status').filter({ hasText: 'Se están acabando:' })).toContainText('Gin Bombay (quedan 1)');
+  await expect(page.getByRole('cell', { name: 'Quedan 1' })).toBeVisible();
   await page.getByRole('button', { name: /Ana Gómez · Barra 1/ }).click();
   await expect(page.getByText('“Cliente se arrepintió”').first()).toBeVisible();
   await expect(page.getByText('Fuera de tiempo, aprobada')).toBeVisible();

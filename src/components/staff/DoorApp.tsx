@@ -12,6 +12,7 @@ import { useSession } from '@/lib/data';
 import { usePrompt } from '@/components/ui/useConfirm';
 import { useWakeLock } from './appMode';
 import { scanFeedback, scanNudge } from './feedback';
+import { onChanges } from '@/lib/realtime/changes';
 
 /**
  * Control de ingreso (plan 13 · C.2 / C.3).
@@ -50,7 +51,17 @@ export default function DoorApp() {
   useEffect(() => {
     if (!session.user) return;
     const id = setInterval(() => { if (navigator.onLine) void door.download(); }, 5 * 60_000);
-    return () => clearInterval(id);
+    // En vivo: una compra, una transferencia aprobada o un bloqueo nuevo baja la lista enseguida
+    // (como mucho una vez por minuto, para no gastar datos con cada ingreso).
+    let last = 0, later: ReturnType<typeof setTimeout> | undefined;
+    const fresh = () => {
+      if (!navigator.onLine) return;
+      const wait = 60_000 - (Date.now() - last);
+      if (wait > 0) { later ??= setTimeout(() => { later = undefined; fresh(); }, wait); return; }
+      last = Date.now(); void door.download();
+    };
+    const off = onChanges(['orders', 'blacklist', 'guest_list', 'ticket_types'], fresh);
+    return () => { clearInterval(id); clearTimeout(later); off(); };
   }, [session.user]);
 
   function show(v: DoorVerdict) {

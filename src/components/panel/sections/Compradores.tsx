@@ -14,6 +14,7 @@ import { ConfirmButton } from '../ConfirmButton';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { ErrorState } from '@/components/ui/DataState';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 export default function Compradores() {
   const db = useDB();
@@ -132,6 +133,7 @@ function PendingRefunds() {
   const [error, setError] = useState('');
   const load = useCallback(async () => { const r = await api.refundsPending(); if (r.ok) { setItems(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['orders', 'mp_payments', 'recon_items'], () => { void load(); }, 30_000);
   if (error) return <ErrorState className="mb-6" title="No pudimos revisar si hay pagos para devolver." message={error} retry={load} />;
   if (!items.length) return null;
   return (
@@ -172,6 +174,7 @@ function RegretRequests() {
   const [error, setError] = useState('');
   const load = useCallback(async () => { const r = await regret.list(); if (r.ok) { setItems(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['regret_requests'], () => { void load(); }, 30_000);
   if (error) return <ErrorState className="mb-6" title="No pudimos cargar los pedidos de arrepentimiento." message={error} retry={load} />;
   const pending = items.filter((x) => x.status === 'pendiente');
   if (!items.length) return null;

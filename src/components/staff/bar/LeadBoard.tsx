@@ -8,6 +8,7 @@ import { bar, type Board, type BoardRequest, type BoardShift } from '@/lib/door/
 import { money } from '@/lib/domain/money';
 import { ago, hour, itemsText, METHOD_LABEL } from './format';
 import { StockCount } from './StockCount';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 type Action = { kind: 'withdraw'; shift: BoardShift } | { kind: 'close'; shift: BoardShift } | { kind: 'reject'; request: BoardRequest } | null;
 
@@ -28,9 +29,8 @@ export function LeadBoard({ open, onClose, onChanged }: { open: boolean; onClose
   useEffect(() => {
     if (!open) return;
     setBoard(null); void load();
-    const id = setInterval(() => void load(), 15_000);
-    return () => clearInterval(id);
   }, [open, load]);
+  useLiveRefresh(['bar_shifts', 'bar_void_requests', 'bar_sales', 'bar_withdrawals', 'bar_closings', 'bar_stock_counts'], () => { if (open) void load(); }, 15_000);
 
   async function decide(r: BoardRequest, approve: boolean, note?: string) {
     setBusy(r.id);

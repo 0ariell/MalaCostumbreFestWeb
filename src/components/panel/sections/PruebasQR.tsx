@@ -6,6 +6,7 @@ import { Badge, Card, CardTitle, Empty } from '@/components/ui/primitives';
 import { TicketQR } from '@/components/ui/QR';
 import { Segmented } from '../Charts';
 import { LoadError, SectionSkeleton } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 type Filter = 'todos' | 'con-saldo' | 'sin-saldo' | 'grupo' | 'entraron' | 'raros';
 const FILTERS: { id: Filter; label: string; test: (q: SandboxQr) => boolean }[] = [
@@ -41,6 +42,7 @@ export function QrDeck() {
     if (r.ok) { setList(r.value); setError(null); } else setError(r.error);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(['tickets', 'qr_scans', 'wallets', 'blacklist'], () => { void load(); }, 30_000);
   const shown = useMemo(() => (list ?? []).filter(FILTERS.find((f) => f.id === filter)!.test), [list, filter]);
   const n = shown.length;
   const at = n ? Math.min(i, n - 1) : 0;

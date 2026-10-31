@@ -12,7 +12,7 @@ import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
 import { money } from '@/lib/domain/money';
-import { parseStock, type StockKind, type StockRow } from '@/lib/domain/barControl';
+import { parseStock, parseStockLeft, type StockKind, type StockLeft, type StockRow } from '@/lib/domain/barControl';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
 export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title: string; productId: string | null; productName: string | null; quantity: number; pct: number | null; amount: number | null; category: string | null }
@@ -471,6 +471,11 @@ export const bar = {
   /** Encargado o dueño: inventario de los productos que se cuentan. */
   async stock(): Promise<Result<StockRow[]>> {
     try { return ok(parseStock(await rpc('bar_stock_status', { p_event: activeEventId }, 10000, currentUser()))); }
+    catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
+  },
+  /** Cuántas quedan de cada producto que se cuenta (para "quedan 3" y "agotado" en la caja). */
+  async stockLeft(): Promise<Result<Record<string, StockLeft>>> {
+    try { return ok(parseStockLeft(await rpc('bar_stock_left', { p_event: activeEventId }, 10000, currentUser()))); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
   },
   /** Cargar un conteo. `items[].ref` identifica cada renglón: reintentar nunca lo duplica. */

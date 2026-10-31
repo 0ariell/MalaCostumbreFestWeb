@@ -3,6 +3,7 @@ import { sales, type Board, type BoardRow, type Goal } from '@/lib/data/supabase
 import { money } from '@/lib/domain/money';
 import { Badge, Card, CardTitle, Progress } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /**
  * Ranking de públicas (plan 14 · §4.3): todos ven cuántas vendió cada uno y quién está más cerca
@@ -15,7 +16,8 @@ export function useBoard(every = 30_000) {
     const r = await sales.promoterBoard();
     if (r.ok) { setBoard(r.value); setError(''); } else setError(r.error);
   }, []);
-  useEffect(() => { void load(); const id = setInterval(load, every); return () => clearInterval(id); }, [load, every]);
+  useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['orders', 'tickets', 'promoters', 'promoter_goals', 'promoter_payouts', 'event_roles'], () => { void load(); }, every);
   return { board, error, reload: load };
 }
 
@@ -77,6 +79,7 @@ export function useGoals() {
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const load = useCallback(async () => { const r = await sales.goals(); setGoals(r.ok ? r.value : []); }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['promoter_goals'], () => { void load(); }, 60_000);
   return { goals, reload: load };
 }
 

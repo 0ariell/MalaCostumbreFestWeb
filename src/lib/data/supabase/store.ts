@@ -3,6 +3,7 @@ import { EVENT_CONTENT } from '@/config/event';
 import { supabaseUrl, supabaseKey, activeEventId, sandboxEventId } from '@/config/supabase';
 import { auth, authStore } from '../auth';
 import { recordError } from '@/lib/errorLog';
+import { isLive, onChanges } from '@/lib/realtime/changes';
 
 /**
  * Datos del panel desde Supabase, gastando lo mínimo (plan maestro §2.7).
@@ -444,10 +445,13 @@ export async function checkForChanges(): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Sondeo adaptativo: 5 s con actividad; 15 s después de 2 min sin cambios;
-// 30 s después de 12 min. Pantalla oculta: no consulta. Volver o tocar: consulta ya.
+// Tiempo real: la base avisa qué tabla cambió y se trae solo eso al instante.
+// Respaldo si el canal no está: sondeo adaptativo de 5 s con actividad; 15 s después de 2 min sin cambios;
+// 30 s después de 12 min. Con el canal conectado, solo un control cada minuto por las dudas.
+// Pantalla oculta: no consulta. Volver o tocar: consulta ya.
 // ---------------------------------------------------------------------------
-export function nextDelay(quietChecks: number): number {
+export function nextDelay(quietChecks: number, live = false): number {
+  if (live) return 60000;
   return quietChecks < 24 ? 5000 : quietChecks < 64 ? 15000 : 30000;
 }
 if (typeof window !== 'undefined') {
@@ -459,9 +463,11 @@ if (typeof window !== 'undefined') {
       const changed = await checkForChanges().catch(() => false);
       quiet = changed ? 0 : quiet + 1;
     }
-    schedule(nextDelay(quiet));
+    schedule(nextDelay(quiet, isLive()));
   }
-  const wake = () => { const slow = nextDelay(quiet) > 5000; quiet = 0; if (slow) schedule(300); };
+  const wake = () => { if (isLive()) return; const slow = nextDelay(quiet) > 5000; quiet = 0; if (slow) schedule(300); };
+  // Aviso en vivo: se trae lo que cambió ya mismo (con la pestaña oculta, al volver).
+  if (scope === 'staff') onChanges(null, () => { if (document.visibilityState === 'visible') { quiet = 0; void checkForChanges(); } });
   window.addEventListener('pointerdown', wake, { passive: true });
   window.addEventListener('keydown', wake);
   window.addEventListener('focus', () => { quiet = 0; schedule(100); });
