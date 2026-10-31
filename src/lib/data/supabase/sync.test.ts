@@ -25,5 +25,6 @@ describe('sincronización incremental', () => {
     expect(nextDelay(0)).toBe(5000);
     expect(nextDelay(30)).toBe(15000);
     expect(nextDelay(100)).toBe(30000);
+    expect(nextDelay(0, true)).toBe(60000); // con el canal en vivo, solo un control por minuto
   });
 });

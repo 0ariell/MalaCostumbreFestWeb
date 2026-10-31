@@ -8,6 +8,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { benefitLink } from '@/lib/data/supabase/benefits';
 import { QrDeck } from './PruebasQR';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const MAIL_KIND: Record<string, string> = { compra: 'Compra', recibida: 'Entrada recibida', reenvio: 'Reenvío', prueba: 'Mail de prueba' };
 const METHOD: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', beneficio: 'Beneficio' };
@@ -104,6 +105,7 @@ function InsideSandbox() {
     if (r.ok) { setData(r.value); setError(null); } else setError(r.error);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(['orders', 'sandbox_accounts', 'coupons', 'benefit_links', 'blacklist', 'mail_outbox', 'tickets'], () => { void load(); }, 30_000);
 
   async function loginAs(a: SandboxOverview['accounts'][number]) {
     setBusy(`as-${a.id}`);

@@ -7,6 +7,7 @@ import { bar, UNDO_MINUTES, type BarMe, type BarSaleRow, type BarShift } from '@
 import { money } from '@/lib/domain/money';
 import { hour, itemsText } from './format';
 import { ReasonModal } from './ReasonModal';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const within = (iso: string) => Date.now() - new Date(iso).getTime() <= UNDO_MINUTES * 60_000;
 
@@ -41,9 +42,8 @@ export function MySales({ open, onClose, nameOf, shift, me, onChanged }: {
   useEffect(() => {
     if (!open) return;
     setRows(null); void load();
-    const id = setInterval(() => void load(), 10_000);
-    return () => clearInterval(id);
   }, [open, load]);
+  useLiveRefresh(['bar_sales', 'bar_void_requests'], () => { if (open) void load(); }, 10_000);
 
   async function undo(reason: string) {
     if (!target) return;

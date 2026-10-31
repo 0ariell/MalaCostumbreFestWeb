@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ui/DataState';
 import { Card, CardTitle, Stat, StatGrid } from '@/components/ui/primitives';
 import { RankBars, Segmented, TimeChart } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const n = (v: number) => v.toLocaleString('es-AR');
 const people = (v: number) => `${n(v)} ${v === 1 ? 'persona' : 'personas'}`;
@@ -37,10 +38,12 @@ export default function Analiticas() {
     setNow(Date.now());
   }, [span]);
   useEffect(() => { setData(null); void load(); }, [load]);
+  // Las visitas se cuentan cada 15 s (son muchas: no avisan una por una); las compras, al instante.
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 30_000);
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 15_000);
     return () => clearInterval(id);
   }, [load]);
+  useLiveRefresh(['orders'], () => { void load(); }, 15_000);
 
   const p = span();
   const clickPages = useMemo(() => {

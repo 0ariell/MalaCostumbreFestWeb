@@ -7,7 +7,7 @@ const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', h
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
 /** Servidor de barra simulado: una caja, ventas y lo que el encargado ve. */
-async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; board?: unknown } = {}) {
+async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; board?: unknown; stock?: unknown[]; left?: unknown[] } = {}) {
   const log: { fn: string; body: any }[] = [];
   let caja: Record<string, unknown> | null = null;
   const track = (fn: string, handler: (b: any) => unknown) => page.route(new RegExp(`rpc/${fn}$`), (r) => {
@@ -28,10 +28,11 @@ async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; 
   await track('bar_board', () => opts.board ?? { cajas: [], pedidos: [] });
   await track('bar_void_decide', () => ({ estado: 'aprobada' }));
   await track('bar_withdraw', () => ({ esperado: 25000 }));
-  await track('bar_stock_status', () => [
+  await track('bar_stock_status', () => opts.stock ?? [
     { id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: null, apertura_a: null, cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 0, deberia: null, faltan: null },
     { id: 'p2', nombre: 'Cerveza', categoria: 'cervezas', precio: 5000, unidades: 2, apertura: null, apertura_a: null, cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 0, deberia: null, faltan: null },
   ]);
+  await track('bar_stock_left', () => opts.left ?? []);
   await track('bar_stock_count', (b) => ({ guardados: b.p_items.length }));
   return log;
 }
@@ -145,8 +146,8 @@ test('el encargado cuenta el inventario al abrir', async ({ page, context }) => 
   await page.getByRole('button', { name: /Cajas y pedidos/ }).click();
   await page.getByRole('button', { name: 'Contar inventario' }).click();
   await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
-  await expect(page.getByText('Cada venta gasta 2')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await expect(page.getByText(/cada venta gasta 2/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nada para guardar todavía' })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Fernet Branca' }).fill('12');
   await page.getByRole('textbox', { name: /^Cerveza/ }).fill('40');
   await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-inventario.png` : 'test-results/barra-inventario.png' });
@@ -209,4 +210,72 @@ test('el cobro flota abajo a la derecha, angosto, y la carta usa todo el ancho',
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-flotante-390.png` : 'test-results/barra-flotante-390.png' });
+});
+
+const row = (x: Record<string, unknown>) => ({ id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: 10, apertura_a: new Date().toISOString(), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 4, deberia: 6, faltan: null, ...x });
+
+async function openInventory(page: Page) {
+  await openCaja(page);
+  await page.locator('summary[aria-label="Menú"]').click();
+  await page.getByRole('button', { name: /Cajas y pedidos/ }).click();
+  await page.getByRole('button', { name: 'Contar inventario' }).click();
+  await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
+}
+
+test('lo que entró se carga por cajas y con + y −, y lo escrito no se pierde si se cierra', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const log = await barServer(page, { lead: true, stock: [row({}), row({ id: 'p2', nombre: 'Cerveza', categoria: 'cervezas', precio: 5000, apertura: 48, vendidas: 10, deberia: 38 })] });
+  await openInventory(page);
+  await page.getByRole('radio', { name: 'Entraron' }).click();
+  await expect(page.getByText('Todavía no entró ninguna · quedan 6')).toBeVisible();
+  await page.getByRole('button', { name: 'Sumar una caja de 12 a Cerveza' }).click();
+  await page.getByRole('button', { name: 'Sumar una caja de 12 a Cerveza' }).click();
+  await page.getByRole('button', { name: 'Una más de Fernet Branca' }).click();
+  await page.getByRole('button', { name: 'Una más de Fernet Branca' }).click();
+  await page.getByRole('button', { name: 'Una menos de Fernet Branca' }).click();
+  await expect(page.getByRole('textbox', { name: /^Cerveza/ })).toHaveValue('24');
+  await expect(page.getByRole('textbox', { name: 'Fernet Branca' })).toHaveValue('1');
+  await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-inventario-entraron.png` : 'test-results/barra-inventario-entraron.png' });
+  // Se cierra sin guardar (o se bloquea el celular): al volver, sigue ahí.
+  await page.getByRole('dialog', { name: 'Inventario' }).getByRole('button', { name: 'Cerrar' }).click();
+  // Cerrar el inventario deja abierta la ventana de "Cajas y pedidos" que estaba atrás.
+  await expect(page.getByRole('dialog', { name: 'Inventario' })).toBeHidden();
+  await page.getByRole('button', { name: 'Contar inventario' }).click();
+  await page.getByRole('radio', { name: 'Entraron' }).click();
+  await expect(page.getByRole('textbox', { name: /^Cerveza/ })).toHaveValue('24');
+  await page.getByRole('button', { name: 'Guardar 2 conteos' }).click();
+  await expect.poll(() => log.find((l) => l.fn === 'bar_stock_count')?.body).toMatchObject({ p_kind: 'reposicion' });
+  const sent = log.find((l) => l.fn === 'bar_stock_count')!.body.p_items;
+  expect(sent.map((i: any) => [i.product_id, i.qty])).toEqual([['p1', 1], ['p2', 24]]);
+  await expect(page.getByRole('textbox', { name: /^Cerveza/ })).toHaveValue('');
+});
+
+test('el cierre es a ciegas y al guardar muestra qué falta', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  let closed = false;
+  await barServer(page, { lead: true });
+  await page.route(/rpc\/bar_stock_count$/, (r) => { closed = true; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ guardados: 1 }) }); });
+  await page.route(/rpc\/bar_stock_status$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify([closed ? row({ cierre: 4, cierre_a: new Date().toISOString(), faltan: 2 }) : row({})]) }));
+  await openInventory(page);
+  await page.getByRole('radio', { name: 'Al cerrar' }).click();
+  await expect(page.getByText('Contá las que quedan')).toBeVisible();
+  await expect(page.getByText(/quedan 6|Debería/)).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Fernet Branca' }).fill('4');
+  await page.getByRole('button', { name: 'Guardar 1 conteo' }).click();
+  await expect(page.getByText('Faltan productos')).toBeVisible();
+  await expect(page.getByText('faltan 2')).toBeVisible();
+  await expect(page.getByText('$60.000')).toBeVisible();
+});
+
+test('la caja muestra "Quedan" y "Agotado" en los productos que se están acabando', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  await barServer(page, { left: [{ id: 'p1', quedan: 2, base: 20 }, { id: 'p2', quedan: 0, base: 48 }] });
+  await openCaja(page);
+  await expect(page.getByRole('button', { name: /Fernet Branca.*quedan 2/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cerveza.*agotado/ })).toBeVisible();
+  await expect(page.getByText('Agotado')).toBeVisible();
 });

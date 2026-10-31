@@ -15,11 +15,14 @@ import { ActionCard, ActionList, Badge, Card, CardTitle, EmptyState, Field, List
 import { toast } from '@/components/ui/toast';
 import { RankBars, Segmented, TimeChart, type RankRow } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const RECON_ORDER: ReconState[] = ['sin_conciliar', 'error', 'conciliada', 'manual', 'no_aplica'];
 const RECON_CHIP: Record<ReconState, string> = { sin_conciliar: 'Sin conciliar', error: 'Con error', conciliada: 'Conciliadas', manual: 'A mano', no_aplica: 'No aplica' };
 const METHODS: Record<TxScope, string[]> = { entradas: ['mp', 'transferencia', 'gratis', 'beneficio', 'efectivo'], barra: ['efectivo', 'transferencia', 'saldo'] };
 const PAGE = 100;
+/** Lo que mueve plata: entradas, pagos de Mercado Pago, conciliación y barra. */
+const TX_TABLES = ['orders', 'mp_payments', 'recon_items', 'bar_sales', 'wallet_txns', 'bar_withdrawals'];
 /** Pestañas: todo junto, cada sección y las transferencias de las dos. */
 type View = TxScope | 'todo' | 'transferencias';
 const VIEWS: { id: View; label: string }[] = [{ id: 'todo', label: 'Todo' }, { id: 'entradas', label: 'Entradas' }, { id: 'barra', label: 'Barra' }, { id: 'transferencias', label: 'Transferencias' }];
@@ -110,10 +113,7 @@ export default function Transacciones() {
   }, [scope, single, span]);
   useEffect(() => { setRows(null); void load(); }, [load]);
   useEffect(() => { setSummary(null); setSumError(''); void loadSummary(); }, [loadSummary]);
-  useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') { void load(); void loadSummary(); } }, 30_000);
-    return () => clearInterval(id);
-  }, [load, loadSummary]);
+  useLiveRefresh(TX_TABLES, () => { void load(); void loadSummary(); }, 30_000);
   const reload = async () => { await Promise.all([load(), loadSummary()]); };
 
   async function reconcileNow() {
@@ -411,10 +411,7 @@ function Together({ kind, span, now }: { kind: 'todo' | 'transferencias'; span: 
     setError('');
   }, [kind, span]);
   useEffect(() => { setRows(null); setSums(null); setLimit(PAGE); void load(); }, [load]);
-  useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 30_000);
-    return () => clearInterval(id);
-  }, [load]);
+  useLiveRefresh(TX_TABLES, () => { void load(); }, 30_000);
 
   function exportCsv() {
     if (!rows) return;

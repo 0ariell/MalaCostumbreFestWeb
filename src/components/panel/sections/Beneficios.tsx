@@ -10,6 +10,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report, toast } from '@/components/ui/toast';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { PageHeader } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /**
  * Beneficios y premios (plan 14 · §6): regalar por link QR de entrada (cualquier tipo), saldo,
@@ -27,6 +28,7 @@ export default function Beneficios() {
   const [error, setError] = useState('');
   const load = useCallback(async () => { const r = await benefits.list(); if (r.ok) { setList(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['benefits', 'benefit_links', 'orders'], () => { void load(); }, 30_000);
   return (
     <>
       <PageHeader title="Beneficios y premios" />

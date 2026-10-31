@@ -39,6 +39,48 @@ export const parseStock = (list: any[] | null | undefined): StockRow[] => (list 
   restocks: r.reposiciones ?? 0, shrink: r.mermas ?? 0, sold: r.vendidas ?? 0, should: r.deberia ?? null, missing: r.faltan ?? null,
 }));
 
+/** Cuántas quedan ahora de un producto que se cuenta (lo contado al abrir + lo que entró − rotas − vendidas). */
+export interface StockLeft { id: string; left: number; base: number }
+export type StockLevel = 'agotado' | 'bajo' | 'ok';
+export const parseStockLeft = (list: any[] | null | undefined): Record<string, StockLeft> =>
+  Object.fromEntries((list ?? []).filter((r) => r && typeof r.id === 'string' && Number.isFinite(Number(r.quedan)))
+    .map((r) => [r.id, { id: r.id, left: Number(r.quedan), base: Number(r.base) || 0 }]));
+/** "Se está acabando": quedan 2 o menos, o menos del 15 % de lo que hubo en la noche. */
+export const lowThreshold = (base: number) => Math.max(2, Math.ceil(base * 0.15));
+export function stockLevel(s: { left: number; base: number } | null | undefined): StockLevel | null {
+  if (!s) return null;
+  if (s.left <= 0) return 'agotado';
+  return s.left <= lowThreshold(s.base) ? 'bajo' : 'ok';
+}
+/** Para el texto chico debajo del producto. */
+export function stockText(s: { left: number; base: number } | null | undefined): string | null {
+  const level = stockLevel(s);
+  if (!level || !s) return null;
+  return level === 'agotado' ? 'Agotado' : `Quedan ${s.left}`;
+}
+
+/** Con qué número arranca cada renglón: apertura y cierre, lo ya contado; entradas y rotas, vacío (se suma). */
+export const startValue = (r: StockRow, kind: StockKind): number | null => kind === 'apertura' ? r.opening : kind === 'cierre' ? r.closing : null;
+
+/**
+ * El texto chico de cada renglón. El cierre es "a ciegas": nunca dice cuántas deberían quedar,
+ * así el que cuenta anota lo que ve y la diferencia aparece después, en el control.
+ */
+export function stockHint(r: StockRow, kind: StockKind): string {
+  const units = r.units > 1 ? ` · cada venta gasta ${r.units}` : '';
+  if (kind === 'apertura') return r.opening === null ? `Sin contar todavía${units}` : `Contaste ${r.opening} al abrir${units}`;
+  if (kind === 'cierre') return r.closing === null ? `Contá las que quedan${units}` : `Contaste ${r.closing} al cerrar`;
+  const now = r.should !== null ? ` · quedan ${Math.max(0, r.should)}` : '';
+  if (kind === 'reposicion') return `${r.restocks ? `Ya entraron ${r.restocks}` : 'Todavía no entró ninguna'}${now}`;
+  return `${r.shrink ? `Ya cargaste ${r.shrink}` : 'Ninguna cargada'}${now}`;
+}
+
+/** Después de cerrar: los productos donde lo contado no coincide con lo que debería haber. */
+export const stockDifferences = (rows: StockRow[]) =>
+  rows.filter((r) => r.closing !== null && r.missing !== null && r.missing !== 0)
+    .map((r) => ({ id: r.id, name: r.name, missing: r.missing!, value: r.missing! * r.price }))
+    .sort((a, b) => b.value - a.value);
+
 export interface Control { shifts: ControlShift[]; requests: ControlRequest[]; voids: ControlVoid[]; withdrawals: ControlWithdrawal[]; stock: StockRow[] }
 
 export interface Flag { id: string; level: 'alta' | 'media'; shiftId: string | null; who: string; title: string; detail: string }

@@ -166,7 +166,8 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // Una ventana abierta encima de otra: al cerrarse, React pasa su aviso también a la de atrás. Solo cuenta el propio.
+      onClose={(e) => { if (e.target === ref.current) onClose(); }}
       onClick={(e) => e.target === ref.current && onClose()}
       className="ui-modal mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
     >

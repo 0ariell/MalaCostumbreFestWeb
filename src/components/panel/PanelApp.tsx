@@ -17,6 +17,7 @@ import { useSlidingSelection } from './useSlidingSelection';
 import '@/styles/panel.css';
 import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
+import { LiveBadge } from './LiveBadge';
 
 const HELP: Record<string, string> = {
   estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
@@ -206,12 +207,14 @@ export default function PanelApp({ section: initialSection }: { section: string 
         <div className="panel-workbar hidden lg:flex">
           <div className="panel-breadcrumb"><span>Panel del equipo</span><Icon name="chevron" size={14} /><strong>{current?.label ?? 'Panel'}</strong></div>
           <button type="button" className="panel-search-trigger" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}><Icon name="search" size={17} /><span>Buscar sección</span><kbd aria-hidden>Ctrl K</kbd></button>
+          <LiveBadge />
           <a href="/" className="panel-web-link">Ver la web <Icon name="chevron" size={14} /></a>
         </div>
         {/* Celular: barra superior mínima */}
         <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
           <p className="display min-w-0 flex-1 truncate text-[13px]">Mala Costumbre</p>
+          <LiveBadge compact />
           <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
         </header>

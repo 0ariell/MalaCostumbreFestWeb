@@ -10,6 +10,7 @@ import { Badge, EmptyState, Field, SectionLabel, Stat, StatGrid } from '@/compon
 import { toast } from '@/components/ui/toast';
 import { Segmented } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
+import { useLiveRefresh } from '@/lib/realtime/changes';
 
 const PAGE = 60;
 const day = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
@@ -35,6 +36,7 @@ export default function Personas() {
     if (r.ok) { setList(r.value); setError(''); } else setError(r.error);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useLiveRefresh(['orders', 'tickets', 'wallets', 'benefit_links', 'event_roles', 'blacklist'], () => { void load(); }, 30_000);
   useEffect(() => { setLimit(PAGE); setOpen(null); }, [filter, sort, term]);
 
   const summary = useMemo(() => (list ? summarizePeople(list) : null), [list]);
