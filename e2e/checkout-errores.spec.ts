@@ -16,7 +16,7 @@ test('checkout en celular: el aviso de términos queda a la vista y enfoca la ca
   await page.locator('#co-name').fill('Lucía Fernández');
   await page.locator('#co-dni').fill('40123456');
   await page.locator('#co-email').fill('lucia@example.com');
-  await page.getByRole('radio', { name: /Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
+  await page.getByRole('radio', { name: /^Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   const error = page.locator('#co-error');
   await expect(error).toContainText('aceptá los términos');
@@ -35,7 +35,7 @@ test('checkout en celular: un error del servidor aparece pegado al botón y a la
   await page.locator('#co-dni').fill('40123456');
   await page.locator('#co-email').fill('lucia@example.com');
   await page.check('#co-terms');
-  await page.getByRole('radio', { name: /Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
+  await page.getByRole('radio', { name: /^Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   const error = page.locator('#co-error');
   await expect(error).toContainText('Quedan 2 de Entrada.');
@@ -48,13 +48,13 @@ test('la transferencia va primera, elegida y con su brillito; Mercado Pago se pu
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.goto('/checkout');
-  const options = page.getByRole('radiogroup').filter({ has: page.getByRole('radio', { name: /Mercado Pago/ }) }).getByRole('radio');
+  const options = page.getByRole('radiogroup').filter({ has: page.getByRole('radio', { name: /^Mercado Pago/ }) }).getByRole('radio');
   await expect(options.first()).toContainText('Transferencia');
   await expect(options.first()).toContainText('Recomendado');
   await expect(options.first()).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('button', { name: /Reservar y transferir/ })).toBeVisible();
   await page.locator('fieldset').filter({ hasText: 'Cómo pagás' }).screenshot({ path: process.env.OUT ? `${process.env.OUT}/checkout-transferencia.png` : 'test-results/checkout-transferencia.png' });
-  await page.getByRole('radio', { name: /Mercado Pago/ }).click();
+  await page.getByRole('radio', { name: /^Mercado Pago/ }).click();
   await expect(page.getByRole('button', { name: /con Mercado Pago/ })).toBeVisible();
   await expect(options.first()).toHaveAttribute('aria-checked', 'false');
 });
