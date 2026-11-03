@@ -79,6 +79,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   mismo monto; `transfer_suggestions` sugiere el pago probable en el panel. Función `mp-reporte` (diagnóstico,
   solo con la clave interna) y en Mercado Pago quedaron creadas las configuraciones de reportes de liquidaciones y
   movimientos, sin programación automática. Volver atrás: `recon_finish` anterior (sin `auto_confirm_transfers`).
+- 2026-11-03: el dueño cargó `MP_WEBHOOK_SECRET` en Supabase (clave secreta del webhook de Mercado Pago). Desde ahora
+  `mp-webhook` rechaza con 401 los avisos sin firma válida (comprobado con un aviso falso). Si la clave estuviera mal,
+  los avisos reales también darían 401, pero la conciliación cada 2 min confirma igual los pagos. Volver atrás: borrar
+  el secreto en Supabase → Edge Functions → Secrets.
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
