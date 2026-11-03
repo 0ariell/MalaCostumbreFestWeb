@@ -8,7 +8,12 @@ export interface MpPaymentRow {
   id: string; status: string; status_detail: string | null; amount: number; net: number | null; fee: number; refunded: number;
   operation_type: string | null; payment_type: string | null; payment_method: string | null; external_reference: string | null;
   description: string | null; payer_name: string | null; payer_email: string | null; date_created: string | null; date_approved: string | null;
+  /** Transferencias que entran: el detalle completo que manda Mercado Pago (para reconocer quién pagó). */
+  detail?: Record<string, unknown>;
 }
+
+/** Las transferencias que entran a la cuenta (desde un banco o desde otra cuenta de Mercado Pago). */
+export const isIncomingTransfer = (p: any) => p?.operation_type === 'account_fund' || p?.operation_type === 'money_transfer';
 
 const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -25,6 +30,7 @@ export function mapPayment(p: any): MpPaymentRow {
     external_reference: text(p.external_reference, 80), description: text(p.description, 200),
     payer_name: text(name, 120), payer_email: text(p?.payer?.email, 160),
     date_created: text(p.date_created, 40), date_approved: text(p.date_approved, 40),
+    ...(isIncomingTransfer(p) ? { detail: p } : {}),
   };
 }
 
