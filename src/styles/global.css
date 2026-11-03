@@ -340,3 +340,15 @@ details[open] > .account-menu { animation: account-menu-in .18s cubic-bezier(.2,
 }
 .prueba-acciones a:focus-visible, .prueba-acciones button:focus-visible { outline: 2px solid #1a1300; outline-offset: 2px; }
 html.modo-prueba::after { content: ''; position: fixed; inset: 0; border: 3px solid #f5b544; pointer-events: none; z-index: 9999; }
+
+/* Checkout: la transferencia (sin comisión) lleva un brillito sutil. La estrella titila y un destello cruza la etiqueta cada tanto. */
+.transfer-pick { position: relative; overflow: hidden; }
+.transfer-pick::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%);
+  transform: translateX(-120%); animation: transfer-shine 4.5s ease-in-out 1.2s infinite;
+}
+.transfer-spark { display: inline-block; animation: transfer-twinkle 3s ease-in-out infinite; }
+@keyframes transfer-shine { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes transfer-twinkle { 0%, 100% { opacity: .55; transform: scale(.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .transfer-pick::after, .transfer-spark { animation: none; } .transfer-pick::after { display: none; } }

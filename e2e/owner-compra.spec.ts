@@ -18,6 +18,6 @@ for (const persona of ['owner', 'cliente'] as const) {
     await page.getByRole('link', { name: 'Pagar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tu compra', exact: true })).toBeVisible();
     await expect(page.getByText(`${persona === 'owner' ? 3 : 2}× Voucher VIP`, { exact: false }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Pagar.*Mercado Pago/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Reservar y transferir/ })).toBeVisible();
   });
 }

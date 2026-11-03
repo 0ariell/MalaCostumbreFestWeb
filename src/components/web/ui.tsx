@@ -64,7 +64,7 @@ export function ChapterRail({ items, current, label, onSelect }: { items: string
 }
 
 /** Opción elegible en fila (medio de pago, etc.): un punto que se llena y el texto. */
-export function ChoiceRow({ checked, onClick, title, hint }: { checked: boolean; onClick: () => void; title: string; hint?: string }) {
+export function ChoiceRow({ checked, onClick, title, hint, badge }: { checked: boolean; onClick: () => void; title: string; hint?: string; badge?: ReactNode }) {
   return (
     <button type="button" role="radio" aria-checked={checked} onClick={onClick}
       className="flex min-h-16 w-full cursor-pointer items-center gap-4 py-3 text-left">
@@ -72,7 +72,7 @@ export function ChoiceRow({ checked, onClick, title, hint }: { checked: boolean;
         <span className={`size-3 rounded-full transition-transform ${checked ? 'scale-100 bg-chrome' : 'scale-0'}`} />
       </span>
       <span className="min-w-0">
-        <span className={`block text-[17px] font-semibold ${checked ? 'text-white' : 'text-ink'}`}>{title}</span>
+        <span className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[17px] font-semibold ${checked ? 'text-white' : 'text-ink'}`}>{title}{badge}</span>
         {hint && <span className="block text-[14px] text-muted">{hint}</span>}
       </span>
     </button>
