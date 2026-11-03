@@ -7,6 +7,9 @@ import { auth, authStore } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
+/** Pago de Mercado Pago sugerido para una transferencia que espera confirmación. */
+export interface TransferSuggestion { orderId: string; paymentId: string; amount: number; at: string; from: 'mercado_pago' | 'banco'; sameDni: boolean }
+
 async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts: { anon?: boolean; sync?: boolean } = { sync: true }): Promise<Result<T>> {
   const token = opts.anon ? null : await auth.accessToken();
   if (!opts.anon && !token) return fail('Tu sesión venció. Volvé a ingresar.');
@@ -102,6 +105,15 @@ export const sales = {
     return r;
   },
   rejectTransfer(orderId: string) { return rpc('reject_transfer', { p_order: orderId }); },
+  /** Para cada transferencia que espera pago, el pago de Mercado Pago que más probablemente le corresponde. */
+  async transferSuggestions(): Promise<Result<TransferSuggestion[]>> {
+    const r = await rpc<any[]>('transfer_suggestions', { p_event: activeEventId }, { sync: false });
+    if (!r.ok) return r;
+    return ok((Array.isArray(r.value) ? r.value : []).map((x) => ({
+      orderId: String(x.order_id), paymentId: String(x.pago), amount: Number(x.monto) || 0, at: String(x.hora),
+      from: x.origen === 'mercado_pago' ? 'mercado_pago' as const : 'banco' as const, sameDni: x.mismo_dni === true,
+    })));
+  },
   settleBalance(orderId: string, amount: number, method: 'efectivo' | 'transferencia', reference: string) {
     return rpc('settle_order_balance', { p_order: orderId, p_amount: amount, p_method: method, p_reference: reference });
   },

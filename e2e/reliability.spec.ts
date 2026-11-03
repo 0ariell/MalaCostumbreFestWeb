@@ -84,6 +84,27 @@ test('confirmar una transferencia exige revisar monto y comprador', async ({ pag
   await expect.poll(() => calls).toBe(1);
 });
 
+test('las transferencias muestran el pago de Mercado Pago más probable', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
+  const now = new Date().toISOString();
+  await page.route(/rest\/v1\/orders\?/, (r) => r.fulfill(json([
+    { id: 'tr-1', event_id: EVENT_ROW.id, buyer_id: USERS.cliente.id, buyer_name: 'Lucía Fernández', buyer_dni: '40123456', buyer_email: USERS.cliente.email,
+      status: 'pendiente', total: 10000, subtotal: 10000, fees: 0, channel: 'online', pay_method: 'transferencia', short_code: 'MC-11111', created_at: now },
+    { id: 'tr-2', event_id: EVENT_ROW.id, buyer_id: USERS.cliente.id, buyer_name: 'Martín Paz', buyer_dni: '30111222', buyer_email: 'martin@mail.com',
+      status: 'pendiente', total: 20000, subtotal: 20000, fees: 0, channel: 'online', pay_method: 'transferencia', short_code: 'MC-22222', created_at: now },
+  ])));
+  await page.route(/rpc\/transfer_suggestions$/, (r) => r.fulfill(json([
+    { order_id: 'tr-1', pago: '999', monto: 10000, hora: now, origen: 'banco', dni: null, mismo_dni: false },
+  ])));
+  await page.goto('/panel/ventas');
+  await expect(page.getByText('se confirman solas en pocos minutos')).toBeVisible();
+  await expect(page.getByText('Posible pago')).toBeVisible();
+  await expect(page.getByText(/desde un banco \(Mercado Pago no informa quién\)/)).toBeVisible();
+  await expect(page.getByText('Todavía no llegó ninguna transferencia de $20.000 después de esta compra.')).toBeVisible();
+  await capture(page, 'transferencias-sugerencias');
+});
+
 test('cerrar una compra cancela la anulación preparada', async ({ page, context }) => {
   await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
   await page.goto('/panel/ventas');

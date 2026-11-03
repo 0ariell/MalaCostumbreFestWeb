@@ -285,7 +285,7 @@ function CheckoutForm() {
                   <legend className="flyer text-[26px]">Cómo pagás</legend>
                   <div className="mt-2 divide-y divide-line border-y border-line" role="radiogroup">
                     <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" badge={<span className="transfer-pick inline-flex items-center gap-1 rounded-full bg-chrome/15 px-2 py-0.5 text-[12px] font-semibold text-chrome"><span aria-hidden className="transfer-spark">✦</span>Recomendado</span>}
-                      hint="Directo a la fiesta, al alias y al mismo precio." />
+                      hint="Al alias y al mismo precio. Desde tu Mercado Pago, el QR llega solo." />
                     <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint="Tarjeta, débito o dinero en cuenta." />
                   </div>
                 </fieldset>
@@ -439,6 +439,8 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
           {info.transferReportedAt
             ? 'Apenas veamos la plata en la cuenta, tus entradas aparecen en Mis entradas. No hace falta que hagas nada más.'
             : <>Tu lugar está reservado{until ? <> hasta el <b className="text-white">{until.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })}</b></> : ''}. Transferí el monto exacto y poné el código en el concepto.</>}
+        </p>
+        <p className="rounded-[14px] bg-white/[.07] px-4 py-3 text-[15px] text-white/85"><b className="text-white">Desde tu cuenta de Mercado Pago, tu QR llega solo en pocos minutos.</b> Desde otro banco o billetera lo confirmamos nosotros apenas veamos la plata.
         </p>
         <Plate>
           {row('Alias', s.transferAlias ?? '', s.transferAlias)}

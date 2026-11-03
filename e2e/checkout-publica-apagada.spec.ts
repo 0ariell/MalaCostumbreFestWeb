@@ -24,12 +24,12 @@ test('checkout: si la pública ya no vende, se suelta el código y se puede comp
   await page.goto('/checkout');
   await expect(page.getByText('Código de pública:')).toBeVisible();
   await page.check('#co-terms');
-  await page.getByRole('radio', { name: /Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
+  await page.getByRole('radio', { name: /^Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   await expect(page.getByRole('alert').filter({ hasText: 'Ese código de pública ya no está activo' })).toBeVisible();
   await expect(page.getByText('Código de pública:')).toHaveCount(0);
   await expect.poll(async () => page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
-  await page.getByRole('radio', { name: /Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
+  await page.getByRole('radio', { name: /^Mercado Pago/ }).click(); // la transferencia viene elegida: este caso paga con MP
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[1]).not.toHaveProperty('promoterCode');
