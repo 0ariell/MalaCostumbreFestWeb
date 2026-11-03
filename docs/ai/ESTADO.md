@@ -70,6 +70,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   Ojo: Realtime crea las tablas diarias de mensajes solo cuando hay alguien conectado; si nadie entra por días, el
   primer panel que se abre las crea (comprobado). Volver atrás: el front sigue con su sondeo si no hay canal; los
   avisos nunca hacen fallar un cambio.
+- 2026-11-03: `20261103043145_mp_detalle_transferencias` (columna `mp_payments.detail` + `recon_ingest`) y
+  `conciliar-auto` v2 guardan el detalle completo de las transferencias que entran (solo dueños). Hallazgo: entre
+  cuentas de Mercado Pago llega el CUIL y el mail de quien manda; desde un banco al CVU llega el CUIL de la cuenta
+  receptora (el dueño), sin el que manda ni el motivo, solo monto, hora y un ID de operación (e2e_id).
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
