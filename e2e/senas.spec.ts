@@ -47,6 +47,7 @@ test('el comprador paga la seña validada y conserva el token al ingresar', asyn
   let input: any;
   await page.route(/functions\/v1\/crear-pago/,async r=>{input=r.request().postDataJSON(); await r.fulfill({...json({error:'Prueba finalizada'}),status:400});});
   await page.check('#co-terms');
+  await page.getByRole('radio',{name:/Mercado Pago/}).click();
   await page.getByRole('button',{name:/Pagar.*200.000.*Mercado Pago/}).click();
   await expect.poll(()=>input?.salesLinkToken).toBe(token);
   expect(input).not.toHaveProperty('payNow');

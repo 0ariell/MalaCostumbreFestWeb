@@ -23,7 +23,6 @@ import { isResumable, PendingPurchase } from './PendingPurchase';
 type Key = 'name' | 'dni' | 'email';
 
 /** 120 → "2 horas", 60 → "1 hora", 45 → "45 minutos". */
-function reservedFor(minutes: number) { return minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} ${minutes === 60 ? 'hora' : 'horas'}` : `${minutes} minutos`; }
 
 function CheckoutApp() {
   const [params, setParams] = useState<URLSearchParams | null>(null);
@@ -54,7 +53,8 @@ function CheckoutForm() {
   const { user, ready, roles } = useSession();
   const [cart, setCartState] = useState<Cart>({});
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
-  const [method, setMethod] = useState<'mp' | 'transferencia'>('mp');
+  // La transferencia va primero y elegida (no tiene comisión). Si la persona elige otra cosa, se respeta.
+  const [picked, setMethod] = useState<'mp' | 'transferencia' | null>(null);
   const [vibe, setVibe] = useState<Vibe | null>(null);
   const [lockedRef, setLockedRef] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
@@ -111,6 +111,7 @@ function CheckoutForm() {
   const fees = items.reduce((a, i) => a + unitFee(i.b) * i.q, 0);
   const allFree = items.length > 0 && items.every((i) => i.b.free);
   const transferOn = !!db.settings.transferAlias;
+  const method: 'mp' | 'transferencia' = transferOn ? picked ?? 'transferencia' : 'mp';
   const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
   const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
   const count = items.reduce((a, i) => a + i.q, 0);
@@ -283,8 +284,9 @@ function CheckoutForm() {
                 <fieldset>
                   <legend className="flyer text-[26px]">Cómo pagás</legend>
                   <div className="mt-2 divide-y divide-line border-y border-line" role="radiogroup">
-                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint={`Tarjeta, débito o dinero en cuenta. Tu lugar queda reservado ${db.settings.reservationMinutes ?? 15} minutos.`} />
-                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" hint={`Al alias, mismo precio. Tu lugar queda reservado ${reservedFor(db.settings.transferReservationMinutes ?? 120)}.`} />
+                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" badge={<span className="transfer-pick inline-flex items-center gap-1 rounded-full bg-chrome/15 px-2 py-0.5 text-[12px] font-semibold text-chrome"><span aria-hidden className="transfer-spark">✦</span>Recomendado</span>}
+                      hint="Directo a la fiesta, al alias y al mismo precio." />
+                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint="Tarjeta, débito o dinero en cuenta." />
                   </div>
                 </fieldset>
               )}
