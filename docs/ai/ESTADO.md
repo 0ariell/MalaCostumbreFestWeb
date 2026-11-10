@@ -83,6 +83,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   `mp-webhook` rechaza con 401 los avisos sin firma válida (comprobado con un aviso falso). Si la clave estuviera mal,
   los avisos reales también darían 401, pero la conciliación cada 2 min confirma igual los pagos. Volver atrás: borrar
   el secreto en Supabase → Edge Functions → Secrets.
+- 2026-11-10 (pedido del dueño, con plano): mesas rearmadas en la base. RAKATA, GASOLINA y REPLAY a $250.000 con
+  $200.000 de consumo; ROMPE, PERREO y SAFAERA a $200.000 con $150.000. RAKATA marcada "vendida por fuera" (ya se vendió
+  una detrás del DJ). LA MALA archivada (no se vende ni aparece en el mapa); su pase regalado MC-90856 (25 QR) sigue
+  válido. Volver atrás: Panel → Precios y entradas (restaurar LA MALA y editar precios).
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
