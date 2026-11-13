@@ -13,6 +13,7 @@ import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
 import { VenueMap, tableKey, type MapTable } from './VenueMap';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
+import { isAdVisit } from '@/lib/web/adVisit';
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -218,25 +219,39 @@ function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[];
   const from = active.filter((b) => !b.free).map((b) => unitPrice(b) + unitFee(b)).sort((a, b) => a - b)[0];
   const freeOpen = active.some((b) => b.free);
   const alert = tk.load.ready ? urgency(common) : null;
+  const cta = tk.load.ready && !tk.lines.length ? 'Cuándo abre la venta' : freeOpen ? 'Sacar mi QR GRATIS' : from ? `Sacá tu entrada a partir de ${money(from)}` : 'Ver entradas';
+  // Desde la publicidad, la vista previa del anuncio muestra solo el principio: fecha, precio y compra van primero.
+  const [ad] = useState(() => isAdVisit(location.search));
+  const buy = (
+    <Pill onClick={next} className={`relative w-full ${ad ? '' : 'mt-4'}`}>
+      {cta}
+      <Icon name="chevron" size={18} />
+    </Pill>
+  );
+  const urgent = alert && <p className="flyer rounded-[10px] bg-chrome px-3 pt-1.5 pb-1 text-[22px] text-black">{alert}</p>;
   return (
     <>
       <div aria-hidden className="smoke absolute inset-0 opacity-90" />
-      <div className="board-frame relative flex flex-1 flex-col items-center px-4 pt-6 pb-5">
+      {ad && (
+        <div className="relative flex flex-col items-center gap-3 pt-1">
+          <h1 className="flyer text-center text-[clamp(38px,11vw,54px)] leading-none text-white">Vie 20.11 · Sucht</h1>
+          {buy}
+          {urgent}
+        </div>
+      )}
+      <div className={`board-frame relative flex flex-1 flex-col items-center px-4 pb-5 ${ad ? 'mt-4 pt-3' : 'pt-6'}`}>
         <picture className="block w-full">
           <source type="image/webp" srcSet="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width: 1024px) 440px, 92vw" />
-          <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend mx-auto w-full max-w-[440px]" fetchPriority="high" />
+          <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className={`logo-blend mx-auto w-full ${ad ? 'max-w-[300px]' : 'max-w-[440px]'}`} fetchPriority="high" />
         </picture>
-        <h1 className="flyer mt-1 text-center text-[clamp(46px,13vw,66px)] text-white">Vie 20.11<br />Sucht</h1>
+        {!ad && <h1 className="flyer mt-1 text-center text-[clamp(46px,13vw,66px)] text-white">Vie 20.11<br />Sucht</h1>}
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4">
           <p className="text-center text-[15px] text-chrome">La noche se nos hizo mala costumbre…</p>
           <Countdown to={E.startsAt} />
-          {alert && <p className="flyer rounded-[10px] bg-chrome px-3 pt-1.5 pb-1 text-[22px] text-black">{alert}</p>}
+          {!ad && urgent}
         </div>
       </div>
-      <Pill onClick={next} className="relative mt-4 w-full">
-        {tk.load.ready && !tk.lines.length ? 'Cuándo abre la venta' : freeOpen ? 'Sacar mi QR GRATIS' : from ? `Sacá tu entrada a partir de ${money(from)}` : 'Ver entradas'}
-        <Icon name="chevron" size={18} />
-      </Pill>
+      {!ad && buy}
     </>
   );
 }
