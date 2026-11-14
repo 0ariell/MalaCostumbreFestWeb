@@ -18,7 +18,7 @@ test('los capítulos se eligen por nombre con toque y teclado', async ({ page })
   const nav = page.getByRole('navigation', { name: 'Capítulos' });
   await nav.getByRole('button', { name: 'Entradas', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Agregar Entrada', exact: true })).toBeVisible();
-  await expect(page.getByText('Incluye $10.000 para la barra').filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: /^Entradas,/ }).getByText('Incluye $10.000 para la barra').filter({ visible: true })).toBeVisible();
   await expect.poll(() => page.locator('.story-track').evaluate((el) => Math.abs(el.scrollLeft - el.clientWidth))).toBeLessThan(2);
   await capture(page, 'entradas-mobile');
   await nav.getByRole('button', { name: 'VIP', exact: true }).focus();
