@@ -9,7 +9,8 @@ test('desde la publicidad, fecha y compra entran en la vista previa', async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
   await page.goto('/?desde=ig&utm_medium=paid');
-  const buy = page.getByRole('button', { name: /^Sacá tu entrada a partir de|^Sacar mi QR|^Ver entradas/ });
+  const buy = page.getByRole('button', { name: 'Comprar', exact: true });
+  await expect(page.getByText('Incluye $10.000 para la barra').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Vie 20.11 · Sucht' })).toBeVisible();
   expect((await buy.boundingBox())!.y + (await buy.boundingBox())!.height).toBeLessThan(360);
   if (OUT) await page.screenshot({ path: `${OUT}/anuncio.png` });

@@ -219,6 +219,9 @@ function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[];
   const from = active.filter((b) => !b.free).map((b) => unitPrice(b) + unitFee(b)).sort((a, b) => a - b)[0];
   const freeOpen = active.some((b) => b.free);
   const alert = tk.load.ready ? urgency(common) : null;
+  // La entrada más barata y lo que trae para la barra (el gancho del anuncio).
+  const cheapest = [...common, ...vip].filter((l) => l.b && !l.b.free).sort((x, y) => unitPrice(x.b!) + unitFee(x.b!) - (unitPrice(y.b!) + unitFee(y.b!)))[0];
+  const credit = cheapest ? unitCredit(cheapest.t, cheapest.b ?? undefined) : null;
   const cta = tk.load.ready && !tk.lines.length ? 'Cuándo abre la venta' : freeOpen ? 'Sacar mi QR GRATIS' : from ? `Sacá tu entrada a partir de ${money(from)}` : 'Ver entradas';
   // Desde la publicidad, la vista previa del anuncio muestra solo el principio: fecha, precio y compra van primero.
   const [ad] = useState(() => isAdVisit(location.search));
@@ -234,9 +237,17 @@ function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[];
       <div aria-hidden className="smoke absolute inset-0 opacity-90" />
       {ad && (
         <div className="relative flex flex-col items-center gap-3 pt-1">
-          <h1 className="flyer text-center text-[clamp(38px,11vw,54px)] leading-none text-white">Vie 20.11 · Sucht</h1>
-          {buy}
-          {urgent}
+          <h1 className="flyer text-center text-[clamp(36px,10.5vw,50px)] leading-none text-white">Vie 20.11 · Sucht</h1>
+          {from && !freeOpen ? (
+            <Plate className="flex w-full items-center justify-between gap-3 py-3 pr-3 pl-5">
+              <span className="min-w-0">
+                <span className="flyer block text-[clamp(34px,10vw,44px)] leading-none">{money(from)}</span>
+                <span className="mt-1 block text-[14px] leading-tight font-semibold">{credit ? `Incluye ${money(credit)} para la barra` : 'Entrada general'}</span>
+              </span>
+              <Pill tone="dark" size="md" onClick={next} className="shrink-0">Comprar<Icon name="chevron" size={16} /></Pill>
+            </Plate>
+          ) : buy}
+          {alert && <p className="flyer text-center text-[20px] text-chrome">{alert}</p>}
         </div>
       )}
       <div className={`board-frame relative flex flex-1 flex-col items-center px-4 pb-5 ${ad ? 'mt-4 pt-3' : 'pt-6'}`}>
