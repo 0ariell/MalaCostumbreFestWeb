@@ -26,6 +26,7 @@ begin
     values(v_event,'Mesa wh '||gen_random_uuid(),'mesa','',2,10000,1,'vip',true,false,true,true,10) returning id into v_mesa;
   insert into batches(ticket_type_id,name,price,service_fee,quota,sort_order) values(v_mesa,'Test',500000,0,4,1) returning id into v_batch;
   -- 2) Compra por link de pública que vence sin pago: el link queda libre.
+  update ticket_types set allow_deposit = true where id = v_mesa;
   v_quote := create_sales_link(v_event, v_owner, jsonb_build_array(jsonb_build_object('ticketTypeId',v_mesa,'quantity',1,'deposit',200000)));
   v_ord := create_sales_link_order_for(v_owner, v_quote, v_buyer);
   perform confirm_payment(v_ord, null, false);

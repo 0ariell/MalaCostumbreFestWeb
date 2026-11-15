@@ -15,6 +15,21 @@ begin
   insert into ticket_types(event_id,name,kind,description,people_per_unit,bar_credit,max_per_order,sector,vip,active,sellable,group_pass,commission_pct)
     values(v_event,'Test seña '||gen_random_uuid(),'mesa','',2,10000,1,'vip',true,false,true,true,10) returning id into v_type;
   insert into batches(ticket_type_id,name,price,service_fee,quota,sort_order) values(v_type,'Test',500000,0,4,1) returning id into v_batch;
+  -- Por defecto la mesa se paga completa: la base no deja armar un link con seña.
+  v_rejected:=false;
+  begin perform create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',200000)));
+  exception when others then v_rejected:=sqlerrm like '%se paga completo%'; end;
+  if not v_rejected then raise exception 'Una mesa que se paga completa aceptó seña.'; end if;
+  if create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1))) is null then raise exception 'No se pudo armar el link completo.'; end if;
+  update ticket_types set allow_deposit=true where id=v_type;
+  -- Un link con seña armado antes de pasar la mesa a pago completo ya no se puede usar.
+  v_quote:=create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',200000)));
+  update ticket_types set allow_deposit=false where id=v_type;
+  v_rejected:=false;
+  begin perform create_sales_link_order_for(v_owner,v_quote,v_buyer);
+  exception when others then v_rejected:=sqlerrm like '%se paga completa%'; end;
+  if not v_rejected then raise exception 'Se usó un link con seña de una mesa que ahora se paga completa.'; end if;
+  update ticket_types set allow_deposit=true where id=v_type;
   v_rejected:=false;
   begin perform create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',500001)));
   exception when others then v_rejected:=true; end;

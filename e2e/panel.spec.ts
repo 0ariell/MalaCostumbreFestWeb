@@ -39,7 +39,7 @@ test('los campos de plata se ven con formato y guardan el número limpio', async
   await page.goto('/panel/entradas');
   // Cada ítem es una tarjeta plegada: se abre para ver sus tandas.
   await page.locator('button[aria-expanded="false"][aria-controls^="tt-body-"]').first().click();
-  await page.getByRole('button', { name: 'Editar tanda', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
   const price = page.getByRole('textbox', { name: /^Precio / }).first();
   await expect(price).toHaveValue('18.000');
   await price.fill('');

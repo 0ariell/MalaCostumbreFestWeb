@@ -77,6 +77,8 @@ export interface TicketType {
   archivedAt?: ISODate | null;
   /** Mesa vendida por fuera de la web: figura vendida y no se puede comprar (lo frena la base). */
   soldOutside?: boolean;
+  /** Mesas y vouchers: true = en los links de venta se puede cobrar una seña; false = se paga completo (lo frena la base). */
+  allowDeposit?: boolean;
 }
 
 export interface Batch {
