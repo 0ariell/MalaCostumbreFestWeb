@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { CountUp } from '@/components/ui/CountUp';
+import { Star } from '@/components/ui/Star';
 import QRCode from 'qrcode';
 import { api, useDB, useSession } from '@/lib/data';
 import { eventSummary, teamRows } from '@/lib/domain/reports';
@@ -114,21 +116,22 @@ function OwnerOverview() {
 
         <section aria-label="Números" className="overview-metrics">
           <a className="overview-revenue" href="/panel/ventas">
+            <Star size={180} className="overview-revenue-star" />
             <div className="overview-metric-label"><span>Recaudado</span><Icon name="chevron" size={20} /></div>
-            <p className="overview-amount num">{money(s.gross)}</p>
+            <p className="overview-amount num"><CountUp id="recaudado" value={s.gross} format={(n) => money(Math.round(n))} /></p>
             <p className="overview-metric-note">De las compras pagadas</p>
             <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}</div>
           </a>
           <a href="/panel/ventas" className="overview-capacity">
             <div className="overview-metric-label"><span>Entradas vendidas</span><Icon name="ticket" size={20} /></div>
-            <p className="overview-amount num">{s.people}<span> / {s.capacity}</span></p>
+            <p className="overview-amount num"><CountUp id="aforo" value={s.people} /><span> / {s.capacity}</span></p>
             <div className="overview-occupancy"><span>Aforo vendido</span><strong>{pct(s.people, s.capacity)}%</strong></div>
             <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} thick />
             <p className="overview-metric-note">{inside} adentro · {live.length - inside} por entrar</p>
           </a>
           <a href="/panel/barra" className="overview-bar">
             <div className="overview-metric-label"><span>Saldo de barra vendido</span><Icon name="glass" size={20} /></div>
-            <p className="overview-amount num">{money(s.barCreditSold)}</p>
+            <p className="overview-amount num"><CountUp id="saldo-barra" value={s.barCreditSold} format={(n) => money(Math.round(n))} /></p>
             <p className="overview-metric-note">{money(s.barCreditUsed)} ya consumido</p>
             <span className="overview-card-link">Ver carta y ventas <Icon name="chevron" size={16} /></span>
           </a>

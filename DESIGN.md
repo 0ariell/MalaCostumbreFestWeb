@@ -164,6 +164,18 @@ Dirección elegida: **A · Backstage** (ver `docs/17-auditoria-diseno.md`). La w
 
 Los tokens del frontmatter describen las primitivas compartidas de las superficies afectadas; `global.css` y los overrides de `panel.css` conservan la autoridad de los temas. `.impeccable/design.json` extiende este archivo con estados, movimiento, breakpoints y muestras de componentes.
 
+### Panel: voz de flyer (15/11/2026)
+- **Títulos de pantalla** en la Archivo angosta y pesada de la fiesta (ancho 72 %, 800, mayúsculas, 36–56 px). Las **cifras grandes** (recaudado, aforo, saldo, `Stat`) van al 75 % y 800: recaudado 64 px en el celular y hasta 84 px en la compu, `Stat` 32/42 px.
+- **Placa de lo recaudado** con el destello del logo grande y tenue en la esquina; al pasar el puntero gira 45°.
+- **Tarjetas** con un filo de luz arriba en el tema oscuro; las de cifras con un degradé tonal muy suave de `surface-2` a `surface`.
+- **Movimiento** (todo se apaga con "reducir movimiento"):
+  - Lo único autoral: lo recaudado, el aforo y el saldo **cuentan** hasta su valor la primera vez de la sesión (900 ms). Si cambian en vivo, van del valor viejo al nuevo y destellan en cromo (`CountUp`).
+  - Al entrar a una sección, el contenido llega en una ola corta (320 ms, como mucho 120 ms de demora entre bloques).
+  - Las barras de progreso crecen desde cero.
+  - Botones y opciones se achican un 2 % al tocarlos.
+  - En la barra de abajo, la sección actual sube su ícono.
+- **Controles de formulario:** `Choice` (opciones en botones en vez de listas cortas), `ToggleRow` (sí/no con explicación) y `Stepper` (− y +). Con cambios sin guardar, Guardar y Descartar quedan pegados abajo.
+
 ### Reglas Backstage
 - **Cabecera de staff en una sola línea:** nombre y estado (señal, pendientes). Todo lo demás (pantalla completa, cierre, cambiar nombre, panel, salir) va en el menú "⋯".
 - **La tarea ocupa la pantalla.** En la barra, la carta es una grilla plana; el pedido y el cobro van fijos abajo en el celular y como columna en la compu.
