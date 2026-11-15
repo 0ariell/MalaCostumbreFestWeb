@@ -211,3 +211,55 @@ export function Switch({ checked, onChange, label, busy, disabled, on = 'Habilit
     </button>
   );
 }
+
+/**
+ * Elegir una opción entre pocas (2 a 4) con botones grandes en vez de una lista desplegable: se ve todo de una
+ * y se toca con el pulgar. Por dentro son radios nativos: andan con flechas y lectores de pantalla.
+ */
+export function Choice<T extends string>({ label, value, options, onChange, hint, name, columns }: {
+  label: string; value: T; options: { value: T; label: string; detail?: string }[]; onChange: (v: T) => void; hint?: ReactNode; name: string; columns?: 2 | 3;
+}) {
+  const cols = columns ?? (options.length === 2 ? 2 : 3);
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
+      <legend className="mb-1.5 text-sm font-medium text-ink/90">{label}</legend>
+      <div className={`grid gap-2 ${cols === 2 ? 'grid-cols-2' : 'grid-cols-1 min-[420px]:grid-cols-3'}`}>
+        {options.map((o) => (
+          <label key={o.value} className="ui-choice">
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+            <span className="block text-[15px] font-semibold text-ink">{o.label}</span>
+            {o.detail && <span className="mt-0.5 block text-[13px] leading-snug text-muted">{o.detail}</span>}
+          </label>
+        ))}
+      </div>
+      {hint && <span className="text-[13px] text-muted">{hint}</span>}
+    </fieldset>
+  );
+}
+
+/** Opción sí/no dentro de un formulario: toda la fila se toca, con explicación debajo del título. */
+export function ToggleRow({ label, detail, checked, onChange, disabled }: { label: string; detail?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className="ui-toggle-row">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-ink">{label}</span>
+        {detail && <span className="mt-0.5 block text-[13px] leading-snug text-muted">{detail}</span>}
+      </span>
+      <input type="checkbox" role="switch" className="ui-toggle" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+/** Número entero chico (personas, máximo por compra, cupo): botones − y + grandes a los costados del campo. */
+export function Stepper({ id, value, onChange, min = 0, max = 99999, disabled, label }: { id?: string; value: number; onChange: (v: number) => void; min?: number; max?: number; disabled?: boolean; label: string }) {
+  const set = (n: number) => onChange(Math.min(max, Math.max(min, Math.round(n) || min)));
+  return (
+    <div className="flex items-stretch gap-1.5">
+      <button type="button" aria-label={`Restar uno a ${label}`} disabled={disabled || value <= min} onClick={() => set(value - 1)} className="ui-step">−</button>
+      <input id={id} className="input num min-w-0 flex-1 text-center" inputMode="numeric" pattern="[0-9]*" value={Number.isFinite(value) ? value : ''} disabled={disabled}
+        onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); onChange(e.target.value === '' ? min : Math.min(max, n)); }}
+        onBlur={() => set(value)} onFocus={(e) => e.target.select()} />
+      <button type="button" aria-label={`Sumar uno a ${label}`} disabled={disabled || value >= max} onClick={() => set(value + 1)} className="ui-step">+</button>
+    </div>
+  );
+}

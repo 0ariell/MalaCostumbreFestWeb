@@ -16,7 +16,7 @@ export const TYPES = [
     { name: 'Entrada sola', price: 10000, quota: 100, sold: 0 },
   ]),
   T('t-vou', 'Voucher VIP', { sector: 'vip', vip: true, people_per_unit: 5, bar_credit: 80000, max_per_order: 2, sort_order: 2 }, [{ price: 100000, quota: 5, sold: 2 }]),
-  T('t-cor', 'LA MALA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 25, bar_credit: 450000, max_per_order: 1, sort_order: 3 }, [{ price: 500000, quota: 1, sold: 0 }]),
+  T('t-cor', 'LA MALA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 25, bar_credit: 450000, max_per_order: 1, sort_order: 3, allow_deposit: true }, [{ price: 500000, quota: 1, sold: 0 }]),
   T('t-m4', 'RAKATA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 4, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 1 }]),
   T('t-m5', 'GASOLINA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 5, detail: 'Sillón' }, [{ price: 200000, quota: 1, sold: 0 }]),
   T('t-ra', 'PERREO', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 8 }, [{ price: 160000, quota: 1, sold: 0 }]),
