@@ -34,7 +34,7 @@ test('los capítulos se eligen por nombre con toque y teclado', async ({ page })
 test('la portada muestra el precio final y las reglas de ingreso', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await install(page, { latency: 0 }); await realCatalog(page);
-  await page.route(/rest\/v1\/events/, (r) => {
+  await page.route(/rpc\/ticket_catalog/, (r) => {
     const types = structuredClone(TYPES);
     Object.assign(types[0]!.batches[1]!, { service_fee: 1500, entry_until: '02:30', max_per_dni: 1 });
     return r.fulfill(json([{ ...EVENT_ROW, ticket_types: types }]));
@@ -53,7 +53,7 @@ test('la portada muestra el precio final y las reglas de ingreso', async ({ page
 test('una tanda programada no aparece como agotada', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await install(page, { latency: 0 }); await realCatalog(page);
-  await page.route(/rest\/v1\/events/, (r) => {
+  await page.route(/rpc\/ticket_catalog/, (r) => {
     const types = structuredClone(TYPES);
     types[0]!.batches.forEach((b) => Object.assign(b, { sold: 0, opens_at: '2099-11-20T23:00:00Z' }));
     return r.fulfill(json([{ ...EVENT_ROW, ticket_types: types }]));

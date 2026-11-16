@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
-import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, batchesOf, hasCapacity, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
 import { remoteStore } from '@/lib/data/supabase/store';
@@ -33,7 +33,7 @@ export function useTickets() {
   const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
   const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
   const lines = useMemo<Line[]>(
-    () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
+    () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter(hasCapacity), q: cart[t.id] ?? 0 })),
     [db, cart],
   );
   // Una entrada que se agotó mientras estaba en el carrito ya no cuenta (ni figura como "gratis"): se puede sacar y no suma.

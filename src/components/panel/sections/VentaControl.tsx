@@ -63,7 +63,7 @@ export function SaleControl() {
   );
 }
 
-/** Contador "¿cornudo o infiel?" (plan 14 · §5): el mismo que ve la web. */
+/** Totales privados del dueño. */
 export function VibeStats() {
   const [v, setV] = useState<{ cornudo: number; infiel: number } | null>(null);
   useEffect(() => { void sales.vibeCounts().then((r) => { if (r.ok) setV(r.value); }); }, []);
@@ -73,7 +73,6 @@ export function VibeStats() {
     <section aria-labelledby="vibe" className="panel-vibe">
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
         <h2 id="vibe" className="text-[13px] font-semibold tracking-wide text-muted uppercase">¿Cornudos o infieles?</h2>
-        <a href="/cornudos" target="_blank" className="inline-flex min-h-9 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">Ver en la web</a>
       </div>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-box)] border border-line bg-line">
         <div className="bg-surface p-4"><p className="num text-3xl font-bold [font-stretch:110%]">{v.cornudo}</p><p className="text-sm text-muted">cornudos{total ? ` · ${Math.round((v.cornudo * 100) / total)}%` : ''}</p></div>

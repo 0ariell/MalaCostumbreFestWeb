@@ -15,10 +15,10 @@ import { EVENT_CONTENT } from '@/config/event';
 import { PageHeader } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
-import { RankingCard, useBoard } from './Ranking';
+import { useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
 import { useOutsideSales } from '../useOutsideSales';
-import { ErrorState } from '@/components/ui/DataState';
+import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -181,19 +181,17 @@ function OrganizerOverview() {
 export function PromoterOverview({ team, personal = false }: { team?: ReactNode; personal?: boolean }) {
   const { user } = useSession();
   const { board, error, reload } = useBoard();
-  const rows = board?.rows ?? [];
-  const pos = rows.findIndex((r) => r.me);
-  const me = rows[pos];
-  const ahead = pos > 0 ? rows[pos - 1] : undefined;
-  const desc = !me ? 'Compartí tu link: cada venta queda a tu nombre.'
-    : pos === 0 ? 'Vas primero en el ranking.'
-    : `Vas ${pos + 1}º: te faltan ${ahead!.entries - me.entries + 1} para pasar a ${ahead!.name.split(' ')[0]}.`;
+  const me = board?.rows.find((r) => r.promoterId === user!.id);
+  const desc = 'Tus ventas, tus objetivos y lo que llevás ganado.';
   return (
     <>
       <PageHeader title={personal ? 'Mi actividad como pública' : `Hola, ${user!.name.split(' ')[0]}`} description={desc} />
       <ShareCard />
       <GoalRewards board={board} />
       {team}
+      {error && <ErrorState title="No pudimos actualizar tus ventas." message={error} retry={reload} />}
+      {!board && !error && <SkeletonGroup label="Cargando tus ventas" className="mt-6"><Skeleton className="h-28" /></SkeletonGroup>}
+      {board && !me && !error && <p className="mt-6 text-sm text-muted">Compartí tu link: tus ventas aparecerán acá.</p>}
       {me && (
         <div className="mt-6">
           <StatGrid>
@@ -204,7 +202,6 @@ export function PromoterOverview({ team, personal = false }: { team?: ReactNode;
           </StatGrid>
         </div>
       )}
-      <div className="mt-6"><RankingCard board={board} error={error} reload={reload} showMoney="own" /></div>
     </>
   );
 }

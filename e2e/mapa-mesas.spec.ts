@@ -19,7 +19,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
     const map = page.getByRole('group', { name: 'Mapa de Sucht con las mesas' }).filter({ visible: true }).first();
     await page.waitForTimeout(700);
     await expect(map).toBeVisible();
-    await expect(page.getByText('Quedan 5 de 7 mesas').first()).toBeVisible();
+    await expect(page.getByText('Elegí tu mesa en el mapa.').first()).toBeVisible();
     await expect(map.getByRole('img', { name: 'Mesa RAKATA, vendida' })).toBeVisible();
     await map.getByRole('button', { name: /Mesa GASOLINA/ }).click();
     await expect(map.getByRole('button', { name: /Mesa GASOLINA, .*elegida/ })).toHaveAttribute('aria-pressed', 'true');
@@ -31,7 +31,7 @@ test('todas las mesas vendidas: el mapa se apaga y dice sold out', async ({ page
   await install(page, { latency: 0 }); await realCatalog(page);
   const sold = TYPES.flatMap((t) => t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })));
   await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(sold) }));
-  await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: {}, ticket_types: TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) })) }]) }));
+  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: {}, ticket_types: TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) })) }]) }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();

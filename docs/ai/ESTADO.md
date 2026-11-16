@@ -58,6 +58,12 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-16 (privacidad, pedido del dueño): `20261116213942_privacidad_publicas_catalogo` limita el tablero a
+  ventas propias (pública), equipo asignado (organizador) o todas (dueño) y agrega catálogo sin contadores reales.
+  `20261116214145_compatibilidad_catalogo_antes_cierre` mantiene compatible el bootstrap del cliente anterior
+  usando solo disponibilidad por compra, sin recuperar los contadores privados. Cierre de REST y contador público:
+  aplicar `privacidad_publicas_2.sql` después de verificar el nuevo front publicado. Evidencia y vuelta atrás:
+  `docs/ai/incidentes/2026-11-16-privacidad-publicas.md`.
 - 2026-11-16 (pedido del dueño): entregadas las compras MC-71644 (Gasolina, 10 ingresos, $200.000 de consumo) y
   MC-58678 (General, $10.000), con sus pagos MP originales. Correos confirmados como entregados por Resend.
   Gasolina agotada; Rakata visible como vendida por fuera, manteniendo el bloqueo de compra.

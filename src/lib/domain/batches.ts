@@ -1,6 +1,7 @@
 import type { Batch, DB, TicketType } from './types';
 
-export const available = (b: Batch) => Math.max(0, b.quota - b.sold - b.reserved);
+export const available = (b: Batch) => b.availableUnits ?? Math.max(0, b.quota - b.sold - b.reserved);
+export const hasCapacity = (b: Batch) => b.hasCapacity ?? b.quota > 0;
 
 /** El tope es uno solo por persona (maxPerOrder del tipo); el owner no lo tiene, el inventario sigue siendo real. Las tandas gratis viejas pueden tener un tope propio menor. */
 export function purchaseLimit(t: TicketType, b: Batch, owner = false): number {
@@ -31,7 +32,7 @@ type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
 export function batchState(db: DB, b: Batch, now = new Date()): BatchState {
   const active = activeBatch(db, b.ticketTypeId, now);
   if (active?.id === b.id) return 'activa';
-  if (available(b) <= 0 && b.quota > 0) return 'agotada';
+  if (available(b) <= 0 && hasCapacity(b)) return 'agotada';
   if (b.closesAt && new Date(b.closesAt) <= now) return 'cerrada';
   if (b.opensAt && new Date(b.opensAt) > now) return 'proxima';
   if (active && b.sortOrder > active.sortOrder) return 'proxima';
@@ -61,7 +62,7 @@ export const unitFee = (b: Batch) => (b.free ? 0 : b.serviceFee);
  */
 export function soldPrice(batches: Batch[]): number | undefined {
   const sorted = [...batches].sort((a, b) => a.sortOrder - b.sortOrder);
-  const b = sorted.filter((x) => x.sold > 0).at(-1) ?? sorted[0];
+  const b = sorted.filter((x) => x.hasSales ?? x.sold > 0).at(-1) ?? sorted[0];
   return b ? unitPrice(b) + unitFee(b) : undefined;
 }
 /** Consumición incluida por unidad (la de la tanda, o la del tipo de entrada). */
