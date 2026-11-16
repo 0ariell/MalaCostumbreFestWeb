@@ -176,6 +176,17 @@ Los tokens del frontmatter describen las primitivas compartidas de las superfici
   - En la barra de abajo, la sección actual sube su ícono.
 - **Controles de formulario:** `Choice` (opciones en botones en vez de listas cortas), `ToggleRow` (sí/no con explicación) y `Stepper` (− y +). Con cambios sin guardar, Guardar y Descartar quedan pegados abajo.
 
+### Panel: rediseño v5 (16/11/2026)
+El panel toma el lenguaje visual de la web.
+- **Fondo:** casi negro (`#0a080f`) con un resplandor lila fijo arriba. En el tema claro, el resplandor es violeta suave.
+- **Tarjeta del evento** en el menú lateral: placa lila con el nombre en letra de flyer.
+- **Sección actual:** píldora lila sólida con texto oscuro, en el menú lateral y en la barra del celular (ahí con esquinas de 18 px, para que no corte las etiquetas).
+- **Botones, pestañas, insignias y buscador:** píldoras.
+- **Títulos de bloque** en letra de flyer (24 px, 22 px en el celular).
+- **Tarjetas:** radio de 24 px y borde `line-strong`.
+- **Campos:** radio de 14 px.
+- En la barra del celular, "Precios y entradas" se muestra como "Entradas".
+
 ### Panel: pulido general (16/11/2026)
 Criterio tomado de las skills `emil-design-eng`, `design-motion-principles` y `ui-design`: herramienta de uso diario, movimiento corto, nada en bucle salvo lo que está cargando.
 - **Curvas compartidas** en `body.panel`: `--ease-out` (.23,1,.32,1), `--ease-in-out` y `--ease-drawer` (.32,.72,0,1).

@@ -92,7 +92,7 @@ for (const width of [390, 1440]) test(`la selección viaja entre destinos y se d
   await expect.poll(async () => { const g = await geometry(); return Math.abs(g.x - g.targetX) + Math.abs(g.y - g.targetY); }).toBeLessThan(1);
   if (process.env.REVIEW_CAPTURE) await page.screenshot({ path: `.impeccable/review/dashboard/motion-${width}-after.png` });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await menu.getByRole('link', { name: 'Precios y entradas', exact: true }).click();
+  await menu.getByRole('link', { name: width < 1024 ? 'Entradas' : 'Precios y entradas', exact: true }).click();
   const reduced = await geometry();
   expect(reduced.duration).toBe('0s');
   expect(reduced.x).toBeCloseTo(reduced.targetX, 0);
