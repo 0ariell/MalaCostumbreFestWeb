@@ -186,8 +186,12 @@ update events set settings = jsonb_set(settings, '{sale_opens_at}', to_jsonb(now
 select expire_reservations();
 select pg_temp.check((select status::text = 'en_venta' and not settings ? 'sale_opens_at' from events where id = :'ev'), 'abre sola a la hora programada');
 
-\echo '64. Contador de cornudos e infieles (público, solo totales) y sin efectivo'
+\echo '64. Contador de cornudos e infieles privado y sin efectivo'
 set role anon;
+select pg_temp.check(not has_function_privilege('anon','public.vibe_counts(uuid)','execute'),'el contador ya no es público');
+reset role;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select pg_temp.check((vibe_counts(:'ev'))->>'cornudo' = '1' and (vibe_counts(:'ev'))->>'infiel' = '1', 'cuenta compras pagadas');
 reset role;
 select pg_temp.check(not has_function_privilege('authenticated', 'public.cash_sale(uuid, uuid, int, jsonb)', 'execute'), 'no se venden entradas en efectivo');

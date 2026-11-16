@@ -20,13 +20,13 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000008');   -- usuario sin
 select pg_temp.check((select count(*) from ticket_types) = 0, 'cliente sin rol no ve tipos en borrador');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000003');   -- pública
 select pg_temp.check((select count(*) from ticket_types) > 0, 'la pública ve tipos en borrador');
-select pg_temp.check((select count(*) from batches) > 0, 'la pública ve tandas en borrador');
+select pg_temp.check(jsonb_array_length(catalog_batches(:ev)) > 0, 'la pública ve el catálogo sin contadores en borrador');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');   -- owner
 select pg_temp.check((select count(*) from ticket_types) > 0, 'el owner ve tipos en borrador');
 reset role;
 update events set status = 'en_venta' where id = :ev;
 set role anon;
 select pg_temp.check((select count(*) from ticket_types) > 0, 'con la venta abierta el público ve tipos');
-select pg_temp.check((select count(*) from batches) > 0, 'con la venta abierta el público ve tandas');
+select pg_temp.check(jsonb_array_length(catalog_batches(:ev)) > 0, 'con la venta abierta el público ve el catálogo sin contadores');
 reset role;
 \echo 'OK: los precios quedan ocultos hasta publicar'

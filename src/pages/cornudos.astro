@@ -1,13 +1,10 @@
 ---
-/** Contador de la fiesta (plan 14 · §5): para mostrar en historias y en la fiesta. */
 import WebLayout from '@/layouts/WebLayout.astro';
-import VibeCounter from '@/components/web/VibeCounter';
 ---
 <WebLayout title="¿Cornudos o infieles?" noindex>
   <section class="mx-auto flex min-h-[72vh] max-w-xl flex-col justify-center gap-8 px-5 pt-12">
     <h1 class="flyer text-[clamp(56px,16vw,104px)]">¿Cornudo<br />o infiel?</h1>
-    <div class="min-h-[150px]"><VibeCounter client:only="react" /></div>
-    <p class="text-[17px] text-muted">Así va la previa. Se elige al sacar la entrada: solo se cuentan los totales, nunca quién.</p>
+    <p class="text-[17px] text-muted">Elegí tu bando al sacar la entrada. Nos vemos en la pista.</p>
     <a href="/#entradas" class="inline-flex h-14 items-center justify-center rounded-full bg-white text-[17px] font-bold text-black hover:bg-chrome">Sacá tu entrada y sumate</a>
   </section>
 </WebLayout>

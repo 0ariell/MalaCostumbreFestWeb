@@ -54,7 +54,7 @@ describe('role scoped data',()=>{
     setScope('staff');
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue(null);
-    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
+    vi.spyOn(authStore,'rolesSnapshot').mockReturnValue(['owner']);
     const offsets: string[]=[];
     vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
       const url=new URL(input);
@@ -116,12 +116,13 @@ describe('role scoped data',()=>{
     stop();
   });
   it('una recarga pedida durante otra en curso se encadena (no se pierde lo recién guardado)',async()=>{
+    setScope('public');
     vi.spyOn(auth,'bootstrap').mockResolvedValue();
     vi.spyOn(auth,'accessToken').mockResolvedValue(null);
     vi.spyOn(authStore,'rolesSnapshot').mockReturnValue([]);
     let eventLoads=0;
     vi.stubGlobal('fetch',vi.fn(async(input:string)=>{
-      if(new URL(input).pathname.endsWith('/events')) eventLoads++;
+      if(new URL(input).pathname.endsWith('/ticket_catalog')) eventLoads++;
       await new Promise(r=>setTimeout(r,5));
       return mockResponse([]);
     }));

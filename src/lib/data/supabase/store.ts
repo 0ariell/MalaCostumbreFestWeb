@@ -110,7 +110,13 @@ interface Ctx { token: string | null; roles: Role[]; userId?: string; owner: boo
 async function loadTable(key: TableKey, ctx: Ctx, base: DB, since?: string): Promise<any[]> {
   const delta: Record<string,string> = since ? { updated_at: `gte.${since}` } : {};
   switch (key) {
-    case 'batches': return relatedRows('batches','ticket_type_id',base.ticketTypes.map(t => t.id),ctx.token,delta);
+    case 'batches': {
+      if (ctx.owner) return relatedRows('batches','ticket_type_id',base.ticketTypes.map(t => t.id),ctx.token,delta);
+      const data = await fetchJson(`${supabaseUrl}/rest/v1/rpc/catalog_batches?p_event=${ctx.eventId}&apikey=${supabaseKey}`, {
+        headers: ctx.token ? { Authorization: `Bearer ${ctx.token}` } : {},
+      });
+      return (data ?? []).map(catalogBatch);
+    }
     case 'wallets': return ctx.owner ? rows('wallets',ctx.token,{event_id:`eq.${ctx.eventId}`,...delta}) : relatedRows('wallets','id',base.tickets.map(t => t.walletId || ''),ctx.token,delta);
     case 'audit': {
       // Sin "since": lo más reciente. Con "since": solo los registros nuevos (el historial no se edita).
@@ -192,7 +198,7 @@ async function fetchMarkers(token: string): Promise<Record<string,string> | null
 // solo se baja lo que cambió. Solo para el equipo; se borra al salir o cambiar de cuenta.
 // ---------------------------------------------------------------------------
 // La fiesta de prueba guarda su copia aparte: nunca se mezcla con la real.
-const CACHE_KEY = sandboxEventId ? `mc-cache-prueba-${sandboxEventId}` : 'mc-cache-v1';
+const CACHE_KEY = sandboxEventId ? `mc-cache-prueba-v2-${sandboxEventId}` : 'mc-cache-v2';
 const CACHE_MAX_AGE = 12 * 3600e3;
 interface Cached { identity: string; markers: Record<string,string>; db: DB; savedAt: number; lastFull: number }
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -209,6 +215,7 @@ function saveCache() {
 }
 function readCache(forIdentity: string): Cached | null {
   try {
+    localStorage.removeItem(sandboxEventId ? `mc-cache-prueba-${sandboxEventId}` : 'mc-cache-v1');
     const value = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null') as Cached | null;
     if (!value || value.identity !== forIdentity || Date.now() - value.savedAt > CACHE_MAX_AGE) return null;
     return value;
@@ -225,8 +232,12 @@ function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* s
  * es un GET "simple" y sale apenas carga la página. La misma URL sirve para pedirlo desde el HTML.
  */
 export function catalogUrl(eventId = activeEventId): string {
-  const q = new URLSearchParams({ id: `eq.${eventId}`, select: '*,ticket_types(*,batches(*))', apikey: supabaseKey });
-  return `${supabaseUrl}/rest/v1/events?${q}`;
+  const q = new URLSearchParams({ p_event: eventId, apikey: supabaseKey });
+  return `${supabaseUrl}/rest/v1/rpc/ticket_catalog?${q}`;
+}
+/** Los contadores ausentes no son ventas en cero: solo completa el DTO compartido; availableUnits manda. */
+function catalogBatch(row: Record<string, any>) {
+  return { quota: 0, sold: 0, reserved: 0, ...camelRow(row) };
 }
 declare global { interface Window { __mcCatalog?: Promise<Response> } }
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
@@ -271,7 +282,7 @@ async function loadPublic(): Promise<DB> {
   next.event = { ...camelRow(data.event), date: data.event.starts_at };
   next.settings = { ...next.settings, ...camelRow(data.event.settings || {}) };
   next.ticketTypes = data.ticketTypes.map(camelRow);
-  next.batches = data.batches.map(camelRow);
+  next.batches = data.batches.map(catalogBatch);
   next.orders = (data.orders ?? []).map((o) => { const c = camelRow(o); return { ...c, items: o.items }; });
   next.tickets = (data.tickets ?? []).map((t) => ({ ...camelRow(t), qrSecret: '' }));
   next.wallets = (data.wallets ?? []).map(camelRow);

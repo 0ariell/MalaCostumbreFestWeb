@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '@/lib/data/mock/seed';
-import { activeBatch, available, batchState, peopleSold, purchaseLimit } from './batches';
+import { activeBatch, available, batchState, hasCapacity, peopleSold, purchaseLimit, soldPrice } from './batches';
 import { dynamicToken, parseToken, staticToken, verifyToken, windowAt } from './qr';
 import { can, homeFor, PERMISSIONS } from './permissions';
 import { eventSummary, promoterRows, teamRows } from './reports';
@@ -19,6 +19,20 @@ describe('seed', () => {
 });
 
 describe('tandas', () => {
+  it('el catálogo privado permite comprar y conserva el precio de una tanda agotada sin contadores reales', () => {
+    const db = createSeed();
+    const b = db.batches[0]!;
+    const t = db.ticketTypes.find(t => t.id === b.ticketTypeId)!;
+    Object.assign(b, { quota: 0, sold: 0, reserved: 0, availableUnits: 2, hasCapacity: true, hasSales: true });
+    db.batches = [b];
+    expect(available(b)).toBe(2);
+    expect(hasCapacity(b)).toBe(true);
+    expect(purchaseLimit(t, b)).toBe(Math.min(2, t.maxPerOrder));
+    expect(activeBatch(db, t.id)?.id).toBe(b.id);
+    b.availableUnits = 0;
+    expect(batchState(db, b)).toBe('agotada');
+    expect(soldPrice([b])).toBe(b.free ? 0 : b.price + b.serviceFee);
+  });
   it('pasa a la siguiente tanda cuando se agota', () => {
     const db = createSeed();
     expect(activeBatch(db, 'tt-general')?.name).toBe('Preventa 2');

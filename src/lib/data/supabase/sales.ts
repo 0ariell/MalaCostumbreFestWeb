@@ -52,7 +52,7 @@ async function rest<T>(method: string, path: string, body?: unknown): Promise<Re
 }
 
 export const sales = {
-  /** Ranking de públicas (todos ven cantidades; la plata, cada uno la suya y los dueños todo). */
+  /** Ventas por alcance: pública propia, organizador propio/equipo, dueño todas. */
   async promoterBoard(): Promise<Result<Board>> {
     const r = await rpc<{ mode: Board['mode']; basis: Board['basis']; rows: Record<string, any>[] }>('promoter_board', { p_event: activeEventId }, { sync: false });
     if (!r.ok) return r;
@@ -132,9 +132,9 @@ export const sales = {
   splitPass(passId: string, count: number, to: { name: string; email: string; dni: string }) {
     return rpc<string>('split_pass', { p_pass: passId, p_count: count, p_to_email: to.email, p_to_name: to.name, p_to_dni: to.dni });
   },
-  /** Contador público: solo totales. */
+  /** Totales privados: solo dueños. */
   async vibeCounts(): Promise<Result<{ cornudo: number; infiel: number }>> {
-    const r = await rpc<{ cornudo: number; infiel: number }>('vibe_counts', { p_event: activeEventId }, { anon: true });
+    const r = await rpc<{ cornudo: number; infiel: number }>('vibe_counts', { p_event: activeEventId }, { sync: false });
     return r.ok ? ok({ cornudo: Number(r.value?.cornudo ?? 0), infiel: Number(r.value?.infiel ?? 0) }) : r;
   },
 };

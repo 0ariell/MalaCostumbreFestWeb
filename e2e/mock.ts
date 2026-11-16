@@ -37,8 +37,11 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     if (p === '/auth/v1/user') return json(user);
     if (p === '/auth/v1/token') return json({ access_token: 'fake', refresh_token: 'fake-r', expires_in: 3600, user });
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+    if (p === '/rest/v1/rpc/ticket_catalog') return json([{ ...EVENT_ROW, ticket_types: TT.map(t => ({ ...t, batches: BATCHES.filter(b => b.ticket_type_id === t.id) })) }]);
+    if (p === '/rest/v1/rpc/catalog_batches') return json(BATCHES);
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
+    if (p === '/rest/v1/rpc/promoter_board') return json({ mode: 'mayor', basis: 'pagadas', rows: [] });
     if (p === '/rest/v1/rpc/refunds_pending') return json([]);
     if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
     const table = p.replace('/rest/v1/', '');

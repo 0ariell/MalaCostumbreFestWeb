@@ -82,6 +82,11 @@ export interface TicketType {
 }
 
 export interface Batch {
+  /** Catálogo sin inventario privado: disponibilidad limitada al máximo de una compra. */
+  availableUnits?: number;
+  hasCapacity?: boolean;
+  hasSales?: boolean;
+  lowStock?: boolean;
   id: ID;
   ticketTypeId: ID;
   name: string;

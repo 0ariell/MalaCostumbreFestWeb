@@ -24,6 +24,7 @@ const CATALOG = {
 };
 
 async function catalog(page: Page, orderRow?: () => Record<string, unknown>) {
+  await page.route(/rpc\/ticket_catalog/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([CATALOG]) }));
   await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
     body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [CATALOG] : [{ ...CATALOG, ticket_types: undefined }]) }));
   await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({

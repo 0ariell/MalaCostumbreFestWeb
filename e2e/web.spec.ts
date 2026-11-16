@@ -13,7 +13,7 @@ test.describe('web pública', () => {
     await page.goto('/');
     await expect(page.getByRole('button', { name: /Sacá tu entrada a partir de|Sacar mi QR|^Comprar$/i })).toBeVisible();
     expect(log.filter((l) => l.startsWith('OPTIONS'))).toHaveLength(0);
-    expect(log.filter((l) => l.includes('/rest/v1/events'))).toHaveLength(1);
+    expect(log.filter((l) => l.includes('/rest/v1/rpc/ticket_catalog'))).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 

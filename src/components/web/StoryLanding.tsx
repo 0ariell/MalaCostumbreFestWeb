@@ -17,7 +17,7 @@ import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
  * deslizando, con el teclado o tocando el nombre del capítulo). Se compra adentro; el carrito es el de
- * toda la web. Lo que apura sale de datos reales: tandas agotadas, "quedan N" solo cuando quedan pocas.
+ * toda la web. La disponibilidad sirve para comprar, sin publicar los contadores del evento.
  * El capítulo actual lo decide lo que se ve (IntersectionObserver), no una animación: la tira no se desfasa.
  */
 function StoryLanding() {
@@ -201,17 +201,15 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
   );
 }
 
-/** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
+/** Aviso de pocos lugares sin publicar contadores de ventas o cupos. */
 function urgency(common: Line[]): string | null {
   for (const l of common) {
     if (!l.b) continue;
-    const left = available(l.b);
-    if (left <= Math.max(15, Math.round(l.b.quota * 0.2))) return `Quedan ${left} ${l.b.free ? 'QR gratis' : 'en esta tanda'}`;
+    if (isLow(l.b)) return l.b.free ? 'Últimos QR gratis de esta tanda' : 'Últimos lugares de esta tanda';
   }
-  const gone = common.flatMap((l) => l.all).filter((b) => available(b) <= 0).length;
-  return gone ? (gone === 1 ? 'Ya se fue la primera tanda' : `Ya se fueron ${gone} tandas`) : null;
+  return null;
 }
-const isLow = (b: Batch) => available(b) <= Math.max(15, Math.round(b.quota * 0.2));
+const isLow = (b: Batch) => b.lowStock ?? available(b) <= Math.max(15, Math.round(b.quota * 0.2));
 
 function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[]; next: () => void }) {
   const active = [...common, ...vip].map((l) => l.b).filter((b): b is Batch => !!b);
@@ -302,7 +300,6 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
             {l.all.map((b) => {
               const st = batchState(tk.db, b);
               const rules = batchRules(l.t, b, money);
-              const left = available(b);
               if (st === 'activa') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
@@ -314,7 +311,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
                   {unitCredit(l.t, b) > 0 && <p className="muted mt-1 text-[13px]">El saldo vale solo esa noche.</p>}
                   {unitFee(b) > 0 && <p className="muted mt-1 text-[13px]">Incluye {money(unitFee(b))} de cargo de servicio.</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
-                      {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
+                      {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Últimos lugares</span>}
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
                   </div>
                 </Plate>
@@ -398,7 +395,7 @@ function vipSummary(vip: Line[]) {
 
 function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
   const tables = mapTables(vip);
-  const { mesas, left, allSold, othersOpen } = vipSummary(vip);
+  const { mesas, allSold, othersOpen } = vipSummary(vip);
   // Ordenado: primero lo que se puede comprar; lo vendido queda abajo, junto y compacto.
   const open = vip.filter((l) => !isSoldOut(l));
   const gone = vip.filter((l) => isSoldOut(l));
@@ -409,7 +406,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
   return (
     <>
       <Flyer as="h2" className="text-white">VIP</Flyer>
-      {!allSold && <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
+      {!allSold && <p className="mt-2 text-[16px] text-white/75">{mesas.length ? 'Elegí tu mesa en el mapa.' : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
       <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
       {allSold && (
         <div role="status" className="mr-6 mb-2 rounded-[18px] border border-chrome/25 bg-black px-5 pt-7 pb-6 text-center">
