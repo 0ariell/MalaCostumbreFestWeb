@@ -102,6 +102,15 @@ describe('reportes', () => {
   it('el equipo de un organizador son sus públicas', () => {
     expect(teamRows(createSeed(), 'u-tomi').map((r) => r.userId).sort()).toEqual(['u-cami', 'u-juani', 'u-lauti']);
   });
+  it('suma el cobro externo en Otro sin inventar entradas ni comisión de Mercado Pago', () => {
+    const db = createSeed();
+    const before = eventSummary(db);
+    const after = eventSummary(db, [{ id: 'external-1', ticketTypeId: 'mesa', amount: 250000, method: 'otro', at: '2026-11-16T21:00:00Z' }]);
+    expect(after.gross).toBe(before.gross + 250000);
+    expect(after.other).toBe(250000);
+    expect(after.mpFees).toBe(before.mpFees);
+    expect(after.people).toBe(before.people);
+  });
   it('el ranking está ordenado', () => {
     const rows = promoterRows(createSeed());
     expect(rows.every((r, i) => i === 0 || rows[i - 1]!.people >= r.people)).toBe(true);

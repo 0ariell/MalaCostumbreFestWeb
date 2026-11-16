@@ -3,7 +3,7 @@ import { api, useDB } from '@/lib/data';
 import { available, batchesOf, batchState, typesSorted } from '@/lib/domain/batches';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, DB, TicketKind, TicketType } from '@/lib/domain/types';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge, Card, Choice, EmptyState, Field, Modal, Progress, Stat, StatGrid, Stepper, Switch, ToggleRow } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { report } from '@/components/ui/toast';
@@ -373,7 +373,7 @@ function SoldOutside({ type, soldOnline }: { type: TicketType; soldOnline: numbe
           : <><b>¿La vendiste por fuera de la web?</b> <span className="text-muted">Marcala y deja de estar disponible.</span></>}
       </p>
       {type.soldOutside
-        ? <Button size="sm" variant="ghost" loading={busy} onClick={() => void unmark()}>Volver a ponerla a la venta</Button>
+        ? <div className="flex flex-wrap gap-2"><LinkButton size="sm" variant="secondary" href="/panel/transacciones?seccion=fuera">Revisar cobro</LinkButton><Button size="sm" variant="ghost" loading={busy} onClick={() => void unmark()}>Volver a ponerla a la venta</Button></div>
         : <Button size="sm" variant="secondary" onClick={() => setAsking(true)}>Marcar como vendida</Button>}
       <Modal open={asking} onClose={() => setAsking(false)} title={`${type.name}: vendida por fuera`}>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void mark(); }}>

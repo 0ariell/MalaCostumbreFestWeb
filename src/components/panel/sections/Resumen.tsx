@@ -17,6 +17,8 @@ import { SaleControl, VibeStats } from './VentaControl';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
+import { useOutsideSales } from '../useOutsideSales';
+import { ErrorState } from '@/components/ui/DataState';
 
 export default function Resumen() {
   const { can } = useSession();
@@ -89,7 +91,8 @@ function OwnerOverview() {
   const db = useDB();
   const { user, can } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  const s = eventSummary(db);
+  const outside = useOutsideSales();
+  const s = eventSummary(db, outside.rows);
   const live = db.tickets.filter((t) => t.status !== 'anulada');
   const inside = live.filter((t) => t.status === 'usada').length;
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
@@ -113,14 +116,15 @@ function OwnerOverview() {
       <div className="overview-flow">
         <SaleControl />
         <PendingTransfers compact />
+        {outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
 
         <section aria-label="Números" className="overview-metrics">
           <a className="overview-revenue" href="/panel/ventas">
             <Star size={180} className="overview-revenue-star" />
             <div className="overview-metric-label"><span>Recaudado</span><Icon name="chevron" size={20} /></div>
-            <p className="overview-amount num"><CountUp id="recaudado" value={s.gross} format={(n) => money(Math.round(n))} /></p>
-            <p className="overview-metric-note">De las compras pagadas</p>
-            <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}</div>
+            <p className="overview-amount num">{outside.ready && !outside.error ? <CountUp id="recaudado" value={s.gross} format={(n) => money(Math.round(n))} /> : <span aria-label="Comprobando el total">…</span>}</p>
+            <p className="overview-metric-note">{s.outsideGross ? `Incluye ${money(s.outsideGross)} de ventas por fuera` : 'De las compras pagadas'}</p>
+            {outside.ready && !outside.error && <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}{s.other > 0 && <span>Otro<strong>{money(s.other)}</strong></span>}</div>}
           </a>
           <a href="/panel/ventas" className="overview-capacity">
             <div className="overview-metric-label"><span>Entradas vendidas</span><Icon name="ticket" size={20} /></div>

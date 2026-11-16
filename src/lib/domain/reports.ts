@@ -1,5 +1,6 @@
 import { peopleSold } from './batches';
 import type { DB, Order } from './types';
+import type { OutsideSale } from './transactions';
 
 /** Consultas de lectura para los tableros del panel. Lo que gana cada pública lo calcula la base (promoter_board). */
 
@@ -17,21 +18,25 @@ interface EventSummary {
   mp: number;
   transfer: number;
   cash: number;
+  other: number;
+  outsideGross: number;
   mpFees: number;
   barCreditSold: number;
   barCreditUsed: number;
 }
 
-export function eventSummary(db: DB): EventSummary {
+export function eventSummary(db: DB, outside: OutsideSale[] = []): EventSummary {
   const os = paid(db);
-  const gross = os.reduce((a, o) => a + o.total + (o.balancePaid??0), 0);
-  const transfer = os.reduce((a,o) => a + (o.payMethod==='transferencia' ? o.total : 0) + (o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0);
+  const outsideGross = outside.reduce((sum, s) => sum + s.amount, 0);
+  const byMethod = (method: OutsideSale['method']) => outside.filter(s => s.method === method).reduce((sum, s) => sum + s.amount, 0);
+  const gross = os.reduce((a, o) => a + o.total + (o.balancePaid??0), 0) + outsideGross;
+  const transfer = os.reduce((a,o) => a + (o.payMethod==='transferencia' ? o.total : 0) + (o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0) + byMethod('transferencia');
   const mp = os.filter((o) => !isFree(o) && (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0);
-  const cash = os.reduce((a, o) => a + (o.balancePayMethod === 'efectivo' ? o.balancePaid ?? 0 : 0), 0);
+  const cash = os.reduce((a, o) => a + (o.balancePayMethod === 'efectivo' ? o.balancePaid ?? 0 : 0), 0) + byMethod('efectivo');
   return {
     people: peopleSold(db),
     capacity: db.event.capacity,
-    gross, mp, transfer, cash,
+    gross, mp, transfer, cash, outsideGross, other: byMethod('otro'),
     mpFees: Math.round((mp * db.settings.mpFeePct) / 100),
     barCreditSold: liveWallets(db).reduce((a, w) => a + w.initial, 0),
     barCreditUsed: liveWallets(db).reduce((a, w) => a + (w.initial - w.balance), 0),

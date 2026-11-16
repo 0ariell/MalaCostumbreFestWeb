@@ -50,7 +50,7 @@ export default function Transacciones() {
   const eventDate = useDB((db) => db.event.date);
   const periodList = useMemo(() => periods(eventDate), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '7d'));
-  const [view, setView] = useState<View>(() => (period === 'fiesta' ? 'barra' : 'entradas'));
+  const [view, setView] = useState<View>(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('seccion') === 'fuera' ? 'fuera' : (period === 'fiesta' ? 'barra' : 'entradas'));
   // Entradas y Barra tienen su vista completa; "Todo" y "Transferencias" juntan las dos.
   const single = view === 'entradas' || view === 'barra';
   const scope: TxScope = view === 'barra' ? 'barra' : 'entradas';

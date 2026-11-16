@@ -228,6 +228,21 @@ export const catalog = {
     if (input.role === 'cliente') return fail('Elegí un rol del equipo.');
     const res = await rest('POST', 'event_invitations', { select: 'id,accepted_at' },
       { event_id: activeEventId, email, name: input.name.trim(), role: input.role, parent_id: input.role === 'rrpp' ? input.parentId || null : null });
+    if (!res.ok && res.error === DUPLICATE.event_invitations) {
+      const token = await auth.accessToken();
+      if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+      try {
+        const response = await fetch(`${supabaseUrl}/rest/v1/rpc/owner_reinvite_team_member`, {
+          method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_event: activeEventId, p_email: email, p_role: input.role, p_name: input.name.trim(), p_parent: input.role === 'rrpp' ? input.parentId || null : null }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return fail(humanDbError(response.status, data));
+        await remoteStore.sync();
+        return ok({ applied: !!data.applied });
+      } catch { return fail(humanDbError(0, {})); }
+    }
     if (!res.ok) return res;
     // El trigger la aplica al instante si la persona ya tenía cuenta: se vuelve a leer para saberlo.
     const created = res.value[0] as { id: string; accepted_at?: string | null };
