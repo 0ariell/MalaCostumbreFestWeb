@@ -237,7 +237,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
         {tabs.map((t) => (
           <a key={t.section} href={href(t.section)} aria-current={t.section === section ? 'page' : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
             <Icon name={t.icon ?? 'list'} size={22} />
-            {t.short ?? t.label}
+            <span>{t.short ?? t.label}</span>
           </a>
         ))}
         <button onClick={() => setMore(true)} aria-expanded={more} aria-current={!tabs.some((t) => t.section === section) ? 'page' : undefined} className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
