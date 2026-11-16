@@ -176,6 +176,24 @@ Los tokens del frontmatter describen las primitivas compartidas de las superfici
   - En la barra de abajo, la sección actual sube su ícono.
 - **Controles de formulario:** `Choice` (opciones en botones en vez de listas cortas), `ToggleRow` (sí/no con explicación) y `Stepper` (− y +). Con cambios sin guardar, Guardar y Descartar quedan pegados abajo.
 
+### Panel: pulido general (16/11/2026)
+Criterio tomado de las skills `emil-design-eng`, `design-motion-principles` y `ui-design`: herramienta de uso diario, movimiento corto, nada en bucle salvo lo que está cargando.
+- **Curvas compartidas** en `body.panel`: `--ease-out` (.23,1,.32,1), `--ease-in-out` y `--ease-drawer` (.32,.72,0,1).
+- **Botones y pestañas** se achican a 0,97 al tocarlos. No se usa `transition: all`.
+- **Hover** solo con puntero fino.
+- **Entrada a una sección:** 240 ms, 6 px y desenfoque de 2 px.
+- **Cabecera y barra de abajo del celular:** translúcidas con desenfoque, porque el contenido pasa por debajo.
+- **Tablas:**
+  - fila marcada al pasar el puntero;
+  - bordes laterales más anchos;
+  - cifras tabulares;
+  - una sombra en el borde aparece solo cuando hay columnas para deslizar.
+- **Desplegables:** la flecha gira y el contenido entra con un fundido de 200 ms.
+- **Diálogos** aparecen desde 97 %. En el celular, la hoja "Más" sube como cajón (340 ms) y lleva una manija.
+- **Avisos** suben desde abajo con `@starting-style`.
+- **Carga:** brillo que recorre el bloque en vez de parpadeo.
+- El punto "En vivo" ya no late: un anillo fijo alcanza.
+
 ### Reglas Backstage
 - **Cabecera de staff en una sola línea:** nombre y estado (señal, pendientes). Todo lo demás (pantalla completa, cierre, cambiar nombre, panel, salir) va en el menú "⋯".
 - **La tarea ocupa la pantalla.** En la barra, la carta es una grilla plana; el pedido y el cobro van fijos abajo en el celular y como columna en la compu.
