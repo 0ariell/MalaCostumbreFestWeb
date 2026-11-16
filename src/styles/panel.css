@@ -185,8 +185,7 @@ body.panel.panel-light {
 @keyframes panel-dialog-enter { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: none; } }
 @keyframes panel-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
 /* Punto de "En vivo": late suave para mostrar que la conexión está activa. */
-.live-dot { animation: live-pulse 2.4s ease-in-out infinite; }
-@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 45%, transparent); } 50% { box-shadow: 0 0 0 5px transparent; } }
+.live-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 22%, transparent); }
 /* ——— Voz de flyer en el panel (2026-11-15) ———
    Títulos de pantalla y cifras grandes con la Archivo angosta y pesada de la fiesta; el resto sigue siendo herramienta. */
 .panel-page-header .title-page { font-size: clamp(36px, 9vw, 56px); font-stretch: 72%; font-weight: 800; text-transform: uppercase; letter-spacing: -.005em; line-height: .9; text-wrap: balance; }
@@ -204,15 +203,14 @@ body.panel:not(.panel-light) .panel-shell :is(.card, .list-box, .action-list, .p
 }
 .overview-metrics > a:not(.overview-revenue) { background: linear-gradient(180deg, var(--color-surface-2), var(--color-surface) 60%); }
 /* Al entrar a una sección, el contenido llega en una sola ola corta (no hace esperar). */
-.panel-route > * { animation: panel-rise 320ms cubic-bezier(.16,1,.3,1) both; }
-.panel-route > :nth-child(2) { animation-delay: 40ms; }
-.panel-route > :nth-child(3) { animation-delay: 80ms; }
-.panel-route > :nth-child(n+4) { animation-delay: 120ms; }
+.panel-route > * { animation: panel-rise 240ms var(--ease-out) both; }
+.panel-route > :nth-child(2) { animation-delay: 30ms; }
+.panel-route > :nth-child(n+3) { animation-delay: 60ms; }
 .overview-flow > * { animation: panel-rise 360ms cubic-bezier(.16,1,.3,1) both; }
 .overview-flow > :nth-child(2) { animation-delay: 50ms; }
 .overview-flow > :nth-child(3) { animation-delay: 100ms; }
 .overview-flow > :nth-child(n+4) { animation-delay: 150ms; }
-@keyframes panel-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes panel-rise { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
 /* Barras de progreso: crecen desde cero al aparecer, así se lee el avance. */
 .panel-shell .ui-progress > div { transform-origin: left center; animation: panel-grow 700ms cubic-bezier(.16,1,.3,1) 150ms both; }
 @keyframes panel-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -230,7 +228,80 @@ body.panel:not(.panel-light) .panel-shell :is(.card, .list-box, .action-list, .p
 /* Encabezados de sección con más presencia. */
 .panel-shell .section-label h2 { font-size: 18px; font-weight: 700; letter-spacing: -.025em; }
 @media (min-width: 640px) { .panel-shell .stat-value { font-size: 42px; line-height: .95; } }
-@media (hover: hover) {
+/* ——— Pulido general (2026-11-16): curvas compartidas, navegación, tablas, botones, menús y avisos ———
+   Criterio (skills emil-design-eng / design-motion-principles / ui-design): herramienta de uso diario, movimiento corto,
+   solo para confirmar un toque, mostrar qué se abrió o evitar que algo aparezca de golpe. Nada que se repita en bucle. */
+body.panel { --ease-out: cubic-bezier(.23,1,.32,1); --ease-in-out: cubic-bezier(.77,0,.175,1); --ease-drawer: cubic-bezier(.32,.72,0,1); }
+
+/* Cabecera del celular: el contenido pasa por debajo, así que se vuelve translúcida en vez de tapar en seco. */
+.panel-mobile-header { background: color-mix(in srgb, var(--color-bg) 84%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+
+/* Menú lateral: íconos y textos cambian de color suave; el grupo se separa con aire, no con líneas. */
+.panel-nav-link { transition: color 150ms ease, translate 150ms var(--ease-out); }
+.panel-nav-link svg { transition: opacity 150ms ease, color 150ms ease; }
+.panel-nav-link[aria-current="page"] { font-weight: 600; }
+.panel-nav-link[aria-current="page"] svg { color: var(--color-chrome); }
+.panel-nav-group { margin-top: 10px; font-weight: 600; letter-spacing: .01em; }
+.panel-bottom-nav { -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); background: color-mix(in srgb, var(--color-surface) 88%, transparent); }
+
+/* Botones: responden al toque (escala 0,97), sin "transition: all"; el secundario se ilumina en cromo al pasar. */
+.panel-shell .ui-button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ease-out); }
+.panel-shell .ui-button:active:not(:disabled) { transform: scale(.97); }
+.panel-shell button[aria-pressed] { transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ease-out); }
+.panel-shell button[aria-pressed]:active { transform: scale(.97); }
+.panel-icon-button { transition: background-color 150ms ease, transform 150ms var(--ease-out); }
+.panel-icon-button:active { transform: scale(.92); }
+
+/* Tablas: encabezado con fondo propio, filas con aire, la fila bajo el dedo se marca, y una sombra en el borde
+   avisa que hay más columnas para deslizar (solo aparece cuando de verdad hay más). */
+.panel-shell .table-wrap {
+  background:
+    linear-gradient(90deg, var(--color-surface) 30%, transparent) left / 28px 100% no-repeat local,
+    linear-gradient(270deg, var(--color-surface) 30%, transparent) right / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .35), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .35), transparent) right / 12px 100% no-repeat scroll,
+    var(--color-surface);
+}
+.panel-shell .table-wrap th { letter-spacing: .02em; color: var(--color-muted); }
+.panel-shell .table-wrap th:first-child, .panel-shell .table-wrap td:first-child { padding-left: 18px; }
+.panel-shell .table-wrap th:last-child, .panel-shell .table-wrap td:last-child { padding-right: 18px; }
+.panel-shell .table-wrap td { font-variant-numeric: tabular-nums; }
+.panel-shell .table-wrap tbody tr { transition: background-color 120ms ease; }
+.panel-shell .table-wrap tbody tr:hover { background: color-mix(in srgb, var(--color-chrome) 6%, transparent); }
+
+/* Desplegables (<details>): la flecha gira y lo de adentro entra con un fundido corto desde arriba. */
+.panel-shell details > summary { transition: background-color 150ms ease; }
+.panel-shell details > summary svg { transition: transform 200ms var(--ease-out); }
+.panel-shell details[open] > :not(summary) { animation: panel-reveal 200ms var(--ease-out) both; }
+@keyframes panel-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Diálogos: el centrado aparece desde 97 % (nunca desde cero); la hoja "Más" del celular sube desde abajo como un cajón. */
+.panel-shell .ui-modal[open] { animation: panel-modal-in 220ms var(--ease-out) both; }
+@keyframes panel-modal-in { from { opacity: 0; transform: scale(.97) translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 639px) {
+  .panel-shell :is(.ui-modal, .panel-more-sheet)[open] { animation: panel-sheet-in 340ms var(--ease-drawer) both; }
+}
+@keyframes panel-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+
+/* Avisos (toast): suben desde abajo; se van tocándolos. */
+.ui-toast { transition: opacity 400ms ease, transform 400ms ease; }
+@starting-style { .ui-toast { opacity: 0; transform: translateY(16px); } }
+
+/* La hoja "Más" del celular lleva una manija arriba: se entiende que es un cajón. */
+@media (max-width: 1023px) { .panel-more-sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 999px; background: var(--color-line-strong); } }
+
+/* Cargando: un brillo que recorre el bloque dice "está llegando" mejor que un parpadeo (solo mientras carga). */
+.panel-shell .animate-pulse {
+  animation: panel-shimmer 1.4s linear infinite;
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-chrome) 7%, transparent) 50%, transparent 80%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+}
+@keyframes panel-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* Pestañas de filtro (Todas / Confirmadas…): la elegida se distingue por relleno y peso, no solo por color. */
+.panel-shell button[aria-pressed="true"] { font-weight: 650; }
+
+@media (hover: hover) and (pointer: fine) {
   .panel-nav-link:not([aria-current="page"]):hover { translate: 2px 0; }
   .panel-shell a.stat-card:hover, .overview-metrics > a:hover { transform: translateY(-3px); border-color: var(--color-line-strong); box-shadow: var(--panel-hover-shadow); }
 }
@@ -287,7 +358,7 @@ body.panel:not(.panel-light) .panel-shell :is(.card, .list-box, .action-list, .p
   .panel-shell .ui-modal > div { padding-inline: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-dot { animation: none; }
+  .ui-toast { transition: opacity 200ms ease; }
   .panel-shell *, .panel-shell *::before, .panel-shell *::after, .panel-shell dialog::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .panel-shell a.stat-card:hover, .overview-metrics > a:hover { transform: none; }
   .panel-nav-link:hover, .panel-shell .action-card:hover > svg:last-child { translate: none; }

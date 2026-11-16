@@ -41,7 +41,7 @@ export function Toaster() {
           role={t.tone === 'bad' ? 'alert' : 'status'}
           onClick={() => dismiss(t.id)}
           title="Tocá para cerrar"
-          className={`pointer-events-auto max-w-md cursor-pointer rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
+          className={`ui-toast pointer-events-auto max-w-md cursor-pointer rounded-[var(--radius-box)] border px-4 py-3 text-sm shadow-[var(--shadow-float)] ${
             t.tone === 'bad' ? 'border-bad/50 bg-bad-soft text-bad-ink' : 'border-line-strong bg-surface-2 text-ink'
           }`}
         >

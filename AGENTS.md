@@ -35,6 +35,10 @@ Codex: si tu CLI no las carga como skills, leé su `SKILL.md` como archivo.
 - `impeccable` v4.5.2 (pbakaus/impeccable). Su lanzador `scripts/impeccable` descarga un binario la primera vez: no lo corras sin avisar.
 - `ui-ux-pro-max` (nextlevelbuilder/ui-ux-pro-max-skill). Búsqueda local en Python: `scripts/search.py`.
 - `web-design-guidelines` (vercel-labs/agent-skills). Las reglas también están guardadas en `guidelines.md`, para usarlas sin red.
+- Sumadas el 16/11/2026 (pedido del dueño, MIT, sin carpetas `evals/` ni `scripts/`):
+  - de emilkowalski/skills: `emil-design-eng`, `improve-animations` y `review-animations`;
+  - `design-motion-principles` (kylezantos/design-motion-principles);
+  - de mblode/agent-skills: `ui-animation` y `ui-design`. En `ui-animation` no está la parte que mide animaciones desde un video, porque usa scripts que no se copiaron.
 
 ## Jerarquía y orquestación
 Dueño (decisiones críticas) → **Claude**, director (planifica, delega, audita) → **Codex**, líder técnico
