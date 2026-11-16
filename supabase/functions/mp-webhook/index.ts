@@ -6,7 +6,7 @@
  *  3. confirm_mp_payment en la base: verifica monto y moneda, es idempotente
  *     (un aviso repetido no duplica entradas) y emite las entradas.
  */
-import { UUID_RE, verifySignature } from '../_shared/mp.ts';
+import { UUID_RE, signatureFailure } from '../_shared/mp.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -27,8 +27,11 @@ Deno.serve(async (req) => {
   const dataId = url.searchParams.get('data.id') || (body.data?.id != null ? String(body.data.id) : null);
 
   if (secret) {
-    const valid = await verifySignature({ xSignature: req.headers.get('x-signature'), xRequestId: req.headers.get('x-request-id'), dataId, secret });
-    if (!valid) return json({ error: 'Firma inválida.' }, 401);
+    const reason = await signatureFailure({ xSignature: req.headers.get('x-signature'), xRequestId: req.headers.get('x-request-id'), dataId, secret });
+    if (reason) {
+      console.warn('mp_webhook_rechazado', JSON.stringify({ reason, hasRequestId: !!req.headers.get('x-request-id'), hasDataId: !!dataId }));
+      return json({ error: 'Firma inválida.' }, 401);
+    }
   }
   if (type !== 'payment' || !dataId || !/^\d+$/.test(dataId)) return json({ ok: true, ignorado: type });
 

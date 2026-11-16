@@ -6,7 +6,7 @@ import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { parseTxSummary, type Bucket, type TxSummary } from '@/lib/domain/insights';
-import { parseRows, parseStatus, parseTotals, parseUnmatched, type MpPayment, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxTotals } from '@/lib/domain/transactions';
+import { parseRows, parseStatus, parseTotals, parseUnmatched, type MpPayment, type OutsideSale, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxTotals } from '@/lib/domain/transactions';
 
 async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
   const token = await auth.accessToken();
@@ -25,6 +25,14 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Resu
 export interface TxFilters { recon?: ReconState | null; method?: string | null; q?: string; from?: string | null; to?: string | null; limit?: number; offset?: number }
 
 export const transactions = {
+  async outsideSales(): Promise<Result<OutsideSale[]>> {
+    const r = await rpc<any[]>('outside_sales_list', { p_event: activeEventId });
+    return r.ok ? ok((r.value ?? []).map(s => ({ id: s.id, ticketTypeId: s.ticket_type_id, amount: Number(s.amount), method: s.pay_method, at: s.created_at }))) : r;
+  },
+  async recordOutsideSale(typeId: string, amount: number, method: OutsideSale['method']): Promise<Result> {
+    const r = await rpc('record_outside_sale', { p_type: typeId, p_amount: amount, p_method: method });
+    return r.ok ? ok(undefined) : r;
+  },
   async overview(scope: TxScope, f: TxFilters = {}): Promise<Result<{ rows: TxRow[]; totals: TxTotals }>> {
     const r = await rpc<Record<string, any>>('transactions_overview', {
       p_event: activeEventId, p_scope: scope, p_recon: f.recon || null, p_method: f.method || null, p_q: f.q?.trim() || null,

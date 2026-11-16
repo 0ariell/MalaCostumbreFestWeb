@@ -27,14 +27,14 @@ export const TYPES = [
 export const EVENT_ROW = { id: EVENT_ID, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: iso,
   settings: { sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
 
-export async function realCatalog(page: Page) {
-  await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(TYPES.map(({ batches, ...t }) => t)) }));
-  await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(TYPES.flatMap((t) => t.batches)) }));
+export async function realCatalog(page: Page, types = TYPES) {
+  await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(types.map(({ batches, ...t }) => t)) }));
+  await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(types.flatMap((t) => t.batches)) }));
   await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
-    body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: TYPES }] : [EVENT_ROW]) }));
+    body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: types }] : [EVENT_ROW]) }));
   // Con sesión, los datos llegan juntos por my_bootstrap
   await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
-    event: EVENT_ROW, ticket_types: TYPES.map(({ batches, ...t }) => t), batches: TYPES.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
+    event: EVENT_ROW, ticket_types: types.map(({ batches, ...t }) => t), batches: types.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
   }) }));
   await page.route(/rpc\/vibe_counts/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ cornudo: 87, infiel: 112 }) }));
 }

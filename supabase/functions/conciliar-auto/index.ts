@@ -1,10 +1,12 @@
 /**
  * conciliar-auto: trae los pagos de Mercado Pago, los guarda y le pide a la base que los cruce con las compras y las ventas de barra.
- *  - Cada 10 minutos lo despierta la base (pg_cron + pg_net) con una clave propia.
+ *  - Cada 2 minutos lo despierta la base (pg_cron + pg_net) con una clave propia.
  *  - Un dueño lo puede pedir desde el panel ("Conciliar ahora") con su sesión.
- * Solo lee de Mercado Pago. Lo que se guarda y los resultados los decide la base (recon_ingest / recon_finish).
+ * Solo lee de Mercado Pago. Recupera pagos aprobados cuyo webhook no confirmó la compra.
+ * La base decide la emisión y verifica el cupo (confirm_mp_payment), y después concilia.
  */
 import { failureMessage, mapPayment, windowDays } from '../_shared/recon.ts';
+import { recoverPayments, type ApiPayment, type RecoverableOrder } from '../_shared/recoverPayments.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -49,8 +51,25 @@ async function reconcile(eventId: string, source: 'auto' | 'manual', days: numbe
   if (!payments) { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: 0, p_since: since, p_message: failureMessage('mp') }); return { ok: false, error: failureMessage('mp') }; }
   try { await rpc('recon_ingest', { p_event: eventId, p_payments: payments.map(mapPayment) }); }
   catch { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: payments.length, p_since: since, p_message: failureMessage('base') }).catch(() => null); return { ok: false, error: failureMessage('base') }; }
+  let recovered = 0;
+  try {
+    recovered = await recoverPayments(eventId, payments as ApiPayment[], async ids => {
+      const q = new URLSearchParams({ select: 'id,event_id,status,channel,pay_method,total,mp_payment_id,order_items(ticket_types(sold_outside))',
+        event_id: `eq.${eventId}`, id: `in.(${ids.join(',')})`, channel: 'eq.online', pay_method: 'eq.mp',
+        status: 'in.(pendiente,expirada)', mp_payment_id: 'is.null' });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/orders?${q}`, {
+        headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }, signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw new Error('No se pudieron consultar las compras pendientes.');
+      return await r.json() as RecoverableOrder[];
+    }, input => rpc('confirm_mp_payment', input));
+  } catch {
+    const message = 'No se pudieron recuperar los pagos aprobados. Se reintentará en la próxima conciliación.';
+    await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: payments.length, p_since: since, p_message: message });
+    return { ok: false, error: message };
+  }
   const result = await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: true, p_fetched: payments.length, p_since: since, p_message: null }) as { conciliadas?: number; errores?: number } | null;
-  return { ok: true, fetched: payments.length, matched: result?.conciliadas ?? 0, errors: result?.errores ?? 0 };
+  return { ok: true, fetched: payments.length, matched: result?.conciliadas ?? 0, errors: result?.errores ?? 0, recovered };
 }
 
 Deno.serve(async (req) => {

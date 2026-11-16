@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildPreference, parseSignature, signatureManifest, verifySignature } from '../../supabase/functions/_shared/mp';
+import { buildPreference, parseSignature, signatureManifest, verifySignature, signatureFailure } from '../../supabase/functions/_shared/mp';
 
 const order = { id: '6f1c2a8e-1111-4222-8333-944455556666', total: 31500, reservedUntil: '2026-11-01T20:15:00.000Z', buyerEmail: 'ana@mail.com', buyerName: 'Ana Pérez', lines: [{ title: 'General', quantity: 2 }] };
 
@@ -35,5 +35,19 @@ describe('Mercado Pago', () => {
     expect(await verifySignature({ ...base, secret: 'otra' })).toBe(false);            // clave equivocada
     expect(await verifySignature({ ...base, now: now + 60 * 60_000 })).toBe(false);    // aviso viejo (reenvío)
     expect(await verifySignature({ ...base, xSignature: null })).toBe(false);
+  });
+
+  it('acepta timestamps en segundos y diagnostica rechazos sin exponer el secreto', async () => {
+    const secret = 'secreto-de-prueba';
+    const now = 1_760_000_000_000;
+    const ts = String(now / 1000);
+    const v1 = createHmac('sha256', secret).update(signatureManifest('123456', 'req-1', ts)).digest('hex');
+    const base = { xSignature: `ts=${ts},v1=${v1}`, xRequestId: 'req-1', dataId: '123456', secret, now };
+    expect(await signatureFailure(base)).toBeNull();
+    expect(await signatureFailure({ ...base, secret: 'otro' })).toBe('firma_no_coincide');
+    expect(await signatureFailure({ ...base, now: now + 3600_000 })).toBe('firma_fuera_de_plazo');
+    expect(await signatureFailure({ ...base, xSignature: null })).toBe('sin_firma');
+    expect(await signatureFailure({ ...base, xSignature: 'basura' })).toBe('firma_malformada');
+    expect(await signatureFailure({ ...base, xSignature: 'ts=NaN,v1=abc' })).toBe('timestamp_invalido');
   });
 });

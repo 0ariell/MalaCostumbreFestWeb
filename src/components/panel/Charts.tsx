@@ -140,9 +140,9 @@ export function RankBars({ rows, limit = 6, max, empty = 'Sin datos en este per√
 }
 
 /** Botones de per√≠odo (chips): todo a la vista, un toque para cambiar. */
-export function Segmented<T extends string>({ value, options, onChange, label, disabled }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; label: string; disabled?: boolean }) {
+export function Segmented<T extends string>({ value, options, onChange, label, disabled, wrap = false }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; label: string; disabled?: boolean; wrap?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+    <div role="radiogroup" aria-label={label} className={`-mx-1 flex gap-1.5 px-1 pb-1 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}>
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} disabled={disabled} onClick={() => onChange(o.id)}
           className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-[14px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${value === o.id ? 'border-transparent bg-chrome text-on-chrome' : 'border-line-strong text-muted hover:border-chrome/50 hover:text-ink'}`}>

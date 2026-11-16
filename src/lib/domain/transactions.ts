@@ -6,6 +6,7 @@
 export type TxScope = 'entradas' | 'barra';
 export type TxState = 'verificada' | 'pendiente' | 'vencida' | 'devuelta' | 'anulada';
 export type ReconState = 'sin_conciliar' | 'conciliada' | 'error' | 'manual' | 'no_aplica';
+export interface OutsideSale { id: string; ticketTypeId: string; amount: number; method: 'otro' | 'efectivo' | 'transferencia'; at: string }
 
 export interface TxRow {
   id: string; at: string; who: string; detail: string; method: string; amount: number; state: TxState; recon: ReconState; note: string | null;

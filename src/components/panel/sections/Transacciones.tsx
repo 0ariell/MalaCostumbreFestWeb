@@ -16,6 +16,7 @@ import { toast } from '@/components/ui/toast';
 import { RankBars, Segmented, TimeChart, type RankRow } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
 import { useLiveRefresh } from '@/lib/realtime/changes';
+import { OutsideSales } from './OutsideSales';
 
 const RECON_ORDER: ReconState[] = ['sin_conciliar', 'error', 'conciliada', 'manual', 'no_aplica'];
 const RECON_CHIP: Record<ReconState, string> = { sin_conciliar: 'Sin conciliar', error: 'Con error', conciliada: 'Conciliadas', manual: 'A mano', no_aplica: 'No aplica' };
@@ -24,8 +25,8 @@ const PAGE = 100;
 /** Lo que mueve plata: entradas, pagos de Mercado Pago, conciliación y barra. */
 const TX_TABLES = ['orders', 'mp_payments', 'recon_items', 'bar_sales', 'wallet_txns', 'bar_withdrawals'];
 /** Pestañas: todo junto, cada sección y las transferencias de las dos. */
-type View = TxScope | 'todo' | 'transferencias';
-const VIEWS: { id: View; label: string }[] = [{ id: 'todo', label: 'Todo' }, { id: 'entradas', label: 'Entradas' }, { id: 'barra', label: 'Barra' }, { id: 'transferencias', label: 'Transferencias' }];
+type View = TxScope | 'todo' | 'transferencias' | 'fuera';
+const VIEWS: { id: View; label: string }[] = [{ id: 'todo', label: 'Todo' }, { id: 'entradas', label: 'Entradas' }, { id: 'barra', label: 'Barra' }, { id: 'fuera', label: 'Vendidas por fuera' }, { id: 'transferencias', label: 'Transferencias' }];
 
 const stateTone: Record<TxState, 'ok' | 'neutral' | 'warn'> = { verificada: 'ok', pendiente: 'neutral', vencida: 'neutral', devuelta: 'warn', anulada: 'neutral' };
 const reconTone: Record<ReconState, 'ok' | 'warn' | 'bad' | 'vio' | 'neutral'> = { conciliada: 'ok', sin_conciliar: 'warn', error: 'bad', manual: 'vio', no_aplica: 'neutral' };
@@ -49,7 +50,7 @@ export default function Transacciones() {
   const eventDate = useDB((db) => db.event.date);
   const periodList = useMemo(() => periods(eventDate), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '7d'));
-  const [view, setView] = useState<View>(() => (period === 'fiesta' ? 'barra' : 'entradas'));
+  const [view, setView] = useState<View>(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('seccion') === 'fuera' ? 'fuera' : (period === 'fiesta' ? 'barra' : 'entradas'));
   // Entradas y Barra tienen su vista completa; "Todo" y "Transferencias" juntan las dos.
   const single = view === 'entradas' || view === 'barra';
   const scope: TxScope = view === 'barra' ? 'barra' : 'entradas';
@@ -165,30 +166,30 @@ export default function Transacciones() {
 
   return (
     <>
-      <PageHeader title="Transacciones">
+      <PageHeader title="Transacciones" description={view === 'fuera' ? 'Mesas vendidas por otros medios, con la compra bloqueada en la web.' : undefined}>
         {single && <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Icon name="download" size={18} /> Descargar</Button>}
-        <Button variant="primary" loading={busy} onClick={() => void reconcileNow()}>Conciliar ahora</Button>
+        {view !== 'fuera' && <Button variant="primary" loading={busy} onClick={() => void reconcileNow()}>Conciliar ahora</Button>}
       </PageHeader>
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Sección" className="inline-flex max-w-full self-start overflow-x-auto rounded-[var(--radius-ctl)] border border-line-strong p-1 [scrollbar-width:none]">
           {VIEWS.map((v) => (
             <button key={v.id} id={`tab-${v.id}`} type="button" role="tab" aria-selected={view === v.id} aria-controls="tx-panel" onClick={() => { setView(v.id); setMethod(''); setRecon(''); }}
-              className={`min-h-10 cursor-pointer rounded-[8px] px-3 text-[15px] font-semibold sm:px-5 ${view === v.id ? 'bg-chrome text-on-chrome' : 'text-muted hover:text-ink'}`}>{v.label}</button>
+              className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-[8px] px-3 text-[15px] font-semibold sm:px-5 ${view === v.id ? 'bg-chrome text-on-chrome' : 'text-muted hover:text-ink'}`}>{v.label}</button>
           ))}
         </div>
-        <Segmented label="Período" value={period} onChange={setPeriod} options={periodList.map((x) => ({ id: x.id, label: x.short }))} />
+        {view !== 'fuera' && <Segmented label="Período" value={period} onChange={setPeriod} options={periodList.map((x) => ({ id: x.id, label: x.short }))} />}
       </div>
 
       <div id="tx-panel" role="tabpanel" aria-labelledby={`tab-${view}`} className="flex flex-col gap-6">
-        {health && (
+        {view !== 'fuera' && health && (
           <p role={health.tone === 'ok' ? 'status' : 'alert'} className={`flex items-start gap-2.5 rounded-[var(--radius-ctl)] px-4 py-2.5 text-[14px] font-medium ${health.tone === 'ok' ? 'bg-ok/12 text-ok-ink' : health.tone === 'warn' ? 'bg-warn/14 text-warn-ink' : 'bg-bad/12 text-bad-ink'}`}>
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${health.tone === 'ok' ? 'bg-ok' : health.tone === 'warn' ? 'bg-warn' : 'bg-bad'}`} />
-            <span>{health.text} <span className="font-normal opacity-80">Se concilia sola cada 10 minutos.</span></span>
+            <span>{health.text} <span className="font-normal opacity-80">Se concilia sola cada 2 minutos.</span></span>
           </p>
         )}
 
-        {!single ? <Together kind={view as 'todo' | 'transferencias'} span={span} now={now} /> : <>
+        {view === 'fuera' ? <OutsideSales /> : !single ? <Together kind={view as 'todo' | 'transferencias'} span={span} now={now} /> : <>
         {pending.length > 0 && (
           <section aria-labelledby="tx-todo">
             <SectionLabel id="tx-todo">Para revisar</SectionLabel>
