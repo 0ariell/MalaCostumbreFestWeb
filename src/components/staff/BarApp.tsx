@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import '@/styles/staff.css';
 import { useDB, useSession } from '@/lib/data';
 import { bar, perkDiscount, type BarClient, type BarMe, type BarMethod, type BarPerk, type BarShift } from '@/lib/door/bar';
 import { money } from '@/lib/domain/money';
@@ -260,7 +261,7 @@ export default function BarApp() {
           {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Barra: carta y ventas.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>
-              <h2 id={`cat-${c}`} className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{barCategoryLabel(c)}</h2>
+              <h2 id={`cat-${c}`} className="bar-cat mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{barCategoryLabel(c)}</h2>
               <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))]">
                 {products.filter((p) => p.category === c).map((p) => {
                   const q = cart[p.id] ?? 0;
@@ -268,7 +269,7 @@ export default function BarApp() {
                   const left = stockText(stock[p.id]);
                   return (
                     <button key={p.id} type="button" onClick={() => add(p.id, 1)} aria-label={`${p.name}, ${money(p.price)}${left ? `, ${left.toLowerCase()}` : ''}${q ? `, ${q} en el pedido` : ''}`}
-                      className={`relative flex min-h-[88px] cursor-pointer flex-col justify-between gap-2 rounded-[var(--radius-ctl)] p-3 text-left transition-colors duration-150 active:bg-surface-3 ${q ? 'bg-chrome/15 ring-2 ring-chrome ring-inset' : 'bg-surface hover:bg-surface-2'}`}>
+                      className={`bar-tile relative flex min-h-[88px] cursor-pointer flex-col justify-between gap-2 rounded-[var(--radius-ctl)] p-3 text-left active:bg-surface-3 ${q ? 'bg-chrome/15 ring-2 ring-chrome ring-inset' : 'bg-surface hover:bg-surface-2'}`}>
                       <span className="pr-9 text-[17px] leading-tight font-semibold">{p.name}</span>
                       <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                         <span className="num text-[15px] text-muted">{money(p.price)}</span>
@@ -344,7 +345,7 @@ export default function BarApp() {
               <span className="text-sm text-muted">{count ? (fromWallet || discount ? 'A cobrar' : `${count} ${count === 1 ? 'ítem' : 'ítems'}`) : 'Total'}</span>
               {(discount > 0 || fromWallet > 0) && <span className="num text-xs text-muted">{money(total)}{discount ? ` − benef. ${money(discount)}` : ''}{fromWallet ? ` − saldo ${money(fromWallet)}` : ''}</span>}
             </div>
-            <b className="num text-[32px] leading-none font-bold [font-stretch:110%] lg:text-[26px]">{money(toPay)}</b>
+            <b className="bar-total num text-[32px] leading-none font-bold [font-stretch:110%] lg:text-[26px]">{money(toPay)}</b>
           </div>
 
           {toPay > 0 || !lines.length ? (

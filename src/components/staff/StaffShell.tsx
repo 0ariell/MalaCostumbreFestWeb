@@ -56,7 +56,7 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
     <div className="min-h-dvh">
       <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex items-center justify-between gap-3 border-b border-line bg-bg px-4 py-2">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h1 className="truncate text-lg font-bold [font-stretch:112%]">{title}</h1>
+          <h1 className="staff-title truncate text-lg font-bold [font-stretch:112%]">{title}</h1>
           {status}
         </div>
         <div className="flex items-center gap-1 text-sm">

@@ -205,6 +205,15 @@ Criterio tomado de las skills `emil-design-eng`, `design-motion-principles` y `u
 - **Carga:** brillo que recorre el bloque en vez de parpadeo.
 - El punto "En vivo" ya no late: un anillo fijo alcanza.
 
+### Staff: barra, puerta y escáner (16/11/2026)
+Mismo lenguaje que el panel v5, en `src/styles/staff.css` (`body.staff`).
+- **Fondo** casi negro con un resplandor lila suave arriba.
+- **Letra de flyer** en títulos, en el nombre de la caja/puerta, en las categorías de la carta y en el total del pedido (44 px en el celular).
+- **Botones píldora** que se achican a 0,97 al tocarlos. Los productos de la carta se achican a 0,96.
+- **Cuadro de resultado** de la puerta: radio de 26 px y sombra.
+- **El resultado del escaneo no se anima:** se ve cientos de veces por noche y tiene que estar al instante.
+- Con "reducir movimiento" no hay escala.
+
 ### Reglas Backstage
 - **Cabecera de staff en una sola línea:** nombre y estado (señal, pendientes). Todo lo demás (pantalla completa, cierre, cambiar nombre, panel, salir) va en el menú "⋯".
 - **La tarea ocupa la pantalla.** En la barra, la carta es una grilla plana; el pedido y el cobro van fijos abajo en el celular y como columna en la compu.
