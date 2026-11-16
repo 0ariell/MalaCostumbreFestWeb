@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import '@/styles/staff.css';
 import { door } from '@/lib/door/door';
 import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { dateTime, money, time } from '@/lib/domain/money';
@@ -106,7 +107,7 @@ export default function DoorApp() {
         <div className="flex flex-col gap-4">
           <div
             aria-live="assertive"
-            className={`flex min-h-[260px] flex-col justify-center gap-1.5 rounded-[20px] border-2 p-6 text-center sm:min-h-[280px] ${!shown ? 'border-line-strong bg-surface' : shown.ok ? 'border-ok bg-ok-soft' : 'border-bad bg-bad-soft'}`}
+            className={`door-result flex min-h-[260px] flex-col justify-center gap-1.5 rounded-[20px] border-2 p-6 text-center sm:min-h-[280px] ${!shown ? 'border-line-strong bg-surface' : shown.ok ? 'border-ok bg-ok-soft' : 'border-bad bg-bad-soft'}`}
           >
             {!shown ? (
               <>

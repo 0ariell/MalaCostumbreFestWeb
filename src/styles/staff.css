@@ -1,0 +1,36 @@
+/* Apps de staff (barra, puerta y escáner) con el lenguaje de la fiesta (16/11/2026).
+   Se usan de noche, paradas y con una mano: alto contraste, botones grandes, y movimiento solo como respuesta al toque.
+   El resultado del escaneo (verde/rojo) NO se anima: se ve cientos de veces por noche y tiene que estar al instante. */
+body.staff {
+  --radius-ctl: 14px;
+  --radius-box: 22px;
+  --ease-out: cubic-bezier(.23,1,.32,1);
+  background:
+    radial-gradient(700px 320px at 85% -10%, rgb(167 128 255 / .14), transparent 62%),
+    var(--color-bg);
+  background-attachment: fixed;
+}
+/* Títulos con la letra del flyer. */
+body.staff :is(.title-page, h1.display, .display.text-4xl) { font-stretch: 72%; font-weight: 800; text-transform: uppercase; letter-spacing: 0; line-height: .92; }
+body.staff .title-page { font-size: 40px; }
+body.staff .section-label h2 { font-stretch: 75%; font-weight: 800; font-size: 18px; letter-spacing: .01em; color: var(--color-ink); }
+/* Botones píldora que se hunden al tocarlos (confirman el toque sin demorar nada). */
+body.staff .ui-button { border-radius: 999px; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out); }
+body.staff .ui-button:active:not(:disabled) { transform: scale(.97); }
+body.staff .input { border-radius: 14px; }
+body.staff .stat-value { font-stretch: 75%; font-weight: 800; letter-spacing: -.005em; }
+/* Carta de la barra: cada producto se hunde un poco al tocarlo; el elegido queda en lila. */
+body.staff .bar-tile { transition: background-color 150ms ease, box-shadow 150ms ease, transform 120ms var(--ease-out); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); }
+body.staff .bar-tile:active { transform: scale(.96); }
+/* Cuadro de resultado de la puerta: más presencia, sin animación de entrada. */
+body.staff .door-result { border-radius: 26px; box-shadow: 0 16px 40px rgb(0 0 0 / .35); }
+body.staff .door-result .display { font-stretch: 72%; font-weight: 800; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body.staff .ui-button, body.staff .bar-tile { transition: background-color 150ms ease, color 150ms ease; }
+  body.staff .ui-button:active, body.staff .bar-tile:active { transform: none; }
+}
+/* Barra: categorías, total del pedido y nombre de la caja con la letra del flyer. */
+body.staff .bar-cat { font-stretch: 75%; font-weight: 800; font-size: 20px; letter-spacing: .01em; color: var(--color-ink); }
+body.staff .bar-total { font-stretch: 75%; font-weight: 800; font-size: 44px; letter-spacing: -.005em; }
+@media (min-width: 1024px) { body.staff .bar-total { font-size: 36px; } }
+body.staff .staff-title { font-stretch: 75%; font-weight: 800; text-transform: uppercase; font-size: 24px; letter-spacing: 0; }

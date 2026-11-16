@@ -283,9 +283,6 @@ body.panel { --ease-out: cubic-bezier(.23,1,.32,1); --ease-in-out: cubic-bezier(
 }
 @keyframes panel-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 
-/* Avisos (toast): suben desde abajo; se van tocándolos. */
-.ui-toast { transition: opacity 400ms ease, transform 400ms ease; }
-@starting-style { .ui-toast { opacity: 0; transform: translateY(16px); } }
 
 /* La hoja "Más" del celular lleva una manija arriba: se entiende que es un cajón. */
 @media (max-width: 1023px) { .panel-more-sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 999px; background: var(--color-line-strong); } }

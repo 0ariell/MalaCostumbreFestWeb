@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import '@/styles/staff.css';
 import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';
 import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
