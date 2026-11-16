@@ -23,7 +23,7 @@ async function run(failConfirmation = false) {
       expect(u.searchParams.get('event_id')).toBe(`eq.${event}`);
       expect(u.searchParams.get('mp_payment_id')).toBe('is.null');
       expect(u.searchParams.get('id')).toBe(`in.(${order})`);
-      return json([{ id: order, event_id: event, status: 'expirada', channel: 'online', pay_method: 'mp', total: 250000, mp_payment_id: null }]);
+      return json([{ id: order, event_id: event, status: 'expirada', channel: 'online', pay_method: 'mp', total: 250000, mp_payment_id: null, order_items: [{ ticket_types: { sold_outside: false } }] }]);
     }
     if (name === 'confirm_mp_payment') return json(failConfirmation ? { error: 'temporal' } : 'aprobado', failConfirmation ? 503 : 200);
     if (name === 'recon_finish') return json({ conciliadas: 1, errores: 0 });

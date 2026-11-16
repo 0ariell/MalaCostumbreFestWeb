@@ -54,7 +54,7 @@ async function reconcile(eventId: string, source: 'auto' | 'manual', days: numbe
   let recovered = 0;
   try {
     recovered = await recoverPayments(eventId, payments as ApiPayment[], async ids => {
-      const q = new URLSearchParams({ select: 'id,event_id,status,channel,pay_method,total,mp_payment_id',
+      const q = new URLSearchParams({ select: 'id,event_id,status,channel,pay_method,total,mp_payment_id,order_items(ticket_types(sold_outside))',
         event_id: `eq.${eventId}`, id: `in.(${ids.join(',')})`, channel: 'eq.online', pay_method: 'eq.mp',
         status: 'in.(pendiente,expirada)', mp_payment_id: 'is.null' });
       const r = await fetch(`${SUPABASE_URL}/rest/v1/orders?${q}`, {

@@ -61,7 +61,7 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
 - 2026-11-16 (pedido del dueño): entregadas las compras MC-71644 (Gasolina, 10 ingresos, $200.000 de consumo) y
   MC-58678 (General, $10.000), con sus pagos MP originales. Correos confirmados como entregados por Resend.
   Gasolina agotada; Rakata visible como vendida por fuera, manteniendo el bloqueo de compra.
-  `conciliar-auto` v4 recupera pagos MP aprobados sin webhook; `mp-webhook` v16 agrega diagnóstico de rechazos
+  `conciliar-auto` v5 recupera pagos MP aprobados sin webhook; `mp-webhook` v16 agrega diagnóstico de rechazos
   sin exponer secretos. Riesgos, evidencia y vuelta atrás: `docs/ai/incidentes/2026-11-16-pagos.md`.
 - 2026-10-27 (sesión en la nube, pedido directo del dueño): secciones "Usuarios registrados" y "Analíticas de la web"
   del panel (solo dueños). Migraciones `20261027185556_analiticas` (tabla `page_events` + `track_page_events` +

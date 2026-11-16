@@ -3,6 +3,7 @@ import { UUID_RE } from './mp.ts';
 export interface RecoverableOrder {
   id: string; event_id: string; status: string; channel: string; pay_method: string;
   total: number; mp_payment_id: string | null;
+  order_items: { ticket_types: { sold_outside: boolean } | null }[];
 }
 export interface ApiPayment {
   id: string | number; status: string; external_reference?: string;
@@ -22,7 +23,8 @@ export async function recoverPayments(eventId: string, payments: ApiPayment[], f
   for (let offset = 0; offset < ids.length; offset += 100) {
     const orders = await findOrders(ids.slice(offset, offset + 100));
     const byId = new Map(orders.filter(o => o.event_id === eventId && o.channel === 'online' && o.pay_method === 'mp'
-      && ['pendiente', 'expirada'].includes(o.status) && o.mp_payment_id === null).map(o => [o.id, o]));
+      && ['pendiente', 'expirada'].includes(o.status) && o.mp_payment_id === null
+      && o.order_items?.length > 0 && o.order_items.every(item => item.ticket_types?.sold_outside === false)).map(o => [o.id, o]));
     for (const p of approved) {
       const orderId = p.external_reference!.toLowerCase();
       const o = byId.get(orderId);

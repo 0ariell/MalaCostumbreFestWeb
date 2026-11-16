@@ -3,7 +3,7 @@ import { recoverPayments, type ApiPayment, type RecoverableOrder } from '../../s
 
 const event = 'e0000000-0000-4000-8000-000000000001';
 const id = 'aa0b224a-6d89-4cb5-98f1-0d42ff95d336';
-const order: RecoverableOrder = { id, event_id: event, status: 'expirada', channel: 'online', pay_method: 'mp', total: 250000, mp_payment_id: null };
+const order: RecoverableOrder = { id, event_id: event, status: 'expirada', channel: 'online', pay_method: 'mp', total: 250000, mp_payment_id: null, order_items: [{ ticket_types: { sold_outside: false } }] };
 const payment: ApiPayment = { id: '188911920243', external_reference: id, status: 'approved', currency_id: 'ARS', transaction_amount: 250000, transaction_amount_refunded: 0, operation_type: 'regular_payment' };
 
 describe('recuperación de pagos cuyo aviso falló', () => {
@@ -24,6 +24,8 @@ describe('recuperación de pagos cuyo aviso falló', () => {
   it.each([
     { event_id: 'otro-evento' }, { status: 'anulada' }, { status: 'reembolsada' },
     { status: 'pagada' }, { channel: 'puerta' }, { pay_method: 'transferencia' }, { mp_payment_id: '188911920243' },
+    { order_items: [{ ticket_types: { sold_outside: true } }] }, { order_items: [] },
+    { order_items: [{ ticket_types: null }] },
   ])('no reactiva compras ya procesadas o ajenas: %j', async patch => {
     const confirm = vi.fn();
     expect(await recoverPayments(event, [payment], async () => [{ ...order, ...patch }], confirm)).toBe(0);
