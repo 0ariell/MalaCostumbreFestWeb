@@ -75,16 +75,25 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /** Verifica que el aviso venga de Mercado Pago (firma HMAC con la clave secreta del webhook). */
-export async function verifySignature(input: {
+export type SignatureInput = {
   xSignature: string | null; xRequestId: string | null; dataId: string | null; secret: string; now?: number; toleranceMs?: number;
-}): Promise<boolean> {
+};
+
+/** Diagnóstico sin registrar claves, hashes, cabeceras ni datos del comprador. */
+export async function signatureFailure(input: SignatureInput): Promise<string | null> {
   const sig = parseSignature(input.xSignature);
-  if (!sig || !input.secret) return false;
+  if (!sig) return input.xSignature ? 'firma_malformada' : 'sin_firma';
+  if (!input.secret) return 'sin_configuracion';
   const ts = Number(sig.ts);
   const tsMs = ts < 1e12 ? ts * 1000 : ts;   // MP manda milisegundos; por las dudas se aceptan segundos
-  if (!Number.isFinite(tsMs) || Math.abs((input.now ?? Date.now()) - tsMs) > (input.toleranceMs ?? 15 * 60_000)) return false;
+  if (!/^\d+$/.test(sig.ts) || !Number.isFinite(tsMs)) return 'timestamp_invalido';
+  if (Math.abs((input.now ?? Date.now()) - tsMs) > (input.toleranceMs ?? 15 * 60_000)) return 'firma_fuera_de_plazo';
   const expected = await hmacHex(input.secret, signatureManifest(input.dataId, input.xRequestId, sig.ts));
-  return safeEqual(expected, sig.v1.toLowerCase());
+  return safeEqual(expected, sig.v1.toLowerCase()) ? null : 'firma_no_coincide';
+}
+
+export async function verifySignature(input: SignatureInput): Promise<boolean> {
+  return await signatureFailure(input) === null;
 }
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

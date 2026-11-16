@@ -14,6 +14,8 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { TICKET_CARD_ICONS, TicketCardIcon } from '@/components/ui/TicketCardIcon';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
+import { Segmented } from '../Charts';
+import { ticketCategory, type TicketCategory } from '@/lib/domain/ticketCategory';
 
 export default function Entradas() {
   const db = useDB();
@@ -24,10 +26,12 @@ export default function Entradas() {
   const current = db.ticketTypes.filter((t) => !t.archivedAt);
   const archived = db.ticketTypes.filter((t) => !!t.archivedAt);
   const sorted = typesSorted(db).filter((t) => !t.archivedAt);
-  const sel = useSelection(sorted.map((t) => t.id));
+  const [category, setCategory] = useState<TicketCategory | 'todas'>('todas');
+  const shown = sorted.filter(t => category === 'todas' || ticketCategory(t, batchesOf(db, t.id)) === category);
+  const sel = useSelection(shown.map((t) => t.id));
   const { confirm, dialog } = useConfirm();
   const [bulkBusy, setBulkBusy] = useState(false);
-  const picked = sorted.filter((t) => sel.has(t.id));
+  const picked = shown.filter((t) => sel.has(t.id));
   async function bulk(kind: 'mostrar' | 'ocultar' | 'vender' | 'regalar' | 'archivar') {
     const n = picked.length;
     if (kind === 'archivar' && !await confirm({ title: `¿Archivar ${n} ${n === 1 ? 'entrada' : 'entradas'}?`, text: `${picked.map((t) => t.name).join(', ')}. Salen de la venta; lo vendido sigue valiendo y se pueden recuperar.`, ok: 'Archivar', danger: true })) return;
@@ -48,6 +52,10 @@ export default function Entradas() {
         {!adding && !ordering && !selecting && current.length > 0 && <Button size="sm" variant="primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Agregar ítem</Button>}
       </PageHeader>
       <SectorSummary />
+      {!ordering && <div className="mb-5"><Segmented wrap label="Categoría de entradas" value={category} onChange={value => { setCategory(value); sel.clear(); }} options={[
+        { id: 'todas', label: 'Todas' }, { id: 'catalogo', label: 'En catálogo' },
+        { id: 'vendidas_web', label: 'Vendidas en la web' }, { id: 'vendidas_fuera', label: 'Vendidas por fuera' },
+      ]} /></div>}
       <div className="flex flex-col gap-3">
         {adding && <NewTypeForm onDone={() => setAdding(false)} />}
         {ordering && <OrderEditor types={sorted} onDone={() => setOrdering(false)} />}
@@ -57,7 +65,8 @@ export default function Entradas() {
           </EmptyState>
         )}
         {!ordering && selecting && <SelectAll sel={sel} noun="entradas" />}
-        {!ordering && sorted.map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} picked={sel.has(t.id)} onPick={selecting && sel.total > 1 ? () => sel.toggle(t.id) : undefined} />)}
+        {!ordering && current.length > 0 && shown.length === 0 && <EmptyState title="No hay entradas en esta categoría">Elegí otra categoría para ver el resto del catálogo.</EmptyState>}
+        {!ordering && shown.map((t) => <TypeCard key={t.id} type={t} batches={batchesOf(db, t.id)} picked={sel.has(t.id)} onPick={selecting && sel.total > 1 ? () => sel.toggle(t.id) : undefined} />)}
         <Archived types={archived} />
       </div>
       <BulkBar sel={sel} noun="entradas">
@@ -157,8 +166,10 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
             <span className={`num mt-0.5 block truncate text-[13px] ${live || type.soldOutside ? 'text-muted' : 'text-warn-ink'}`}>{status}</span>
           </span>
           <span className="hidden w-28 shrink-0 sm:block">
-            <span className="num block text-right text-[13px] text-muted">{sold} / {quota}</span>
-            <span className="mt-1 block"><Progress value={sold} max={quota} label={`${sold} de ${quota} vendidas`} /></span>
+            {type.soldOutside ? <span className="block text-right text-sm text-muted">Venta externa</span> : <>
+              <span className="num block text-right text-[13px] text-muted">{sold} / {quota}</span>
+              <span className="mt-1 block"><Progress value={sold} max={quota} label={`${sold} de ${quota} vendidas`} /></span>
+            </>}
           </span>
         </button>
         <div className="shrink-0"><Switch checked={enabled} busy={toggling} onChange={toggle} label={enabled ? `${type.name}: visible en la web. Tocá para ocultarla` : `${type.name}: oculta en la web. Tocá para mostrarla`} on="Visible" off="Oculta" /></div>
