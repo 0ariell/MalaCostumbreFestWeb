@@ -101,6 +101,13 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   no deja usar un link con seña viejo de un producto que ahora se paga completo. Las 17 mesas/vouchers quedaron en pago
   completo. Se cambia en Panel → Precios y entradas → Configuración → Forma de pago. Volver atrás: marcar "Con seña".
 
+- 2026-11-17 (pedido del dueño): `20261117002229_pago_publica_en_consumo`.
+  - Agrega a `promoter_payouts` las columnas `method` (plata/consumo, por defecto plata) y `benefit_id`.
+  - Nueva función `owner_pay_promoter_credit`, solo dueños: mismo tope que el pago en plata, con auditoría `liquidacion.pago_consumo`.
+  - Crea un beneficio de saldo ya reclamado a nombre de la pública. Lo canjea en Mis beneficios y se carga en el QR de su entrada.
+  - Panel → Públicas → Marcar pagado → "Consumo en la barra".
+  - Volver atrás: la función nueva no la usa nada más; los pagos en plata no cambian.
+
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
   al apagar `/fast` en una terminal de Codex. Volver atrás: poner `service_tier = "priority"`.

@@ -83,6 +83,12 @@ export const sales = {
     const r = await rpc<string>('owner_pay_promoter', { p_event: activeEventId, p_promoter: promoterId, p_amount: amount, p_note: note || null });
     return r.ok ? ok(undefined) : r;
   },
+  /** Pago a una pública en consumo de barra: mismo tope que en plata; le queda un saldo a su nombre en "Mis beneficios". */
+  async payPromoterCredit(promoterId: string, amount: number, note?: string): Promise<Result<{ token: string }>> {
+    if (!(amount > 0)) return fail('El monto tiene que ser mayor a 0.');
+    const r = await rpc<{ token: string }>('owner_pay_promoter_credit', { p_event: activeEventId, p_promoter: promoterId, p_amount: amount, p_note: note || null });
+    return r.ok ? ok({ token: r.value.token }) : r;
+  },
   /** Vista previa de un cupón en el checkout: cuánto descuenta y si todavía se puede usar. */
   async couponPreview(code: string, subtotal: number): Promise<Result<{ ok: boolean; code?: string; discount?: number }>> {
     return rpc('coupon_preview', { p_event: activeEventId, p_code: code, p_subtotal: subtotal }, { sync: false });
