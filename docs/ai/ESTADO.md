@@ -108,6 +108,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   - Panel → Públicas → Marcar pagado → "Consumo en la barra".
   - Volver atrás: la función nueva no la usa nada más; los pagos en plata no cambian.
 
+- 2026-11-18 (pedido del dueño): barra con un solo fernet. Se apagó "Fernet Branca" ($10.000, `active=false`) y queda
+  "Fernet con Coca" ($15.000), que había quedado prendido de la carta de prueba el 19/10. Sin ventas de barra todavía.
+  Volver atrás: Panel → Barra: carta y ventas → prender "Fernet Branca".
+
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
   al apagar `/fast` en una terminal de Codex. Volver atrás: poner `service_tier = "priority"`.
