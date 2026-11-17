@@ -17,7 +17,7 @@ import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
  * deslizando, con el teclado o tocando el nombre del capítulo). Se compra adentro; el carrito es el de
- * toda la web. Lo que apura sale de datos reales: tandas agotadas, "quedan N" solo cuando quedan pocas.
+ * toda la web. Lo que apura sale de datos reales: las tandas que ya se agotaron (no se muestra "quedan N").
  * El capítulo actual lo decide lo que se ve (IntersectionObserver), no una animación: la tira no se desfasa.
  */
 function StoryLanding() {
@@ -203,15 +203,9 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
 
 /** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
 function urgency(common: Line[]): string | null {
-  for (const l of common) {
-    if (!l.b) continue;
-    const left = available(l.b);
-    if (left <= Math.max(15, Math.round(l.b.quota * 0.2))) return `Quedan ${left} ${l.b.free ? 'QR gratis' : 'en esta tanda'}`;
-  }
   const gone = common.flatMap((l) => l.all).filter((b) => available(b) <= 0).length;
   return gone ? (gone === 1 ? 'Ya se fue la primera tanda' : `Ya se fueron ${gone} tandas`) : null;
 }
-const isLow = (b: Batch) => available(b) <= Math.max(15, Math.round(b.quota * 0.2));
 
 function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[]; next: () => void }) {
   const active = [...common, ...vip].map((l) => l.b).filter((b): b is Batch => !!b);
@@ -302,7 +296,6 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
             {l.all.map((b) => {
               const st = batchState(tk.db, b);
               const rules = batchRules(l.t, b, money);
-              const left = available(b);
               if (st === 'activa') return (
                 <Plate as="li" key={b.id} className="my-2 px-4 pt-4 pb-4">
                   <div className="flex items-start justify-between gap-3">
@@ -314,7 +307,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
                   {unitCredit(l.t, b) > 0 && <p className="muted mt-1 text-[13px]">El saldo vale solo esa noche.</p>}
                   {unitFee(b) > 0 && <p className="muted mt-1 text-[13px]">Incluye {money(unitFee(b))} de cargo de servicio.</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
-                      {isLow(b) && <span className="text-[15px] font-semibold text-[#b4232f]">Quedan {left}</span>}
+                      <span />
                     {!tk.closed && <Stepper l={l} max={tk.maxFor(l)} change={tk.change} />}
                   </div>
                 </Plate>

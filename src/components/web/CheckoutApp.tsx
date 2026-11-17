@@ -292,7 +292,7 @@ function CheckoutForm() {
                         hint="Al alias, al mismo precio y sin usar la tarjeta. Desde tu Mercado Pago, el QR te llega solo." />
                     </div>
                     <div className="rounded-[18px] px-4">
-                      <ChoiceRow checked={method === 'mp'} onClick={() => { if (method === 'transferencia') setCardAsk(true); else setMethod('mp'); }} title="Tarjeta de crédito o débito" hint="Se paga en Mercado Pago." />
+                      <ChoiceRow checked={method === 'mp'} onClick={() => { if (method === 'transferencia') setCardAsk(true); else setMethod('mp'); }} title="Tarjeta" hint="Crédito o débito, se paga en Mercado Pago." />
                       {cardAsk && (
                         <div role="group" aria-label="Antes de pagar con tarjeta" className="card-ask mb-3 rounded-[14px] bg-white/[.06] p-4">
                           <p className="text-[15px] text-white/85"><b className="text-white">¿Y si transferís?</b> Pagás lo mismo, sin usar la tarjeta, y desde tu Mercado Pago el QR te llega solo.</p>

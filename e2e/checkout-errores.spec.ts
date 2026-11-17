@@ -65,7 +65,7 @@ test('al tocar tarjeta se ofrece transferir: "Mejor transfiero" vuelve y "Sigo c
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.goto('/checkout');
-  const card = page.getByRole('radio', { name: /^Tarjeta de crédito o débito/ });
+  const card = page.getByRole('radio', { name: /^Tarjeta/ });
   await card.click();
   const ask = page.getByRole('group', { name: 'Antes de pagar con tarjeta' });
   await expect(ask).toContainText('¿Y si transferís?');
