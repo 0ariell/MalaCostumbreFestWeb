@@ -6,10 +6,12 @@ import type { DB, Profile } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/Button';
-import { Badge, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
+import { Badge, Choice, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { MoneyInput } from '@/components/ui/MoneyInput';
-import { report } from '@/components/ui/toast';
+import { report, toast } from '@/components/ui/toast';
+import { Icon } from '@/components/ui/Icon';
+import { benefitLink } from '@/lib/data/supabase/benefits';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { PageHeader } from './shared';
 import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
@@ -238,23 +240,49 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
 function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () => void; onDone: () => void }) {
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
+  const [how, setHow] = useState<'plata' | 'consumo'>('plata');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setAmount(row?.owed ?? 0); setNote(''); }, [row]);
+  const [link, setLink] = useState<string | null>(null);
+  useEffect(() => { setAmount(row?.owed ?? 0); setNote(''); setHow('plata'); setLink(null); }, [row]);
   async function save() {
     if (!row) return;
-    if (amount <= 0) { report({ ok: false, error: 'Poné cuánto le pagaste.' }, ''); return; }
+    if (amount <= 0) { report({ ok: false, error: how === 'consumo' ? 'Poné cuánto le cargás de consumo.' : 'Poné cuánto le pagaste.' }, ''); return; }
     if (amount > (row.owed ?? 0)) { report({ ok: false, error: `No podés pagar más de lo que se le debe (${money(row.owed ?? 0)}).` }, ''); return; }
     setBusy(true);
+    if (how === 'consumo') {
+      const r = await sales.payPromoterCredit(row.promoterId, amount, note);
+      setBusy(false);
+      if (!r.ok) { report(r, ''); return; }
+      toast(`${money(amount)} de consumo para ${row.name}`);
+      setLink(benefitLink(r.value.token));
+      return;
+    }
     const r = await sales.payPromoter(row.promoterId, amount, note);
     setBusy(false);
     if (report(r, `Pago a ${row.name} registrado`)) onDone();
   }
+  if (link) return (
+    <Modal open={!!row} onClose={onDone} title={`Consumo para ${row?.name ?? ''}`}>
+      <p className="text-[15px]">Listo: <b>{money(amount)}</b> de consumo quedaron a su nombre y se descontaron de lo que se le debe.</p>
+      <p className="text-sm text-muted">Le aparece en su cuenta, en <b>Mis beneficios</b>. Al tocar "Canjear" se le carga en el QR de su entrada y lo gasta en la barra como cualquier saldo. Si querés, mandale este link:</p>
+      <Field label="Link del consumo"><input className="input" readOnly value={link} onFocus={(e) => e.target.select()} /></Field>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => { void navigator.clipboard?.writeText(link); toast('Link copiado'); }}><Icon name="copy" size={16} /> Copiar link</Button>
+        <Button variant="secondary" onClick={onDone}>Listo</Button>
+      </div>
+    </Modal>
+  );
   return (
     <Modal open={!!row} onClose={onClose} title={`Pagar a ${row?.name ?? ''}`}>
       <p className="text-sm text-muted">Se le debe {money(row?.owed ?? 0)}. No se puede registrar más de eso. Queda en la liquidación y en la auditoría, y no se puede borrar.</p>
-      <Field label="Monto pagado"><MoneyInput id="pay-amount" className="input num" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
-      <Field label="Nota (opcional)"><input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Transferencia, efectivo…" /></Field>
-      <Button variant="primary" loading={busy} onClick={save}>Registrar pago</Button>
+      <Choice name="pay-how" label="¿Cómo le pagás?" value={how} onChange={setHow}
+        options={[
+          { value: 'plata', label: 'Plata', detail: 'Transferencia o efectivo.' },
+          { value: 'consumo', label: 'Consumo en la barra', detail: 'Se le carga como saldo en el QR de su entrada.' },
+        ]} />
+      <Field label={how === 'consumo' ? 'Consumo a cargar' : 'Monto pagado'}><MoneyInput id="pay-amount" className="input num" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
+      <Field label="Nota (opcional)"><input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={how === 'consumo' ? 'Ej. comisión de mesas' : 'Transferencia, efectivo…'} /></Field>
+      <Button variant="primary" loading={busy} onClick={save}>{how === 'consumo' ? `Cargar ${money(amount || 0)} de consumo` : 'Registrar pago'}</Button>
     </Modal>
   );
 }

@@ -144,9 +144,14 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
   const live = batches.find((b) => batchState(db, b) === 'activa');
   const sold = batches.reduce((a, b) => a + b.sold, 0);
   const quota = batches.reduce((a, b) => a + b.quota, 0);
+  // Cada mesa es única: no se habla de "quedan 1", sino de si está disponible, reservada o vendida.
+  const isTable = type.kind === 'mesa';
+  const reserved = batches.reduce((a, b) => a + b.reserved, 0);
   const status = type.soldOutside ? 'Vendida por fuera de la web' : !batches.length ? 'Sin tandas: no se puede vender'
+    : isTable ? (live ? `${money(live.price)} · disponible` : reserved > 0 ? 'Reservada: esperando el pago' : 'Vendida')
     : live ? `${batches.length > 1 ? `${live.name} · ` : ''}${live.free ? 'Gratis' : money(live.price)} · quedan ${available(live)}`
     : 'Agotada';
+  const settled = !!live || !!type.soldOutside || (isTable && sold > 0);
   const bodyId = `tt-body-${type.id}`;
   return (
     <section aria-label={type.name} className={`panel-ticket-card rounded-[var(--radius-box)] border bg-surface ${picked ? 'border-chrome/60 bg-chrome/5' : open ? 'border-line-strong' : 'border-line'}`}>
@@ -163,7 +168,7 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
               {type.soldOutside && <Badge tone="ok">Vendida por fuera</Badge>}
               {dirty && <Badge tone="warn">Sin guardar</Badge>}
             </span>
-            <span className={`num mt-0.5 block truncate text-[13px] ${live || type.soldOutside ? 'text-muted' : 'text-warn-ink'}`}>{status}</span>
+            <span className={`num mt-0.5 block truncate text-[13px] ${settled ? 'text-muted' : 'text-warn-ink'}`}>{status}</span>
           </span>
           <span className="hidden w-28 shrink-0 sm:block">
             {type.soldOutside ? <span className="block text-right text-sm text-muted">Venta externa</span> : <>
@@ -182,7 +187,7 @@ function TypeCard({ type, batches, picked = false, onPick }: { type: TicketType;
           <div className="order-2">
           {/* Sin tandas (una sola): precio y cupo del ítem, sin nombre de tanda. Con varias: la lista, cada una con su nombre. */}
           <h3 className="mt-4 text-[14px] font-semibold tracking-wide text-muted uppercase">Tandas de venta</h3>
-          <ul className="mt-1">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} />)}</ul>
+          <ul className="mt-1">{batches.map((b, index) => <BatchRow key={b.id} batch={b} state={batchState(db, b)} position={index + 1} defaultBarCredit={type.barCredit} solo={batches.length === 1} table={type.kind === 'mesa'} />)}</ul>
           <NewBatch type={type} batches={batches} />
           </div>
 
@@ -512,7 +517,7 @@ function collectedOf(db: DB, batchId: string) {
   return db.orders.filter((o) => o.status === 'pagada').reduce((a, o) => a + o.items.filter((i) => i.batchId === batchId).reduce((x, i) => x + i.quantity * i.unitPrice, 0), 0);
 }
 
-function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; defaultBarCredit: number; solo?: boolean }) {
+function BatchRow({ batch, state, position, defaultBarCredit, solo = false, table = false }: { batch: Batch; state: ReturnType<typeof batchState>; position: number; defaultBarCredit: number; solo?: boolean; table?: boolean }) {
   const db = useDB();
   const d = useDraft({
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
@@ -580,7 +585,7 @@ function BatchRow({ batch, state, position, defaultBarCredit, solo = false }: { 
                 <button type="button" aria-pressed={x.free} onClick={() => d.set({ free: !x.free })} className={`min-h-12 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-4 text-[14px] font-semibold ${x.free ? 'bg-chrome text-on-chrome' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
               </div>
             </Field>
-            <Field label="Cupo total" hint={batch.sold + batch.reserved ? `Mínimo ${batch.sold + batch.reserved} (lo ya vendido o reservado).` : undefined}><Stepper label="cupo total" min={batch.sold + batch.reserved} value={x.quota} onChange={(quota) => d.set({ quota })} /></Field>
+            {!table && <Field label="Cupo total" hint={batch.sold + batch.reserved ? `Mínimo ${batch.sold + batch.reserved} (lo ya vendido o reservado).` : undefined}><Stepper label="cupo total" min={batch.sold + batch.reserved} value={x.quota} onChange={(quota) => d.set({ quota })} /></Field>}
           <Field label="Descripción en la web" clear={() => d.set({ description: '' })} className="sm:col-span-2 lg:col-span-4"><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} /></Field>
           </div>
 
@@ -631,7 +636,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
       name: !x.name || DEFAULT_NAMES.includes(x.name) ? defaultName(k) : x.name,
       peoplePerUnit: k === 'mesa' ? 6 : 1,
       maxPerOrder: k === 'mesa' ? 1 : 10,
-      quota: k === 'mesa' ? 10 : x.quota,
+      quota: k === 'mesa' ? 1 : x.quota === 1 ? 100 : x.quota,
     }));
   }
   async function create() {
@@ -673,7 +678,7 @@ function NewTypeForm({ onDone }: { onDone: () => void }) {
               className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${f.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
           </div>
         </Field>
-        <Field label={kind === 'mesa' ? 'Mesas disponibles' : 'Cupo'}><Stepper id="nt-quota" label={kind === 'mesa' ? 'mesas disponibles' : 'cupo'} min={1} value={f.quota} onChange={(quota) => setF({ ...f, quota })} /></Field>
+        {kind === 'mesa' ? <p className="self-end pb-3 text-[13px] text-muted">Cada mesa es única: se carga una por una, con su nombre.</p> : <Field label="Cupo"><Stepper id="nt-quota" label="cupo" min={1} value={f.quota} onChange={(quota) => setF({ ...f, quota })} /></Field>}
         {!f.free && <Field label="Cargo de servicio ($)" hint="0 = lo absorben ustedes"><MoneyInput id="nt-fee" className="input num" value={f.serviceFee} onChange={num('serviceFee')} /></Field>}
       </div>
       <p className="mt-4 rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[15px]">
@@ -719,7 +724,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
       const r = await api.updateBatch(batches[0]!.id, { name: f.current.trim() });
       if (!report(r, '')) { setBusy(false); return; }
     }
-    const res = await api.createBatch(type.id, { name: batchName, description: f.description.trim(), price: f.price, quota: f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free });
+    const res = await api.createBatch(type.id, { name: batchName, description: f.description.trim(), price: f.price, quota: type.kind === 'mesa' ? 1 : f.quota, serviceFee: f.free ? 0 : f.serviceFee, free: f.free });
     setBusy(false);
     if (report(res, count ? `${f.name} agregada a ${type.name}` : `${type.name} ya tiene precio`)) setOpen(false);
   }
@@ -738,7 +743,7 @@ function NewBatch({ type, batches }: { type: TicketType; batches: Batch[] }) {
               className={`min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] px-3 text-[13px] font-semibold ${f.free ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>Gratis</button>
           </div>
         </Field>
-        <Field label="Cupo"><Stepper label="cupo" min={1} value={f.quota} onChange={(quota) => setF({ ...f, quota })} /></Field>
+        {type.kind !== 'mesa' && <Field label="Cupo"><Stepper label="cupo" min={1} value={f.quota} onChange={(quota) => setF({ ...f, quota })} /></Field>}
         {!f.free && <Field label="Cargo de servicio ($)"><MoneyInput className="input num" value={f.serviceFee} onChange={(e) => setF({ ...f, serviceFee: Number(e.target.value) })} /></Field>}
       </div>
       <div className="mt-3 flex gap-2">

@@ -15,6 +15,7 @@ La ticketera y operación completa de una fiesta (Sucht Castelar, 20/11/2026): v
 
 ## Lo que existe hoy (no inventar más)
 - **Venta:** abrir y cerrar la venta, sectores sala común y VIP, tandas, mesas, vouchers, QR gratis hasta las 02:30, QR grupal, pago por MP o transferencia, cornudo/infiel.
+- **Mesas:** cada mesa es única (cupo 1, con su nombre). No se avisa "quedan 1": en el panel figura disponible, reservada (esperando el pago) o vendida. Para sumar mesas se carga una por una.
 - **Orden de las entradas:** Panel → Precios y entradas → Ordenar. Se suben y bajan con flechas, por sector (Sala común y VIP, como en la web); se guarda de una vez. Las tandas no cambian.
 - **Públicas** (link de 7 días, comisión, objetivos, ranking), **beneficios** por link, **compradores**, **bloqueados**, **equipo**, **auditoría**.
 - **Mapa de Sucht:** en la web, en VIP (para elegir mesa) y en La noche. Cada mesa vendida se apaga y sigue mostrando el precio que tenía (el de la última tanda que vendió, o el de la primera si se vendió por fuera); con todas vendidas, el mapa dice "Sold out". Una mesa vendida por fuera de la web (en mano, por WhatsApp) se marca en Panel → Precios y entradas → la mesa → "Marcar como vendida": figura vendida y la base no deja comprarla; se puede volver a poner a la venta. Si necesita sus QR, se regalan por Beneficios.
