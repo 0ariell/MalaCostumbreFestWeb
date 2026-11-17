@@ -111,6 +111,7 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
 - 2026-11-18 (pedido del dueño): barra con un solo fernet. Se apagó "Fernet Branca" ($10.000, `active=false`) y queda
   "Fernet con Coca" ($15.000), que había quedado prendido de la carta de prueba el 19/10. Sin ventas de barra todavía.
   Volver atrás: Panel → Barra: carta y ventas → prender "Fernet Branca".
+  Ese día también se agregó a Combos "Fernet Branca + 4 Coca" a $120.000 (activo). Volver atrás: apagarlo en el mismo lugar.
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
