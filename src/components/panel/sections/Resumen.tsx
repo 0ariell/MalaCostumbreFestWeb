@@ -54,9 +54,13 @@ function ownerTodos(db: DB): Todo[] {
   const withTickets = new Set(db.tickets.map((t) => t.orderId));
   const noTicket = db.orders.filter((o) => o.status === 'pagada' && !withTickets.has(o.id));
   if (noTicket.length) todos.push({ icon: 'alert', tone: 'warn', title: `${noTicket.length} ${noTicket.length === 1 ? 'compra pagada' : 'compras pagadas'} sin entrada`, detail: 'Abrí la compra en Compradores y reenviá o emití el QR', href: '/panel/compradores' });
+  // Avisa cuando una tanda se está por terminar. Las mesas no: cada una es única (cupo 1), así que "queda 1" es lo normal.
   for (const t of db.ticketTypes) {
+    if (t.kind === 'mesa' || t.archivedAt || t.active === false || t.sellable === false || t.soldOutside) continue;
     const b = activeBatch(db, t.id);
-    if (b && available(b) <= 10) todos.push({ icon: 'ticket', title: `${t.name}: quedan ${available(b)}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
+    if (!b || b.quota <= 1) continue;
+    const left = available(b);
+    if (left <= Math.min(10, Math.max(1, Math.ceil(b.quota * 0.15)))) todos.push({ icon: 'ticket', title: `${t.name}: quedan ${left}`, detail: `Se termina ${b.name}. Revisá precio y cupo`, href: '/panel/entradas' });
   }
   return todos;
 }
