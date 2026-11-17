@@ -55,6 +55,8 @@ function CheckoutForm() {
   const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
   // La transferencia va primero y elegida (no tiene comisión). Si la persona elige otra cosa, se respeta.
   const [picked, setMethod] = useState<'mp' | 'transferencia' | null>(null);
+  // Al pasar de transferencia a tarjeta se ofrece una vez más la transferencia (un toque de más, honesto: nada se traba).
+  const [cardAsk, setCardAsk] = useState(false);
   const [vibe, setVibe] = useState<Vibe | null>(null);
   const [lockedRef, setLockedRef] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
@@ -283,10 +285,24 @@ function CheckoutForm() {
               {!allFree && transferOn && (
                 <fieldset>
                   <legend className="flyer text-[26px]">Cómo pagás</legend>
-                  <div className="mt-2 divide-y divide-line border-y border-line" role="radiogroup">
-                    <ChoiceRow checked={method === 'transferencia'} onClick={() => setMethod('transferencia')} title="Transferencia" badge={<span className="transfer-pick inline-flex items-center gap-1 rounded-full bg-chrome/15 px-2 py-0.5 text-[12px] font-semibold text-chrome"><span aria-hidden className="transfer-spark">✦</span>Recomendado</span>}
-                      hint="Al alias y al mismo precio. Desde tu Mercado Pago, el QR llega solo." />
-                    <ChoiceRow checked={method === 'mp'} onClick={() => setMethod('mp')} title="Mercado Pago" hint="Tarjeta, débito o dinero en cuenta." />
+                  <div className="mt-3 flex flex-col gap-2" role="radiogroup">
+                    <div className={`transfer-row rounded-[18px] px-4 ${method === 'transferencia' ? 'is-on' : ''}`}>
+                      <ChoiceRow checked={method === 'transferencia'} onClick={() => { setCardAsk(false); setMethod('transferencia'); }} title="Transferencia"
+                        badge={<span className="transfer-pick inline-flex items-center gap-1 rounded-full bg-chrome px-2.5 py-1 text-[12px] font-extrabold tracking-wide text-black uppercase"><span aria-hidden className="transfer-spark">✦</span>Recomendado</span>}
+                        hint="Al alias, al mismo precio y sin usar la tarjeta. Desde tu Mercado Pago, el QR te llega solo." />
+                    </div>
+                    <div className="rounded-[18px] px-4">
+                      <ChoiceRow checked={method === 'mp'} onClick={() => { if (method === 'transferencia') setCardAsk(true); else setMethod('mp'); }} title="Tarjeta de crédito o débito" hint="Se paga en Mercado Pago." />
+                      {cardAsk && (
+                        <div role="group" aria-label="Antes de pagar con tarjeta" className="card-ask mb-3 rounded-[14px] bg-white/[.06] p-4">
+                          <p className="text-[15px] text-white/85"><b className="text-white">¿Y si transferís?</b> Pagás lo mismo, sin usar la tarjeta, y desde tu Mercado Pago el QR te llega solo.</p>
+                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <Pill type="button" size="sm" onClick={() => { setCardAsk(false); setMethod('transferencia'); }}>Mejor transfiero</Pill>
+                            <button type="button" className="min-h-11 cursor-pointer text-[14px] text-muted underline underline-offset-4 hover:text-white" onClick={() => { setCardAsk(false); setMethod('mp'); }}>Sigo con tarjeta</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </fieldset>
               )}
@@ -298,7 +314,7 @@ function CheckoutForm() {
                 {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
                 {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
                 <Pill type="submit" loading={busy} className="w-full">
-                  {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con Mercado Pago`}
+                  {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
                 </Pill>
                 {allFree && <p className="text-center text-[14px] text-muted">Uno por persona. Va a tu cuenta con su QR.</p>}
               </div>
