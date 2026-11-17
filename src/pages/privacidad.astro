@@ -1,19 +1,31 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
+import { EVENT_CONTENT as E } from '@/config/event';
 ---
 <WebLayout title="Privacidad">
   <article class="mx-auto max-w-[64ch] px-5 pt-12 text-[17px] leading-relaxed text-muted board-prose">
     <h1 class="flyer text-[clamp(48px,12vw,80px)] text-white">Política de privacidad</h1>
-    <p class="mt-3 text-[15px]">Borrador según la Ley 25.326 de Protección de Datos Personales.</p>
+    <p class="mt-3 text-[15px]">Según la Ley 25.326 de Protección de Datos Personales. Actualizada el 17/11/2026.</p>
+
     <h2>Qué datos pedimos</h2>
-    <p>Nombre, DNI, fecha de nacimiento, mail y celular. Los usamos para emitir entradas nominales, validar la edad y controlar el ingreso.</p>
+    <p>Para tu cuenta: nombre, DNI, fecha de nacimiento y mail; el celular, si lo cargás. Los usamos para emitir entradas a tu nombre, validar que seas mayor de edad, controlar el ingreso y ayudarte si hay un problema con tu compra.</p>
+
+    <h2>Qué se guarda cuando comprás y vas</h2>
+    <p>Tus compras y pagos, el código de la pública si compraste con su link, tu respuesta a "¿cornudo o infiel?" (en la web solo se muestran los totales, nunca quién respondió qué), los beneficios que reclamás, cuándo se escaneó tu QR en la puerta y lo que gastaste de tu saldo en la barra.</p>
+
+    <h2>Pagos</h2>
+    <p>Los datos de tu tarjeta los maneja Mercado Pago: nosotros no los vemos ni los guardamos. Cuando pagás por transferencia, Mercado Pago nos informa el monto y, si viene de otra cuenta de Mercado Pago, el CUIL o el mail de quien manda; los usamos solo para confirmar tu compra.</p>
+
     <h2>Con quién los compartimos</h2>
-    <p>Con Mercado Pago para procesar pagos y con nuestros proveedores de infraestructura (Supabase, Cloudflare) y de mails. No vendemos datos.</p>
+    <p>Con Mercado Pago para cobrar y con los proveedores que hacen andar la web: Supabase (base de datos y cuentas), Cloudflare (la web) y Resend (los mails). Las públicas ven las ventas que hicieron con su link, sin tus datos de contacto. No vendemos datos.</p>
+
     <h2>Cómo medimos la web</h2>
     <p>Contamos las visitas, las páginas que se miran y los botones que se tocan para mejorar la web. Lo medimos nosotros, sin Google ni cookies de otras empresas: tu navegador guarda un número al azar y no guardamos tu IP. Si ingresaste con tu cuenta, la visita queda asociada a ella. Nunca guardamos lo que escribís en los formularios.</p>
-    <h2>Mails de promoción</h2>
-    <p>Solo si los aceptás. Podés darte de baja en cualquier momento.</p>
+
+    <h2>Mails</h2>
+    <p>Te mandamos mails de tu cuenta y de tus compras (por ejemplo, tu QR). No te mandamos promociones sin tu permiso.</p>
+
     <h2>Tus derechos</h2>
-    <p>Podés pedir acceso, corrección o eliminación de tus datos escribiéndonos. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326.</p>
+    <p>Podés pedir acceso, corrección o eliminación de tus datos escribiendo a <a href={`mailto:${E.contactEmail}`} class="text-white underline underline-offset-4">{E.contactEmail}</a>. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326.</p>
   </article>
 </WebLayout>

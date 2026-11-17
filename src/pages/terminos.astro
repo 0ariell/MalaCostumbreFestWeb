@@ -1,23 +1,45 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
+import { EVENT_CONTENT as E } from '@/config/event';
 ---
 <WebLayout title="Términos y condiciones">
   <article class="mx-auto max-w-[64ch] px-5 pt-12 text-[17px] leading-relaxed text-muted board-prose">
     <h1 class="flyer text-[clamp(48px,12vw,80px)] text-white">Términos y condiciones</h1>
-    <p class="mt-3 text-[15px]">Borrador, a validar con un abogado.</p>
-    <h2>1. La entrada</h2>
-    <p>Cada entrada es personal, está a nombre de quien figura en ella y habilita un único ingreso al evento Mala Costumbre, en la fecha y el lugar informados en la web.</p>
-    <h2>2. Ingreso</h2>
-    <p>Solo mayores de 18 años con DNI físico. La organización se reserva el derecho de admisión y permanencia.</p>
-    <h2>3. Transferencias</h2>
-    <p>Cada producto comprado (entrada, mesa o voucher) se entrega como un solo QR para todas sus personas. El QR fijo se envía por mail y se presenta junto con DNI físico: quien recibe una entrada no necesita registrarse para ingresar. Desde la cuenta del titular, el QR se puede transferir completo o repartir (pasar parte de sus lugares a otra persona, que recibe su propio QR por mail) hasta 24 horas antes del evento. Al hacerlo, el QR anterior de esos lugares deja de ser válido.</p>
-    <h2>4. Crédito de barra</h2>
-    <p>El saldo de barra incluido en algunas entradas vale únicamente durante el evento, no es canjeable por dinero y no se reintegra.</p>
-    <h2>5. Reservas con seña</h2>
-    <p>Las mesas y vouchers que admiten seña quedan reservados hasta la hora informada antes de pagar (por defecto, las 04:00, hora argentina del evento). El QR se habilita cuando se confirma la seña; el crédito de barra se habilita al completar el precio. Si el saldo no se acredita antes del límite, la reserva y el QR se cancelan y la seña no se reintegra, sin perjuicio de los derechos de revocación o devolución que resulten obligatorios por la normativa aplicable.</p>
-    <h2>6. Reembolsos</h2>
-    <p>Podés arrepentirte de la compra hasta 10 días después de recibir la entrada, avisando al menos 24 horas antes del evento, desde el <a href="/arrepentimiento" class="text-white underline underline-offset-4">botón de arrepentimiento</a>. Si el evento se suspende, se reintegra el valor total abonado por el mismo medio de pago.</p>
-    <h2>7. Reventa</h2>
+    <p class="mt-3 text-[15px]">Mala Costumbre by TTF. Actualizados el 17/11/2026.</p>
+
+    <h2>1. Qué comprás</h2>
+    <p>En esta web se venden entradas generales (con o sin consumición incluida), mesas VIP y vouchers VIP para Mala Costumbre, en la fecha y el lugar informados en la web. Cada mesa es única: tiene su nombre, su lugar en el mapa, una cantidad de personas y un consumo incluido. Los QR gratis valen para entrar solo hasta las 02:30; después de esa hora la puerta los rechaza.</p>
+
+    <h2>2. Cuenta y máximo por persona</h2>
+    <p>Para comprar necesitás una cuenta con tu nombre, DNI, fecha de nacimiento y mail. Cada tipo de entrada tiene un máximo por persona, que se cuenta por DNI y por cuenta sumando todas tus compras. Los QR gratis son uno por persona.</p>
+
+    <h2>3. Cómo se paga</h2>
+    <p><b class="text-white">Transferencia:</b> al alias que te mostramos, por el monto exacto. Tu compra queda reservada por un tiempo limitado; si la transferencia no llega a tiempo, la reserva se libera. Si transferís desde tu cuenta de Mercado Pago, la compra se confirma sola en pocos minutos; desde otro banco o billetera la confirmamos nosotros cuando vemos la plata.</p>
+    <p><b class="text-white">Tarjeta de crédito o débito:</b> se paga en Mercado Pago. La entrada se emite cuando Mercado Pago aprueba el pago.</p>
+    <p>Las mesas y los vouchers se pagan completos, salvo que antes de pagar se indique que admiten seña.</p>
+
+    <h2>4. Tu QR y el ingreso</h2>
+    <p>Cada producto comprado (entrada, mesa o voucher) se entrega como un solo QR para todas sus personas. Te llega por mail y está en Mis entradas. En la puerta se presenta junto con DNI físico. Solo mayores de 18 años. La organización se reserva el derecho de admisión y permanencia.</p>
+
+    <h2>5. Pasar o repartir el QR</h2>
+    <p>Desde tu cuenta podés pasar el QR completo o repartir parte de sus lugares a otra persona, que recibe su propio QR por mail, hasta 24 horas antes del evento. Al hacerlo, el QR anterior de esos lugares deja de valer.</p>
+
+    <h2>6. Consumo en la barra</h2>
+    <p>El saldo de barra incluido en algunas entradas, mesas y vouchers, o regalado como beneficio, se carga en el QR. Vale solo durante el evento, no se canjea por dinero y no se reintegra.</p>
+
+    <h2>7. Públicas, beneficios y premios</h2>
+    <p>Si comprás con el link o el código de una pública, el precio es el mismo. Los beneficios y premios se reclaman con tu cuenta desde su link, son personales y no se canjean por dinero.</p>
+
+    <h2>8. Reservas con seña</h2>
+    <p>Cuando una mesa o voucher admite seña, queda reservado hasta la hora informada antes de pagar (por defecto, las 04:00 del día del evento, hora argentina). El QR se habilita al confirmarse la seña y el consumo, al completar el precio. Si el saldo no se paga antes del límite, la reserva y el QR se cancelan y la seña no se reintegra, sin perjuicio de los derechos que correspondan por ley.</p>
+
+    <h2>9. Arrepentimiento y devoluciones</h2>
+    <p>Podés arrepentirte de la compra hasta 10 días después de recibir la entrada, avisando al menos 24 horas antes del evento, desde el <a href="/arrepentimiento" class="text-white underline underline-offset-4">botón de arrepentimiento</a>. Si el evento se suspende, se devuelve el total pagado por el mismo medio de pago.</p>
+
+    <h2>10. Reventa</h2>
     <p>Está prohibida la reventa. Las entradas obtenidas por canales no oficiales pueden ser anuladas.</p>
+
+    <h2>11. Contacto</h2>
+    <p>Por cualquier consulta, escribinos a <a href={`mailto:${E.contactEmail}`} class="text-white underline underline-offset-4">{E.contactEmail}</a>.</p>
   </article>
 </WebLayout>
