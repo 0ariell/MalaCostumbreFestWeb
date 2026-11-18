@@ -1,5 +1,5 @@
 /** Supabase Auth: claves públicas en apikey; sesiones verificadas por el servidor. */
-import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
+import { supabaseUrl, supabaseKey, activeEventId, FECHA_KEY } from '@/config/supabase';
 import type { Profile, Role } from '@/lib/domain/types';
 import { recordError } from '@/lib/errorLog';
 
@@ -251,6 +251,8 @@ export const auth = {
   async logout() {
     load(); const token = session?.access_token;
     epoch++; persist(null); setStatus();
+    // Al volver a entrar se pregunta de nuevo con qué fecha trabajar.
+    try { localStorage.removeItem(FECHA_KEY); localStorage.removeItem(`${FECHA_KEY}-elegida`); } catch { /* sin almacenamiento */ }
     if (token) { try { await request('logout',{},token); } catch { /* cierre local garantizado */ } }
   },
 };

@@ -136,15 +136,16 @@ export default function PanelApp({ section: initialSection }: { section: string 
     return () => openDialogs.forEach((d) => d.removeEventListener('close', focusContent));
   }, [section]);
 
-  // Varias fechas: si esta persona nunca eligió en este celular y tiene más de una fecha próxima, se le pregunta.
-  // Si tiene una sola y no es la abierta (por ejemplo, ya pasó la anterior), se abre esa.
+  // Varias fechas: al entrar (todavía no eligió en esta sesión) se pregunta con qué fecha trabajar. Los dueños siempre
+  // ven la pantalla (ahí también crean fechas); el resto, solo si tiene más de una fecha próxima. Con una sola que no
+  // es la abierta (por ejemplo, ya pasó la anterior), se abre esa.
   useEffect(() => {
     if (!session.ready || !user || sandboxEventId || hasChosenEvent() || section === 'fechas' || section === 'nueva-fecha') return;
     let cancelled = false;
     void events.mine().then((r) => {
       if (cancelled || !r.ok) return;
       const upcoming = r.value.filter((e) => !isPast(e));
-      if (upcoming.length > 1) location.replace('/panel/fechas');
+      if (upcoming.length > 1 || r.value.some((e) => e.roles.includes('owner'))) location.replace('/panel/fechas');
       else if (upcoming.length === 1 && upcoming[0].id !== activeEventId) chooseEvent(upcoming[0].id, location.pathname);
     });
     return () => { cancelled = true; };

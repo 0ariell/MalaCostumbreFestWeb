@@ -64,3 +64,20 @@ test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
   expect(created.body.p_copy).toEqual({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: false });
   expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
 });
+
+test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el menú tiene "Cambiar de fecha"', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(MINE.slice(0, 1)) }));
+  await page.goto('/panel');
+  await expect(page).toHaveURL(/\/panel\/fechas$/);
+  await expect(page.locator('.fecha-card button, button.fecha-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Nueva fecha/ })).toBeVisible();
+  await page.getByRole('button', { name: /20\/11/ }).click();
+  await expect(page).toHaveURL(/\/panel$/);
+  await expect(page.locator('main#contenido h1')).toBeVisible();
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  if (mobile) await page.getByRole('button', { name: 'Más' }).click();
+  await (mobile ? page.locator('dialog[open]') : page.locator('aside')).getByRole('link', { name: 'Cambiar de fecha', exact: true }).click();
+  await expect(page).toHaveURL(/\/panel\/fechas$/);
+});
