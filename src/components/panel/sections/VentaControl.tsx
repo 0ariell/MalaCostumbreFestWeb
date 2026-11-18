@@ -4,6 +4,7 @@ import { useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
 import { Button } from '@/components/ui/Button';
 import { report } from '@/components/ui/toast';
+import { useReadiness } from './Estado';
 
 /**
  * Plan 14 · N1.1: abrir, cerrar o programar la venta con un botón (solo dueños).
@@ -15,6 +16,7 @@ export function SaleControl() {
   const { can } = useSession();
   const [busy, setBusy] = useState(false);
   const [when, setWhen] = useState('');
+  const ready = useReadiness();
   if (!can('config.edit')) return null;
   if (db.event.status === 'finalizado') return <p className="rounded-[var(--radius-box)] border border-line px-5 py-4 text-[16px] text-muted">El evento está finalizado: la venta quedó cerrada y no se puede reabrir.</p>;
   const open = db.event.status === 'en_venta';
@@ -24,16 +26,32 @@ export function SaleControl() {
     const text = status === 'en_venta' ? 'La gente va a poder comprar desde la web.'
       : status === 'pausada' ? 'Nadie va a poder comprar hasta que la abras de nuevo. Las compras ya hechas siguen válidas.'
       : `La venta se abre sola el ${new Date(when).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs.`;
-    const okLabel = status === 'en_venta' ? 'Abrir la venta' : status === 'pausada' ? 'Cerrar la venta' : 'Programar';
-    const title = status === 'en_venta' ? '¿Abrir la venta?' : status === 'pausada' ? '¿Cerrar la venta?' : '¿Programar la apertura?';
-    if (!(await confirm({ title, text, ok: okLabel, danger: status === 'pausada' }))) return;
+    // Abrir (o programar) con la puesta en marcha sin terminar: se avisa qué falta y hay que confirmarlo a propósito.
+    // Solo los pasos de esta fecha; lo de fuera del panel (Mercado Pago, mails, legal) es de toda la web.
+    const missing = status === 'pausada' ? [] : ready.items.filter((i) => i.required && i.id !== 'publicar' && i.state === 'todo');
+    if (missing.length) {
+      if (!(await confirm({
+        title: '¿Estás seguro? La puesta en marcha no está terminada',
+        text: <>
+          <p>Faltan estos pasos:</p>
+          <ul className="my-2 flex list-disc flex-col gap-1 pl-5 text-ink">{missing.map((i) => <li key={i.id}><b className="font-semibold">{i.title}</b>{i.detail ? `: ${i.detail}` : ''}</li>)}</ul>
+          <p>{text}</p>
+        </>,
+        ok: status === 'en_venta' ? 'Abrir igual' : 'Programar igual', danger: true,
+      }))) return;
+    } else {
+      const okLabel = status === 'en_venta' ? 'Abrir la venta' : status === 'pausada' ? 'Cerrar la venta' : 'Programar';
+      const title = status === 'en_venta' ? '¿Abrir la venta?' : status === 'pausada' ? '¿Cerrar la venta?' : '¿Programar la apertura?';
+      if (!(await confirm({ title, text, ok: okLabel, danger: status === 'pausada' }))) return;
+    }
     setBusy(true);
     const r = await sales.setSaleStatus(status, status === 'programada' ? new Date(when).toISOString() : undefined);
     setBusy(false);
     report(r, status === 'en_venta' ? 'Venta abierta.' : status === 'pausada' ? 'Venta cerrada.' : 'Apertura programada.');
   }
 
-  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : 'Venta cerrada';
+  const draft = db.event.status === 'borrador';
+  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : draft ? 'En preparación' : 'Venta cerrada';
   return (
     <section aria-label="Venta de entradas" className={`panel-sale-control flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
       <div className="min-w-0">
@@ -41,6 +59,7 @@ export function SaleControl() {
         <p className="mt-0.5 text-sm text-muted break-words">
           {open ? 'La gente puede comprar en la web ahora.'
             : opensAt ? `Abre sola el ${opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })} hs.`
+            : draft ? 'Esta fecha todavía no está a la venta. Completá la puesta en marcha y abrí la venta.'
             : 'Las entradas se ven en la web, pero nadie puede comprar.'}
         </p>
       </div>

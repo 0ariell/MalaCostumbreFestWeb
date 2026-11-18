@@ -14,6 +14,7 @@ import { toast } from '@/components/ui/toast';
 import { EVENT_CONTENT } from '@/config/event';
 import { PageHeader } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
+import { ReadinessSummary, useReadiness } from './Estado';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
@@ -108,6 +109,7 @@ function OwnerOverview() {
         <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
         <div className="flex max-w-3xl flex-col gap-4">
           <SaleControl />
+          <DraftReadiness />
           <p className="text-[16px] text-muted">Las ventas y el aforo aparecen acá apenas se venda la primera entrada.</p>
         </div>
       </>
@@ -119,6 +121,7 @@ function OwnerOverview() {
       </PageHeader>
       <div className="overview-flow">
         <SaleControl />
+        {db.event.status === 'borrador' && <DraftReadiness />}
         <PendingTransfers compact />
         {outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
 
@@ -270,4 +273,10 @@ function ShareCard() {
       </div>
     </Card>
   );
+}
+
+/** Fecha en preparación: la puesta en marcha, con el próximo paso y la lista completa a un toque. */
+function DraftReadiness() {
+  const r = useReadiness();
+  return <ReadinessSummary r={r} link />;
 }

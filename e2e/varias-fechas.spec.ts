@@ -81,3 +81,26 @@ test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el men�
   await (mobile ? page.locator('dialog[open]') : page.locator('aside')).getByRole('link', { name: 'Cambiar de fecha', exact: true }).click();
   await expect(page).toHaveURL(/\/panel\/fechas$/);
 });
+
+test('fecha en borrador: puesta en marcha en Inicio y en el menú, y abrir la venta incompleta pide confirmar', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.route(/rest\/v1\/events\?/, async (r) => {
+    if (r.request().method() !== 'GET' || (new URL(r.request().url()).searchParams.get('select') ?? '').includes('(')) return r.fallback();
+    const row = { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'borrador', settings: {}, updated_at: new Date().toISOString() };
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([row]) });
+  });
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.goto('/panel');
+  await expect(page.getByLabel('Venta de entradas').getByText('En preparación')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver la lista completa' })).toBeVisible();
+  await shot(page, `borrador-inicio-${page.viewportSize()!.width}`);
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  if (mobile) await page.getByRole('button', { name: 'Más' }).click();
+  await expect((mobile ? page.locator('dialog[open]') : page.locator('aside')).getByRole('link', { name: 'Puesta en marcha' })).toBeVisible();
+  if (mobile) await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Abrir venta ahora' }).click();
+  await expect(page.getByRole('dialog')).toContainText('La puesta en marcha no está terminada');
+  await expect(page.getByRole('button', { name: 'Abrir igual' })).toBeVisible();
+  await shot(page, `borrador-confirmar-${page.viewportSize()!.width}`);
+});
