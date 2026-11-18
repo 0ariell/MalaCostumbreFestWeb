@@ -178,7 +178,8 @@ export default function PanelApp({ section: initialSection }: { section: string 
     );
 
   const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles));
-  const items = allowedItems.filter((n) => !n.hidden);
+  // "Puesta en marcha" vuelve al menú mientras la fecha está en preparación.
+  const items = allowedItems.map((n) => (n.section === 'estado' && event.status === 'borrador' ? { ...n, hidden: false } : n)).filter((n) => !n.hidden);
   const current = allowedItems.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
 

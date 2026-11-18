@@ -67,15 +67,48 @@ Mientras una fecha está en Borrador, en Inicio aparece un aviso: "Te faltan 2 c
   - Personas bloqueadas: un bloqueo vale para todas las fechas.
 - **Entorno de pruebas:** sigue igual y copia la fecha elegida.
 
-## Web (se planea después de aprobar el panel; borrador)
-- **Portada:** la próxima fecha en grande, como hoy. Debajo, una tira "Próximas fechas" con una tarjeta por
-  fecha (portada, día y lugar, "Comprar").
-- Cada fecha tiene su página, por ejemplo `/27-11`, con sus entradas y su mapa de mesas.
-  Los links de públicas (`/r/nombre`) siguen funcionando para todas las fechas.
-- **Compra:** la fecha se muestra grande y en todos los pasos ("Vie 27/11 · lugar") para que nadie compre
-  el día equivocado. Si alguien ya tiene entradas para una fecha, se le avisa.
-- Cuando termina una fiesta, sale sola de la web y la siguiente pasa a ser la principal.
-- Los textos de los mails, el título para compartir y las preguntas frecuentes toman los datos de cada fecha.
+## Web (plan detallado, 18/11/2026)
+Hoy la web entera está atada a una sola fiesta: portada, compra, Mis entradas, título para compartir, pantalla de
+espera y preguntas frecuentes. Los mails ya toman fecha y lugar de cada fiesta (no se tocan).
+
+### Qué ve la gente
+- **Portada = la próxima fecha** (la que empieza antes y no terminó), igual que hoy: portada, cuenta regresiva, entradas, mesas.
+- **Selector de noche arriba de todo** cuando hay más de una fecha a la venta: píldoras "VIE 20/11 · VIE 27/11".
+  La elegida queda marcada. Tocar otra cambia toda la portada a esa fecha (entradas, precios, mesas, cuenta regresiva).
+  Con una sola fecha no aparece nada nuevo.
+- **Link propio por fecha:** `malacostumbrefest.com.ar/fecha/27-11` abre la web ya en esa noche (para la bio, historias y anuncios).
+  `/r/nombre` de las públicas sigue igual y vale para cualquier fecha. `/r/nombre?fecha=27-11` también funciona.
+- **Compra:** la fecha va grande en el resumen y en el botón ("Pagar $X · Vie 27/11"). Un carrito es de una sola fecha.
+  Si alguien cambia de noche con entradas en el carrito, se le pregunta si las saca.
+- **Mis entradas:** todas, agrupadas por fecha (la próxima arriba). Las pasadas quedan abajo, plegadas.
+  "Mis beneficios" y el saldo de barra muestran a qué fecha corresponden.
+- **Cuando termina una fiesta** sale sola de la web, y la siguiente pasa a ser la portada (sin que nadie toque nada).
+- **Fecha en borrador:** no aparece. **Agotada:** aparece con "Agotado".
+- **Título y vista previa al compartir** (WhatsApp, Instagram): con la próxima fecha y su lugar.
+  Con el link de una fecha, con los datos de esa fecha.
+- **Preguntas frecuentes:** sin fechas ni horas escritas a mano (la hora del QR gratis sale de la tanda).
+- **Mapa de mesas:** el de Sucht, solo en fechas en Sucht.
+
+### Panel (lo que suma para la web)
+- **Pantalla de espera:** pasa a ser de la web entera, no de una fecha.
+- **Abrir la venta de la fecha nueva:** la hace aparecer en el selector.
+
+### Detalle técnico
+- `public_events()` (anon): fechas reales en venta, agotadas o pausadas que no terminaron, con id, nombre, fecha, lugar,
+  dirección, apertura, portada y slug (`dd-mm`). Sin cifras de venta.
+- **Resolver la fecha antes de cargar datos.** Hoy `activeEventId` es una constante de módulo.
+  - Un script en línea en `BaseLayout` lee `?fecha=` y la lista guardada en el celular (`mc-fechas-publicas`) y fija
+    `mc-fecha-web`; los módulos la leen como hoy leen `mc-fecha`.
+  - Sin lista guardada (primera visita), usa la principal y, al llegar la lista, recarga una sola vez si la fecha del link es otra.
+  - El panel y el staff siguen con `mc-fecha` (no se pisan).
+- **`_redirects`:** `/fecha/*  /?fecha=:splat  302`.
+- **Worker de portada:** toma la próxima fecha (o la del link) para título, descripción y vista previa. Deja de usar `EVENT_ID` fijo.
+- **Mis entradas:** `store.ts` hoy filtra `event_id` también para clientes; para clientes, traer órdenes y entradas de
+  todas las fechas (RLS ya limita a las propias) y agrupar en `MyAccount`.
+- **Carrito:** `mc-cart` guarda el id de la fecha; si no coincide, se vacía con aviso.
+- **Textos fijos:** sacar fecha y lugar de `EVENT_CONTENT` (`src/config/event.ts`) y de `BaseLayout`; la FAQ del QR gratis toma `entry_until`.
+- **Pantalla de espera global:** el portón lee la configuración de la fecha principal o de un ajuste global.
+- **Pruebas:** e2e con dos fechas (selector, link `/fecha/27-11`, carrito de una fecha, Mis entradas agrupadas) y el recorrido de capturas.
 
 ## Orden de trabajo propuesto
 **Tanda 1 (lo antes posible, para vender el 27 sin tocar lo que funciona el 20):**
