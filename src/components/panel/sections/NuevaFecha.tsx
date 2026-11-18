@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { activeEventId, chooseEvent } from '@/config/supabase';
+import { useDB } from '@/lib/data';
+import { argentinaToIso, dayOf, events, isPast, shortDate, type CopyOptions, type MyEvent } from '@/lib/data/supabase/events';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { Choice, Field, ToggleRow } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/Icon';
+
+const COPY_LABELS: { key: keyof CopyOptions; label: string; detail: string }[] = [
+  { key: 'entradas', label: 'Entradas y precios', detail: 'Los mismos tipos, tandas, precios y cupos, sin ventas. Después los ajustás en Precios y entradas.' },
+  { key: 'barra', label: 'Carta de la barra', detail: 'Productos, precios y costos.' },
+  { key: 'equipo', label: 'Equipo y públicas', detail: 'Los mismos accesos, con los mismos códigos y links personales. El equipo es uno solo para todas las fechas.' },
+  { key: 'comisiones', label: 'Comisiones y objetivos', detail: 'Las reglas de comisión y los premios por objetivo de las públicas.' },
+  { key: 'bloqueados', label: 'Personas bloqueadas', detail: 'Tampoco van a poder comprar ni entrar a esta fecha.' },
+];
+
+/** Crear una fecha: datos básicos, qué copiar de otra fecha y listo. Nace en borrador; la "Puesta en marcha" dice qué falta para vender. */
+export default function NuevaFecha() {
+  const db = useDB();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [mine, setMine] = useState<MyEvent[] | null>(null);
+  const [form, setForm] = useState(() => ({
+    name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', venue: db.event.venue, address: db.event.address,
+    capacity: db.event.capacity || 400, minAge: db.event.minAge || 18, doorsOpen: db.event.doorsOpen || '',
+  }));
+  const [from, setFrom] = useState(activeEventId);
+  const [copy, setCopy] = useState<CopyOptions>({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true });
+  const [cover, setCover] = useState<{ url: string | null; preview: string | null; busy: boolean; error: string }>({ url: null, preview: null, busy: false, error: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => { void events.mine().then((r) => r.ok && setMine(r.value.filter((e) => e.roles.includes('owner')))); }, []);
+  useEffect(() => () => { if (cover.preview) URL.revokeObjectURL(cover.preview); }, [cover.preview]);
+  useEffect(() => { titleRef.current?.focus(); }, [step]);
+
+  const set = (patch: Partial<typeof form>) => { setForm((f) => ({ ...f, ...patch })); setError(''); };
+  const today = dayOf(new Date().toISOString());
+  const startsAt = form.day && /^\d{2}:\d{2}$/.test(form.hour) ? argentinaToIso(form.day, form.hour) : '';
+  const sources = (mine ?? []).slice().sort((a, b) => Number(isPast(a)) - Number(isPast(b)) || b.date.localeCompare(a.date));
+
+  async function pickCover(file: File | undefined) {
+    if (!file) return;
+    if (cover.preview) URL.revokeObjectURL(cover.preview);
+    const preview = URL.createObjectURL(file);
+    setCover({ url: null, preview, busy: true, error: '' });
+    const r = await events.uploadCover(file);
+    setCover({ url: r.ok ? r.value : null, preview: r.ok ? preview : null, busy: false, error: r.ok ? '' : r.error });
+  }
+
+  function next(e: FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim()) return setError('Poné un nombre.');
+    if (!form.day) return setError('Elegí el día.');
+    if (!startsAt || new Date(startsAt).getTime() < Date.now()) return setError('Ese día y hora ya pasaron.');
+    if (!(form.capacity >= 1)) return setError('El aforo tiene que ser de al menos 1 persona.');
+    if (cover.busy) return setError('Esperá a que termine de subir la portada.');
+    setStep(2);
+  }
+
+  async function create() {
+    setBusy(true); setError('');
+    const r = await events.create(from, { ...form, startsAt, cover: cover.url }, copy);
+    if (!r.ok) { setBusy(false); setError(r.error); return; }
+    chooseEvent(r.value, '/panel/estado');
+  }
+
+  return (
+    <div className="fechas nueva-fecha">
+      <a href="/panel/fechas" className="fechas-back"><Icon name="chevron" size={16} className="rotate-180" />Fechas</a>
+      <p className="nueva-steps" aria-label={`Paso ${step} de 2`}><span aria-current={step === 1 ? 'step' : undefined}>1 · Datos</span><span aria-current={step === 2 ? 'step' : undefined}>2 · Qué copiamos</span></p>
+      <h1 ref={titleRef} tabIndex={-1} className="title-page outline-none">{step === 1 ? 'Nueva fecha' : 'Qué copiamos'}</h1>
+
+      {step === 1 ? (
+        <form className="nueva-form" onSubmit={next} noValidate>
+          <div className="nueva-cover">
+            <button type="button" className="nueva-cover-drop" onClick={() => fileRef.current?.click()} aria-describedby="cover-hint">
+              {cover.preview ? <img src={cover.preview} alt="Portada elegida" /> : <span className="flex flex-col items-center gap-2 text-muted"><Icon name="plus" size={26} /><span className="font-semibold text-ink">Subir portada</span></span>}
+              {cover.busy && <span className="nueva-cover-busy">Subiendo…</span>}
+            </button>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(x) => pickCover(x.target.files?.[0])} />
+            <p id="cover-hint" className={`text-[13px] ${cover.error ? 'text-bad-ink' : 'text-muted'}`}>{cover.error || 'El flyer o una foto (JPG, PNG o WEBP, hasta 5 MB). Es la imagen de la tarjeta de la fecha. Podés cambiarla después.'}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Nombre" className="sm:col-span-2"><input className="input" value={form.name} onChange={(x) => set({ name: x.target.value })} autoComplete="off" /></Field>
+            <Field label="Día"><input className="input num" type="date" required min={today} value={form.day} onChange={(x) => set({ day: x.target.value })} /></Field>
+            <Field label="Hora de inicio" hint="Hora argentina"><input className="input num" type="time" required value={form.hour} onChange={(x) => set({ hour: x.target.value })} /></Field>
+            <Field label="Lugar"><input className="input" value={form.venue} onChange={(x) => set({ venue: x.target.value })} placeholder="Sucht" /></Field>
+            <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input className="input num" value={form.doorsOpen} onChange={(x) => set({ doorsOpen: x.target.value })} /></Field>
+            <Field label="Dirección" hint="Calle y número, como en Google Maps." className="sm:col-span-2"><input className="input" value={form.address} onChange={(x) => set({ address: x.target.value })} /></Field>
+            <Field label="Aforo" hint="Personas"><input className="input num" type="number" inputMode="numeric" min={1} value={form.capacity} onChange={(x) => set({ capacity: Number(x.target.value) })} /></Field>
+            <Field label="Edad mínima"><input className="input num" type="number" inputMode="numeric" min={0} value={form.minAge} onChange={(x) => set({ minAge: Number(x.target.value) })} /></Field>
+          </div>
+          {error && <p role="alert" className="text-[14px] font-medium text-bad-ink">{error}</p>}
+          <div className="nueva-actions">
+            <LinkButton href="/panel/fechas" variant="ghost">Cancelar</LinkButton>
+            <Button type="submit" variant="primary" disabled={cover.busy}>Seguir</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="nueva-form">
+          <p className="max-w-[60ch] text-[16px] text-muted">
+            {form.name} · <b className="text-ink">{shortDate(startsAt)} {form.hour}</b> · {form.venue || 'lugar a confirmar'}. Para no cargar todo de cero, copiamos lo que elijas de otra fecha.
+          </p>
+          {sources.length > 1 && (
+            <Choice name="copiar-de" label="Copiar de" value={from} onChange={setFrom}
+              options={sources.slice(0, 4).map((e) => ({ value: e.id, label: `${shortDate(e.date)} · ${e.venue || e.name}`, detail: e.name }))} columns={2} />
+          )}
+          <div className="flex flex-col gap-2">
+            {COPY_LABELS.map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
+          </div>
+          <p className="text-[14px] text-muted">La fecha nace en <b className="text-ink">borrador</b>: no aparece en la web hasta que abras la venta. Al crearla, el panel pasa a esta fecha y te muestra qué falta para vender.</p>
+          {error && <p role="alert" className="text-[14px] font-medium text-bad-ink">{error}</p>}
+          <div className="nueva-actions">
+            <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>Volver</Button>
+            <Button variant="primary" onClick={create} loading={busy}>Crear fecha</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

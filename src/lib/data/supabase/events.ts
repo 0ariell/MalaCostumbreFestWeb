@@ -1,0 +1,132 @@
+/**
+ * Varias fechas: las fechas a las que entra cada persona, crear una fecha nueva y subir su portada.
+ * La base decide quién puede qué (my_events, owner_create_event y la carpeta "portadas").
+ */
+import { supabaseKey, supabaseUrl } from '@/config/supabase';
+import { auth } from '@/lib/data/auth';
+import { fail, ok, type EventInfo, type Result, type Role } from '@/lib/domain/types';
+
+export interface MyEvent {
+  id: string;
+  name: string;
+  date: string;
+  venue: string;
+  status: EventInfo['status'];
+  cover: string | null;
+  capacity: number;
+  roles: Role[];
+  /** Personas vendidas y lugares a la venta: solo dueños y organizadores. */
+  sold: number | null;
+  quota: number | null;
+}
+
+export interface NewEventInput {
+  name: string;
+  /** ISO, hora argentina ya resuelta. */
+  startsAt: string;
+  venue: string;
+  address: string;
+  capacity: number;
+  minAge: number;
+  doorsOpen: string;
+  cover: string | null;
+}
+export interface CopyOptions { entradas: boolean; barra: boolean; equipo: boolean; comisiones: boolean; bloqueados: boolean }
+
+async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
+  const token = await auth.accessToken();
+  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
+    return ok(data as T);
+  } catch { return fail('No hay conexión. Probá de nuevo.'); }
+}
+
+/** Hora argentina (sin horario de verano: UTC−3) → ISO. */
+export function argentinaToIso(day: string, hhmm: string): string {
+  return new Date(`${day}T${hhmm}:00-03:00`).toISOString();
+}
+
+/** Una fecha está terminada cuando pasaron 18 h desde que empezó o la marcaron como finalizada. */
+export const isPast = (e: Pick<MyEvent, 'date' | 'status'>, now = Date.now()) =>
+  e.status === 'finalizado' || new Date(e.date).getTime() < now - 18 * 3600e3;
+
+export const events = {
+  async mine(): Promise<Result<MyEvent[]>> {
+    const r = await rpc<any[]>('my_events', {});
+    if (!r.ok) return r;
+    return ok((r.value ?? []).map((e) => ({
+      id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
+      capacity: Number(e.capacity) || 0, roles: (e.roles ?? []) as Role[],
+      sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
+    })));
+  },
+
+  async create(from: string, input: NewEventInput, copy: CopyOptions): Promise<Result<string>> {
+    if (!input.name.trim()) return fail('Poné un nombre.');
+    if (Number.isNaN(new Date(input.startsAt).getTime())) return fail('Elegí el día y la hora.');
+    if (new Date(input.startsAt).getTime() < Date.now()) return fail('Esa fecha ya pasó.');
+    if (!(input.capacity >= 1)) return fail('El aforo tiene que ser de al menos 1 persona.');
+    return rpc<string>('owner_create_event', {
+      p_from: from,
+      p_data: {
+        name: input.name.trim(), starts_at: input.startsAt, venue: input.venue.trim(), address: input.address.trim(),
+        capacity: input.capacity, min_age: input.minAge, doors_open: input.doorsOpen.trim(), cover: input.cover,
+      },
+      p_copy: copy,
+    });
+  },
+
+  /** Sube la portada a la carpeta pública y devuelve su dirección. */
+  async uploadCover(file: File): Promise<Result<string>> {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return fail('La portada tiene que ser una foto JPG, PNG o WEBP.');
+    if (file.size > 5 * 1024 * 1024) return fail('La foto pesa más de 5 MB. Probá con una más chica.');
+    const token = await auth.accessToken();
+    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${crypto.randomUUID()}.${ext}`;
+    try {
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/portadas/${path}`, {
+        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': file.type, 'cache-control': '31536000' },
+        body: file, signal: AbortSignal.timeout(60000),
+      });
+      if (res.status === 401 || res.status === 403) return fail('Solo un dueño puede subir la portada.');
+      if (!res.ok) return fail('No se pudo subir la foto. Probá de nuevo.');
+      return ok(`${supabaseUrl}/storage/v1/object/public/portadas/${path}`);
+    } catch { return fail('No hay conexión. Probá de nuevo.'); }
+  },
+};
+
+const TZ = 'America/Argentina/Buenos_Aires';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('.', '');
+/** "Vie 27/11" */
+export function shortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const wd = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: TZ }).format(d);
+  const dm = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', timeZone: TZ }).format(d);
+  return `${cap(wd)} ${dm}`;
+}
+/** "Viernes 27 de noviembre" */
+export function longDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return cap(new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d));
+}
+/** "23:00" */
+export function hourOf(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).format(d);
+}
+/** "2026-11-27" en hora argentina (para los campos de fecha). */
+export function dayOf(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ }).format(d);
+}

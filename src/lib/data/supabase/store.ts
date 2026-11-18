@@ -1,6 +1,6 @@
 import type { DB, Role } from '@/lib/domain/types';
 import { EVENT_CONTENT } from '@/config/event';
-import { supabaseUrl, supabaseKey, activeEventId, sandboxEventId } from '@/config/supabase';
+import { supabaseUrl, supabaseKey, activeEventId, sandboxEventId, realEventId } from '@/config/supabase';
 import { auth, authStore } from '../auth';
 import { recordError } from '@/lib/errorLog';
 import { isLive, onChanges } from '@/lib/realtime/changes';
@@ -192,7 +192,8 @@ async function fetchMarkers(token: string): Promise<Record<string,string> | null
 // solo se baja lo que cambió. Solo para el equipo; se borra al salir o cambiar de cuenta.
 // ---------------------------------------------------------------------------
 // La fiesta de prueba guarda su copia aparte: nunca se mezcla con la real.
-const CACHE_KEY = sandboxEventId ? `mc-cache-prueba-${sandboxEventId}` : 'mc-cache-v1';
+// Cada fecha guarda la suya: al cambiar de fecha nunca se ven datos de la otra.
+const CACHE_KEY = sandboxEventId ? `mc-cache-prueba-${sandboxEventId}` : activeEventId === realEventId ? 'mc-cache-v1' : `mc-cache-v1-${activeEventId}`;
 const CACHE_MAX_AGE = 12 * 3600e3;
 interface Cached { identity: string; markers: Record<string,string>; db: DB; savedAt: number; lastFull: number }
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -214,7 +215,13 @@ function readCache(forIdentity: string): Cached | null {
     return value;
   } catch { return null; }
 }
-function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch { /* sin almacenamiento */ } }
+function clearCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    // Al salir o cambiar de cuenta se borran también las copias de las otras fechas.
+    for (const k of Object.keys(localStorage)) if (k.startsWith('mc-cache-v1-')) localStorage.removeItem(k);
+  } catch { /* sin almacenamiento */ }
+}
 
 // ---------------------------------------------------------------------------
 // Web pública: un solo pedido

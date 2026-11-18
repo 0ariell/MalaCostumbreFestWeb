@@ -120,5 +120,5 @@ export const REASON_TEXT: Record<DoorReason, string> = {
   error: 'No se pudo verificar. Probá de nuevo.',
   almacenamiento: 'El celular no pudo guardar este ingreso. Liberá espacio del navegador antes de continuar.',
   horario: 'Fuera de horario: esta entrada (QR gratis) ya no vale para entrar.',
-  otra_fiesta: 'QR de otra fiesta: los de la fiesta de prueba no valen en la real (ni al revés).',
+  otra_fiesta: 'QR de otra fecha: vale solo para la fiesta en la que se compró. No puede entrar hoy con este QR.',
 };

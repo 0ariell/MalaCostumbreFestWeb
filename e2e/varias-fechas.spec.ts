@@ -1,0 +1,83 @@
+import { test, expect, type Page } from '@playwright/test';
+import { install, login } from './mock';
+
+const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
+const E27 = 'e7777777-0000-0000-0000-000000000027';
+if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height: 900 } });
+const shot = (page: Page, name: string) => process.env.OUT ? page.screenshot({ path: `${process.env.OUT}/${name}.png`, fullPage: true }) : Promise.resolve();
+const MINE = [
+  { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', status: 'en_venta', cover: null, capacity: 400, roles: ['owner'], sold: 312, quota: 400 },
+  { id: E27, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00Z', venue: 'Sucht', status: 'borrador', cover: null, capacity: 400, roles: ['owner'], sold: 0, quota: 400 },
+];
+
+async function fechas(page: Page, created?: { body?: any }) {
+  await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(MINE) }));
+  await page.route(/rest\/v1\/rpc\/owner_create_event/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (created) created.body = r.request().postDataJSON();
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(E27) });
+  });
+}
+
+test('con dos fechas, el panel pregunta cuál y al elegir trabaja sobre esa', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await fechas(page);
+  const headers: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/') && r.method() !== 'OPTIONS') headers.push(r.headers()['x-mc-evento'] ?? ''); });
+  await page.goto('/panel');
+  await expect(page).toHaveURL(/\/panel\/fechas$/);
+  await expect(page.getByRole('heading', { name: '¿Qué fecha?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sab 28\/11|Vie 27\/11/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Nueva fecha/ })).toBeVisible();
+  await shot(page, `fechas-${page.viewportSize()!.width}`);
+  await page.getByRole('button', { name: /27\/11/ }).click();
+  await expect(page).toHaveURL(/\/panel$/);
+  expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
+  await expect.poll(() => headers.at(-1)).toBe(E27);
+  await expect(page.locator('main#contenido h1')).toBeVisible();
+  await shot(page, `panel-${page.viewportSize()!.width}`);
+  // Ya eligió: al volver al panel no se le pregunta de nuevo.
+  await page.goto('/panel/ventas');
+  await expect(page).toHaveURL(/\/panel\/ventas$/);
+});
+
+test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  const created: { body?: any } = {};
+  await fechas(page, created);
+  await page.goto('/panel/nueva-fecha');
+  await expect(page.getByRole('heading', { name: 'Nueva fecha' })).toBeVisible();
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByRole('alert')).toContainText('Elegí el día');
+  await page.getByLabel('Día').fill('2026-11-27');
+  await page.getByLabel('Hora de inicio').fill('23:00');
+  await shot(page, `nueva-1-${page.viewportSize()!.width}`);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByRole('heading', { name: 'Qué copiamos' })).toBeVisible();
+  await page.getByRole('switch', { name: /Personas bloqueadas/ }).uncheck();
+  await shot(page, `nueva-2-${page.viewportSize()!.width}`);
+  await page.getByRole('button', { name: 'Crear fecha' }).click();
+  await expect(page).toHaveURL(/\/panel\/estado$/);
+  expect(created.body.p_data.starts_at).toBe('2026-11-28T02:00:00.000Z');
+  expect(created.body.p_copy).toEqual({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: false });
+  expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
+});
+
+test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el menú tiene "Cambiar de fecha"', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(MINE.slice(0, 1)) }));
+  await page.goto('/panel');
+  await expect(page).toHaveURL(/\/panel\/fechas$/);
+  await expect(page.locator('.fecha-card button, button.fecha-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Nueva fecha/ })).toBeVisible();
+  await page.getByRole('button', { name: /20\/11/ }).click();
+  await expect(page).toHaveURL(/\/panel$/);
+  await expect(page.locator('main#contenido h1')).toBeVisible();
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  if (mobile) await page.getByRole('button', { name: 'Más' }).click();
+  await (mobile ? page.locator('dialog[open]') : page.locator('aside')).getByRole('link', { name: 'Cambiar de fecha', exact: true }).click();
+  await expect(page).toHaveURL(/\/panel\/fechas$/);
+});

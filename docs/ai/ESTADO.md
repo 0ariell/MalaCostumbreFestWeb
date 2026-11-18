@@ -2,6 +2,19 @@
 
 Actualizado: 2026-10-26 · rama `0ariell/director-claude` · lo mantiene el director (Claude).
 
+## Misión en curso (2026-11-18): varias fechas (27/11 además del 20/11)
+Plan: `docs/ai/plan-multifiesta.md`. Decisiones del dueño: todo separado por fiesta en el panel; públicas y equipo
+compartidos entre fechas; un QR vale solo en su fiesta. Panel con "¿Qué fecha?" + "Nueva fecha"; Puesta en marcha
+fuera del menú (aparece al crear una fecha). La web (próximas fechas) se planea y hace después.
+- [x] Servidor: `supabase/pendientes/20261118120000_qr_y_pagos_por_fecha.sql` y `20261118120100_nueva_fecha_y_equipo_compartido.sql`,
+  pruebas `99w`, `99x` (y `99k` manda el encabezado). `test-db` verde.
+- [x] Panel y staff: `/panel/fechas`, `/panel/nueva-fecha`, fecha en el menú, aviso en puerta/barra si la de esta noche es otra.
+  `npm test` 285 ok, e2e 202 + `e2e/varias-fechas.spec.ts` ok, `astro check` sin errores.
+- [x] Migraciones aplicadas en producción (`20261118222703`, `20261118222800`; sin DROP: `create or replace trigger`).
+- [x] Al entrar siempre pregunta la fecha (dueños) y "Cambiar de fecha" en el menú (pedido del dueño).
+- [ ] PR + merge. La fecha 27/11 la crea el dueño a mano desde el panel (quiere probar la creación).
+- [ ] Después: plan de la web (próximas fechas). Pendientes menores: mails/FAQ con texto fijo del 20/11, Mis entradas por fecha.
+
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).
 Siguen las reglas duras de `AGENTS.md` (nada de DROP/DELETE/TRUNCATE, secretos ni protecciones) y nunca `gpt-6-astra`.
@@ -58,6 +71,14 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-18 (pedido del dueño): varias fechas. `20261118222703_qr_y_pagos_por_fecha`: un QR solo pasa en la puerta/barra de
+  su fiesta (la app manda `x-mc-evento`; sin encabezado vale solo la fiesta de esta noche); la conciliación y las
+  transferencias automáticas buscan la compra en todas las fechas reales y anotan el pago en la fiesta de la compra.
+  `20261118222800_nueva_fecha_y_equipo_compartido`: `owner_create_event`, `my_events`, equipo y públicas compartidos entre
+  fechas abiertas (disparadores `event_roles_share`/`promoters_share`), carpeta pública `portadas` (suben solo dueños).
+  Riesgo: un error en el disparador del equipo haría fallar un alta/baja de acceso. Volver atrás: `alter table ... disable
+  trigger event_roles_share / promoters_share`; las funciones de QR y conciliación anteriores están en las migraciones
+  `20261021200321`, `20261103050137` y `20261019180630`.
 - 2026-11-16 (pedido del dueño): entregadas las compras MC-71644 (Gasolina, 10 ingresos, $200.000 de consumo) y
   MC-58678 (General, $10.000), con sus pagos MP originales. Correos confirmados como entregados por Resend.
   Gasolina agotada; Rakata visible como vendida por fuera, manteniendo el bloqueo de compra.
@@ -107,6 +128,11 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   - Crea un beneficio de saldo ya reclamado a nombre de la pública. Lo canjea en Mis beneficios y se carga en el QR de su entrada.
   - Panel → Públicas → Marcar pagado → "Consumo en la barra".
   - Volver atrás: la función nueva no la usa nada más; los pagos en plata no cambian.
+
+- 2026-11-18 (pedido del dueño): barra con un solo fernet. Se apagó "Fernet Branca" ($10.000, `active=false`) y queda
+  "Fernet con Coca" ($15.000), que había quedado prendido de la carta de prueba el 19/10. Sin ventas de barra todavía.
+  Volver atrás: Panel → Barra: carta y ventas → prender "Fernet Branca".
+  Ese día también se agregó a Combos "Fernet Branca + 4 Coca" a $120.000 (activo). Volver atrás: apagarlo en el mismo lugar.
 
 ## Cambios en la máquina del dueño
 - 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`

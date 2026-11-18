@@ -102,8 +102,8 @@ const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && 
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes', 'siteGateEnabled', 'siteGateUntil'] as const;
-const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'status'] as const;
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes', 'siteGateEnabled', 'siteGateUntil', 'cover'] as const;
+const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge', 'status'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit'] as const;
@@ -116,7 +116,12 @@ export const catalog = {
   async updateEvent(patch: Partial<EventInfo>): Promise<Result> {
     if (patch.capacity !== undefined && !positive(patch.capacity)) return fail('El aforo tiene que ser mayor a 0.');
     if (patch.name !== undefined && !patch.name.trim()) return fail('El evento necesita un nombre.');
-    return done(await rest('PATCH', 'events', { id: `eq.${activeEventId}` }, toRow(patch, EVENT_COLS)));
+    const row = toRow(patch, EVENT_COLS);
+    if (patch.date !== undefined) {
+      if (Number.isNaN(new Date(patch.date).getTime())) return fail('El día y la hora no son válidos.');
+      row.starts_at = new Date(patch.date).toISOString();
+    }
+    return done(await rest('PATCH', 'events', { id: `eq.${activeEventId}` }, row));
   },
 
   async updateSettings(patch: Partial<Settings>): Promise<Result> {

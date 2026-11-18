@@ -8,6 +8,8 @@ import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { dateTime } from '@/lib/domain/money';
 import { isSiteGateActive } from '@/lib/domain/siteGate';
+import { argentinaToIso, dayOf, events, hourOf } from '@/lib/data/supabase/events';
+import { useRef } from 'react';
 
 const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'En venta', agotado: 'Agotado', finalizado: 'Finalizado' } as const;
 
@@ -20,7 +22,7 @@ export default function Evento() {
 function EventoForm() {
   const db = useDB();
   const { confirm, dialog } = useConfirm();
-  const ev = useDraft({ name: db.event.name, venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity });
+  const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity });
   const st = useDraft({ ...db.settings });
   const last = useLastChange(db.event.id);
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
@@ -32,8 +34,15 @@ function EventoForm() {
     if (!String(e.name).trim()) return report({ ok: false, error: 'El evento necesita un nombre.' }, '');
     if (!(Number(e.capacity) >= 1)) return report({ ok: false, error: 'El aforo tiene que ser de al menos 1 persona.' }, '');
     if (e.doorsOpen && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(e.doorsOpen).trim())) return report({ ok: false, error: 'La apertura de puertas va como 00:30.' }, '');
+    const { day, hour, ...patch } = ev.changes();
+    if (day !== undefined || hour !== undefined) {
+      if (!e.day || !/^\d{2}:\d{2}$/.test(String(e.hour))) return report({ ok: false, error: 'Elegí el día y la hora.' }, '');
+      const date = argentinaToIso(String(e.day), String(e.hour));
+      if (!(await confirm({ title: '¿Cambiar el día o la hora?', text: 'Las entradas ya vendidas siguen valiendo para esta fecha. Avisale a quienes compraron: el mail de la entrada no se reenvía solo.', ok: 'Cambiar' }))) return;
+      Object.assign(patch, { date });
+    }
     setBusy('ev');
-    const ok = report(await api.updateEvent(ev.changes()), 'Evento actualizado');
+    const ok = report(await api.updateEvent(patch), 'Evento actualizado');
     setBusy(null);
     if (ok) ev.saved();
   }
@@ -54,6 +63,8 @@ function EventoForm() {
           {ev.remote && <RemoteChangeNotice who={last?.who} onDiscard={ev.discard} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre"><input id="ev-name" className="input" value={e.name} onChange={(x) => ev.set({ name: x.target.value })} /></Field>
+            <Field label="Día"><input id="ev-day" className="input num" type="date" value={e.day} onChange={(x) => ev.set({ day: x.target.value })} /></Field>
+            <Field label="Hora de inicio" hint="Hora argentina"><input id="ev-hour" className="input num" type="time" value={e.hour} onChange={(x) => ev.set({ hour: x.target.value })} /></Field>
             <Field label="Lugar"><input id="ev-venue" className="input" value={e.venue} onChange={(x) => ev.set({ venue: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>
@@ -93,6 +104,7 @@ function EventoForm() {
           </div>
         </Card>
       </div>
+      <CoverCard />
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
         <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>
@@ -116,6 +128,38 @@ function EventoForm() {
       </Card>
       {dialog}
     </>
+  );
+}
+
+/** Portada de la fecha: la imagen de su tarjeta en "¿Qué fecha?". */
+function CoverCard() {
+  const cover = useDB((d) => d.settings.cover);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true); setError('');
+    const up = await events.uploadCover(file);
+    if (!up.ok) { setBusy(false); setError(up.error); return; }
+    report(await api.updateSettings({ cover: up.value }), 'Portada actualizada');
+    setBusy(false);
+  }
+  return (
+    <Card className="mt-4">
+      <CardTitle>Portada</CardTitle>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="aspect-[16/10] w-full max-w-[280px] overflow-hidden rounded-[18px] border border-line-strong bg-surface-2">
+          <img src={cover || '/brand/mala-costumbre-ttf-board.jpg'} alt={cover ? 'Portada de la fecha' : 'Portada por defecto'} className="size-full object-cover" />
+        </div>
+        <div className="flex max-w-[40ch] flex-col items-start gap-2">
+          <p className="text-sm text-muted">La imagen de la tarjeta de esta fecha cuando el equipo elige con qué fecha trabajar. JPG, PNG o WEBP, hasta 5 MB.</p>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(x) => { void pick(x.target.files?.[0]); x.target.value = ''; }} />
+          <Button variant="secondary" loading={busy} onClick={() => fileRef.current?.click()}>{cover ? 'Cambiar portada' : 'Subir portada'}</Button>
+          {error && <p role="alert" className="text-[13px] text-bad-ink">{error}</p>}
+        </div>
+      </div>
+    </Card>
   );
 }
 
