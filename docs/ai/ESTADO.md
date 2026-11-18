@@ -12,8 +12,11 @@ fuera del menú (aparece al crear una fecha). La web (próximas fechas) se plane
   `npm test` 285 ok, e2e 202 + `e2e/varias-fechas.spec.ts` ok, `astro check` sin errores.
 - [x] Migraciones aplicadas en producción (`20261118222703`, `20261118222800`; sin DROP: `create or replace trigger`).
 - [x] Al entrar siempre pregunta la fecha (dueños) y "Cambiar de fecha" en el menú (pedido del dueño).
-- [ ] PR + merge. La fecha 27/11 la crea el dueño a mano desde el panel (quiere probar la creación).
-- [ ] Después: plan de la web (próximas fechas). Pendientes menores: mails/FAQ con texto fijo del 20/11, Mis entradas por fecha.
+- [x] PR #175 y #176 mergeados. El dueño creó la fecha 27/11 desde el panel.
+- [x] Puesta en marcha en Inicio y en el menú mientras la fecha está en borrador; abrir la venta con pasos de la fecha
+  sin hacer pide "¿Estás seguro?" con la lista y "Abrir igual" (pedido del dueño, PR #176).
+- [ ] Web con varias fechas: plan en `docs/ai/plan-multifiesta.md` (sección Web). Esperando respuesta del dueño a 3 preguntas
+  (selector arriba, link `/fecha/27-11`, una fecha por compra) y si se publica antes o después del viernes 20.
 
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).

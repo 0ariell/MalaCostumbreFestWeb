@@ -15,10 +15,10 @@ import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
 import { useSlidingSelection } from './useSlidingSelection';
 import '@/styles/panel.css';
-import { usePanelSection } from './router';
+import { navigate, usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 import { LiveBadge } from './LiveBadge';
-import { activeEventId, chooseEvent, hasChosenEvent, sandboxEventId } from '@/config/supabase';
+import { activeEventId, chooseEvent, hasChosenEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
 import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 
 const HELP: Record<string, string> = {
@@ -73,10 +73,85 @@ function prefetch(sections: string[]) {
   if ('requestIdleCallback' in window) (window as any).requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1500);
 }
 
+// Varias fechas: si todavía no se eligió fecha en este celular, las fechas se piden apenas carga el código,
+// en paralelo con la sesión y los datos (la misma respuesta la usa la pantalla "¿Qué fecha?").
+if (typeof window !== 'undefined' && !sandboxEventId && !hasChosenEvent() && location.pathname.startsWith('/panel')) void events.mine();
+
 const THEME_KEY = 'mc-panel-theme';
 /** El tema se aplica antes de pintar (script en la página del panel); acá se lee igual para no parpadear. */
 function savedTheme(): 'light' | 'dark' {
   try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
+}
+function useTheme() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
+  useEffect(() => {
+    document.body.classList.toggle('panel-light', theme === 'light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f8f9fc' : '#060409');
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage disabled */ }
+  }, [theme]);
+  return [theme, setTheme] as const;
+}
+
+/**
+ * "¿Qué fecha?" y "Nueva fecha" son pantallas aparte: no hay ninguna fecha abierta todavía, así que no se arma
+ * el panel ni se bajan los datos de una fiesta (Nueva fecha sí los usa, para proponer lugar y aforo).
+ */
+export default function PanelApp({ section: initialSection }: { section: string }) {
+  const section = usePanelSection(initialSection);
+  if (section === 'fechas' || section === 'nueva-fecha') return <ChooserApp section={section} />;
+  return <PanelShell section={section} />;
+}
+
+function ChooserApp({ section }: { section: 'fechas' | 'nueva-fecha' }) {
+  const session = useSession();
+  const [theme, setTheme] = useTheme();
+  useEffect(() => { document.title = `${section === 'fechas' ? 'Fechas' : 'Nueva fecha'} · Panel · Mala Costumbre`; }, [section]);
+  const item = NAV.find((n) => n.section === section)!;
+  const allowed = !session.ready || (!!session.user && visibleFor(item, session.can, session.roles));
+  const View = VIEWS[section];
+  if (session.ready && (!session.user || !canOpenPanel(session.can))) return <NoAccess section={section} />;
+  return (
+    <div className="panel-shell fechas-shell min-h-dvh">
+      <header className="fechas-bar">
+        <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={18} className="text-chrome" />Mala Costumbre</a>
+        <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
+      </header>
+      <main id="contenido" tabIndex={-1} className="outline-none">
+        {!allowed ? <div className="fechas"><Card><p className="text-muted">No tenés acceso a esta sección.</p></Card></div>
+          : <ErrorBoundary area={`panel/${section}`} resetKey={section}>
+            <Suspense fallback={<div className="fechas"><SectionSkeleton /></div>}>
+              {section === 'nueva-fecha' ? <NuevaFechaGate View={View} /> : <View key={section} />}
+            </Suspense>
+          </ErrorBoundary>}
+      </main>
+      <Toaster />
+    </div>
+  );
+}
+
+/** Nueva fecha propone lugar y aforo de la fecha abierta: espera esos datos. */
+function NuevaFechaGate({ View }: { View: ComponentType }) {
+  const load = useLoadState();
+  if (!load.ready) return <div className="fechas">{load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />}</div>;
+  return <View />;
+}
+
+function NoAccess({ section }: { section: string }) {
+  const session = useSession();
+  const user = session.user;
+  return (
+    <div className="flex min-h-dvh items-center justify-center px-4">
+      <Card className="max-w-sm p-6 text-center">
+        <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
+        <h1 className="mb-2 text-xl font-bold">Panel del equipo</h1>
+        <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel. Si sos del equipo, pedile a un dueño que te invite con este mail.' : 'Ingresá con el mail con el que te invitaron.')}</p>
+        <div className="flex flex-col gap-2">
+          <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
+          <LinkButton href="/" variant="ghost">Volver a la web</LinkButton>
+        </div>
+      </Card>
+    </div>
+  );
 }
 
 
@@ -85,8 +160,7 @@ function savedTheme(): 'light' | 'dark' {
  *  - compu: barra lateral con las secciones agrupadas;
  *  - celular: barra superior mínima + barra inferior con 3 accesos del rol y "Más".
  */
-export default function PanelApp({ section: initialSection }: { section: string }) {
-  const section = usePanelSection(initialSection);
+function PanelShell({ section }: { section: string }) {
   const session = useSession();
   const load = useLoadState();
   const event = useDB((db) => db.event);
@@ -94,9 +168,11 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
   const { confirm, dialog } = useConfirm();
-  const [theme, setTheme] = useState<'light' | 'dark'>(savedTheme);
+  const [theme, setTheme] = useTheme();
   const allowed = NAV.filter((n) => visibleFor(n, session.can, roles)).map((n) => n.section).join(',');
-  const tabsRef = useSlidingSelection<HTMLElement>(`${section}:${allowed}:${session.ready}`);
+  // Mientras se decide la fecha (ver más abajo) el panel no se dibuja: la selección se ubica cuando aparece.
+  const [deciding, setDeciding] = useState(() => !sandboxEventId && !hasChosenEvent());
+  const tabsRef = useSlidingSelection<HTMLElement>(`${section}:${allowed}:${session.ready}:${deciding}`);
 
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
@@ -112,12 +188,6 @@ export default function PanelApp({ section: initialSection }: { section: string 
     document.documentElement.classList.add('has-bottom-nav');
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
-
-  useEffect(() => {
-    document.body.classList.toggle('panel-light', theme === 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f8f9fc' : '#060409');
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage disabled */ }
-  }, [theme]);
 
   // Título de la pestaña y foco al cambiar de sección (lectores de pantalla y teclado).
   const mainRef = useRef<HTMLElement>(null);
@@ -136,25 +206,29 @@ export default function PanelApp({ section: initialSection }: { section: string 
     return () => openDialogs.forEach((d) => d.removeEventListener('close', focusContent));
   }, [section]);
 
-  // Varias fechas: al entrar (todavía no eligió en esta sesión) se pregunta con qué fecha trabajar. Los dueños siempre
-  // ven la pantalla (ahí también crean fechas); el resto, solo si tiene más de una fecha próxima. Con una sola que no
-  // es la abierta (por ejemplo, ya pasó la anterior), se abre esa.
+  // Varias fechas: al entrar (todavía no eligió en este celular) se pregunta con qué fecha trabajar, antes de dibujar
+  // el panel (así no aparece primero una fecha y después la pregunta). Los dueños siempre ven la pantalla (ahí también
+  // crean fechas); el resto, solo si tiene más de una fecha próxima. Con una sola que no es la abierta, se abre esa.
   useEffect(() => {
-    if (!session.ready || !user || sandboxEventId || hasChosenEvent() || section === 'fechas' || section === 'nueva-fecha') return;
+    if (!deciding || !session.ready) return;
+    if (!user) { setDeciding(false); return; }
     let cancelled = false;
     void events.mine().then((r) => {
-      if (cancelled || !r.ok) return;
+      if (cancelled) return;
+      if (!r.ok) { setDeciding(false); return; }
       const upcoming = r.value.filter((e) => !isPast(e));
-      if (upcoming.length > 1 || r.value.some((e) => e.roles.includes('owner'))) location.replace('/panel/fechas');
-      else if (upcoming.length === 1 && upcoming[0].id !== activeEventId) chooseEvent(upcoming[0].id, location.pathname);
+      if (upcoming.length > 1 || r.value.some((e) => e.roles.includes('owner'))) { navigate('/panel/fechas', { replace: true }); return; }
+      if (upcoming.length === 1 && upcoming[0].id !== activeEventId) { chooseEvent(upcoming[0].id, location.pathname); return; }
+      markEventChosen();
+      setDeciding(false);
     });
     return () => { cancelled = true; };
-  }, [session.ready, user?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [deciding, session.ready, user?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Las secciones permitidas se bajan en segundo plano: el próximo toque es instantáneo.
   useEffect(() => { if (allowed) prefetch(allowed.split(',')); }, [allowed]);
 
-  if (!session.ready)
+  if (!session.ready || (deciding && user))
     return (
       <div className="mx-auto max-w-[1180px] px-4 pt-20 sm:px-8 lg:pt-10" role="status">
         <span className="sr-only">Verificando tu acceso…</span>
@@ -183,25 +257,6 @@ export default function PanelApp({ section: initialSection }: { section: string 
   const current = allowedItems.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
 
-  // "¿Qué fecha?" y "Nueva fecha" ocupan la pantalla: todavía no se está trabajando en ninguna fecha.
-  if (View && (section === 'fechas' || section === 'nueva-fecha'))
-    return (
-      <div className="panel-shell fechas-shell min-h-dvh">
-        <header className="fechas-bar">
-          <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={18} className="text-chrome" />Mala Costumbre</a>
-          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
-        </header>
-        <main id="contenido" ref={mainRef} tabIndex={-1} className="outline-none">
-          <ErrorBoundary area={`panel/${section}`} resetKey={section}>
-            <Suspense fallback={<div className="fechas"><SectionSkeleton /></div>}>
-              {section === 'nueva-fecha' && !load.ready ? <div className="fechas">{load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />}</div> : <View key={section} />}
-            </Suspense>
-          </ErrorBoundary>
-        </main>
-        {dialog}
-        <Toaster />
-      </div>
-    );
   const groups = menusByRole(items, roles, session.can);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
@@ -222,9 +277,9 @@ export default function PanelApp({ section: initialSection }: { section: string 
           <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />Mala Costumbre</a>
           <a href="/panel/fechas" className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3" aria-label={`Fecha abierta: ${event.name}, ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
             <div className="flex items-center justify-between gap-3">
-              <p className="truncate text-sm font-semibold">{event.name}</p>
+              <p className="truncate text-sm font-semibold">{load.ready ? event.name : '\u00a0'}</p>
             </div>
-            <p className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted"><span className="truncate">{shortDate(event.date)} · {event.venue}</span><span className="panel-event-switch">Cambiar<Icon name="chevron" size={13} /></span></p>
+            <p className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted"><span className="truncate">{load.ready ? `${shortDate(event.date)} · ${event.venue}` : 'Cargando la fecha…'}</span><span className="panel-event-switch">Cambiar<Icon name="chevron" size={13} /></span></p>
             <p className={`mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold ${event.status === 'en_venta' ? 'text-ok-ink' : event.status === 'pausada' || event.status === 'agotado' ? 'text-warn-ink' : 'text-muted'}`}>
               <span className={`size-2 shrink-0 rounded-full ${event.status === 'en_venta' ? 'bg-ok' : event.status === 'pausada' || event.status === 'agotado' ? 'bg-warn' : 'bg-faint'}`} aria-hidden />{eventStatus}
             </p>
@@ -254,7 +309,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
         <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
           <a href="/panel/fechas" className="panel-mobile-event" aria-label={`Fecha abierta: ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
-            <span className="truncate">{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></span>
+            <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">Mala Costumbre</span>}</span>
             <Icon name="chevron" size={14} className="shrink-0 rotate-90" />
           </a>
           <LiveBadge compact />

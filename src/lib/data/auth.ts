@@ -252,7 +252,7 @@ export const auth = {
     load(); const token = session?.access_token;
     epoch++; persist(null); setStatus();
     // Al volver a entrar se pregunta de nuevo con qué fecha trabajar.
-    try { localStorage.removeItem(FECHA_KEY); localStorage.removeItem(`${FECHA_KEY}-elegida`); } catch { /* sin almacenamiento */ }
+    try { localStorage.removeItem(FECHA_KEY); localStorage.removeItem(`${FECHA_KEY}-elegida`); localStorage.removeItem('mc-fechas-cache'); } catch { /* sin almacenamiento */ }
     if (token) { try { await request('logout',{},token); } catch { /* cierre local garantizado */ } }
   },
 };
