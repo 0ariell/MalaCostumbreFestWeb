@@ -15,19 +15,45 @@ function readSandbox(): string | null {
   try { const v = localStorage.getItem(SANDBOX_KEY); return v && UUID_RE.test(v) ? v : null; } catch { return null; }
 }
 export const sandboxEventId = readSandbox();
-/** Evento provisionado; los permisos y consultas quedan limitados a él. */
-export const activeEventId = sandboxEventId ?? realEventId;
 
-// En modo prueba, cada pedido a la base dice en qué fiesta está: así un QR real no pasa en la prueba
-// (ni uno de prueba en la real). Solo a la API de datos; las funciones tienen su propia lista de encabezados.
-if (sandboxEventId && typeof window !== 'undefined' && !(window as any).__mcSandboxFetch) {
+/**
+ * Varias fechas: el panel, la puerta y la barra trabajan sobre la fecha que se eligió en este celular
+ * ("¿Qué fecha?", /panel/fechas). Sin elegir, la fiesta principal.
+ */
+export const FECHA_KEY = 'mc-fecha';
+function readChosen(): string | null {
+  if (typeof window === 'undefined') return null;
+  try { const v = localStorage.getItem(FECHA_KEY); return v && UUID_RE.test(v) ? v : null; } catch { return null; }
+}
+export const chosenEventId = readChosen();
+/** Evento provisionado; los permisos y consultas quedan limitados a él. */
+export const activeEventId = sandboxEventId ?? chosenEventId ?? realEventId;
+
+/** Cambia la fecha de este celular y recarga en `next` (los datos, permisos y colas son por fecha). */
+export function chooseEvent(id: string, next = '/panel') {
+  try {
+    if (id === realEventId) localStorage.removeItem(FECHA_KEY); else localStorage.setItem(FECHA_KEY, id);
+    localStorage.setItem(`${FECHA_KEY}-elegida`, '1');
+    localStorage.removeItem('mc-auth-roles');
+    sessionStorage.clear();
+  } catch { /* sin almacenamiento: queda la principal */ }
+  location.href = next;
+}
+/** ¿Esta persona ya eligió fecha en este celular? (si no, el panel pregunta cuando hay más de una). */
+export function hasChosenEvent(): boolean {
+  try { return !!localStorage.getItem(`${FECHA_KEY}-elegida`); } catch { return true; }
+}
+
+// Cada pedido a la base dice en qué fiesta está: así un QR de otra fecha (o de la prueba) no pasa en la puerta ni
+// en la barra. Solo a la API de datos; las funciones tienen su propia lista de encabezados.
+if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !(window as any).__mcSandboxFetch) {
   (window as any).__mcSandboxFetch = true;
   const original = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.startsWith(`${supabaseUrl}/rest/v1/`)) {
       const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-      headers.set('x-mc-evento', sandboxEventId);
+      headers.set('x-mc-evento', activeEventId);
       return original(input, { ...init, headers });
     }
     return original(input, init);

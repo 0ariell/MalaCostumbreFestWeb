@@ -18,9 +18,11 @@ import '@/styles/panel.css';
 import { usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 import { LiveBadge } from './LiveBadge';
+import { activeEventId, chooseEvent, hasChosenEvent, sandboxEventId } from '@/config/supabase';
+import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 
 const HELP: Record<string, string> = {
-  estado: 'Lo que falta para abrir la venta. Cada paso dice por qué importa y dónde se hace.',
+  estado: 'Lo que falta para abrir la venta de esta fecha. Cada paso dice por qué importa y dónde se hace.',
   ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
   escaneos: 'Cada QR que se leyó en la puerta y en la barra: si pasó, por qué no, de quién es y cuánto saldo tenía.',
   transacciones: 'Todo lo que se cobró en entradas y en barra, y si cada pago ya apareció en Mercado Pago.',
@@ -60,6 +62,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   personas: () => import('./sections/Personas'),
   analiticas: () => import('./sections/Analiticas'),
   estado: () => import('./sections/Estado'), links: () => import('./sections/LinksVenta'),
+  fechas: () => import('./sections/Fechas'), 'nueva-fecha': () => import('./sections/NuevaFecha'),
   'mi-actividad': () => import('./sections/MiActividad'),
   'mis-ventas': () => import('./sections/MisVentas'),
   'ventas-equipo': () => import('./sections/VentasEquipo'),
@@ -133,6 +136,20 @@ export default function PanelApp({ section: initialSection }: { section: string 
     return () => openDialogs.forEach((d) => d.removeEventListener('close', focusContent));
   }, [section]);
 
+  // Varias fechas: si esta persona nunca eligió en este celular y tiene más de una fecha próxima, se le pregunta.
+  // Si tiene una sola y no es la abierta (por ejemplo, ya pasó la anterior), se abre esa.
+  useEffect(() => {
+    if (!session.ready || !user || sandboxEventId || hasChosenEvent() || section === 'fechas' || section === 'nueva-fecha') return;
+    let cancelled = false;
+    void events.mine().then((r) => {
+      if (cancelled || !r.ok) return;
+      const upcoming = r.value.filter((e) => !isPast(e));
+      if (upcoming.length > 1) location.replace('/panel/fechas');
+      else if (upcoming.length === 1 && upcoming[0].id !== activeEventId) chooseEvent(upcoming[0].id, location.pathname);
+    });
+    return () => { cancelled = true; };
+  }, [session.ready, user?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+
   // Las secciones permitidas se bajan en segundo plano: el próximo toque es instantáneo.
   useEffect(() => { if (allowed) prefetch(allowed.split(',')); }, [allowed]);
 
@@ -159,9 +176,30 @@ export default function PanelApp({ section: initialSection }: { section: string 
       </div>
     );
 
-  const items = NAV.filter((n) => visibleFor(n, session.can, roles));
-  const current = items.find((n) => n.section === section);
+  const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles));
+  const items = allowedItems.filter((n) => !n.hidden);
+  const current = allowedItems.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
+
+  // "¿Qué fecha?" y "Nueva fecha" ocupan la pantalla: todavía no se está trabajando en ninguna fecha.
+  if (View && (section === 'fechas' || section === 'nueva-fecha'))
+    return (
+      <div className="panel-shell fechas-shell min-h-dvh">
+        <header className="fechas-bar">
+          <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={18} className="text-chrome" />Mala Costumbre</a>
+          <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
+        </header>
+        <main id="contenido" ref={mainRef} tabIndex={-1} className="outline-none">
+          <ErrorBoundary area={`panel/${section}`} resetKey={section}>
+            <Suspense fallback={<div className="fechas"><SectionSkeleton /></div>}>
+              {section === 'nueva-fecha' && !load.ready ? <div className="fechas">{load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />}</div> : <View key={section} />}
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+        {dialog}
+        <Toaster />
+      </div>
+    );
   const groups = menusByRole(items, roles, session.can);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
@@ -180,15 +218,15 @@ export default function PanelApp({ section: initialSection }: { section: string 
       <aside className="panel-sidebar hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="px-5 py-5">
           <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />Mala Costumbre</a>
-          <div className="panel-event mt-4 rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">
+          <a href="/panel/fechas" className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3" aria-label={`Fecha abierta: ${event.name}, ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
             <div className="flex items-center justify-between gap-3">
               <p className="truncate text-sm font-semibold">{event.name}</p>
             </div>
-            <p className="mt-0.5 truncate text-xs text-muted">Vie 20/11 · {event.venue}</p>
+            <p className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted"><span className="truncate">{shortDate(event.date)} · {event.venue}</span><span className="panel-event-switch">Cambiar<Icon name="chevron" size={13} /></span></p>
             <p className={`mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold ${event.status === 'en_venta' ? 'text-ok-ink' : event.status === 'pausada' || event.status === 'agotado' ? 'text-warn-ink' : 'text-muted'}`}>
               <span className={`size-2 shrink-0 rounded-full ${event.status === 'en_venta' ? 'bg-ok' : event.status === 'pausada' || event.status === 'agotado' ? 'bg-warn' : 'bg-faint'}`} aria-hidden />{eventStatus}
             </p>
-          </div>
+          </a>
         </div>
         <nav aria-label="Panel" className="flex-1 px-3 pb-4">
           <RoleMenus groups={groups} section={section} />
@@ -213,7 +251,10 @@ export default function PanelApp({ section: initialSection }: { section: string 
         {/* Celular: barra superior mínima */}
         <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
-          <p className="display min-w-0 flex-1 truncate text-[13px]">Mala Costumbre</p>
+          <a href="/panel/fechas" className="panel-mobile-event" aria-label={`Fecha abierta: ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
+            <span className="truncate">{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></span>
+            <Icon name="chevron" size={14} className="shrink-0 rotate-90" />
+          </a>
           <LiveBadge compact />
           <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>

@@ -12,6 +12,7 @@ import type { MailStatus } from '@/lib/data/supabase/mail';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
 import { recordError } from '@/lib/errorLog';
+import { shortDate } from '@/lib/data/supabase/events';
 
 export function useReadiness() {
   const db = useDB();
@@ -22,11 +23,12 @@ export function useReadiness() {
 export default function Estado() {
   const r = useReadiness();
   const audit = useDB((db) => db.audit, []);
+  const ev = useDB((db) => db.event, []);
   const { user } = useSession();
   const last = audit.reduce<(typeof audit)[number] | undefined>((a, x) => (!a || x.at > a.at ? x : a), undefined);
   return (
     <>
-      <PageHeader title="Puesta en marcha" />
+      <PageHeader title="Puesta en marcha" description={<>Qué falta para vender <b className="font-semibold text-ink">{ev.name} · {shortDate(ev.date)} · {ev.venue}</b>. Cada paso dice por qué importa y dónde se hace.</>} />
       <p className="-mt-3 mb-5 text-[16px] text-muted">
         Esta lista es la misma para todos los dueños y se actualiza sola.
         {last && <> Último cambio: <b className="font-medium text-ink">{last.actorId === user?.id ? 'vos' : last.actorName.split(' ')[0]}</b> · {dateTime(last.at)} · <a className="underline" href="/panel/auditoria">ver historial</a></>}

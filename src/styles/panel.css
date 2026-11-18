@@ -426,3 +426,85 @@ body.panel-light .panel-shell {
 @media (max-width: 639px) {
   .panel-shell .section-label h2, .panel-shell .card-heading h2 { font-size: 22px; }
 }
+
+/* ─── Varias fechas: "¿Qué fecha?" y "Nueva fecha" (18/11/2026) ───────────── */
+.panel-event { transition: transform .16s var(--ease-out, ease-out), box-shadow .2s; }
+.panel-event:active { transform: scale(.98); }
+.panel-event-switch { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--panel-hero-ink); opacity: .78; }
+@media (hover: hover) and (pointer: fine) { .panel-event:hover .panel-event-switch { opacity: 1; } }
+.panel-mobile-event { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--color-ink); }
+
+.fechas-shell { --fecha-radius: 26px; }
+.fechas-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px;
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+.fechas { max-width: 1120px; margin: 0 auto; padding: 20px 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.fechas .title-page { font-size: clamp(40px, 10vw, 72px); font-stretch: 72%; font-weight: 800; text-transform: uppercase; line-height: .88; letter-spacing: -.005em; text-wrap: balance; }
+.fechas-head { margin-bottom: 28px; }
+.fechas-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 640px) { .fechas { padding-inline: 32px; } .fechas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1024px) { .fechas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fechas-grid > li { display: flex; }
+
+.fecha-card { position: relative; display: flex; width: 100%; flex-direction: column; overflow: hidden; text-align: left; cursor: pointer;
+  border: 1px solid var(--color-line-strong); border-radius: var(--fecha-radius); background: var(--color-surface); color: var(--color-ink);
+  box-shadow: var(--panel-card-shadow); transition: transform .18s var(--ease-out, ease-out), box-shadow .22s, border-color .2s; }
+.fecha-card:active:not(:disabled) { transform: scale(.985); }
+.fecha-card:disabled { cursor: default; opacity: .55; }
+@media (hover: hover) and (pointer: fine) {
+  .fecha-card:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-chrome) 55%, transparent); box-shadow: var(--panel-hover-shadow); }
+  .fecha-card:hover:not(:disabled) .fecha-cover img { transform: scale(1.03); }
+  .fecha-card:hover:not(:disabled) .fecha-go { color: var(--color-chrome); }
+}
+.fecha-card[aria-current="true"] { border-color: var(--color-chrome); box-shadow: 0 0 0 1px var(--color-chrome), var(--panel-card-shadow); }
+.fecha-cover { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--color-surface-3); }
+.fecha-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease-out, ease-out); }
+.fecha-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .32) 0%, transparent 32%, transparent 62%, rgb(0 0 0 / .28) 100%); pointer-events: none; }
+.fecha-status, .fecha-here { position: absolute; z-index: 1; top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.fecha-status { left: 12px; background: rgb(12 9 18 / .78); color: #f3effa; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.fecha-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9b92ad; }
+.fecha-status-ok::before { background: var(--color-ok); }
+.fecha-status-warn::before { background: var(--color-warn); }
+.fecha-here { right: 12px; background: var(--color-chrome); color: var(--color-on-chrome); }
+.fecha-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px 18px 18px; }
+.fecha-date { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fecha-name { font-stretch: 72%; font-weight: 800; font-size: 30px; line-height: .92; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.fecha-venue { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--color-muted); }
+.fecha-sales { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.fecha-bar { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: var(--color-surface-3); }
+.fecha-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--color-chrome); }
+.fecha-nums { font-size: 14px; }
+.fecha-nums b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.fecha-go { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: 15px; font-weight: 700; transition: color .16s; }
+.fecha-card[aria-current="true"] .fecha-go { color: var(--color-chrome); }
+.fecha-new { align-items: center; justify-content: center; gap: 12px; min-height: 220px; padding: 28px 20px; border-style: dashed; background: transparent; box-shadow: none; }
+.fecha-new-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--color-chrome); color: var(--color-on-chrome); transition: transform .2s var(--ease-out, ease-out); }
+@media (hover: hover) and (pointer: fine) { .fecha-new:hover .fecha-new-icon { transform: rotate(90deg); } }
+.fecha-skeleton { min-height: 380px; cursor: default; background: linear-gradient(100deg, var(--color-surface) 40%, var(--color-surface-2) 50%, var(--color-surface) 60%) 0 0 / 300% 100%; animation: fecha-shine 1.4s linear infinite; }
+@keyframes fecha-shine { to { background-position: -150% 0; } }
+.fechas-error { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px; border: 1px solid var(--color-line-strong); border-radius: var(--fecha-radius); background: var(--color-surface); }
+.fechas-past { margin-top: 36px; }
+.fechas-past > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 700; color: var(--color-muted); }
+.fechas-past > summary::-webkit-details-marker { display: none; }
+.fechas-past > summary svg { transform: rotate(90deg); transition: transform .2s var(--ease-out, ease-out); }
+.fechas-past[open] > summary svg { transform: rotate(-90deg); }
+.fechas-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; font-weight: 600; color: var(--color-muted); }
+.fechas-back:hover { color: var(--color-ink); }
+
+.nueva-fecha { max-width: 760px; }
+.nueva-steps { display: flex; gap: 8px; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
+.nueva-steps > span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-line-strong); color: var(--color-muted); }
+.nueva-steps > [aria-current="step"] { border-color: var(--color-chrome); background: var(--color-chrome); color: var(--color-on-chrome); }
+.nueva-form { display: flex; flex-direction: column; gap: 20px; margin-top: 24px; }
+.nueva-cover { display: flex; flex-direction: column; gap: 8px; }
+.nueva-cover-drop { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; width: 100%; max-width: 420px; overflow: hidden; cursor: pointer;
+  border: 1px dashed var(--color-line-strong); border-radius: var(--fecha-radius); background: var(--color-surface); transition: border-color .2s; }
+.nueva-cover-drop:hover { border-color: var(--color-chrome); }
+.nueva-cover-drop img { width: 100%; height: 100%; object-fit: cover; }
+.nueva-cover-busy { position: absolute; inset: auto 12px 12px auto; padding: 4px 12px; border-radius: 999px; background: rgb(12 9 18 / .8); color: #f3effa; font-size: 13px; font-weight: 700; }
+.nueva-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, transparent, var(--color-bg) 30%); }
+@media (prefers-reduced-motion: reduce) {
+  .fecha-card, .fecha-cover img, .fecha-new-icon, .panel-event { transition: none; }
+  .fecha-skeleton { animation: none; }
+}
+@media (min-width: 640px) { .fecha-new { min-height: 100%; } }

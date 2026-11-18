@@ -1,4 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { activeEventId, chooseEvent, sandboxEventId } from '@/config/supabase';
+import { events, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { api, useSession } from '@/lib/data';
 import type { Permission } from '@/lib/domain/permissions';
 import { LinkButton } from '@/components/ui/Button';
@@ -76,9 +78,48 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
           </details>
         </div>
       </header>
+      <EventLine perm={perm} />
       <main id="contenido" className={`mx-auto px-4 pt-4 pb-24 ${wide ? 'max-w-[1920px] lg:px-6' : 'max-w-6xl'}`}><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
       {dialog}
       <Toaster />
     </div>
+  );
+}
+
+const FECHAS_CACHE = 'mc-fechas-cache';
+/** Esta noche: empieza en las próximas 10 h o empezó hace menos de 14 h (igual que la base). */
+const isTonight = (e: MyEvent, now = Date.now()) => { const t = new Date(e.date).getTime(); return t <= now + 10 * 3600e3 && t >= now - 14 * 3600e3; };
+
+/**
+ * En qué fecha está trabajando este celular. Si la fiesta de esta noche es otra, lo dice bien grande:
+ * un QR solo vale en la fecha para la que se compró.
+ */
+function EventLine({ perm }: { perm: Permission }) {
+  const [list, setList] = useState<MyEvent[] | null>(() => { try { return JSON.parse(localStorage.getItem(FECHAS_CACHE) || 'null'); } catch { return null; } });
+  useEffect(() => {
+    void events.mine().then((r) => {
+      if (!r.ok) return;
+      setList(r.value);
+      try { localStorage.setItem(FECHAS_CACHE, JSON.stringify(r.value)); } catch { /* sin almacenamiento */ }
+    });
+  }, []);
+  if (sandboxEventId || !list) return null;
+  const current = list.find((e) => e.id === activeEventId);
+  const upcoming = list.filter((e) => !isPast(e));
+  const tonight = list.find((e) => isTonight(e) && e.id !== activeEventId && e.roles.some((r) => r === 'owner' || (perm === 'door.scan' ? r === 'puerta' : r === 'barra')));
+  const here = location.pathname;
+  if (tonight)
+    return (
+      <div role="alert" className="staff-event-alert">
+        <p><b>Esta noche es la fiesta del {shortDate(tonight.date)}.</b> Estás en la del {current ? shortDate(current.date) : 'otra fecha'}: los QR de esta noche no van a pasar.</p>
+        <button type="button" className="staff-event-switch" onClick={() => chooseEvent(tonight.id, here)}>Pasar a la del {shortDate(tonight.date)}</button>
+      </div>
+    );
+  if (!current || upcoming.length < 2) return null;
+  return (
+    <p className="staff-event-line">
+      <span>Fecha: <b>{shortDate(current.date)}</b> · {current.venue}</span>
+      <a href={`/panel/fechas?next=${encodeURIComponent(here)}`}>Cambiar</a>
+    </p>
   );
 }

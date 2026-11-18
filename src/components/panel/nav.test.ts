@@ -4,7 +4,7 @@ import type { Role } from '@/lib/domain/types';
 import { NAV, canOpenPanel, menusByRole, tabsFor, visibleFor } from './nav';
 
 const roles: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'cliente'];
-const menu = (assigned: Role[]) => NAV.filter((item) => visibleFor(item, (p) => can(assigned, p), assigned)).map((item) => item.section);
+const menu = (assigned: Role[]) => NAV.filter((item) => !item.hidden && visibleFor(item, (p) => can(assigned, p), assigned)).map((item) => item.section);
 
 describe('menús acumulativos por rol', () => {
   it('agregar roles nunca elimina un menú existente, en las 64 combinaciones', () => {
@@ -53,7 +53,7 @@ describe('menús acumulativos por rol', () => {
       const groups = menusByRole(items, assigned, check);
       const links = groups.flatMap((group) => group.links);
       expect(new Set(links.map((link) => link.href)).size).toBe(links.length);
-      expect(links.filter((link) => link.section !== undefined).map((link) => link.section).sort()).toEqual(items.filter((item) => item.section).map((item) => item.section).sort());
+      expect(links.filter((link) => link.section !== undefined).map((link) => link.section).sort()).toEqual(items.filter((item) => item.section && !item.hidden).map((item) => item.section).sort());
       expect(links.some((link) => link.href === '/staff/puerta')).toBe(check('door.scan'));
       expect(links.some((link) => link.href === '/staff/barra')).toBe(check('bar.charge'));
     }

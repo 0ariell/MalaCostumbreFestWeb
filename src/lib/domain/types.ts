@@ -281,6 +281,8 @@ export interface Settings {
   /** Pantalla pública de espera, controlada desde el panel por owners. */
   siteGateEnabled?: boolean;
   siteGateUntil?: string | null;
+  /** Imagen de portada de la fecha (tarjeta de "¿Qué fecha?" y, más adelante, la web). */
+  cover?: string;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

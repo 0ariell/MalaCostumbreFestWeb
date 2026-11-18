@@ -37,10 +37,13 @@ set role authenticated;
 select pg_temp.as_user(:'bar');
 select bar_lookup_v2(pg_temp.token(:'tk')) as lk \gset
 select pg_temp.as_user(:'door');
+-- La app de la puerta siempre dice en qué fiesta está (varias fechas a la vez).
+select set_config('request.headers', format('{"x-mc-evento":"%s"}', :'ev'), false);
 select pass_check(pg_temp.token(:'tk'), 'Puerta 1', 'cel-1') as r1 \gset
 select pass_check(pg_temp.token(:'tk'), 'Puerta 1', 'cel-1') as r2 \gset
 select pass_check('cualquier cosa', 'Puerta 1', 'cel-1') as r3 \gset
 select pass_check('MC1.' || :'tk' || '.S.000000000000', 'Puerta 2', 'cel-2') as r4 \gset
+select set_config('request.headers', '', false);
 reset role;
 select pg_temp.check((:'lk'::jsonb->>'ok')::boolean and (:'r1'::jsonb->>'ok')::boolean and :'r2'::jsonb->>'reason' = 'usada', 'las respuestas no cambian');
 

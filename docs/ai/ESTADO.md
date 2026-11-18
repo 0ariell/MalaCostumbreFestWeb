@@ -2,6 +2,17 @@
 
 Actualizado: 2026-10-26 · rama `0ariell/director-claude` · lo mantiene el director (Claude).
 
+## Misión en curso (2026-11-18): varias fechas (27/11 además del 20/11)
+Plan: `docs/ai/plan-multifiesta.md`. Decisiones del dueño: todo separado por fiesta en el panel; públicas y equipo
+compartidos entre fechas; un QR vale solo en su fiesta. Panel con "¿Qué fecha?" + "Nueva fecha"; Puesta en marcha
+fuera del menú (aparece al crear una fecha). La web (próximas fechas) se planea y hace después.
+- [x] Servidor: `supabase/pendientes/20261118120000_qr_y_pagos_por_fecha.sql` y `20261118120100_nueva_fecha_y_equipo_compartido.sql`,
+  pruebas `99w`, `99x` (y `99k` manda el encabezado). `test-db` verde.
+- [x] Panel y staff: `/panel/fechas`, `/panel/nueva-fecha`, fecha en el menú, aviso en puerta/barra si la de esta noche es otra.
+  `npm test` 285 ok, e2e 202 + `e2e/varias-fechas.spec.ts` ok, `astro check` sin errores.
+- [ ] Aplicar las dos migraciones en producción (el primer intento quedó esperando la confirmación del dueño en Supabase).
+- [ ] PR + merge + crear la fecha 27/11 desde el panel. Después: plan de la web.
+
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).
 Siguen las reglas duras de `AGENTS.md` (nada de DROP/DELETE/TRUNCATE, secretos ni protecciones) y nunca `gpt-6-astra`.

@@ -48,7 +48,7 @@ const REASONS: Record<string, string> = {
   firma_invalida: 'QR falso o adulterado.',
   vencido: 'QR vencido (captura). Pedile que abra "Mis entradas".',
   anulada: 'Entrada anulada: no tiene saldo.',
-  otra_fiesta: 'QR de otra fiesta: los de la fiesta de prueba no valen en la real (ni al revés).',
+  otra_fiesta: 'QR de otra fecha: el saldo vale solo en la fiesta en la que se compró.',
 };
 
 let boundUserId: string | null = null;

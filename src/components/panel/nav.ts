@@ -13,6 +13,8 @@ export interface NavItem {
   group: 'Día a día' | 'Mi actividad' | 'Configuración' | 'Control';
   /** Vistas personales: requieren un rol asignado, además del permiso. */
   roles?: Role[];
+  /** Tiene su dirección pero no aparece en el menú ni en el buscador (se llega desde otra pantalla). */
+  hidden?: boolean;
 }
 
 export const visibleFor = (item: NavItem, can: (permission: Permission) => boolean, roles: readonly Role[]) =>
@@ -40,7 +42,9 @@ export const NAV: NavItem[] = [
   { section: 'personas', label: 'Usuarios registrados', short: 'Usuarios', icon: 'users', perms: ['users.manage'], roles: ['owner'], group: 'Día a día' },
   { section: 'analiticas', label: 'Analíticas de la web', short: 'Analíticas', icon: 'chart', perms: ['users.manage'], roles: ['owner'], group: 'Día a día' },
   { section: 'compradores', label: 'Compradores', icon: 'search', perms: ['buyers.view'], group: 'Día a día' },
-  { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración' },
+  { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'Configuración', hidden: true },
+  { section: 'fechas', label: 'Fechas', icon: 'calendar', perms: ['panel.access', 'door.scan', 'bar.charge'], group: 'Configuración', hidden: true },
+  { section: 'nueva-fecha', label: 'Nueva fecha', icon: 'calendar', perms: ['users.manage'], roles: ['owner'], group: 'Configuración', hidden: true },
   { section: 'entradas', label: 'Precios y entradas', short: 'Entradas', icon: 'ticket', perms: ['config.edit'], group: 'Configuración' },
   { section: 'barra', label: 'Barra: carta y ventas', icon: 'glass', perms: ['config.edit'], group: 'Configuración' },
   { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'Configuración' },
@@ -96,7 +100,7 @@ export function menusByRole(items: NavItem[], roles: readonly Role[], can: (perm
   const personal: Role = roles.includes('rrpp') ? 'rrpp' : roles.includes('organizador') ? 'organizador' : 'owner';
   const add = (role: Role, link: RoleMenuLink) => groups.find((g) => g.id === role)!.links.push(link);
   for (const item of items) {
-    if (!item.section) continue;
+    if (!item.section || item.hidden) continue;
     const role = ['links', 'mi-actividad', 'mis-ventas'].includes(item.section) ? personal
       : ['equipo', 'ventas-equipo'].includes(item.section) ? 'organizador' : 'owner';
     add(role, { href: href(item.section), label: item.label, icon: item.icon, section: item.section, group: item.group });
