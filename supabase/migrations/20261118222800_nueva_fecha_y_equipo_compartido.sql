@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versión 20261118222800).
 -- Varias fechas (plan docs/ai/plan-multifiesta.md), parte 2.
 -- 1) owner_create_event: un dueño crea una fecha nueva copiando lo que elija de otra (entradas y precios, carta,
 --    equipo y públicas, comisiones y objetivos, bloqueados). Nace en borrador: no se ve en la web hasta abrir la venta.

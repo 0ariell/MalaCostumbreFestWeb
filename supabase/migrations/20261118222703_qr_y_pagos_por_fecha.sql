@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versión 20261118222703).
 -- Varias fechas a la vez (plan docs/ai/plan-multifiesta.md).
 -- 1) Un QR vale solo en la fiesta donde se compró: la puerta y la barra mandan en qué fiesta están (x-mc-evento)
 --    y el servidor rechaza los de otra. Sin encabezado (una app vieja guardada en el celular), vale solo la fiesta

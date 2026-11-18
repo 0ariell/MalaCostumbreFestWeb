@@ -10,8 +10,10 @@ fuera del menú (aparece al crear una fecha). La web (próximas fechas) se plane
   pruebas `99w`, `99x` (y `99k` manda el encabezado). `test-db` verde.
 - [x] Panel y staff: `/panel/fechas`, `/panel/nueva-fecha`, fecha en el menú, aviso en puerta/barra si la de esta noche es otra.
   `npm test` 285 ok, e2e 202 + `e2e/varias-fechas.spec.ts` ok, `astro check` sin errores.
-- [ ] Aplicar las dos migraciones en producción (el primer intento quedó esperando la confirmación del dueño en Supabase).
-- [ ] PR + merge + crear la fecha 27/11 desde el panel. Después: plan de la web.
+- [x] Migraciones aplicadas en producción (`20261118222703`, `20261118222800`; sin DROP: `create or replace trigger`).
+- [x] Al entrar siempre pregunta la fecha (dueños) y "Cambiar de fecha" en el menú (pedido del dueño).
+- [ ] PR + merge. La fecha 27/11 la crea el dueño a mano desde el panel (quiere probar la creación).
+- [ ] Después: plan de la web (próximas fechas). Pendientes menores: mails/FAQ con texto fijo del 20/11, Mis entradas por fecha.
 
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).
@@ -69,6 +71,14 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-18 (pedido del dueño): varias fechas. `20261118222703_qr_y_pagos_por_fecha`: un QR solo pasa en la puerta/barra de
+  su fiesta (la app manda `x-mc-evento`; sin encabezado vale solo la fiesta de esta noche); la conciliación y las
+  transferencias automáticas buscan la compra en todas las fechas reales y anotan el pago en la fiesta de la compra.
+  `20261118222800_nueva_fecha_y_equipo_compartido`: `owner_create_event`, `my_events`, equipo y públicas compartidos entre
+  fechas abiertas (disparadores `event_roles_share`/`promoters_share`), carpeta pública `portadas` (suben solo dueños).
+  Riesgo: un error en el disparador del equipo haría fallar un alta/baja de acceso. Volver atrás: `alter table ... disable
+  trigger event_roles_share / promoters_share`; las funciones de QR y conciliación anteriores están en las migraciones
+  `20261021200321`, `20261103050137` y `20261019180630`.
 - 2026-11-16 (pedido del dueño): entregadas las compras MC-71644 (Gasolina, 10 ingresos, $200.000 de consumo) y
   MC-58678 (General, $10.000), con sus pagos MP originales. Correos confirmados como entregados por Resend.
   Gasolina agotada; Rakata visible como vendida por fuera, manteniendo el bloqueo de compra.
