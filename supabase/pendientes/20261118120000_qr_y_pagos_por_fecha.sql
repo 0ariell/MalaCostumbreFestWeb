@@ -109,8 +109,7 @@ begin
   return new;
 end $$;
 revoke all on function private.recon_item_moves_payment() from public, anon, authenticated;
-drop trigger if exists recon_items_move_payment on public.recon_items;
-create trigger recon_items_move_payment after insert or update of payment_id, status, event_id on public.recon_items
+create or replace trigger recon_items_move_payment after insert or update of payment_id, status, event_id on public.recon_items
   for each row execute function private.recon_item_moves_payment();
 
 -- Transferencias que se confirman solas: el pago puede haber entrado por cualquier fiesta y la compra ser de

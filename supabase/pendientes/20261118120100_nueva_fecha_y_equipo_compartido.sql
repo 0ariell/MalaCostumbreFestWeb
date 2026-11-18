@@ -145,8 +145,7 @@ begin
   return new;
 end $$;
 revoke all on function private.share_role() from public, anon, authenticated;
-drop trigger if exists event_roles_share on public.event_roles;
-create trigger event_roles_share after insert or update of active, parent_id, bar_lead on public.event_roles
+create or replace trigger event_roles_share after insert or update of active, parent_id, bar_lead on public.event_roles
   for each row execute function private.share_role();
 
 create or replace function private.share_promoter() returns trigger
@@ -166,8 +165,7 @@ begin
   return new;
 end $$;
 revoke all on function private.share_promoter() from public, anon, authenticated;
-drop trigger if exists promoters_share on public.promoters;
-create trigger promoters_share after insert or update of code, slug, guest_quota, cash_limit, can_sell on public.promoters
+create or replace trigger promoters_share after insert or update of code, slug, guest_quota, cash_limit, can_sell on public.promoters
   for each row execute function private.share_promoter();
 
 -- ─── 3. Mis fechas ───────────────────────────────────────────────────────────
