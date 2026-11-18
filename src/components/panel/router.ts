@@ -16,7 +16,7 @@ function sectionFromPath(path: string): string | null {
 }
 
 /** Cambia de sección sin recargar. Devuelve false si no es una dirección del panel. */
-function navigate(url: string, { replace = false } = {}): boolean {
+export function navigate(url: string, { replace = false } = {}): boolean {
   const target = new URL(url, location.href);
   if (target.origin !== location.origin || sectionFromPath(target.pathname) === null) return false;
   if (target.pathname + target.search === location.pathname + location.search) return true;

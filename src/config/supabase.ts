@@ -23,6 +23,9 @@ export const sandboxEventId = readSandbox();
 export const FECHA_KEY = 'mc-fecha';
 function readChosen(): string | null {
   if (typeof window === 'undefined') return null;
+  // La fecha elegida es del equipo (panel, puerta, barra). La web pública sigue con la fiesta principal hasta que
+  // tenga su propio selector de fechas: elegir el 27 en el panel no puede cambiar lo que ve un comprador en ese celular.
+  if (!/^\/(panel|staff)(\/|$)/.test(window.location?.pathname ?? '')) return null;
   try { const v = localStorage.getItem(FECHA_KEY); return v && UUID_RE.test(v) ? v : null; } catch { return null; }
 }
 export const chosenEventId = readChosen();
@@ -38,6 +41,10 @@ export function chooseEvent(id: string, next = '/panel') {
     sessionStorage.clear();
   } catch { /* sin almacenamiento: queda la principal */ }
   location.href = next;
+}
+/** Seguir con la fecha que ya está abierta: no hace falta recargar. */
+export function markEventChosen() {
+  try { localStorage.setItem(`${FECHA_KEY}-elegida`, '1'); } catch { /* sin almacenamiento */ }
 }
 /** ¿Esta persona ya eligió fecha en este celular? (si no, el panel pregunta cuando hay más de una). */
 export function hasChosenEvent(): boolean {

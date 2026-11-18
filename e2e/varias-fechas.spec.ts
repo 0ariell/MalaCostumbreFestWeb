@@ -104,3 +104,30 @@ test('fecha en borrador: puesta en marcha en Inicio y en el menú, y abrir la ve
   await expect(page.getByRole('button', { name: 'Abrir igual' })).toBeVisible();
   await shot(page, `borrador-confirmar-${page.viewportSize()!.width}`);
 });
+
+test('la fecha elegida en el panel no cambia la web pública de ese celular', async ({ page, context }) => {
+  await install(page, { latency: 20 });
+  await page.addInitScript((id) => { localStorage.setItem('mc-fecha', id); localStorage.setItem('mc-fecha-elegida', '1'); }, E27);
+  const asked: string[] = [];
+  page.on('request', (r) => { const u = r.url(); if (u.includes('/rest/v1/events') && r.method() === 'GET') asked.push(u); });
+  await page.goto('/');
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  expect(asked.every((u) => u.includes(E20) && !u.includes(E27))).toBe(true);
+});
+
+test('al entrar, "¿Qué fecha?" aparece sin recargar y sin mostrar antes el panel de otra fecha', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 60 });
+  await fechas(page);
+  let documents = 0;
+  page.on('request', (r) => { if (r.resourceType() === 'document') documents++; });
+  await page.addInitScript(() => {
+    (window as any).__shellSeen = false;
+    new MutationObserver(() => { if (document.querySelector('.panel-sidebar, .panel-mobile-header')) (window as any).__shellSeen = true; })
+      .observe(document.documentElement, { childList: true, subtree: true });
+  });
+  await page.goto('/panel');
+  await expect(page.getByRole('heading', { name: '¿Qué fecha?' })).toBeVisible();
+  expect(documents).toBe(1);
+  expect(await page.evaluate(() => (window as any).__shellSeen)).toBe(false);
+});

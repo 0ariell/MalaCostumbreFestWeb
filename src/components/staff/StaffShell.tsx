@@ -86,7 +86,6 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
   );
 }
 
-const FECHAS_CACHE = 'mc-fechas-cache';
 /** Esta noche: empieza en las próximas 10 h o empezó hace menos de 14 h (igual que la base). */
 const isTonight = (e: MyEvent, now = Date.now()) => { const t = new Date(e.date).getTime(); return t <= now + 10 * 3600e3 && t >= now - 14 * 3600e3; };
 
@@ -95,14 +94,8 @@ const isTonight = (e: MyEvent, now = Date.now()) => { const t = new Date(e.date)
  * un QR solo vale en la fecha para la que se compró.
  */
 function EventLine({ perm }: { perm: Permission }) {
-  const [list, setList] = useState<MyEvent[] | null>(() => { try { return JSON.parse(localStorage.getItem(FECHAS_CACHE) || 'null'); } catch { return null; } });
-  useEffect(() => {
-    void events.mine().then((r) => {
-      if (!r.ok) return;
-      setList(r.value);
-      try { localStorage.setItem(FECHAS_CACHE, JSON.stringify(r.value)); } catch { /* sin almacenamiento */ }
-    });
-  }, []);
+  const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
+  useEffect(() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }, []);
   if (sandboxEventId || !list) return null;
   const current = list.find((e) => e.id === activeEventId);
   const upcoming = list.filter((e) => !isPast(e));

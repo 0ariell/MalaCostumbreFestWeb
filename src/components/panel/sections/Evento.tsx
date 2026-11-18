@@ -150,7 +150,7 @@ function CoverCard() {
       <CardTitle>Portada</CardTitle>
       <div className="flex flex-wrap items-center gap-4">
         <div className="aspect-[16/10] w-full max-w-[280px] overflow-hidden rounded-[18px] border border-line-strong bg-surface-2">
-          <img src={cover || '/brand/mala-costumbre-ttf-board.jpg'} alt={cover ? 'Portada de la fecha' : 'Portada por defecto'} className="size-full object-cover" />
+          <img src={cover || '/brand/mala-costumbre-ttf-board-800.webp'} alt={cover ? 'Portada de la fecha' : 'Portada por defecto'} className="size-full object-cover" />
         </div>
         <div className="flex max-w-[40ch] flex-col items-start gap-2">
           <p className="text-sm text-muted">La imagen de la tarjeta de esta fecha cuando el equipo elige con qué fecha trabajar. JPG, PNG o WEBP, hasta 5 MB.</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { activeEventId, chooseEvent, sandboxEventId } from '@/config/supabase';
+import { activeEventId, chooseEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
+import { navigate } from '../router';
 import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { Icon } from '@/components/ui/Icon';
@@ -13,19 +14,20 @@ const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | '
   agotado: { label: 'Agotado', tone: 'warn' },
   finalizado: { label: 'Terminada', tone: 'muted' },
 };
-const FALLBACK = '/brand/mala-costumbre-ttf-board.jpg';
+const FALLBACK = '/brand/mala-costumbre-ttf-board-800.webp';
 
 /** "¿Qué fecha?": una tarjeta por fecha y "Nueva fecha" para los dueños. Al elegir, todo el panel pasa a esa fecha. */
 export default function Fechas() {
   const { roles } = useSession();
-  const [list, setList] = useState<MyEvent[] | null>(null);
+  // Lo último que se vio se dibuja al instante; la lista fresca llega enseguida (es la misma consulta que lanzó el panel).
+  const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
   const [error, setError] = useState('');
   const [going, setGoing] = useState('');
   const load = async () => {
     setError('');
     const r = await events.mine();
     if (r.ok) setList(r.value);
-    else { setError(r.error); recordError(r.error, { area: 'fechas', source: 'my_events' }); }
+    else if (!list) { setError(r.error); recordError(r.error, { area: 'fechas', source: 'my_events' }); }
   };
   useEffect(() => { void load(); }, []);
 
@@ -35,7 +37,11 @@ export default function Fechas() {
   // Desde la puerta o la barra se vuelve a donde estaba (solo direcciones propias).
   const nextParam = new URLSearchParams(location.search).get('next') ?? '';
   const next = /^\/(panel|staff)(\/[a-z-]*)?$/.test(nextParam) ? nextParam : '/panel';
-  const open = (e: MyEvent) => { setGoing(e.id); chooseEvent(e.id, next); };
+  const open = (e: MyEvent) => {
+    // La fecha que ya está abierta no necesita recargar nada.
+    if (e.id === activeEventId && next.startsWith('/panel')) { markEventChosen(); if (!navigate(next)) location.href = next; return; }
+    setGoing(e.id); chooseEvent(e.id, next);
+  };
 
   return (
     <div className="fechas">
@@ -60,8 +66,8 @@ export default function Fechas() {
       ) : (
         <>
           <ul className="fechas-grid" role="list">
-            {upcoming.map((e) => (
-              <li key={e.id}><EventCard e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} /></li>
+            {upcoming.map((e, i) => (
+              <li key={e.id}><EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} /></li>
             ))}
             {owner && !sandboxEventId && (
               <li>
@@ -88,7 +94,7 @@ export default function Fechas() {
   );
 }
 
-function EventCard({ e, current, busy, disabled, onOpen }: { e: MyEvent; current: boolean; busy: boolean; disabled: boolean; onOpen: () => void }) {
+function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: MyEvent; current: boolean; busy: boolean; disabled: boolean; onOpen: () => void; first?: boolean }) {
   const st = isPast(e) ? STATUS.finalizado : STATUS[e.status];
   const sold = e.sold ?? 0;
   const quota = e.quota ?? 0;
@@ -97,7 +103,7 @@ function EventCard({ e, current, busy, disabled, onOpen }: { e: MyEvent; current
     <button type="button" className="fecha-card" onClick={onOpen} disabled={disabled || busy} aria-current={current ? 'true' : undefined}
       aria-label={`${e.name}, ${shortDate(e.date)} ${hourOf(e.date)}, ${e.venue}. ${st.label}${current ? '. Es la fecha abierta ahora' : ''}`}>
       <span className="fecha-cover">
-        <img src={e.cover || FALLBACK} alt="" loading="lazy" decoding="async" onError={(x) => { if (!x.currentTarget.src.endsWith(FALLBACK)) x.currentTarget.src = FALLBACK; }} />
+        <img src={e.cover || FALLBACK} alt="" width={800} height={450} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async" onError={(x) => { if (!x.currentTarget.src.endsWith(FALLBACK)) x.currentTarget.src = FALLBACK; }} />
         <span className={`fecha-status fecha-status-${st.tone}`}>{st.label}</span>
         {current && <span className="fecha-here">Abierta ahora</span>}
       </span>
