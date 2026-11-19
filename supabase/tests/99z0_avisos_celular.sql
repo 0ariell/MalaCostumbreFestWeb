@@ -60,7 +60,7 @@ select pg_temp.check(pg_temp.err('select push_test()') like 'Primero activá%', 
 select push_subscribe('https://push.example/2', 'p', 'a');
 select push_test();
 reset role;
-select pg_temp.check(exists (select 1 from push_outbox where only_user = :'owner' and title = 'Aviso de prueba'), 'la prueba se encola');
+select pg_temp.check(exists (select 1 from push_outbox where only_user = :'owner' and title like '💸 Venta%(prueba)' and body like '2× ENTRADA GENERAL%' and position(E'\n' in body) > 0 and event_id is not null), 'la prueba se encola igual a un aviso real');
 
 -- Los datos de avisos no se ven desde afuera.
 set role authenticated;
