@@ -8,6 +8,7 @@ import { api } from '@/lib/data';
 import { Icon } from '@/components/ui/Icon';
 import { MemberHeader, MemberEmptyState } from './MemberUI';
 import { isResumable, PendingPurchase } from './PendingPurchase';
+import { NightPicker, usePublicEvents } from './NightPicker';
 
 type Tab = 'entradas' | 'compras' | 'datos';
 const TABS: { id: Tab; label: string }[] = [{ id: 'entradas', label: 'Entradas' }, { id: 'compras', label: 'Compras' }, { id: 'datos', label: 'Datos' }];
@@ -114,8 +115,11 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
     );
   }
 
+  // Varias fechas: cada noche muestra sus entradas (la que se está mirando se marca).
+  const nights = usePublicEvents({ id: db.event.id, date: db.event.date }, false);
   return <WebPage wide className="member-page flex flex-col pb-8">
     <MemberHeader title="Mi cuenta" subtitle={`Hola, ${user.name.split(' ')[0]}`} action={<Pill size="head" tone="outline" onClick={() => selectTab('datos')}>Mis datos<Icon name="chevron" size={16} /></Pill>} />
+    {nights.length > 1 && <div className="-mt-2 mb-4"><p className="mb-2 text-sm text-muted">Tus entradas de la noche:</p><NightPicker list={nights} path="/mi-cuenta" /></div>}
     <div role="tablist" aria-label="Secciones de mi cuenta" className="member-tabs grid border-b border-line">{TABS.map((item, index) => <button key={item.id} id={`tab-${item.id}`} role="tab" type="button" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)} onKeyDown={(e) => {
       const next = e.key === 'ArrowRight' ? (index + 1) % 3 : e.key === 'ArrowLeft' ? (index + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1;
       if (next >= 0) { e.preventDefault(); selectTab(TABS[next].id); document.getElementById(`tab-${TABS[next].id}`)?.focus(); }

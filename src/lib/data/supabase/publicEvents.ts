@@ -1,0 +1,35 @@
+/**
+ * Web pública con varias fechas: las fiestas a la venta (o agotadas o con la venta pausada) que todavía no terminaron.
+ * Sin cifras de venta: solo lo que ya es público (nombre, día, lugar, portada). Se guarda en el celular para
+ * decidir al instante qué fecha mostrar en la próxima visita (ver config/supabase.ts).
+ */
+import { PUBLIC_EVENTS_KEY, eventEnded, slugOf, supabaseKey, supabaseUrl, type PublicEventLite } from '@/config/supabase';
+
+export interface PublicEvent extends PublicEventLite { name: string; venue: string; status: string; cover: string | null }
+
+let inflight: Promise<PublicEvent[] | null> | null = null;
+
+export function publicEvents(): Promise<PublicEvent[] | null> {
+  inflight ??= (async () => {
+    try {
+      const since = new Date(Date.now() - 18 * 3600e3).toISOString();
+      const q = new URLSearchParams({
+        select: 'id,name,starts_at,venue,status,cover:settings->>cover',
+        is_sandbox: 'eq.false', status: 'in.(en_venta,agotado,pausada)', starts_at: `gt.${since}`, order: 'starts_at.asc',
+        apikey: supabaseKey,
+      });
+      const res = await fetch(`${supabaseUrl}/rest/v1/events?${q}`, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return null;
+      const rows = (await res.json()) as { id: string; name: string; starts_at: string; venue: string; status: string; cover: string | null }[];
+      const list: PublicEvent[] = rows.filter((r) => !eventEnded(r.starts_at)).map((r) => ({
+        id: r.id, name: r.name, startsAt: r.starts_at, venue: r.venue ?? '', status: r.status, cover: r.cover ?? null, slug: slugOf(r.starts_at),
+      }));
+      try { localStorage.setItem(PUBLIC_EVENTS_KEY, JSON.stringify(list.map(({ id, slug, startsAt }) => ({ id, slug, startsAt })))); } catch { /* sin almacenamiento */ }
+      return list;
+    } catch { return null; }
+  })();
+  return inflight;
+}
+
+/** Link corto para publicitar una fecha: /fecha/27-11 */
+export const eventLink = (e: Pick<PublicEventLite, 'slug'>) => `/fecha/${e.slug}`;

@@ -1,0 +1,62 @@
+import { test, expect, type Page } from '@playwright/test';
+import { install } from './mock';
+
+// Web con varias fechas: selector de noche en la portada, link por fecha y la fecha en la compra.
+const cors = { 'access-control-allow-origin': '*' };
+const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
+const E27 = 'e7777777-0000-0000-0000-000000000027';
+const now = new Date().toISOString();
+const day = (d: number) => new Date(Date.now() + d * 864e5).toISOString();
+if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height: 900 } });
+const shot = (page: Page, name: string) => process.env.OUT ? page.screenshot({ path: `${process.env.OUT}/${name}.png` }) : Promise.resolve();
+
+const ev = (id: string, venue: string, starts: string, tt: string) => ({
+  id, name: 'Mala Costumbre', starts_at: starts, venue, address: 'Calle 123', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: now,
+  settings: { sector_capacity: { comun: 400, vip: 0 } },
+  ticket_types: [{ id: tt, event_id: id, name: venue === 'Sucht' ? 'ENTRADA GENERAL' : 'FREE PASS', kind: 'general', description: 'Entrada', people_per_unit: 1, bar_credit: 0, max_per_order: 1, sort_order: 1, sector: 'comun', vip: false, active: true, sellable: true, group_pass: true, detail: '', updated_at: now,
+    batches: [{ id: `${tt.slice(0, -1)}b`, ticket_type_id: tt, name: 'Tanda', sort_order: 1, price: venue === 'Sucht' ? 10000 : 1, service_fee: 0, quota: 100, sold: 0, reserved: 0, free: venue !== 'Sucht', bar_credit: 0, entry_until: null, max_per_dni: 1, updated_at: now }] }],
+});
+const EV20 = ev(E20, 'Sucht', day(2), 'aaaaaaa1-0000-0000-0000-00000000020a');
+const EV27 = ev(E27, 'Vinicius', day(9), 'aaaaaaa1-0000-0000-0000-00000000027a');
+
+async function twoNights(page: Page) {
+  await install(page, { latency: 20 });
+  await page.route(/rest\/v1\/events\?/, (r) => {
+    const u = new URL(r.request().url());
+    const sel = u.searchParams.get('select') ?? '';
+    const body = sel.includes('starts_at,venue,status')
+      ? [EV20, EV27].map((e) => ({ id: e.id, name: e.name, starts_at: e.starts_at, venue: e.venue, status: 'en_venta', cover: null }))
+      : [u.searchParams.get('id') === `eq.${E27}` ? EV27 : EV20].map((e) => (sel.includes('ticket_types(') ? e : { ...e, ticket_types: undefined }));
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+  });
+}
+
+test('la portada tiene el selector de noche y cada noche muestra lo suyo', async ({ page }) => {
+  await twoNights(page);
+  await page.goto('/');
+  const picker = page.getByRole('navigation', { name: 'Elegí la noche' }).filter({ visible: true });
+  await expect(picker.getByRole('link')).toHaveCount(2);
+  await expect(picker.getByRole('link', { name: /Sucht/ })).toHaveAttribute('aria-current', 'true');
+  await shot(page, `web-fechas-20-${page.viewportSize()!.width}`);
+  await picker.getByRole('link', { name: /Vinicius/ }).click();
+  await expect(page).toHaveURL(new RegExp(`fecha=${E27}`));
+  await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+  await expect(page.getByRole('navigation', { name: 'Elegí la noche' }).filter({ visible: true }).getByRole('link', { name: /Vinicius/ })).toHaveAttribute('aria-current', 'true');
+  expect(await page.evaluate(() => sessionStorage.getItem('mc-fecha-web'))).toBe(E27);
+  await shot(page, `web-fechas-27-${page.viewportSize()!.width}`);
+});
+
+test('el link corto de una fecha abre esa noche aunque sea la primera visita', async ({ page }) => {
+  await twoNights(page);
+  const slug = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(EV27.starts_at)).replace('/', '-');
+  await page.goto(`/?fecha=${slug}`);
+  await expect(page).toHaveURL(new RegExp(`fecha=${E27}`));
+  await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+});
+
+test('con una sola fecha no aparece el selector', async ({ page }) => {
+  await install(page, { latency: 20 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Elegí la noche' })).toHaveCount(0);
+});

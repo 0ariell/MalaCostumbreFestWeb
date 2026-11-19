@@ -29,8 +29,51 @@ function readChosen(): string | null {
   try { const v = localStorage.getItem(FECHA_KEY); return v && UUID_RE.test(v) ? v : null; } catch { return null; }
 }
 export const chosenEventId = readChosen();
+
+/**
+ * Web pública con varias fechas: qué fiesta muestra esta pestaña.
+ *  1. el link: `?fecha=<id>` (o `/fecha/27-11`, que se resuelve con la lista de fechas guardada en el celular);
+ *  2. la fecha que la persona venía mirando en esta pestaña (así la compra y Mis entradas siguen en la misma);
+ *  3. la próxima fecha a la venta (lista guardada de la última visita); 4. la fiesta principal.
+ */
+export const WEB_FECHA_KEY = 'mc-fecha-web';
+export const PUBLIC_EVENTS_KEY = 'mc-fechas-publicas';
+export interface PublicEventLite { id: string; slug: string; startsAt: string }
+/** "27-11" en hora argentina: el link corto de cada fecha. */
+export function slugOf(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).formatToParts(d);
+  return `${p.find((x) => x.type === 'day')?.value}-${p.find((x) => x.type === 'month')?.value}`;
+}
+/** Una fiesta terminó cuando pasaron 18 h desde que empezó. */
+export const eventEnded = (startsAt: string, now = Date.now()) => new Date(startsAt).getTime() < now - 18 * 3600e3;
+export function cachedPublicEvents(): PublicEventLite[] {
+  if (typeof window === 'undefined') return [];
+  try { const v = JSON.parse(localStorage.getItem(PUBLIC_EVENTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+/** Fecha pedida por el link que todavía no se pudo resolver (primera visita): la portada la resuelve y recarga una vez. */
+export let pendingWebSlug: string | null = null;
+function readWebEvent(): string | null {
+  if (typeof window === 'undefined' || /^\/(panel|staff)(\/|$)/.test(window.location?.pathname ?? '')) return null;
+  const list = cachedPublicEvents().filter((e) => !eventEnded(e.startsAt));
+  try {
+    const asked = new URLSearchParams(window.location.search).get('fecha')?.trim().toLowerCase() ?? '';
+    if (asked) {
+      const id = UUID_RE.test(asked) ? asked : list.find((e) => e.slug === asked.replace('/', '-'))?.id;
+      if (id) { sessionStorage.setItem(WEB_FECHA_KEY, id); return id; }
+      pendingWebSlug = asked;
+    }
+    // La que venía mirando, salvo que ya haya terminado (la lista guardada no la tiene más).
+    const kept = sessionStorage.getItem(WEB_FECHA_KEY);
+    if (kept && UUID_RE.test(kept) && (!list.length || list.some((e) => e.id === kept))) return kept;
+  } catch { /* sin almacenamiento */ }
+  return list[0]?.id ?? null;
+}
+export const webEventId = readWebEvent();
+
 /** Evento provisionado; los permisos y consultas quedan limitados a él. */
-export const activeEventId = sandboxEventId ?? chosenEventId ?? realEventId;
+export const activeEventId = sandboxEventId ?? chosenEventId ?? webEventId ?? realEventId;
 
 /** Cambia la fecha de este celular y recarga en `next` (los datos, permisos y colas son por fecha). */
 export function chooseEvent(id: string, next = '/panel') {
@@ -52,8 +95,10 @@ export function hasChosenEvent(): boolean {
 }
 
 // Cada pedido a la base dice en qué fiesta está: así un QR de otra fecha (o de la prueba) no pasa en la puerta ni
-// en la barra. Solo a la API de datos; las funciones tienen su propia lista de encabezados.
-if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !(window as any).__mcSandboxFetch) {
+// en la barra. Solo a la API de datos; las funciones tienen su propia lista de encabezados. La web pública no lo
+// manda (salvo en la prueba): un encabezado propio obliga al navegador a una consulta previa en cada pedido.
+const teamPage = typeof window !== 'undefined' && /^\/(panel|staff)(\/|$)/.test(window.location?.pathname ?? '');
+if (typeof window !== 'undefined' && typeof window.fetch === 'function' && (teamPage || sandboxEventId) && !(window as any).__mcSandboxFetch) {
   (window as any).__mcSandboxFetch = true;
   const original = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {

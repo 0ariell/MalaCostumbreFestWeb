@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
+import { flyerDate } from './NightPicker';
 import { activeBatch, purchaseLimit, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
@@ -235,6 +236,8 @@ function CheckoutForm() {
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="min-w-0">
           <Flyer size="lg">{allFree ? 'Tu QR gratis' : 'Tu compra'}</Flyer>
+          {/* Varias fechas: que nadie compre la noche equivocada. */}
+          <p className="flyer mt-2 text-[24px] text-chrome">Para el {flyerDate(db.event.date)} · {db.event.venue}</p>
           <div className="mt-6 lg:hidden">{stub}</div>
 
           {!user ? (
