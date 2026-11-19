@@ -1,0 +1,26 @@
+{
+  "name": "Mala Costumbre · Panel",
+  "short_name": "MC Panel",
+  "start_url": "/panel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#100e16",
+  "theme_color": "#100e16",
+  "icons": [
+    {
+      "src": "/staff/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/staff/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
