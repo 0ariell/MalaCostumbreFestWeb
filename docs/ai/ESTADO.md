@@ -84,6 +84,10 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (pedido del dueño): fecha Vinicius ya en venta. La entrada "FREE VIP" (que el dueño había pasado al sector VIP)
+  pasó a `sector = 'comun'`: con el tope VIP en 0 no se podía sacar ("No quedan lugares en el VIP") y la web la mostraba en
+  una sección VIP aparte con Entradas vacía. Sigue marcada como VIP (`vip = true`). Probado con una compra que se deshizo.
+  Volver atrás: Panel → Precios y entradas → la entrada → Sector VIP (y subir el tope VIP en Datos del evento).
 - 2026-11-19 (pedido del dueño): fecha "Mala Costumbre X Vinicius" (27/11): entradas creadas a mano por SQL: FREE PASS (gratis,
   ingreso toda la noche, 400 lugares, 1 por DNI) y QR de premio (no se vende, 20). Tope de sala 400 (sin VIP).
   Probado en una transacción que se deshizo: la entrada gratis se saca bien. Sin barra (la maneja el lugar), con puerta.
