@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (versión 20261119001031).
 -- Barra y puerta por fecha (pedido del dueño, 19/11/2026): hay lugares donde la barra (o la puerta) la maneja el boliche.
 -- events.settings.bar_enabled / door_enabled (sin dato = sí). Al crear una fecha se pregunta; si no hay barra, no se copia
 -- la carta. my_events devuelve los dos datos para que la puerta y la barra sepan si están habilitadas en esa fecha.

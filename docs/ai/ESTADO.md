@@ -74,6 +74,12 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (pedido del dueño): fecha "Mala Costumbre X Vinicius" (27/11): entradas creadas a mano por SQL: FREE PASS (gratis,
+  ingreso toda la noche, 400 lugares, 1 por DNI) y QR de premio (no se vende, 20). Tope de sala 400 (sin VIP).
+  Probado en una transacción que se deshizo: la entrada gratis se saca bien. Sin barra (la maneja el lugar), con puerta.
+  `20261119001031_barra_y_puerta_por_fecha`: `owner_create_event` guarda `settings.bar_enabled/door_enabled` y no copia la
+  carta si no hay barra; `my_events` los devuelve. Panel, puerta y barra ocultan lo que la fecha no maneja.
+  Volver atrás: Panel → Datos del evento → "Qué manejamos en esta fecha" (prender Barra/Puerta).
 - 2026-11-18 (pedido del dueño): varias fechas. `20261118222703_qr_y_pagos_por_fecha`: un QR solo pasa en la puerta/barra de
   su fiesta (la app manda `x-mc-evento`; sin encabezado vale solo la fiesta de esta noche); la conciliación y las
   transferencias automáticas buscan la compra en todas las fechas reales y anotan el pago en la fiesta de la compra.
