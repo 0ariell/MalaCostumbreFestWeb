@@ -93,3 +93,21 @@ test('dueño: el mensaje va adelante del link; copiando varios, uno por párrafo
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Felicitaciones, este es el QR que ganaste: http\S*aaa111$/);
   await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/beneficios-mensaje.png` : 'test-results/beneficios-mensaje.png', fullPage: true });
 });
+
+test('dueño: regala una tanda puntual (sin consumo)', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  let body: Record<string, unknown> = {};
+  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([])));
+  await page.route(/rpc\/create_benefit/, (r) => { body = JSON.parse(r.request().postData() || '{}'); return r.fulfill(json(['t1'])); });
+  await page.goto('/panel/beneficios');
+  await page.fill('#bn-title', 'Premio');
+  const values = await page.locator('#bn-type option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+  for (const v of values) { await page.selectOption('#bn-type', v); if (await page.locator('#bn-batch').count()) break; }
+  await expect(page.locator('#bn-batch')).toBeVisible();
+  const batch = await page.locator('#bn-batch option').nth(2).getAttribute('value');
+  await page.selectOption('#bn-batch', batch!);
+  if (process.env.OUT) { await page.locator("#bn-batch").scrollIntoViewIfNeeded(); await page.locator("#bn-batch").evaluate((e) => e.scrollIntoView({ block: "center" })); await page.screenshot({ path: `${process.env.OUT}/beneficio-tanda.png` }); }
+  await page.getByRole('button', { name: /Crear y copiar/ }).click();
+  await expect.poll(() => body.p_batch).toBe(batch);
+});

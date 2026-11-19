@@ -47,10 +47,14 @@ export default function Beneficios() {
 
 function NewBenefit({ onCreated }: { onCreated: () => void }) {
   const db = useDB();
-  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '', message: '' });
+  const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', batchId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '', message: '' });
   const [busy, setBusy] = useState(false);
   const types = db.ticketTypes.filter((t) => !t.archivedAt);
   const products = db.products.filter((p) => p.active);
+  // Si la entrada tiene varias tandas se elige cuál regalar (p.ej. "PASS" sin consumo), aunque todavía no esté a la venta.
+  const typeSel = types.find((t) => t.id === f.ticketTypeId);
+  const tandas = db.batches.filter((b) => b.ticketTypeId === f.ticketTypeId).sort((a, b) => a.sortOrder - b.sortOrder);
+  const creditOf = (b: (typeof tandas)[number]) => b.barCredit ?? typeSel?.barCredit ?? 0;
   const categories = [...new Set(products.map((p) => p.category))];
   // Los números se escriben libres (se puede borrar el 1 y poner 3) y se acotan recién al crear.
   const links = Math.max(1, Math.min(200, Math.floor(Number(f.links)) || 1));
@@ -58,7 +62,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
   async function create() {
     setBusy(true);
     const r = await benefits.create({
-      title: f.title, kind: f.kind, links, ticketTypeId: f.ticketTypeId || undefined, quantity,
+      title: f.title, kind: f.kind, links, ticketTypeId: f.ticketTypeId || undefined, batchId: (f.kind === 'entrada' && tandas.length > 1 && f.batchId) || undefined, quantity,
       amount: f.amount || undefined, productId: f.productId || undefined, pct: f.pct || undefined, category: f.category || undefined, note: f.message.trim() || undefined,
       claimUntil: f.claimUntil ? new Date(f.claimUntil).toISOString() : undefined,
     });
@@ -87,9 +91,17 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
         <Field label="Nombre (para ustedes)" className="sm:col-span-2"><input id="bn-title" className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Sorteo historia 25/10" /></Field>
         {f.kind === 'entrada' && (
           <Field label="Entrada">
-            <select id="bn-type" className="input" value={f.ticketTypeId} onChange={(e) => setF({ ...f, ticketTypeId: e.target.value })}>
+            <select id="bn-type" className="input" value={f.ticketTypeId} onChange={(e) => setF({ ...f, ticketTypeId: e.target.value, batchId: '' })}>
               <option value="">Elegí…</option>
               {types.map((t) => <option key={t.id} value={t.id}>{t.name}{t.active === false ? ' (oculta en la web)' : ''}{t.sellable === false ? ' (para regalar)' : ''}</option>)}
+            </select>
+          </Field>
+        )}
+        {f.kind === 'entrada' && tandas.length > 1 && (
+          <Field label="Tanda" hint="Se puede regalar una tanda que todavía no está a la venta.">
+            <select id="bn-batch" className="input" value={f.batchId} onChange={(e) => setF({ ...f, batchId: e.target.value })}>
+              <option value="">La que esté a la venta</option>
+              {tandas.map((b) => <option key={b.id} value={b.id}>{b.name} · {creditOf(b) > 0 ? `con $${creditOf(b).toLocaleString('es-AR')} de consumo` : 'sin consumo'}{b.sold + b.reserved >= b.quota ? ' (sin lugares)' : ''}</option>)}
             </select>
           </Field>
         )}

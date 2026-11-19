@@ -71,6 +71,10 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (pedido del dueño): regalos por tanda. `20261119202110_regalo_por_tanda`: `benefits.batch_id`, `create_benefit_v2`
+  (+tanda) y `redeem_benefit` usa esa tanda aunque no esté a la venta. Panel → Beneficios → "Tanda". Datos: MC-63903 y MC-73150
+  (3 General regaladas) pasaron a la tanda PASS con saldo $0 (no habían gastado; ajuste en `wallet_txns`), y los 5 links
+  pendientes de "LLENAR SUCHT" salen en PASS. Volver atrás: `update benefits set batch_id = null`; saldos con ajuste inverso.
 - 2026-11-19 (pedido del dueño): el aviso de prueba sale igual a uno real (💸, dos líneas, portada de la próxima fecha).
   `20261119200336_aviso_prueba_completo` (solo `push_test`). Volver atrás: versión anterior en `20261119180524`.
 - 2026-11-19 (pedido del dueño): avisos más lindos. `20261119194710_avisos_mas_lindos` (solo `push_worker_batch`: título 💸/🎟️/🎁,
