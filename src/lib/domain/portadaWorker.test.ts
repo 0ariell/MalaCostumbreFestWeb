@@ -49,3 +49,16 @@ describe('worker de la portada', () => {
     expect(html).toBe(HTML);
   });
 });
+
+describe('función de Cloudflare Pages para la portada', () => {
+  it('usa la misma lógica y, si algo falla, devuelve la página tal cual', async () => {
+    const { onRequestGet } = await import('../../../functions/index');
+    db();
+    const next = async () => new Response(HTML, { headers: { 'content-type': 'text/html' } });
+    const ok = await onRequestGet({ request: new Request('https://w.example/?fecha=27-11'), env: {}, next });
+    expect(await ok.text()).toContain('27/11 · Vinicius');
+    db(false, true);
+    const failed = await onRequestGet({ request: new Request('https://w.example/'), env: {}, next });
+    expect(await failed.text()).toBe(HTML);
+  });
+});
