@@ -1,0 +1,24 @@
+import { test, expect } from '@playwright/test';
+import { install, login } from './mock';
+
+// Avisos al celular: solo dueños, con el botón para activarlos en este celular.
+if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height: 900 } });
+
+test('el dueño ve "Avisos al celular" y puede activarlos', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.goto('/panel/avisos');
+  await expect(page.getByRole('heading', { name: 'Avisos al celular' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activar en este celular' })).toBeVisible();
+  await expect(page.getByText('Venta · $20.000')).toBeVisible();
+  if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/avisos-${page.viewportSize()!.width}.png`, fullPage: true });
+});
+
+test('una pública no tiene la sección de avisos', async ({ page, context }) => {
+  await login(context, 'rrpp');
+  await install(page, { persona: 'rrpp', latency: 20 });
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.goto('/panel/avisos');
+  await expect(page.getByText('No tenés acceso a esta sección.')).toBeVisible();
+});

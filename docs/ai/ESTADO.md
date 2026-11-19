@@ -71,6 +71,12 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (pedido del dueño): avisos al celular para dueños. Migración `20261119180524_avisos_al_celular` (tablas `push_subscriptions`,
+  `push_outbox`, `private.push_keys`; disparador `orders_push_aviso` que encola un aviso por compra pagada, también gratis y
+  regalos, y nunca frena la venta; cron `enviar-avisos` cada minuto) y Edge Function `enviar-avisos` v1 (web push con clave
+  VAPID generada por la función y guardada en la base; nadie la vio). Panel → Avisos al celular (solo dueños).
+  Probado con una compra que se deshizo. Volver atrás: `alter table orders disable trigger orders_push_aviso` y
+  `select cron.unschedule('enviar-avisos')`; los dueños pueden apagar los avisos en su celular.
 - 2026-11-19 (revisión general, pedido del dueño): `20261119151446_revision_general` (solo funciones): crear una fecha no reparte
   lo copiado a otras fechas y toma el equipo vigente de las fechas abiertas; las tandas con horario se corren a la fecha nueva;
   la conciliación prefiere pagos de su propia fiesta. Volver atrás: versiones anteriores en `20261119001031` y `20261118222800/703`.

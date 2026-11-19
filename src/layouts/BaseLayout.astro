@@ -37,6 +37,7 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href={manifest} />
+    {manifest === '/panel.webmanifest' && <link rel="apple-touch-icon" href="/staff/icons/app-192.png" />}
     {manifest.startsWith('/staff/') && <>
       <link rel="apple-touch-icon" href="/staff/icons/app-192.png" />
       <script is:inline>

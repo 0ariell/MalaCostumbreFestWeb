@@ -62,6 +62,7 @@ export const NAV: NavItem[] = [
   { section: 'blacklist', label: 'Personas bloqueadas', icon: 'ban', perms: ['blacklist.manage'], group: 'Control' },
   { section: 'auditoria', label: 'Historial de cambios', icon: 'history', perms: ['audit.view'], group: 'Control' },
   { section: 'developer', label: 'Soporte técnico', icon: 'history', perms: ['developer.view'], group: 'Control' },
+  { section: 'avisos', label: 'Avisos al celular', short: 'Avisos', icon: 'alert', perms: ['users.manage'], roles: ['owner'], group: 'Control' },
   { section: 'bandeja', label: 'Bandeja de entrada', short: 'Bandeja', icon: 'mail', perms: ['inbox.view'], group: 'Control' },
 ];
 

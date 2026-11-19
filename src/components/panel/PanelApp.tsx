@@ -44,6 +44,7 @@ const HELP: Record<string, string> = {
   operacion: 'Incidentes, recordatorios previos y cierre seguro del evento, en un solo lugar.',
   developer: 'Errores técnicos capturados por la aplicación, con contexto y detalle para resolverlos.',
   pruebas: 'Una copia de la fiesta para probar compras, pagos, puerta y barra sin tocar nada real.',
+  avisos: 'Una notificación en tu celular por cada entrada o QR entregado, aunque tengas el panel cerrado.',
   bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para el owner.',
 };
 
@@ -59,6 +60,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   escaneos: () => import('./sections/Escaneos'),
   developer: () => import('./sections/Developer'),
   bandeja: () => import('./sections/Bandeja'),
+  avisos: () => import('./sections/Avisos'),
   pruebas: () => import('./sections/Pruebas'),
   personas: () => import('./sections/Personas'),
   analiticas: () => import('./sections/Analiticas'),
