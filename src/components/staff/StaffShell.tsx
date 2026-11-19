@@ -79,7 +79,7 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
         </div>
       </header>
       <EventLine perm={perm} />
-      <main id="contenido" className={`mx-auto px-4 pt-4 pb-24 ${wide ? 'max-w-[1920px] lg:px-6' : 'max-w-6xl'}`}><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}>{children}</ErrorBoundary></main>
+      <main id="contenido" className={`mx-auto px-4 pt-4 pb-24 ${wide ? 'max-w-[1920px] lg:px-6' : 'max-w-6xl'}`}><InstallApp appName={perm === 'bar.charge' ? 'Barra' : 'Puerta'} state={installation} /><ErrorBoundary area={`staff/${title}`}><FeatureGate perm={perm}>{children}</FeatureGate></ErrorBoundary></main>
       {dialog}
       <Toaster />
     </div>
@@ -114,5 +114,22 @@ function EventLine({ perm }: { perm: Permission }) {
       <span>Fecha: <b>{shortDate(current.date)}</b> · {current.venue}</span>
       <a href={`/panel/fechas?next=${encodeURIComponent(here)}`}>Cambiar</a>
     </p>
+  );
+}
+
+/** Fecha donde la barra (o la puerta) la maneja el lugar: la app no cobra ni escanea, y lo dice claro. */
+function FeatureGate({ perm, children }: { perm: Permission; children: ReactNode }) {
+  const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
+  useEffect(() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }, []);
+  const current = sandboxEventId ? undefined : list?.find((e) => e.id === activeEventId);
+  const off = current && (perm === 'bar.charge' ? !current.bar : perm === 'door.scan' ? !current.door : false);
+  if (!off) return <>{children}</>;
+  const what = perm === 'bar.charge' ? 'la barra' : 'la puerta';
+  return (
+    <section className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center" aria-labelledby="sin-funcion">
+      <h2 id="sin-funcion" className="staff-title text-[28px]">En esta fecha {what} la maneja el lugar</h2>
+      <p className="text-muted">El {shortDate(current.date)} en {current.venue} no {perm === 'bar.charge' ? 'cobramos con el sistema' : 'controlamos el ingreso con el sistema'}. Si es un error, un dueño lo cambia en el panel, en "Datos del evento".</p>
+      <a href={`/panel/fechas?next=${encodeURIComponent(location.pathname)}`} className="mt-2 inline-flex min-h-12 items-center rounded-full bg-chrome px-6 font-bold text-on-chrome">Cambiar de fecha</a>
+    </section>
   );
 }

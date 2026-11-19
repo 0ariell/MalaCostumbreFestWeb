@@ -15,6 +15,7 @@ import { EVENT_CONTENT } from '@/config/event';
 import { PageHeader } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
 import { ReadinessSummary, useReadiness } from './Estado';
+import { featuresOf } from '@/lib/domain/eventFeatures';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
@@ -31,11 +32,12 @@ export default function Resumen() {
 
 function StaffOverview() {
   const { user, can } = useSession();
+  const f = useDB((db) => featuresOf(db.settings), []);
   return <>
     <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} />
     <div className="flex flex-wrap gap-3">
-      {can('door.scan') && <LinkButton href="/staff/puerta" variant="primary">Control de ingreso</LinkButton>}
-      {can('bar.charge') && <LinkButton href="/staff/barra" variant="primary">Cobrar en barra</LinkButton>}
+      {f.door && can('door.scan') && <LinkButton href="/staff/puerta" variant="primary">Control de ingreso</LinkButton>}
+      {f.bar && can('bar.charge') && <LinkButton href="/staff/barra" variant="primary">Cobrar en barra</LinkButton>}
       <LinkButton href="/mi-cuenta">Mis entradas</LinkButton>
     </div>
   </>;
@@ -98,6 +100,7 @@ function OwnerOverview() {
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
   const outside = useOutsideSales();
   const s = eventSummary(db, outside.rows);
+  const f = featuresOf(db.settings);
   const live = db.tickets.filter((t) => t.status !== 'anulada');
   const inside = live.filter((t) => t.status === 'usada').length;
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
@@ -125,7 +128,7 @@ function OwnerOverview() {
         <PendingTransfers compact />
         {outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
 
-        <section aria-label="Números" className="overview-metrics">
+        <section aria-label="Números" className={`overview-metrics${f.bar ? '' : ' no-bar'}`}>
           <a className="overview-revenue" href="/panel/ventas">
             <Star size={180} className="overview-revenue-star" />
             <div className="overview-metric-label"><span>Recaudado</span><Icon name="chevron" size={20} /></div>
@@ -140,19 +143,19 @@ function OwnerOverview() {
             <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} thick />
             <p className="overview-metric-note">{inside} adentro · {live.length - inside} por entrar</p>
           </a>
-          <a href="/panel/barra" className="overview-bar">
+          {f.bar && <a href="/panel/barra" className="overview-bar">
             <div className="overview-metric-label"><span>Saldo de barra vendido</span><Icon name="glass" size={20} /></div>
             <p className="overview-amount num"><CountUp id="saldo-barra" value={s.barCreditSold} format={(n) => money(Math.round(n))} /></p>
             <p className="overview-metric-note">{money(s.barCreditUsed)} ya consumido</p>
             <span className="overview-card-link">Ver carta y ventas <Icon name="chevron" size={16} /></span>
-          </a>
+          </a>}
         </section>
 
         <div className="overview-workgrid">
           <TodoList todos={[...mailTodos, ...ownerTodos(db)]} />
           <div className="overview-side">
             <section aria-labelledby="quick-actions"><SectionLabel id="quick-actions">A mano</SectionLabel><div className="overview-shortcuts">
-              {can('config.edit') && <><a href="/panel/entradas"><Icon name="ticket" size={20} /><span>Precios y entradas<small>Tandas, cupos y disponibilidad</small></span><Icon name="chevron" size={16} /></a><a href="/panel/escaneos"><Icon name="scan" size={20} /><span>Escaneos de QR<small>El movimiento de puerta y barra</small></span><Icon name="chevron" size={16} /></a></>}
+              {can('config.edit') && <><a href="/panel/entradas"><Icon name="ticket" size={20} /><span>Precios y entradas<small>Tandas, cupos y disponibilidad</small></span><Icon name="chevron" size={16} /></a>{(f.door || f.bar) && <a href="/panel/escaneos"><Icon name="scan" size={20} /><span>Escaneos de QR<small>{f.door && f.bar ? 'El movimiento de puerta y barra' : f.door ? 'El movimiento de la puerta' : 'El movimiento de la barra'}</small></span><Icon name="chevron" size={16} /></a>}</>}
               {can('users.manage') && <a href="/panel/usuarios"><Icon name="users" size={20} /><span>Accesos del equipo<small>Cada persona, con su permiso</small></span><Icon name="chevron" size={16} /></a>}
             </div></section>
             <VibeStats />

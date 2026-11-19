@@ -283,6 +283,10 @@ export interface Settings {
   siteGateUntil?: string | null;
   /** Imagen de portada de la fecha (tarjeta de "¿Qué fecha?" y, más adelante, la web). */
   cover?: string;
+  /** ¿Manejamos la barra en esta fecha? (false: la maneja el lugar y todo lo de barra se oculta). Sin dato = sí. */
+  barEnabled?: boolean;
+  /** ¿Manejamos la puerta en esta fecha? Sin dato = sí. */
+  doorEnabled?: boolean;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

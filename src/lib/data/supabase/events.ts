@@ -18,6 +18,9 @@ export interface MyEvent {
   /** Personas vendidas y lugares a la venta: solo dueños y organizadores. */
   sold: number | null;
   quota: number | null;
+  /** ¿Manejamos barra y puerta en esta fecha? */
+  bar: boolean;
+  door: boolean;
 }
 
 export interface NewEventInput {
@@ -30,6 +33,8 @@ export interface NewEventInput {
   minAge: number;
   doorsOpen: string;
   cover: string | null;
+  bar: boolean;
+  door: boolean;
 }
 export interface CopyOptions { entradas: boolean; barra: boolean; equipo: boolean; comisiones: boolean; bloqueados: boolean }
 
@@ -68,6 +73,7 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
     id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
     capacity: Number(e.capacity) || 0, roles: (e.roles ?? []) as Role[],
     sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
+    bar: e.bar !== false, door: e.door !== false,
   }));
   try { localStorage.setItem(MINE_CACHE, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
   return ok(list);
@@ -97,6 +103,7 @@ export const events = {
       p_data: {
         name: input.name.trim(), starts_at: input.startsAt, venue: input.venue.trim(), address: input.address.trim(),
         capacity: input.capacity, min_age: input.minAge, doors_open: input.doorsOpen.trim(), cover: input.cover,
+        bar_enabled: input.bar, door_enabled: input.door,
       },
       p_copy: copy,
     });

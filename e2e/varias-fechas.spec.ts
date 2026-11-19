@@ -131,3 +131,31 @@ test('al entrar, "¿Qué fecha?" aparece sin recargar y sin mostrar antes el pan
   expect(documents).toBe(1);
   expect(await page.evaluate(() => (window as any).__shellSeen)).toBe(false);
 });
+
+test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo explica', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await page.route(/rest\/v1\/events\?/, async (r) => {
+    if (r.request().method() !== 'GET' || (new URL(r.request().url()).searchParams.get('select') ?? '').includes('(')) return r.fallback();
+    const row = { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00.000Z', venue: 'Vinicius', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', settings: { bar_enabled: false }, updated_at: new Date().toISOString() };
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([row]) });
+  });
+  await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ ...MINE[0], venue: 'Vinicius', bar: false, door: true }]) }));
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.goto('/panel');
+  await expect(page.locator('main#contenido h1')).toBeVisible();
+  await expect(page.getByText('Saldo de barra vendido')).toHaveCount(0);
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  if (mobile) await page.getByRole('button', { name: 'Más' }).click();
+  const menu = mobile ? page.locator('dialog[open]') : page.locator('aside');
+  await expect(menu.getByRole('link', { name: 'Datos del evento' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: /Barra: carta|Control de barra|Cobrar en barra/ })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Control de ingreso' })).toHaveCount(1);
+  await shot(page, `sin-barra-menu-${page.viewportSize()!.width}`);
+  await page.goto('/panel/evento');
+  await expect(page.getByRole('switch', { name: /^Barra/ })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /^Puerta/ })).toBeChecked();
+  await page.goto('/staff/barra');
+  await expect(page.getByRole('heading', { name: 'En esta fecha la barra la maneja el lugar' })).toBeVisible();
+  await shot(page, `sin-barra-staff-${page.viewportSize()!.width}`);
+});
