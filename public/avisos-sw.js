@@ -12,8 +12,14 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     tag: data.tag || undefined,
+    renotify: !!data.tag,
+    // Imagen grande al desplegar (la portada de la fecha o el flyer de la marca), ícono de la app y estrella blanca arriba.
+    image: data.image || '/brand/mala-costumbre-ttf-board.jpg',
     icon: '/staff/icons/app-192.png',
-    badge: '/staff/icons/app-192.png',
+    badge: '/staff/icons/badge-96.png',
+    vibrate: [180, 80, 180],
+    timestamp: Date.now(),
+    actions: [{ action: 'ver', title: 'Ver ventas' }],
     data: { url: data.url || '/panel' },
   }));
 });

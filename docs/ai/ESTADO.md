@@ -71,6 +71,10 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (pedido del dueño): avisos más lindos. `20261119194710_avisos_mas_lindos` (solo `push_worker_batch`: título 💸/🎟️/🎁,
+  segunda línea con fecha y "llevás N entradas", portada como imagen) y `enviar-avisos` v2 (manda la imagen). La web
+  (`public/avisos-sw.js`) suma imagen grande, estrella blanca en la barra, botón "Ver ventas" y vibración. Que baje desde
+  arriba lo decide Android (ajuste "ventana emergente"; pasos en Panel → Avisos al celular).
 - 2026-11-19 (pedido del dueño): avisos al celular para dueños. Migración `20261119180524_avisos_al_celular` (tablas `push_subscriptions`,
   `push_outbox`, `private.push_keys`; disparador `orders_push_aviso` que encola un aviso por compra pagada, también gratis y
   regalos, y nunca frena la venta; cron `enviar-avisos` cada minuto) y Edge Function `enviar-avisos` v1 (web push con clave

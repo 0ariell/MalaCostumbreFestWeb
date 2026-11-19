@@ -62,13 +62,25 @@ export default function Avisos() {
           </>
         )}
       </Card>
+      {state === 'activo' && /Android/i.test(navigator.userAgent) && (
+        <Card className="mt-4 max-w-2xl">
+          <CardTitle>Que aparezca arriba de la pantalla</CardTitle>
+          <p className="text-[15px] text-muted">Si el aviso solo vibra y no baja desde arriba, Android lo tiene en modo discreto. Se cambia una vez:</p>
+          <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-6 text-[15px]">
+            <li>Mantené apretado un aviso de Mala Costumbre → tocá el engranaje (o <b>Ajustes de notificaciones</b>).</li>
+            <li>Elegí <b>Alertar</b> o <b>Predeterminado</b> (no "Silencioso").</li>
+            <li>Activá <b>Mostrar como ventana emergente</b> (en algunos celulares: <b>Ventana emergente</b> o <b>Mostrar en pantalla</b>).</li>
+          </ol>
+          <p className="mt-3 text-sm text-muted">Después tocá "Mandarme uno de prueba" para verlo.</p>
+        </Card>
+      )}
       <Card className="mt-4 max-w-2xl">
         <CardTitle>Cómo se ven</CardTitle>
         <ul className="flex flex-col gap-2 text-[15px]">
-          <li><b>Venta · $20.000</b><span className="block text-muted">2× ENTRADA GENERAL · Lucía Fernández · pública Tomi · Sucht 20/11</span></li>
-          <li><b>QR gratis entregado</b><span className="block text-muted">1× FREE VIP · Juan Pérez · Vinicius 27/11</span></li>
+          <li><b>💸 Venta · $20.000</b><span className="block text-muted">2× ENTRADA GENERAL · Lucía Fernández · pública Tomi</span><span className="block text-muted">Sucht 20/11 · llevás 124 entradas</span></li>
+          <li><b>🎟️ QR gratis entregado</b><span className="block text-muted">1× FREE VIP · Juan Pérez</span><span className="block text-muted">Vinicius 27/11 · llevás 32 entradas</span></li>
         </ul>
-        <p className="mt-3 text-sm text-muted">Cada dueño lo activa en su celular (y en todos los que quiera). Al tocar el aviso se abre Ventas.</p>
+        <p className="mt-3 text-sm text-muted">Al desplegarlo se ve la portada de la fecha. Cada dueño lo activa en su celular (y en todos los que quiera). Al tocar el aviso se abre Ventas.</p>
       </Card>
     </>
   );
