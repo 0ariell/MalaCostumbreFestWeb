@@ -54,6 +54,9 @@ export function cachedPublicEvents(): PublicEventLite[] {
 }
 /** Fecha pedida por el link que todavía no se pudo resolver (primera visita): la portada la resuelve y recarga una vez. */
 export let pendingWebSlug: string | null = null;
+function rememberWebEvent(id: string) {
+  try { sessionStorage.setItem(WEB_FECHA_KEY, id); localStorage.setItem(`${WEB_FECHA_KEY}-compartida`, JSON.stringify({ id, at: Date.now() })); } catch { /* sin almacenamiento */ }
+}
 function readWebEvent(): string | null {
   if (typeof window === 'undefined' || /^\/(panel|staff)(\/|$)/.test(window.location?.pathname ?? '')) return null;
   const list = cachedPublicEvents().filter((e) => !eventEnded(e.startsAt));
@@ -61,12 +64,18 @@ function readWebEvent(): string | null {
     const asked = new URLSearchParams(window.location.search).get('fecha')?.trim().toLowerCase() ?? '';
     if (asked) {
       const id = UUID_RE.test(asked) ? asked : list.find((e) => e.slug === asked.replace('/', '-'))?.id;
-      if (id) { sessionStorage.setItem(WEB_FECHA_KEY, id); return id; }
+      if (id) { rememberWebEvent(id); return id; }
       pendingWebSlug = asked;
     }
     // La que venía mirando, salvo que ya haya terminado (la lista guardada no la tiene más).
     const kept = sessionStorage.getItem(WEB_FECHA_KEY);
     if (kept && UUID_RE.test(kept) && (!list.length || list.some((e) => e.id === kept))) return kept;
+    // Otra pestaña del mismo navegador (link del mail de confirmación, vuelta de Mercado Pago): la fecha elegida hace menos de un día.
+    const shared = JSON.parse(localStorage.getItem(`${WEB_FECHA_KEY}-compartida`) || 'null') as { id?: string; at?: number } | null;
+    if (shared?.id && UUID_RE.test(shared.id) && Date.now() - Number(shared.at) < 864e5 && (!list.length || list.some((e) => e.id === shared.id))) {
+      sessionStorage.setItem(WEB_FECHA_KEY, shared.id);
+      return shared.id;
+    }
   } catch { /* sin almacenamiento */ }
   return list[0]?.id ?? null;
 }

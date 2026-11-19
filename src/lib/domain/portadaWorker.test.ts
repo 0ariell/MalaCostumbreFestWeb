@@ -19,7 +19,7 @@ function db(gate = false, fail = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) throw new Error('caída');
     if (url.includes('select=settings')) return Response.json([{ settings: gate ? { site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } : {} }]);
-    return Response.json(LIST);
+    return Response.json(gate ? LIST.map((e) => ({ ...e, settings: { ...e.settings, site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } })) : LIST);
   }));
 }
 afterEach(() => vi.unstubAllGlobals());
@@ -42,6 +42,13 @@ describe('worker de la portada', () => {
     db(true);
     const html = await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text();
     expect(html).not.toMatch(/Vinicius|Sucht|27\/11|20\/11/);
+  });
+  it('la pantalla de espera es de cada fecha', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('select=settings')
+      ? [{ settings: {} }]
+      : [LIST[0], { ...LIST[1], settings: { site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } }])));
+    expect(await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text()).not.toMatch(/Vinicius|27\/11/);
+    expect(await (await worker.fetch(new Request('https://w.example/'), env())).text()).toContain('20/11 · Sucht');
   });
   it('si la base falla, responde la página tal cual', async () => {
     db(false, true);

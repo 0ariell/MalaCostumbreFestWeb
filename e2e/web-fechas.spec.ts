@@ -60,3 +60,13 @@ test('con una sola fecha no aparece el selector', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Elegí la noche' })).toHaveCount(0);
 });
+
+test('otra pestaña del mismo navegador (mail de confirmación, vuelta de Mercado Pago) sigue en la noche elegida', async ({ page, context }) => {
+  await twoNights(page);
+  await page.goto(`/?fecha=${E27}`);
+  await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+  const other = await context.newPage();
+  await twoNights(other);
+  await other.goto('/');
+  await expect(other.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+});

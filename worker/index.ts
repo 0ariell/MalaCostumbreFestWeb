@@ -46,11 +46,13 @@ export default {
     try {
       const type = asset.headers.get('content-type') || '';
       if (request.method !== 'GET' || !asset.ok || !type.includes('text/html')) return asset;
-      const [gate, list] = await Promise.all([gateIsActive(env), upcoming(env).catch(() => [])]);
+      const list = await upcoming(env).catch(() => []);
+      const ev = pickPreviewEvent(list, new URL(request.url).searchParams.get('fecha'));
+      // La pantalla de espera es de cada fecha: manda la de la fecha que se comparte (sin fecha, la principal).
+      const gate = ev ? isGateActiveRaw(ev.settings ?? null) : await gateIsActive(env);
       let html: string;
       if (gate) html = neutralizePreview(await asset.text());
       else {
-        const ev = pickPreviewEvent(list, new URL(request.url).searchParams.get('fecha'));
         if (!ev) return asset;
         html = eventPreview(await asset.text(), ev);
       }
