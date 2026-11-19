@@ -2,31 +2,18 @@
 
 Actualizado: 2026-10-26 · rama `0ariell/director-claude` · lo mantiene el director (Claude).
 
-## Misión en curso (2026-11-18): varias fechas (27/11 además del 20/11)
-Plan: `docs/ai/plan-multifiesta.md`. Decisiones del dueño: todo separado por fiesta en el panel; públicas y equipo
-compartidos entre fechas; un QR vale solo en su fiesta. Panel con "¿Qué fecha?" + "Nueva fecha"; Puesta en marcha
-fuera del menú (aparece al crear una fecha). La web (próximas fechas) se planea y hace después.
-- [x] Servidor: `supabase/pendientes/20261118120000_qr_y_pagos_por_fecha.sql` y `20261118120100_nueva_fecha_y_equipo_compartido.sql`,
-  pruebas `99w`, `99x` (y `99k` manda el encabezado). `test-db` verde.
-- [x] Panel y staff: `/panel/fechas`, `/panel/nueva-fecha`, fecha en el menú, aviso en puerta/barra si la de esta noche es otra.
-  `npm test` 285 ok, e2e 202 + `e2e/varias-fechas.spec.ts` ok, `astro check` sin errores.
-- [x] Migraciones aplicadas en producción (`20261118222703`, `20261118222800`; sin DROP: `create or replace trigger`).
-- [x] Al entrar siempre pregunta la fecha (dueños) y "Cambiar de fecha" en el menú (pedido del dueño).
-- [x] PR #175 y #176 mergeados. El dueño creó la fecha 27/11 desde el panel.
-- [x] Puesta en marcha en Inicio y en el menú mientras la fecha está en borrador; abrir la venta con pasos de la fecha
-  sin hacer pide "¿Estás seguro?" con la lista y "Abrir igual" (pedido del dueño, PR #176).
-- [x] Web con varias fechas (pedido del dueño 19/11): selector de noche arriba de la portada (solo con 2+ fechas a la venta),
-  link por fecha `/fecha/27-11` (→ `/?fecha=27-11`, se resuelve con la lista de fechas), la pestaña recuerda la fecha
-  (compra y Mis entradas), carrito por fecha, textos de fecha/lugar/cuenta regresiva desde la base, mapa de Sucht solo en
-  Sucht, "Para el Vie 27.11 · Vinicius" en la compra, selector en Mis entradas. La web pública ya no manda `x-mc-evento`.
-  Pruebas `e2e/web-fechas.spec.ts`. Una fecha en borrador no aparece hasta abrir la venta.
-- [x] Vista previa al compartir: el worker de la portada pone fecha, lugar y portada de la noche del link (o de la próxima);
-  con la web cerrada no dice fecha. Pruebas `gatePreview.test.ts` y `portadaWorker.test.ts`.
-- [ ] **Bloqueo (Cloudflare, dueño):** en producción "/" sale de la caché de Cloudflare (`cf-cache-status: HIT`, también con
-  `?fecha=` distinto) y el worker no corre para "/": la vista previa por fecha (y la de la pantalla de espera, desde antes)
-  no se aplica. El código está listo y probado. Revisar en dash.cloudflare.com → Workers → `malacostumbrefestweb`:
-  Builds (fallan en los PR) y que la ruta del dominio use el worker; y en el dominio, Caching → Cache Rules (que "/" no se
-  cachee antes del worker). Probado el 19/11: una Pages Function no aplica (el sitio es Workers); se quitó.
+## Misión en curso (2026-11-19): revisión general antes del 20/11
+Varias fechas quedó terminado (resumen en `HISTORIAL.md`, misión 5; plan en `docs/ai/plan-multifiesta.md`).
+- [x] Relevamiento: datos de producción sanos (sin sobreventa, reservas trabadas ni pagadas sin QR; mails enviados; crons ok).
+- [x] Revisión de código (code-review medium sobre 3428624..HEAD): 8 hallazgos, todos arreglados en `20261119160000_revision_general`
+  y en el front (fecha web compartida entre pestañas, staff sale de una fecha terminada, reintento de la lista de fechas,
+  pantalla de espera por fecha en la vista previa).
+- [ ] **Dueño:** el webhook de Mercado Pago sigue rechazando por `firma_no_coincide` (último 19/11 04:51 ART). Las compras con
+  tarjeta igual se confirman en 1-2 min por la conciliación automática. Arreglo: volver a copiar la clave secreta del webhook
+  en Supabase (`MP_WEBHOOK_SECRET`) y probar con "Simular notificación" en Mercado Pago.
+- [ ] **Dueño (Cloudflare):** "/" sale de la caché y el worker no corre: la vista previa por fecha no se aplica en producción.
+  Revisar Workers → `malacostumbrefestweb` (Builds) y Caching → Cache Rules del dominio.
+- [ ] MC-57814 (10k, DNI 47.790.602) confirmada a mano sin transferencia que la respalde: el dueño decide (cobrar o anular).
 
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).
@@ -84,6 +71,14 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-19 (revisión general, pedido del dueño): `20261119151446_revision_general` (solo funciones): crear una fecha no reparte
+  lo copiado a otras fechas y toma el equipo vigente de las fechas abiertas; las tandas con horario se corren a la fecha nueva;
+  la conciliación prefiere pagos de su propia fiesta. Volver atrás: versiones anteriores en `20261119001031` y `20261118222800/703`.
+Los anteriores al 15/11 están en `HISTORIAL.md` ("Cambios en producción, archivo").
+- 2026-11-19 (pedido del dueño): fecha Vinicius ya en venta. La entrada "FREE VIP" (que el dueño había pasado al sector VIP)
+  pasó a `sector = 'comun'`: con el tope VIP en 0 no se podía sacar ("No quedan lugares en el VIP") y la web la mostraba en
+  una sección VIP aparte con Entradas vacía. Sigue marcada como VIP (`vip = true`). Probado con una compra que se deshizo.
+  Volver atrás: Panel → Precios y entradas → la entrada → Sector VIP (y subir el tope VIP en Datos del evento).
 - 2026-11-19 (pedido del dueño): fecha "Mala Costumbre X Vinicius" (27/11): entradas creadas a mano por SQL: FREE PASS (gratis,
   ingreso toda la noche, 400 lugares, 1 por DNI) y QR de premio (no se vende, 20). Tope de sala 400 (sin VIP).
   Probado en una transacción que se deshizo: la entrada gratis se saca bien. Sin barra (la maneja el lugar), con puerta.
@@ -107,35 +102,6 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   a alguien sin acceso activo. Conserva cuenta, código e historial; no reactiva a nadie hasta la acción del dueño.
   `conciliar-auto` v5 recupera pagos MP aprobados sin webhook; `mp-webhook` v16 agrega diagnóstico de rechazos
   sin exponer secretos. Riesgos, evidencia y vuelta atrás: `docs/ai/incidentes/2026-11-16-pagos.md`.
-- 2026-10-27 (sesión en la nube, pedido directo del dueño): secciones "Usuarios registrados" y "Analíticas de la web"
-  del panel (solo dueños). Migraciones `20261027185556_analiticas` (tabla `page_events` + `track_page_events` +
-  `site_analytics`) y `20261027185616_usuarios_registrados` (`registered_users`). Solo agregan; no tocan datos.
-  La web pública mide visitas/clics/scroll sin Google (src/lib/analytics). Volver atrás: sacar el `<script>` de
-  `WebLayout.astro` deja de medir; las funciones nuevas no las usa nada más.
-  Ese día también `20261027200555_usuarios_cornudos_infieles` (agrega "cornudo o infiel" a `registered_users`).
-- 2026-10-31 (pedido directo del dueño): tiempo real en todo el panel y apps de staff. `20261031074621_tiempo_real`:
-  disparador `zz_avisar_cambio` en 39 tablas que manda `realtime.send` al canal privado `cambios:<fiesta>` (solo el nombre
-  de la tabla; escucha el equipo, política `cambios_read`). `20261031074626_stock_en_vivo`: `bar_stock_left`.
-  Ojo: Realtime crea las tablas diarias de mensajes solo cuando hay alguien conectado; si nadie entra por días, el
-  primer panel que se abre las crea (comprobado). Volver atrás: el front sigue con su sondeo si no hay canal; los
-  avisos nunca hacen fallar un cambio.
-- 2026-11-03: `20261103043145_mp_detalle_transferencias` (columna `mp_payments.detail` + `recon_ingest`) y
-  `conciliar-auto` v2 guardan el detalle completo de las transferencias que entran (solo dueños). Hallazgo: entre
-  cuentas de Mercado Pago llega el CUIL y el mail de quien manda; desde un banco al CVU llega el CUIL de la cuenta
-  receptora (el dueño), sin el que manda ni el motivo, solo monto, hora y un ID de operación (e2e_id).
-- 2026-11-03: `20261103050137_transferencias_automaticas`: la conciliación (ahora cada 2 min) confirma sola las compras
-  por transferencia cuando entra una transferencia de Mercado Pago con el DNI (del CUIL) o el mail del comprador y el
-  mismo monto; `transfer_suggestions` sugiere el pago probable en el panel. Función `mp-reporte` (diagnóstico,
-  solo con la clave interna) y en Mercado Pago quedaron creadas las configuraciones de reportes de liquidaciones y
-  movimientos, sin programación automática. Volver atrás: `recon_finish` anterior (sin `auto_confirm_transfers`).
-- 2026-11-03: el dueño cargó `MP_WEBHOOK_SECRET` en Supabase (clave secreta del webhook de Mercado Pago). Desde ahora
-  `mp-webhook` rechaza con 401 los avisos sin firma válida (comprobado con un aviso falso). Si la clave estuviera mal,
-  los avisos reales también darían 401. Corrección 16/11: esa versión de la conciliación solo confirmaba transferencias;
-  no recuperaba compras MP sin webhook. No borrar el secreto para resolver un rechazo: diagnosticar la firma.
-- 2026-11-10 (pedido del dueño, con plano): mesas rearmadas en la base. RAKATA, GASOLINA y REPLAY a $250.000 con
-  $200.000 de consumo; ROMPE, PERREO y SAFAERA a $200.000 con $150.000. RAKATA marcada "vendida por fuera" (ya se vendió
-  una detrás del DJ). LA MALA archivada (no se vende ni aparece en el mapa); su pase regalado MC-90856 se redujo
-  de 25 a 10 ingresos (15 lugares de invitado anulados, ninguno usado; saldo de barra sin tocar). Volver atrás: Panel → Precios y entradas (restaurar LA MALA y editar precios).
 - 2026-11-15 (pedido del dueño): `20261115032059_mesas_pago_completo`. Columna `ticket_types.allow_deposit` (por defecto
   false = pago completo); `create_sales_link` rechaza señas si el producto no la admite y `create_sales_link_order_for`
   no deja usar un link con seña viejo de un producto que ahora se paga completo. Las 17 mesas/vouchers quedaron en pago

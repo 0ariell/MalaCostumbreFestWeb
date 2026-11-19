@@ -27,7 +27,7 @@ export function publicEvents(): Promise<PublicEvent[] | null> {
       try { localStorage.setItem(PUBLIC_EVENTS_KEY, JSON.stringify(list.map(({ id, slug, startsAt }) => ({ id, slug, startsAt })))); } catch { /* sin almacenamiento */ }
       return list;
     } catch { return null; }
-  })();
+  })().then((l) => { if (!l) inflight = null; return l; });
   return inflight;
 }
 

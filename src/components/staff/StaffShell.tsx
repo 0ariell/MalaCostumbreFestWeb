@@ -96,11 +96,27 @@ const isTonight = (e: MyEvent, now = Date.now()) => { const t = new Date(e.date)
 function EventLine({ perm }: { perm: Permission }) {
   const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
   useEffect(() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }, []);
+  // La fecha abierta en este celular ya terminó y hay una sola próxima: se pasa sola a esa.
+  const finished = list?.find((e) => e.id === activeEventId && isPast(e));
+  const onlyNext = list?.filter((e) => !isPast(e));
+  useEffect(() => {
+    if (!sandboxEventId && finished && onlyNext?.length === 1) chooseEvent(onlyNext[0].id, location.pathname);
+  }, [finished?.id, onlyNext?.length]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (sandboxEventId || !list) return null;
   const current = list.find((e) => e.id === activeEventId);
   const upcoming = list.filter((e) => !isPast(e));
   const tonight = list.find((e) => isTonight(e) && e.id !== activeEventId && e.roles.some((r) => r === 'owner' || (perm === 'door.scan' ? r === 'puerta' : r === 'barra')));
   const here = location.pathname;
+  // La fecha abierta en este celular ya terminó: con una sola fecha próxima se pasa sola; con varias, se pide elegir.
+  if (current && isPast(current) && upcoming.length > 0 && !tonight) {
+    if (upcoming.length === 1) return null; // se pasa sola (ver el efecto de arriba)
+    return (
+      <div role="alert" className="staff-event-alert">
+        <p><b>La fiesta del {shortDate(current.date)} ya terminó.</b> Elegí la fecha con la que vas a trabajar.</p>
+        <a className="staff-event-switch inline-flex items-center" href={`/panel/fechas?next=${encodeURIComponent(here)}`}>Elegir fecha</a>
+      </div>
+    );
+  }
   if (tonight)
     return (
       <div role="alert" className="staff-event-alert">
