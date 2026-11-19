@@ -25,6 +25,9 @@ export default function NuevaFecha() {
   }));
   const [from, setFrom] = useState(activeEventId);
   const [copy, setCopy] = useState<CopyOptions>({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true });
+  // ¿Qué manejamos nosotros en esta fecha? En algunos lugares la barra (o la puerta) es del boliche.
+  const [bar, setBar] = useState<'si' | 'no'>('si');
+  const [door, setDoor] = useState<'si' | 'no'>('si');
   const [cover, setCover] = useState<{ url: string | null; preview: string | null; busy: boolean; error: string }>({ url: null, preview: null, busy: false, error: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,7 +64,7 @@ export default function NuevaFecha() {
 
   async function create() {
     setBusy(true); setError('');
-    const r = await events.create(from, { ...form, startsAt, cover: cover.url }, copy);
+    const r = await events.create(from, { ...form, startsAt, cover: cover.url, bar: bar === 'si', door: door === 'si' }, { ...copy, barra: copy.barra && bar === 'si' });
     if (!r.ok) { setBusy(false); setError(r.error); return; }
     chooseEvent(r.value, '/panel/estado');
   }
@@ -107,8 +110,15 @@ export default function NuevaFecha() {
             <Choice name="copiar-de" label="Copiar de" value={from} onChange={setFrom}
               options={sources.slice(0, 4).map((e) => ({ value: e.id, label: `${shortDate(e.date)} · ${e.venue || e.name}`, detail: e.name }))} columns={2} />
           )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Choice name="maneja-barra" label="¿Van a manejar la barra?" value={bar} onChange={setBar}
+              options={[{ value: 'si', label: 'Sí', detail: 'Cobramos con el sistema' }, { value: 'no', label: 'No', detail: 'La maneja el lugar' }]} columns={2} />
+            <Choice name="maneja-puerta" label="¿Van a manejar la puerta?" value={door} onChange={setDoor}
+              options={[{ value: 'si', label: 'Sí', detail: 'Escaneamos los QR' }, { value: 'no', label: 'No', detail: 'La maneja el lugar' }]} columns={2} />
+          </div>
+          <p className="-mt-2 text-[14px] text-muted">Lo que no manejen no aparece en el panel de esta fecha. Se puede cambiar después en "Datos del evento".</p>
           <div className="flex flex-col gap-2">
-            {COPY_LABELS.map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
+            {COPY_LABELS.filter((c) => c.key !== 'barra' || bar === 'si').map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
           </div>
           <p className="text-[14px] text-muted">La fecha nace en <b className="text-ink">borrador</b>: no aparece en la web hasta que abras la venta. Al crearla, el panel pasa a esta fecha y te muestra qué falta para vender.</p>
           {error && <p role="alert" className="text-[14px] font-medium text-bad-ink">{error}</p>}

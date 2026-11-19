@@ -508,3 +508,6 @@ body.panel-light .panel-shell {
   .fecha-skeleton { animation: none; }
 }
 @media (min-width: 640px) { .fecha-new { min-height: 100%; } }
+/* Fecha sin barra (la maneja el lugar): las cifras se reparten en dos tarjetas. */
+.overview-metrics.no-bar .overview-capacity { grid-column: span 2; }
+@media (min-width: 1024px) { .overview-metrics.no-bar { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } .overview-metrics.no-bar .overview-capacity { grid-column: auto; } }

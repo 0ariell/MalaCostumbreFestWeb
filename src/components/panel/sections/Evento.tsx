@@ -2,7 +2,8 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { useState } from 'react';
 import { api, useDB } from '@/lib/data';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Field, Switch } from '@/components/ui/primitives';
+import { Card, CardTitle, Field, Switch, ToggleRow } from '@/components/ui/primitives';
+import { featuresOf } from '@/lib/domain/eventFeatures';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
@@ -104,6 +105,7 @@ function EventoForm() {
           </div>
         </Card>
       </div>
+      <FeaturesCard />
       <CoverCard />
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
@@ -128,6 +130,32 @@ function EventoForm() {
       </Card>
       {dialog}
     </>
+  );
+}
+
+/** Qué manejamos en esta fecha: barra y puerta. Lo apagado desaparece del panel y de las apps de esa fecha. */
+function FeaturesCard() {
+  const settings = useDB((d) => d.settings);
+  const f = featuresOf(settings);
+  const { confirm, dialog } = useConfirm();
+  const [busy, setBusy] = useState<'bar' | 'door' | null>(null);
+  async function toggle(which: 'bar' | 'door', on: boolean) {
+    const what = which === 'bar' ? 'la barra' : 'la puerta';
+    if (!on && !(await confirm({ title: `¿${what === 'la barra' ? 'Apagar la barra' : 'Apagar la puerta'} en esta fecha?`, text: `Todo lo de ${what} desaparece del panel y la app de ${what} deja de funcionar en esta fecha. Lo que ya se cargó no se borra: si la volvés a prender, vuelve igual.`, ok: 'Apagar', danger: true }))) return;
+    setBusy(which);
+    report(await api.updateSettings(which === 'bar' ? { barEnabled: on } : { doorEnabled: on }), on ? `${what[0].toUpperCase()}${what.slice(1)} prendida.` : `${what[0].toUpperCase()}${what.slice(1)} apagada.`);
+    setBusy(null);
+  }
+  return (
+    <Card className="mt-4">
+      <CardTitle>Qué manejamos en esta fecha</CardTitle>
+      <p className="mb-3 max-w-[64ch] text-sm text-muted">En algunos lugares la barra o la puerta las maneja el boliche. Lo que apagues desaparece del panel y de las apps de esta fecha.</p>
+      <div className="flex flex-col gap-2">
+        <ToggleRow label="Barra" detail={f.bar ? 'Cobramos la barra con el sistema: carta, cajas y saldo de las entradas.' : 'La maneja el lugar: no aparece nada de barra.'} checked={f.bar} disabled={busy !== null} onChange={(v) => void toggle('bar', v)} />
+        <ToggleRow label="Puerta" detail={f.door ? 'Escaneamos los QR en la entrada.' : 'La maneja el lugar: no aparece nada de puerta.'} checked={f.door} disabled={busy !== null} onChange={(v) => void toggle('door', v)} />
+      </div>
+      {dialog}
+    </Card>
   );
 }
 

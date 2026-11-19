@@ -10,7 +10,8 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
-import { canOpenPanel, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { canOpenPanel, featureOk, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
 import { useSlidingSelection } from './useSlidingSelection';
@@ -164,6 +165,8 @@ function PanelShell({ section }: { section: string }) {
   const session = useSession();
   const load = useLoadState();
   const event = useDB((db) => db.event);
+  const settings = useDB((db) => db.settings);
+  const features = featuresOf(settings);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
@@ -251,13 +254,14 @@ function PanelShell({ section }: { section: string }) {
       </div>
     );
 
-  const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles));
+  // Lo que la fecha no maneja (barra o puerta del lugar) no aparece ni se puede abrir.
+  const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles) && featureOk(n, features));
   // "Puesta en marcha" vuelve al menú mientras la fecha está en preparación.
   const items = allowedItems.map((n) => (n.section === 'estado' && event.status === 'borrador' ? { ...n, hidden: false } : n)).filter((n) => !n.hidden);
   const current = allowedItems.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
 
-  const groups = menusByRole(items, roles, session.can);
+  const groups = menusByRole(items, roles, session.can, features);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
   const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
   const eventStatus = event.status === 'en_venta' ? 'Venta abierta' : event.status === 'pausada' ? 'Venta pausada' : event.status === 'agotado' ? 'Entradas agotadas' : event.status === 'finalizado' ? 'Evento finalizado' : 'En preparación';

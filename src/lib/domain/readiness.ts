@@ -1,4 +1,5 @@
 import type { DB } from './types';
+import { featuresOf } from './eventFeatures';
 
 /**
  * "Puesta en marcha": qué falta para abrir la venta, calculado de los datos reales.
@@ -33,6 +34,8 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
   const typesWithoutPrice = currentTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && (b.free || b.price > 0) && b.quota > 0));
   const seats = currentTypes.reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
   const ev = db.event;
+  // Barra o puerta del lugar: no se piden en esta fecha.
+  const f = featuresOf(db.settings);
 
   const items: ReadyItem[] = [
     { id: 'owner', title: 'Tu cuenta de dueño', why: 'Sin dueño nadie puede configurar ni ver la plata.', state: 'ok', required: true },
@@ -53,14 +56,14 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
             : { state: 'ok' }),
     },
     {
-      id: 'equipo', title: 'Equipo con accesos', why: 'Públicas para vender y al menos una persona de puerta para controlar el ingreso.', href: '/panel/usuarios', required: true,
-      ...(door ? { state: 'ok', ...(sellers ? {} : { detail: 'Sin públicas: solo vende el dueño' }) } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
+      id: 'equipo', title: 'Equipo con accesos', why: f.door ? 'Públicas para vender y al menos una persona de puerta para controlar el ingreso.' : 'Públicas para vender. La puerta la maneja el lugar.', href: '/panel/usuarios', required: true,
+      ...(door || !f.door ? { state: 'ok', ...(sellers ? {} : { detail: 'Sin públicas: solo vende el dueño' }) } : { state: 'todo', detail: [!sellers && 'sin públicas ni organizadores', !door && 'sin nadie de puerta', invited && `${invited} ${invited === 1 ? 'invitación espera' : 'invitaciones esperan'} que se registren`].filter(Boolean).join(' · ') }),
     },
-    {
+    ...(!f.bar ? [] : [{
       id: 'barra', title: 'Carta de la barra', why: 'Necesaria si venden entradas con saldo de barra o cobran la barra con el sistema.', href: '/panel/barra',
       required: currentTypes.some((t) => t.barCredit > 0),
-      ...(db.products.some((p) => p.active) ? { state: 'ok' } : { state: 'todo', detail: 'Sin productos cargados' }),
-    },
+      ...(db.products.some((p) => p.active) ? { state: 'ok' as const } : { state: 'todo' as const, detail: 'Sin productos cargados' }),
+    }]),
     { id: 'pagos', title: 'Cobro online con Mercado Pago', why: 'Las entradas se pagan por Mercado Pago o transferencia: sin esto no hay cobro con tarjeta.', plan: 'Etapa 3', required: true, state: flags.onlinePayments ? 'ok' : 'external', detail: flags.onlinePayments ? undefined : 'Cuenta de MP del proyecto + credenciales + prueba completa' },
     { id: 'mails', title: 'Mails con dominio propio', why: 'Que el mail de la entrada llegue y no caiga en spam.', plan: 'Etapa 4', required: true, state: flags.ownEmail ? 'ok' : 'external', detail: flags.ownEmail ? undefined : 'Dominio verificado en Resend y envío activado' },
     { id: 'legal', title: 'Legal revisado', why: 'Términos, privacidad y botón de arrepentimiento son obligatorios para vender online.', plan: 'Etapa 5', required: true, state: flags.legalReviewed && flags.contactEmail ? 'ok' : 'external', detail: [!flags.legalReviewed && 'revisión de un abogado', !flags.contactEmail && 'mail de contacto del proyecto'].filter(Boolean).join(' · ') || undefined },
