@@ -46,18 +46,19 @@ export function shareText(message: string | null | undefined, links: string[]): 
 }
 
 export const benefits = {
-  async create(input: { title: string; kind: BenefitKind; links: number; ticketTypeId?: string; quantity?: number; amount?: number; productId?: string; pct?: number; category?: string; note?: string; claimUntil?: string }): Promise<Result<string[]>> {
-    return call<string[]>('POST', 'rpc/create_benefit', {
+  async create(input: { title: string; kind: BenefitKind; links: number; ticketTypeId?: string; batchId?: string; quantity?: number; amount?: number; productId?: string; pct?: number; category?: string; note?: string; claimUntil?: string }): Promise<Result<string[]>> {
+    return call<string[]>('POST', 'rpc/create_benefit_v2', {
       p_event: activeEventId, p_title: input.title, p_kind: input.kind, p_links: input.links, p_ticket_type: input.ticketTypeId ?? null,
       p_quantity: input.quantity ?? 1, p_amount: input.amount ?? null, p_product: input.productId ?? null, p_pct: input.pct ?? null,
       p_category: input.category ?? null, p_note: input.note ?? null, p_claim_until: input.claimUntil ?? null,
+      p_batch: input.batchId ?? null,
     });
   },
   async list(): Promise<Result<Benefit[]>> {
-    const r = await call<Record<string, any>[]>('GET', `benefits?event_id=eq.${activeEventId}&select=*,ticket_types(name),bar_products(name),benefit_links(*)&order=created_at.desc`);
+    const r = await call<Record<string, any>[]>('GET', `benefits?event_id=eq.${activeEventId}&select=*,ticket_types(name),batches(name),bar_products(name),benefit_links(*)&order=created_at.desc`);
     if (!r.ok) return r;
     return ok(r.value.map((b) => ({
-      id: b.id, title: b.title, kind: b.kind, quantity: b.quantity, amount: b.amount, pct: b.pct, typeName: b.ticket_types?.name, productName: b.bar_products?.name,
+      id: b.id, title: b.title, kind: b.kind, quantity: b.quantity, amount: b.amount, pct: b.pct, typeName: b.batches?.name ? `${b.ticket_types?.name} · ${b.batches.name}` : b.ticket_types?.name, productName: b.bar_products?.name,
       category: b.category, note: b.note, claimUntil: b.claim_until, createdAt: b.created_at,
       links: (b.benefit_links ?? []).map((l: any) => ({ id: l.id, token: l.token, claimedBy: l.claimed_by, claimedAt: l.claimed_at, redeemedAt: l.redeemed_at, revoked: l.revoked }))
         .sort((x: BenefitLink, y: BenefitLink) => x.token.localeCompare(y.token)),
