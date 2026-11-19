@@ -31,3 +31,41 @@ export function neutralizePreview(html: string): string {
     .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${title}$2`)
     .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${description}$2`);
 }
+
+/** Una fecha a la venta, como la devuelve la base (solo lo público). */
+export interface PreviewEvent { id: string; starts_at: string; venue: string; settings?: Record<string, unknown> | null }
+
+const TZ = 'America/Argentina/Buenos_Aires';
+const parts = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso)).replace(',', '');
+const dm = (iso: string, sep: string) => {
+  const p = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: TZ }).formatToParts(new Date(iso));
+  return `${p.find((x) => x.type === 'day')?.value}${sep}${p.find((x) => x.type === 'month')?.value}`;
+};
+
+/**
+ * Varias fechas: qué fecha muestra la vista previa. La del link (`?fecha=<id>` o `?fecha=27-11`) o, si no, la próxima.
+ * `list` viene ordenada por fecha y ya sin las fiestas terminadas.
+ */
+export function pickPreviewEvent(list: PreviewEvent[], fecha: string | null): PreviewEvent | undefined {
+  const asked = (fecha ?? '').trim().toLowerCase();
+  if (asked) {
+    const hit = list.find((e) => e.id === asked || dm(e.starts_at, '-') === asked);
+    if (hit) return hit;
+  }
+  return list[0];
+}
+
+/** Título, descripción e imagen de la vista previa con la fecha y el lugar de esa noche (y su portada, si tiene). */
+export function eventPreview(html: string, ev: PreviewEvent): string {
+  const day = parts(ev.starts_at);
+  const title = esc(`Mala Costumbre · ${dm(ev.starts_at, '/')} · ${ev.venue}`);
+  const description = esc(`Mala Costumbre by TTF · ${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}. Reggaetón, perreo y bellakeo. Entradas online.`);
+  const cover = typeof ev.settings?.cover === 'string' && /^https:\/\//.test(ev.settings.cover) ? esc(ev.settings.cover) : null;
+  let out = html
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${description}$2`)
+    .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${title}$2`)
+    .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${description}$2`);
+  if (cover) out = out.replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, `$1${cover}$2`);
+  return out;
+}

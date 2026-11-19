@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GATE_PREVIEW, isGateActiveRaw, neutralizePreview } from './gatePreview';
+import { GATE_PREVIEW, eventPreview, isGateActiveRaw, neutralizePreview, pickPreviewEvent } from './gatePreview';
 
 const HTML = `<head><title>Mala Costumbre · 20/11 · Sucht</title>
 <meta name="description" content="Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Entradas online.">
@@ -30,5 +30,27 @@ describe('vista previa con la web cerrada', () => {
     expect(isGateActiveRaw({ site_gate_enabled: false, site_gate_until: '2026-10-19T00:00:00Z' }, now)).toBe(false);
     expect(isGateActiveRaw({ site_gate_enabled: true }, now)).toBe(false);
     expect(isGateActiveRaw(null, now)).toBe(false);
+  });
+});
+
+describe('vista previa de cada fecha', () => {
+  const E20 = { id: 'd7138412-78d0-4091-831a-7864c674dc00', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', settings: {} };
+  const E27 = { id: '29d20090-8c2b-4d60-8da6-846965cf7531', starts_at: '2026-11-28T02:00:00Z', venue: 'Vinicius', settings: { cover: 'https://x.supabase.co/storage/v1/object/public/portadas/a.jpg' } };
+  it('elige la del link (por id o por día) o la próxima', () => {
+    expect(pickPreviewEvent([E20, E27], null)?.venue).toBe('Sucht');
+    expect(pickPreviewEvent([E20, E27], '27-11')?.venue).toBe('Vinicius');
+    expect(pickPreviewEvent([E20, E27], E27.id)?.venue).toBe('Vinicius');
+    expect(pickPreviewEvent([E20, E27], '01-01')?.venue).toBe('Sucht');
+    expect(pickPreviewEvent([], '27-11')).toBeUndefined();
+  });
+  it('pone fecha, lugar y portada de esa noche', () => {
+    const out = eventPreview(HTML, E27);
+    expect(out).toContain('<title>Mala Costumbre · 27/11 · Vinicius</title>');
+    expect(out).toContain('Viernes 27 de noviembre en Vinicius');
+    expect(out).not.toMatch(/Sucht|20\/11/);
+    expect(out).toContain('content="https://x.supabase.co/storage/v1/object/public/portadas/a.jpg"');
+  });
+  it('sin portada deja la imagen de siempre', () => {
+    expect(eventPreview(HTML, E20)).toContain('brand/board.jpg');
   });
 });
