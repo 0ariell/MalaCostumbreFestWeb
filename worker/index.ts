@@ -1,8 +1,10 @@
-import { isGateActiveRaw, neutralizePreview } from '../src/lib/domain/gatePreview';
+import { eventPreview, isGateActiveRaw, neutralizePreview, pickPreviewEvent, type PreviewEvent } from '../src/lib/domain/gatePreview';
 
 /**
- * Portada: si la web está cerrada (pantalla de espera), la vista previa que se arma al compartir el link
- * (WhatsApp, Instagram, Google) no dice la fecha ni el lugar. Al abrirse la web vuelve sola el texto completo.
+ * Portada: la vista previa que se arma al compartir el link (WhatsApp, Instagram, Google).
+ *  - Si la web está cerrada (pantalla de espera), no dice la fecha ni el lugar.
+ *  - Si no, dice la fecha y el lugar de la noche del link (`/fecha/27-11` → `/?fecha=27-11`) o de la próxima fiesta,
+ *    con su portada si tiene. Así cada fecha se publicita con su propia vista previa y, cuando termina una, pasa sola a la siguiente.
  *
  * Solo corre para "/" (ver wrangler.jsonc). Si algo falla (Supabase lento, error, lo que sea), responde la
  * página tal cual está publicada: nunca puede dejar la web caída.
@@ -14,17 +16,28 @@ interface Env {
   EVENT_ID: string;
 }
 
-async function gateIsActive(env: Env): Promise<boolean> {
-  const url = `${env.SUPABASE_URL}/rest/v1/events?id=eq.${encodeURIComponent(env.EVENT_ID)}&select=settings`;
-  const res = await fetch(url, {
+async function rows<T>(env: Env, query: string): Promise<T[]> {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/events?${query}`, {
     headers: { apikey: env.SUPABASE_KEY },
     signal: AbortSignal.timeout(1500),
     // Un minuto de caché en Cloudflare: miles de visitas no se traducen en miles de consultas.
     cf: { cacheTtl: 60, cacheEverything: true },
   } as RequestInit);
-  if (!res.ok) return false;
-  const rows = (await res.json()) as { settings?: Record<string, unknown> }[];
-  return isGateActiveRaw(Array.isArray(rows) ? rows[0]?.settings : null);
+  if (!res.ok) return [];
+  const out = await res.json();
+  return Array.isArray(out) ? (out as T[]) : [];
+}
+
+async function gateIsActive(env: Env): Promise<boolean> {
+  const [row] = await rows<{ settings?: Record<string, unknown> }>(env, `id=eq.${encodeURIComponent(env.EVENT_ID)}&select=settings`);
+  return isGateActiveRaw(row?.settings ?? null);
+}
+
+/** Fechas a la venta que no terminaron (18 h después de empezar), la más próxima primero. */
+async function upcoming(env: Env): Promise<PreviewEvent[]> {
+  // Redondeado a la hora: la consulta es la misma durante una hora y la caché sirve.
+  const since = new Date(Math.floor((Date.now() - 18 * 3600e3) / 3600e3) * 3600e3).toISOString();
+  return rows<PreviewEvent>(env, `select=id,starts_at,venue,settings&is_sandbox=eq.false&status=in.(en_venta,agotado,pausada)&starts_at=gt.${since}&order=starts_at.asc`);
 }
 
 export default {
@@ -33,12 +46,18 @@ export default {
     try {
       const type = asset.headers.get('content-type') || '';
       if (request.method !== 'GET' || !asset.ok || !type.includes('text/html')) return asset;
-      if (!(await gateIsActive(env))) return asset;
-      const html = neutralizePreview(await asset.text());
+      const [gate, list] = await Promise.all([gateIsActive(env), upcoming(env).catch(() => [])]);
+      let html: string;
+      if (gate) html = neutralizePreview(await asset.text());
+      else {
+        const ev = pickPreviewEvent(list, new URL(request.url).searchParams.get('fecha'));
+        if (!ev) return asset;
+        html = eventPreview(await asset.text(), ev);
+      }
       const headers = new Headers(asset.headers);
       headers.delete('content-length');
       headers.delete('etag');
-      // Esta versión depende de la hora: que ningún caché la guarde más de un minuto.
+      // Esta versión depende de la hora y de la fecha pedida: que ningún caché la guarde más de un minuto.
       headers.set('cache-control', 'public, max-age=0, s-maxage=60');
       return new Response(html, { status: asset.status, headers });
     } catch {
