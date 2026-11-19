@@ -2,7 +2,11 @@
  * Carrito y atribución de pública. Viven en el navegador del comprador.
  * La atribución dura 7 días y gana el último link usado (plan 14 · §4.1).
  */
-const CART_KEY = 'mc-cart';
+import { activeEventId, realEventId } from '@/config/supabase';
+
+// Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra (la principal conserva el nombre de siempre).
+const PER_EVENT = activeEventId === realEventId ? '' : `:${activeEventId}`;
+const CART_KEY = `mc-cart${PER_EVENT}`;
 const REF_KEY = 'mc-ref';
 const REF_DAYS = 7;
 
@@ -26,7 +30,7 @@ const listeners = new Set<() => void>();
 
 // Además de la pestaña, el carrito se guarda un día para todo el navegador: quien confirma su mail desde el link (otra pestaña)
 // o vuelve de Mercado Pago en otra ventana no lo pierde.
-const SHARED_CART_KEY = 'mc-cart-shared';
+const SHARED_CART_KEY = `mc-cart-shared${PER_EVENT}`;
 const SHARED_CART_MS = 864e5;
 function readShared(): Cart | null {
   const v = read<{ cart: Cart; at: number }>('local', SHARED_CART_KEY);

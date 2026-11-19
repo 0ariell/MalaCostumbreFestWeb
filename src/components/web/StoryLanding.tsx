@@ -13,6 +13,12 @@ import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
 import { VenueMap, tableKey, type MapTable } from './VenueMap';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
+import { realEventId } from '@/config/supabase';
+import { longDate } from '@/lib/data/supabase/events';
+import { NightPicker, flyerDate, usePublicEvents } from './NightPicker';
+import type { PublicEvent } from '@/lib/data/supabase/publicEvents';
+
+const isSucht = (venue: string) => /sucht/i.test(venue);
 
 /**
  * Portada: el flyer de la fiesta en capítulos que se pasan (tocando a la derecha o a la izquierda,
@@ -66,6 +72,7 @@ function EntryLoading({ error }: { error?: string }) {
 
 function LandingContent({ tk }: { tk: Tk }) {
   const { lines, load } = tk;
+  const nights = usePublicEvents({ id: tk.db.event.id, date: tk.db.event.date }, load.ready);
   const common = lines.filter((l) => l.t.sector !== 'vip');
   const vip = lines.filter((l) => l.t.sector === 'vip');
   const presale = load.ready && lines.length === 0;
@@ -84,7 +91,7 @@ function LandingContent({ tk }: { tk: Tk }) {
   }, []);
 
   const chapters: { name: string; node: ReactNode }[] = [
-    { name: 'Fecha', node: <Cover tk={tk} common={common} vip={vip} next={() => go(1)} /> },
+    { name: 'Fecha', node: <Cover tk={tk} common={common} vip={vip} nights={nights} next={() => go(1)} /> },
     { name: 'Entradas', node: <Batches tk={tk} common={common} presale={presale} toVip={vip.length ? () => go(2) : undefined} vipNote={vipNoteOf(vip)} /> },
     ...(vip.length ? [{ name: 'VIP', node: <Vip tk={tk} vip={vip} /> }] : []),
     { name: 'La noche', node: <Night tk={tk} /> },
@@ -119,7 +126,7 @@ function LandingContent({ tk }: { tk: Tk }) {
 
   return (
     <div id="entradas" className="scroll-mt-14">
-    <DesktopLanding tk={tk} common={common} vip={vip} presale={presale} />
+    <DesktopLanding tk={tk} common={common} vip={vip} presale={presale} nights={nights} />
     <section
       aria-roledescription="carrusel"
       aria-label="Mala Costumbre, la fiesta en capítulos"
@@ -169,20 +176,22 @@ function SideArrow({ dir, hidden, onClick }: { dir: -1 | 1; hidden: boolean; onC
 
 type Tk = ReturnType<typeof useTickets>;
 
-function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; vip: Line[]; presale: boolean }) {
+function DesktopLanding({ tk, common, vip, presale, nights }: { tk: Tk; common: Line[]; vip: Line[]; presale: boolean; nights: PublicEvent[] }) {
+  const ev = tk.db.event;
   const [category, setCategory] = useState<'general' | 'vip'>('general');
   return (
     <section aria-label="Fecha y entradas de Mala Costumbre" className="relative hidden overflow-hidden lg:block">
       <div aria-hidden className="smoke pointer-events-none absolute inset-0 opacity-70" />
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-10 xl:gap-20 xl:px-16">
         <div className="flex min-w-0 flex-col pt-6">
+          <NightPicker list={nights} className="mb-6" />
           <picture>
             <source type="image/webp" srcSet="/brand/logo-mala-costumbre-620.webp 620w, /brand/logo-mala-costumbre-840.webp 840w" sizes="(min-width:1280px) 600px, 50vw" />
             <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre by TTF" width="840" height="455" className="logo-blend w-full max-w-[540px]" fetchPriority="high" />
           </picture>
-          <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">Viernes 20.11<span className="mt-2 block text-chrome">Sucht.</span></h1>
+          <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">{longDate(ev.date).split(' ')[0]} {flyerDate(ev.date).split(' ')[1]}<span className="mt-2 block text-chrome">{ev.venue}.</span></h1>
           <p className="mt-5 max-w-[26ch] text-[22px] leading-snug">La noche se nos hizo<br />mala costumbre…</p>
-          <div className="mt-6 flex items-center gap-6"><Countdown to={E.startsAt} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
+          <div className="mt-6 flex items-center gap-6"><Countdown to={ev.date} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
           <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
         <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
@@ -193,8 +202,8 @@ function DesktopLanding({ tk, common, vip, presale }: { tk: Tk; common: Line[]; 
         </div>
       </div>
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
-        <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{E.dateLong}</span></p>
-        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{E.venue}{placeOf(tk.db.event.address, ' · ')}</span></p>
+        <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{dateLong(ev.date)}</span></p>
+        <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{ev.venue}{placeOf(ev.address, ' · ')}</span></p>
         <p className="text-muted">Ingreso<span className="mt-1 block font-semibold text-white">Mayores de 18, con DNI físico</span></p>
       </div>
     </section>
@@ -207,7 +216,8 @@ function urgency(common: Line[]): string | null {
   return gone ? (gone === 1 ? 'Ya se fue la primera tanda' : `Ya se fueron ${gone} tandas`) : null;
 }
 
-function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[]; next: () => void }) {
+function Cover({ tk, common, vip, nights, next }: { tk: Tk; common: Line[]; vip: Line[]; nights: PublicEvent[]; next: () => void }) {
+  const ev = tk.db.event;
   const active = [...common, ...vip].map((l) => l.b).filter((b): b is Batch => !!b);
   const from = active.filter((b) => !b.free).map((b) => unitPrice(b) + unitFee(b)).sort((a, b) => a - b)[0];
   const freeOpen = active.some((b) => b.free);
@@ -227,7 +237,8 @@ function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[];
       <div aria-hidden className="smoke absolute inset-0 opacity-90" />
       {/* Fecha, precio y compra van primero: es lo que entra en la vista previa de los anuncios de Instagram. */}
       <div className="relative flex flex-col items-center gap-3 pt-1">
-        <h1 className="flyer text-center text-[clamp(36px,10.5vw,50px)] leading-none text-white">Vie 20.11 · Sucht</h1>
+        <NightPicker list={nights} className="w-full justify-center" />
+        <h1 className="flyer text-center text-[clamp(36px,10.5vw,50px)] leading-none text-white">{flyerDate(ev.date)} · {ev.venue}</h1>
         {from && !freeOpen ? (
           <Plate className="flex w-full items-center justify-between gap-3 py-3 pr-3 pl-5">
             <span className="min-w-0">
@@ -246,7 +257,7 @@ function Cover({ tk, common, vip, next }: { tk: Tk; common: Line[]; vip: Line[];
         </picture>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4">
           <p className="text-center text-[15px] text-chrome">La noche se nos hizo mala costumbre…</p>
-          <Countdown to={E.startsAt} />
+          <Countdown to={ev.date} />
         </div>
       </div>
     </>
@@ -478,15 +489,21 @@ function Stepper({ l, max, change, light = false }: { l: Line; max: number; chan
   );
 }
 
+/** "Viernes 27 de noviembre" (sin la hora: la apertura va aparte). */
+const dateLong = (iso: string) => longDate(iso);
+
 /** La dirección sale de Datos del evento (panel); si todavía no está, se muestra solo el lugar. */
 const placeOf = (address: string | undefined, sep: string) => !address?.trim() || /confirmar/i.test(address) ? '' : `${sep}${address.trim().replace(/\.$/, '')}`;
 
 function Night({ tk }: { tk: Tk }) {
-  const lineupReady = E.lineup.length > 0;
+  const ev = tk.db.event;
+  // El line-up cargado es el de la fiesta principal; las otras fechas lo anuncian después.
+  const lineup = ev.id === realEventId ? E.lineup : [];
+  const lineupReady = lineup.length > 0;
   const doors = tk.db.event.doorsOpen?.trim();
   const facts: [string, string][] = [
-    ['Cuándo', `${E.dateLong}${doors && !/confirmar/i.test(doors) ? `, desde las ${doors}` : ''}`],
-    ['Dónde', `${E.venue}${placeOf(tk.db.event.address, ', ')}`],
+    ['Cuándo', `${dateLong(ev.date)}${doors && !/confirmar/i.test(doors) ? `, desde las ${doors}` : ''}`],
+    ['Dónde', `${ev.venue}${placeOf(ev.address, ', ')}`],
     ['Para entrar', 'Mayores de 18, con DNI físico'],
     ['Música', E.genres.join(', ')],
   ];
@@ -503,11 +520,11 @@ function Night({ tk }: { tk: Tk }) {
       </dl>
       <div className="mt-10 flex flex-col gap-4">
         {lineupReady
-          ? <ul>{E.lineup.map((a) => <li key={a.name}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>
+          ? <ul>{lineup.map((a) => <li key={a.name}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}
         <div className="flex flex-wrap gap-2">
           <PillLink href={`https://instagram.com/${E.instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{E.instagram}</PillLink>
-          <MapButton tk={tk} />
+          {isSucht(ev.venue) && <MapButton tk={tk} />}
           <PillLink href="#preguntas" tone="outline" size="md">Preguntas</PillLink>
         </div>
       </div>

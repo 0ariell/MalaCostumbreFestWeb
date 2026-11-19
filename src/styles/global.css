@@ -408,3 +408,19 @@ html.modo-prueba::after { content: ''; position: fixed; inset: 0; border: 3px so
 .ui-toast { transition: opacity 400ms ease, transform 400ms ease; }
 @starting-style { .ui-toast { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .ui-toast { transition: opacity 200ms ease; } @starting-style { .ui-toast { transform: none; } } }
+
+/* Web con varias fechas: selector de noche arriba de la portada (una píldora por fecha a la venta). */
+@layer components {
+  .night-picker { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .night-picker::-webkit-scrollbar { display: none; }
+  .night-pill { display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 48px;
+    padding: 6px 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .28); color: #fff; line-height: 1.1;
+    transition: background-color .16s, border-color .16s, transform .12s; }
+  .night-pill:active { transform: scale(.97); }
+  .night-pill-date { font-stretch: 72%; font-weight: 800; text-transform: uppercase; font-size: 18px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  .night-pill-venue { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .7); }
+  .night-pill[aria-current="true"] { background: var(--color-chrome); border-color: var(--color-chrome); color: #0b0812; }
+  .night-pill[aria-current="true"] .night-pill-venue { color: rgb(11 8 18 / .7); }
+  @media (hover: hover) and (pointer: fine) { .night-pill:not([aria-current="true"]):hover { border-color: rgb(255 255 255 / .6); background: rgb(255 255 255 / .06); } }
+  @media (prefers-reduced-motion: reduce) { .night-pill { transition: none; } }
+}

@@ -15,8 +15,12 @@ fuera del menú (aparece al crear una fecha). La web (próximas fechas) se plane
 - [x] PR #175 y #176 mergeados. El dueño creó la fecha 27/11 desde el panel.
 - [x] Puesta en marcha en Inicio y en el menú mientras la fecha está en borrador; abrir la venta con pasos de la fecha
   sin hacer pide "¿Estás seguro?" con la lista y "Abrir igual" (pedido del dueño, PR #176).
-- [ ] Web con varias fechas: plan en `docs/ai/plan-multifiesta.md` (sección Web). Esperando respuesta del dueño a 3 preguntas
-  (selector arriba, link `/fecha/27-11`, una fecha por compra) y si se publica antes o después del viernes 20.
+- [x] Web con varias fechas (pedido del dueño 19/11): selector de noche arriba de la portada (solo con 2+ fechas a la venta),
+  link por fecha `/fecha/27-11` (→ `/?fecha=27-11`, se resuelve con la lista de fechas), la pestaña recuerda la fecha
+  (compra y Mis entradas), carrito por fecha, textos de fecha/lugar/cuenta regresiva desde la base, mapa de Sucht solo en
+  Sucht, "Para el Vie 27.11 · Vinicius" en la compra, selector en Mis entradas. La web pública ya no manda `x-mc-evento`.
+  Pruebas `e2e/web-fechas.spec.ts`. Una fecha en borrador no aparece hasta abrir la venta.
+- [ ] Pendiente menor: título/vista previa al compartir el link de una fecha sigue diciendo "20/11 · Sucht" (worker).
 
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).

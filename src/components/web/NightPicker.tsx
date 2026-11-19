@@ -1,0 +1,50 @@
+/** Web con varias fechas: la lista de fechas a la venta y el selector de noche (portada y Mis entradas). */
+import { useEffect, useState } from 'react';
+import { activeEventId, eventEnded, pendingWebSlug } from '@/config/supabase';
+import { publicEvents, type PublicEvent } from '@/lib/data/supabase/publicEvents';
+import { shortDate } from '@/lib/data/supabase/events';
+
+/** Fecha de la fiesta que se está mirando, como en el flyer: "Vie 27.11". */
+export const flyerDate = (iso: string) => shortDate(iso).replace('/', '.');
+
+/**
+ * Las fechas a la venta. Si llegaron por un link corto que todavía no se conocía (/fecha/27-11), o la fecha que
+ * se estaba mirando ya terminó, se pasa a la que corresponde (una sola recarga).
+ */
+export function usePublicEvents(current: { id: string; date: string }, ready: boolean): PublicEvent[] {
+  const [list, setList] = useState<PublicEvent[]>([]);
+  useEffect(() => {
+    let live = true;
+    void publicEvents().then((l) => {
+      if (!live || !l) return;
+      setList(l);
+      const go = (id: string) => location.replace(`${location.pathname}?fecha=${id}${location.hash}`);
+      if (pendingWebSlug) { const hit = l.find((e) => e.slug === pendingWebSlug); if (hit && hit.id !== activeEventId) return go(hit.id); }
+      if (ready && current.date && eventEnded(current.date) && l[0] && l[0].id !== current.id) go(l[0].id);
+    });
+    return () => { live = false; };
+  }, [ready, current.id, current.date]);
+  return list;
+}
+
+/**
+ * Selector de noche: una píldora por fecha a la venta. Es un link (se puede abrir en otra pestaña o compartir):
+ * toda la web pasa a esa fecha, con sus entradas, su lugar y su cuenta regresiva.
+ */
+export function NightPicker({ list, className = '', path = '/' }: { list: PublicEvent[]; className?: string; path?: string }) {
+  if (list.length < 2) return null;
+  return (
+    <nav aria-label="Elegí la noche" className={`night-picker ${className}`}>
+      {list.map((e) => {
+        const on = e.id === activeEventId;
+        return (
+          <a key={e.id} href={`${path}?fecha=${e.id}`} aria-current={on ? 'true' : undefined} className="night-pill">
+            <span className="night-pill-date">{flyerDate(e.startsAt)}</span>
+            <span className="night-pill-venue">{e.venue}</span>
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+

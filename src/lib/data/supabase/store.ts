@@ -235,7 +235,7 @@ export function catalogUrl(eventId = activeEventId): string {
   const q = new URLSearchParams({ id: `eq.${eventId}`, select: '*,ticket_types(*,batches(*))', apikey: supabaseKey });
   return `${supabaseUrl}/rest/v1/events?${q}`;
 }
-declare global { interface Window { __mcCatalog?: Promise<Response> } }
+declare global { interface Window { __mcCatalog?: Promise<Response>; __mcCatalogId?: string } }
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(response.status === 404 ? 'El sistema está en preparación. Todavía falta configurar la base de datos.' : 'No pudimos cargar los datos. Intentá nuevamente.');
@@ -246,8 +246,9 @@ async function fetchJson(url: string, init?: RequestInit): Promise<any> {
 interface PublicData { event: any | null; ticketTypes: any[]; batches: any[]; orders?: any[]; tickets?: any[]; wallets?: any[]; secrets?: Record<string,string> }
 async function anonCatalog(): Promise<PublicData> {
   // Si la página ya lo pidió desde el HTML (antes de bajar el código), se usa esa respuesta.
-  const early = typeof window !== 'undefined' ? window.__mcCatalog : undefined;
-  if (early) window.__mcCatalog = undefined;
+  // Solo si es el de la misma fecha que va a mostrar la página (varias fechas: link ?fecha=).
+  const early = typeof window !== 'undefined' && (!window.__mcCatalogId || window.__mcCatalogId === activeEventId) ? window.__mcCatalog : undefined;
+  if (typeof window !== 'undefined') window.__mcCatalog = undefined;
   const rows = early
     ? await early.then(async (r) => { if (!r.ok) throw new Error('catálogo'); const t = await r.text(); bytesIn += t.length; return JSON.parse(t || '[]'); }).catch(() => fetchJson(catalogUrl()))
     : await fetchJson(catalogUrl());

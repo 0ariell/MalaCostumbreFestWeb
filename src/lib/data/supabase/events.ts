@@ -159,7 +159,7 @@ export function shortDate(iso: string): string {
 export function longDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return cap(new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d));
+  return cap(new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d).replace(',', ''));
 }
 /** "23:00" */
 export function hourOf(iso: string): string {
