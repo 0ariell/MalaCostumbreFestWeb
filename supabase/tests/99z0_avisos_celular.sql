@@ -39,7 +39,7 @@ select pg_temp.check((select count(*) = 1 from push_outbox where order_id = :'o'
 set role service_role;
 select push_worker_batch() as batch \gset
 reset role;
-select pg_temp.check((select x->>'title' = 'Venta · $30.000' and x->>'body' like '2× GENERAL AVISO · Caro Compra%' and jsonb_array_length(x->'subs') = 1
+select pg_temp.check((select x->>'title' = '💸 Venta · $30.000' and x->>'body' like '2× GENERAL AVISO · Caro Compra%' and x->>'body' like '%· llevás % entradas' and jsonb_array_length(x->'subs') = 1
   from jsonb_array_elements(:'batch'::jsonb) x where x->>'tag' = 'mc-' || :'o'), 'texto y destinatarios del aviso');
 -- Volver a marcar pagada no repite el aviso.
 update orders set status = 'pagada' where id = :'o';

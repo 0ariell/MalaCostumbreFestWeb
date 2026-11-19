@@ -11,7 +11,7 @@ test('el dueño ve "Avisos al celular" y puede activarlos', async ({ page, conte
   await page.goto('/panel/avisos');
   await expect(page.getByRole('heading', { name: 'Avisos al celular' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Activar en este celular' })).toBeVisible();
-  await expect(page.getByText('Venta · $20.000')).toBeVisible();
+  await expect(page.getByText('💸 Venta · $20.000')).toBeVisible();
   if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/avisos-${page.viewportSize()!.width}.png`, fullPage: true });
 });
 

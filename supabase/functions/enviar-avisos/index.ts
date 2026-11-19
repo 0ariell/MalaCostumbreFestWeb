@@ -7,7 +7,7 @@ import webpush from 'npm:web-push@3.6.7';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 interface Sub { endpoint: string; p256dh: string; auth: string }
-interface Item { id: number; title: string; body: string; url: string; tag: string; subs: Sub[] }
+interface Item { id: number; title: string; body: string; url: string; image: string | null; tag: string; subs: Sub[] }
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405);
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     const items = (await rpc<Item[]>('push_worker_batch')) ?? [];
     let sent = 0;
     for (const item of items) {
-      const payload = JSON.stringify({ title: item.title, body: item.body, url: item.url, tag: item.tag });
+      const payload = JSON.stringify({ title: item.title, body: item.body, url: item.url, image: item.image, tag: item.tag });
       let ok = item.subs.length === 0; // sin celulares activos no hay nada que mandar
       let lastError: string | null = null;
       for (const s of item.subs) {
