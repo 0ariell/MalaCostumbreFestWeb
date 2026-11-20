@@ -294,7 +294,7 @@ function CheckoutForm() {
                         badge={<span className="transfer-pick inline-flex items-center gap-1 rounded-full bg-chrome px-2.5 py-1 text-[12px] font-extrabold tracking-wide text-black uppercase"><span aria-hidden className="transfer-spark">✦</span>Recomendado</span>}
                         hint="Al alias, al mismo precio y sin usar la tarjeta. Desde tu Mercado Pago, el QR te llega solo." />
                     </div>
-                    <div className="rounded-[18px] px-4">
+                    <div className={`pay-row rounded-[18px] px-4 ${method === 'mp' ? 'is-on' : ''}`}>
                       <ChoiceRow checked={method === 'mp'} onClick={() => { if (method === 'transferencia') setCardAsk(true); else setMethod('mp'); }} title="Tarjeta" hint="Crédito o débito, se paga en Mercado Pago." />
                       {cardAsk && (
                         <div role="group" aria-label="Antes de pagar con tarjeta" className="card-ask mb-3 rounded-[14px] bg-white/[.06] p-4">

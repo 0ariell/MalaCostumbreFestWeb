@@ -143,7 +143,7 @@ La portada muestra recaudación a todo el ancho y dos cifras debajo en móvil. D
 
 ## Elevation & Depth
 
-El panel combina superficies tonales con `panel-card-shadow` en tarjetas/listas y `panel-hover-shadow` al elevar enlaces de cifras 3 px, únicamente con puntero hover. Los valores exactos de ambos temas están en la extensión de sombras del sidecar. Los diálogos tienen sombra `0 24px 90px rgb(0 0 0 / .35)` y backdrop oscuro al 68 % con blur de 5 px; la navegación móvil tiene `0 8px 32px rgb(0 0 0 / .20)`. La web mantiene sus placas sin sombra decorativa.
+El panel combina superficies tonales con `panel-card-shadow` en tarjetas/listas y `panel-hover-shadow` al elevar enlaces de cifras 3 px, únicamente con puntero hover. Los valores exactos de ambos temas están en la extensión de sombras del sidecar. Los diálogos tienen sombra `0 24px 90px rgb(0 0 0 / .35)` y backdrop oscuro al 68 % con blur de 5 px; la navegación móvil tiene `0 8px 32px rgb(0 0 0 / .20)`. Las placas blancas de la web llevan un halo lila muy suave (`0 18px 50px` al 14 %), como la placa del evento del panel.
 
 ## Shapes
 
@@ -265,7 +265,7 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
   - blanca = la acción principal; contorno = secundaria; cromo = poco y a propósito;
   - deshabilitada = solo contorno.
 - **Cuenta:** píldoras compactas y legibles en la cabecera: “Iniciar sesión” con contorno y “Registrarme” blanca; con sesión, “Mis entradas” y “Panel” según el acceso. Alto mínimo de 44 px y texto de 13 px en estos accesos.
-- **Campos:** una sola línea abajo y texto de 18 px; con el foco, la línea se pone cromo y gruesa. Casilla propia (`Check`) y opciones en fila con punto (`ChoiceRow`).
+- **Campos:** en caja (radio 14 px, borde `line-strong`, fondo apenas más claro), texto de 17 px; con el foco, borde cromo y anillo cromo del 18 % (como el panel). Casilla propia (`Check`) y opciones en fila con punto (`ChoiceRow`).
 - **Capítulos** (`ChapterRail`): nombres tocables en píldoras con borde; el actual tiene fondo cromo y texto negro, acompañado por una sola línea cromo que avanza. La portada móvil ofrece Fecha, Entradas, VIP cuando hay productos y La noche. La compra conserva Tus datos, Pago, Listo como indicadores. El capítulo actual sale de lo que se ve (IntersectionObserver), no de una animación.
 - **Vibe en checkout:** “¿Cornudo o infiel?” sigue siendo opcional y compacto; dos píldoras con punto y `aria-pressed`, cromo al elegir y contorno al descansar. Un segundo toque quita la selección. No ocupa un capítulo de la portada ni altera la compra.
 
@@ -302,6 +302,14 @@ skills `impeccable` (polish), `emil-design-eng` y `web-design-guidelines`. Solo 
 - **Diálogos** desde 97 % con fondo oscurecido y desenfocado; en el celular suben como hoja (340 ms).
 - **Desplegables** con flecha que gira y contenido que entra con un fundido de 200 ms (el menú de cuenta conserva el suyo).
 - **Carga:** brillo que recorre el bloque en vez de parpadeo. Con "reducir movimiento" todo queda quieto.
+
+### Web: superficies inspiradas en el panel (20/11/2026)
+Pedido del dueño: estilizar la web de venta con el lenguaje del panel, conservando la estructura y la voz de la fiesta.
+- **Fondo:** negro con el resplandor lila fijo arriba del panel. **Cabecera** translúcida con desenfoque.
+- **Tarjeta (`.web-card`):** degradé tonal `#17121f → #0e0b14`, borde `line-strong`, radio 20 px (24 px `.web-card-xl`), filo de luz arriba y sombra profunda. Para tandas que no son la activa, "¿Vienen en grupo?", el inventario en compu, Mi cuenta, beneficios y premios. Agotada/cerrada: `.web-card-off` (apagada, sin sombra). La placa blanca sigue siendo lo importante.
+- **Formas de pago:** cada una es una tarjeta; la elegida, borde y anillo cromo.
+- **Pestañas de Mi cuenta:** píldora segmentada, la elegida en cromo sólido.
+- **Barra de pago (`.web-dock`):** flota abajo como píldora translúcida, igual que la barra del celular del panel.
 
 ### Links de venta (`/panel/links`)
 Superficie Backstage para públicas, con los mismos colores, temas, tipografía y navegación del panel. Productos y resumen se apilan en celular; desde 1280 px quedan en dos columnas, con el resumen fijo al desplazarse. General / Mesas y VIP separan el catálogo y los controles − / cantidad / + limitan la cantidad al cupo disponible.

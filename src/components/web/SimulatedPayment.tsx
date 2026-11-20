@@ -43,7 +43,7 @@ export default function SimulatedPayment() {
       <Flyer size="md" className="mt-2">Pagá de mentira</Flyer>
       <p className="mt-3 text-muted">Estás en la fiesta de prueba: acá nadie paga de verdad. Elegí qué querés que conteste Mercado Pago.</p>
       {order && (
-        <div className="mt-6 rounded-[16px] border border-line-strong p-5">
+        <div className="mt-6 web-card p-5">
           <p className="text-sm text-muted">Compra <span className="num">#{order.code}</span></p>
           <ul className="mt-2 grid gap-1">
             {order.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.name}</span><span className="num text-muted">× {i.qty}</span></li>)}

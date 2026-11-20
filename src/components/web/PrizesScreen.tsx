@@ -14,7 +14,7 @@ function PrizesScreen() {
       <MemberHeader title="Premios" subtitle="Tus regalos para esta noche." action={user && <PillLink href="/mi-cuenta" size="head" tone="outline">Mis entradas<Icon name="chevron" size={16} /></PillLink>} />
 
       {!ready ? (
-        <div role="status" className="grid min-h-72 place-items-center rounded-[24px] border border-line bg-surface text-muted">Cargando tus premios…</div>
+        <div role="status" className="grid min-h-72 place-items-center web-card web-card-xl text-muted">Cargando tus premios…</div>
       ) : user ? (
         <MyBenefits key={user.id} cards />
       ) : (
