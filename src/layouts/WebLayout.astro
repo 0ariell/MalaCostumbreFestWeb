@@ -27,14 +27,13 @@ const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
   <main id="contenido">
     <slot />
   </main>
-  <!-- Solo lo que tiene que estar: edad, legales y el botón de arrepentimiento (obligatorio por ley, visible). -->
+  <!-- Edad y legales. El link al botón de arrepentimiento se sacó a pedido del dueño (20/11/2026, avisado del riesgo legal); /arrepentimiento sigue andando. -->
   <footer class="mt-20 border-t border-line">
     <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-6 pb-28 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-8">
       <p>Mayores de 18, con DNI físico.</p>
       <nav class="flex flex-wrap gap-x-5" aria-label="Legales">
         <a href="/terminos" class="inline-flex min-h-11 items-center hover:text-ink">Términos</a>
         <a href="/privacidad" class="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
-        <a href="/arrepentimiento" class="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 hover:text-chrome">Botón de arrepentimiento</a>
       </nav>
     </div>
   </footer>
