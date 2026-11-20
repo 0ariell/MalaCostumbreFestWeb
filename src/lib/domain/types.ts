@@ -289,6 +289,8 @@ export interface Settings {
   doorEnabled?: boolean;
   /** Web: mostrar cuántas quedan de la tanda a la venta ("Quedan 19 QR disponibles"). Sin dato = no. */
   showRemaining?: boolean;
+  /** Oculta en la web (se cambia desde ¿Qué fecha?; la venta y el equipo no cambian). */
+  webHidden?: boolean;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */

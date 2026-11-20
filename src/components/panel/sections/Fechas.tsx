@@ -5,6 +5,8 @@ import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
+import { Switch } from '@/components/ui/primitives';
+import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
 
 const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | 'muted' }> = {
@@ -67,7 +69,10 @@ export default function Fechas() {
         <>
           <ul className="fechas-grid" role="list">
             {upcoming.map((e, i) => (
-              <li key={e.id}><EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} /></li>
+              <li key={e.id} className="flex flex-col gap-2">
+                <EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} />
+                {e.roles.includes('owner') && !sandboxEventId && <WebToggle e={e} onChanged={(web) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, web } : x)) ?? l)} />}
+              </li>
             ))}
             {owner && !sandboxEventId && (
               <li>
@@ -105,6 +110,7 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
       <span className="fecha-cover">
         <img src={e.cover || FALLBACK} alt="" width={800} height={450} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async" onError={(x) => { if (!x.currentTarget.src.endsWith(FALLBACK)) x.currentTarget.src = FALLBACK; }} />
         <span className={`fecha-status fecha-status-${st.tone}`}>{st.label}</span>
+        {!e.web && e.status !== 'borrador' && <span className="fecha-hidden">Oculta en la web</span>}
         {current && <span className="fecha-here">Abierta ahora</span>}
       </span>
       <span className="fecha-body">
@@ -120,5 +126,28 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
         <span className="fecha-go">{busy ? 'Abriendo…' : current ? 'Seguir con esta fecha' : 'Abrir esta fecha'}<Icon name="chevron" size={16} /></span>
       </span>
     </button>
+  );
+}
+
+/** Mostrar u ocultar la fecha en la web. Una fecha en borrador no aparece igual: hay que abrir la venta. */
+function WebToggle({ e, onChanged }: { e: MyEvent; onChanged: (web: boolean) => void }) {
+  const [busy, setBusy] = useState(false);
+  const draft = e.status === 'borrador';
+  async function change(web: boolean) {
+    setBusy(true);
+    const r = await events.setWebVisible(e.id, web);
+    setBusy(false);
+    if (!r.ok) { toast(r.error, 'bad'); return; }
+    onChanged(web);
+    toast(web ? 'La fecha aparece en la web.' : 'La fecha ya no aparece en la web.');
+  }
+  return (
+    <div className="fecha-web">
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold">En la web</span>
+        <span className="block text-[13px] text-muted">{draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Se ve en malacostumbrefest.com.ar' : 'Oculta: solo la ve el equipo'}</span>
+      </span>
+      <Switch checked={e.web && !draft} busy={busy} disabled={draft} label={`Mostrar ${e.name} en la web`} on="Visible" off="Oculta" onChange={(v) => void change(v)} />
+    </div>
   );
 }

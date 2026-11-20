@@ -16,6 +16,8 @@ export function publicEvents(): Promise<PublicEvent[] | null> {
       const q = new URLSearchParams({
         select: 'id,name,starts_at,venue,status,cover:settings->>cover',
         is_sandbox: 'eq.false', status: 'in.(en_venta,agotado,pausada)', starts_at: `gt.${since}`, order: 'starts_at.asc',
+        // Las que los dueños ocultaron de la web (¿Qué fecha? → En la web) no se listan.
+        or: '(settings->>web_hidden.is.null,settings->>web_hidden.eq.false)',
         apikey: supabaseKey,
       });
       const res = await fetch(`${supabaseUrl}/rest/v1/events?${q}`, { signal: AbortSignal.timeout(8000) });

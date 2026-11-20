@@ -21,6 +21,8 @@ export interface MyEvent {
   /** ¿Manejamos barra y puerta en esta fecha? */
   bar: boolean;
   door: boolean;
+  /** ¿Aparece en la web? (los dueños la muestran u ocultan desde ¿Qué fecha?) */
+  web: boolean;
 }
 
 export interface NewEventInput {
@@ -82,7 +84,7 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
     id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
     capacity: Number(e.capacity) || 0, roles: (e.roles ?? []) as Role[],
     sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
-    bar: e.bar !== false, door: e.door !== false,
+    bar: e.bar !== false, door: e.door !== false, web: e.web !== false,
   }));
   try { localStorage.setItem(MINE_CACHE, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
   return ok(list);
@@ -100,6 +102,13 @@ export const events = {
   /** Lo último que se vio, sin esperar la red (puede estar un poco viejo). */
   cached(): MyEvent[] | null {
     try { const v = JSON.parse(localStorage.getItem(MINE_CACHE) || 'null'); return Array.isArray(v) ? v : null; } catch { return null; }
+  },
+
+  /** Mostrar u ocultar la fecha en la web (solo dueños). No cambia la venta ni lo que ve el equipo. */
+  async setWebVisible(id: string, visible: boolean): Promise<Result<void>> {
+    const r = await rpc<unknown>('owner_set_web_visible', { p_event: id, p_visible: visible });
+    inflight = null;
+    return r.ok ? ok(undefined) : r;
   },
 
   async create(from: string, input: NewEventInput, copy: CopyOptions): Promise<Result<string>> {
