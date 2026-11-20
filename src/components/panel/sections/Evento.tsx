@@ -83,6 +83,9 @@ function EventoForm() {
         <Card>
           <CardTitle>Ajustes de venta</CardTitle>
           {st.remote && <RemoteChangeNotice who={last?.who} onDiscard={st.discard} />}
+          <div className="mb-4">
+            <ToggleRow label="Mostrar cuántas quedan en la web" detail={s.showRemaining ? 'Cada tanda a la venta dice cuántos lugares (o QR) quedan. Se guarda con "Guardar ajustes".' : 'La web no dice cuántas quedan.'} checked={!!s.showRemaining} onChange={(v) => st.set({ showRemaining: v })} />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Comisión de Mercado Pago (%)" hint="Solo para estimar el neto"><input id="st-mp" className="input num" type="number" step={0.1} value={s.mpFeePct} onChange={(x) => st.set({ mpFeePct: Number(x.target.value) })} /></Field>
             <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => st.set({ reservationMinutes: Number(x.target.value) })} /></Field>

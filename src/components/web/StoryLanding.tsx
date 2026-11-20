@@ -316,6 +316,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
                   {b.description?.trim() && <p className="muted mt-1.5 text-[15px]">{b.description.trim()}</p>}
                   {rules && <p className="muted mt-2 text-[14px]">{rules}</p>}
                   {unitCredit(l.t, b) > 0 && <p className="muted mt-1 text-[13px]">El saldo vale solo esa noche.</p>}
+                  {tk.db.settings.showRemaining && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/[.06] px-2.5 py-1 text-[13px] font-bold"><span aria-hidden className="size-1.5 rounded-full bg-current" />{available(b) === 1 ? `Queda 1 ${b.free ? 'QR disponible' : 'disponible'}` : `Quedan ${available(b)} ${b.free ? 'QR disponibles' : 'disponibles'}`}</p>}
                   {unitFee(b) > 0 && <p className="muted mt-1 text-[13px]">Incluye {money(unitFee(b))} de cargo de servicio.</p>}
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <span />
