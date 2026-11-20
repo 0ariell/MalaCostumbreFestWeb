@@ -311,6 +311,11 @@ Pedido del dueño: estilizar la web de venta con el lenguaje del panel, conserva
 - **Pestañas de Mi cuenta:** píldora segmentada, la elegida en cromo sólido.
 - **Barra de pago (`.web-dock`):** flota abajo como píldora translúcida, igual que la barra del celular del panel.
 
+### Web: cuenta y animaciones (20/11/2026, pedido del dueño)
+- **Menú de cuenta** (`AccountLink`): con sesión, círculo cromo con la inicial; sin sesión, "Acceder". El panel baja (clip + escala desde 95 %) y las opciones caen una tras otra en letra de flyer de 34 px; la página actual va en cromo. Cerrar sesión, chico abajo.
+- **Mi cuenta:** sin el botón "Mis datos" (repetía la pestaña). Pestañas en letra de flyer con una barra cromo que se desliza (380 ms). Cada panel entra con un fundido corto. El pase lleva una franja cromo arriba y "cae" en su lugar (640 ms, cada pase 90 ms después). Opciones de la entrada a la vista. El saldo cuenta hasta su valor (`CountUp`).
+- **Aparecer al llegar** (`src/lib/reveal.ts`): `data-reveal` (un bloque) y `data-reveal-list` (sus hijos, escalonados) entran al llegar a la pantalla, también al deslizar los capítulos en el celular. Se marca con `data-in`; sin IntersectionObserver o con "reducir movimiento" no se esconde nada.
+
 ### Links de venta (`/panel/links`)
 Superficie Backstage para públicas, con los mismos colores, temas, tipografía y navegación del panel. Productos y resumen se apilan en celular; desde 1280 px quedan en dos columnas, con el resumen fijo al desplazarse. General / Mesas y VIP separan el catálogo y los controles − / cantidad / + limitan la cantidad al cupo disponible.
 

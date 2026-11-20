@@ -42,4 +42,9 @@ const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
     import { startTracking } from '@/lib/analytics/track';
     startTracking();
   </script>
+  <!-- Aparecer al llegar (también al deslizar los capítulos en el celular). Solo se esconde algo si esto ya anda. -->
+  <script>
+    import { startReveal } from '@/lib/reveal';
+    startReveal();
+  </script>
 </BaseLayout>
