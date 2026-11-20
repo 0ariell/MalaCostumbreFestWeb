@@ -160,7 +160,7 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   await shot(page, `sin-barra-staff-${page.viewportSize()!.width}`);
 });
 
-test('el dueño muestra u oculta una fecha en la web desde ¿Qué fecha?', async ({ page, context }) => {
+test('el dueño muestra u oculta una fecha en la web desde el menú ⋯ de ¿Qué fecha?', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await fechas(page);
@@ -171,13 +171,15 @@ test('el dueño muestra u oculta una fecha en la web desde ¿Qué fecha?', async
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: 'null' });
   });
   await page.goto('/panel/fechas');
-  const sw = page.getByRole('switch', { name: /Mostrar Mala Costumbre en la web/ }).first();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
-  await sw.click();
+  await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first().click();
+  await page.getByRole('menuitem', { name: /Ocultar de la web/ }).click();
   await expect.poll(() => body).toEqual({ p_event: E20, p_visible: false });
-  await expect(sw).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByText('Oculta en la web')).toBeVisible();
-  // La fecha en borrador no se puede prender: aparece al abrir la venta.
-  await expect(page.getByRole('switch', { name: /Mostrar Mala Costumbre en la web/ }).nth(1)).toBeDisabled();
-  await shot(page, 'fechas-web');
+  await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first().click();
+  await expect(page.getByRole('menuitem', { name: /Mostrar en la web/ })).toBeEnabled();
+  await shot(page, 'fechas-menu');
+  await page.keyboard.press('Escape');
+  // La fecha en borrador no se puede mostrar: aparece al abrir la venta.
+  await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).nth(1).click();
+  await expect(page.getByRole('menuitem')).toBeDisabled();
 });
