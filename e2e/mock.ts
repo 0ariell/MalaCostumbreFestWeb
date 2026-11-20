@@ -20,9 +20,10 @@ const ORDER = { id: 'cccccccc-0000-0000-0000-000000000001', event_id: EVENT, buy
 const TICKETS = [0, 1].map((i) => ({ id: `dddddddd-0000-0000-0000-00000000000${i}`, order_id: ORDER.id, event_id: EVENT, ticket_type_id: TT[0].id, batch_id: BATCHES[0].id, owner_id: USERS.cliente.id, holder_name: i ? 'Sofía Fernández con un nombre larguísimo de verdad' : 'Lucía Fernández', holder_dni: i ? '41222333' : '40123456', status: 'valida', transfers: 0, updated_at: iso(-864e5) }));
 
 type Persona = keyof typeof USERS;
-interface Opts { persona?: Persona; latency?: number; orderStatus?: string[]; log?: string[] }
+interface Opts { persona?: Persona; latency?: number; orderStatus?: string[]; log?: string[]; settings?: Record<string, unknown> }
 
-export function install(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log }: Opts = {}) {
+export function install(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log, settings }: Opts = {}) {
+  const ev = settings ? { ...EVENT_ROW, settings: { ...EVENT_ROW.settings, ...settings } } : EVENT_ROW;
   let statusCalls = 0;
   const user = USERS[persona];
   const roles = persona === 'owner' ? [{ role: 'owner' }] : persona === 'rrpp' ? [{ role: 'rrpp' }] : [];
@@ -44,7 +45,7 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     const table = p.replace('/rest/v1/', '');
     const sel = u.searchParams.get('select');
     if (table === 'event_roles') return json(sel === 'role' ? roles : (persona === 'cliente' ? [] : [{ user_id: user.id, event_id: EVENT, role: persona, active: true }]));
-    if (table === 'events') return json(sel && sel.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }] : [EVENT_ROW]);
+    if (table === 'events') return json(sel && sel.includes('ticket_types(') ? [{ ...ev, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }] : [ev]);
     if (table === 'ticket_types') return json(TT);
     if (table === 'batches') return json(BATCHES);
     if (table === 'orders') {

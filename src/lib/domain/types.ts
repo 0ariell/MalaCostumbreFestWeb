@@ -287,6 +287,8 @@ export interface Settings {
   barEnabled?: boolean;
   /** ¿Manejamos la puerta en esta fecha? Sin dato = sí. */
   doorEnabled?: boolean;
+  /** Web: mostrar cuántas quedan de la tanda a la venta ("Quedan 19 QR disponibles"). Sin dato = no. */
+  showRemaining?: boolean;
 }
 
 /** Estado completo de un evento. En producción, cada propiedad es una tabla. */
