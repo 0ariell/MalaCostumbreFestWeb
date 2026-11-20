@@ -71,6 +71,9 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-20 (pedido del dueño, avisado del riesgo legal: Disposición 954/2025 lo exige visible): se sacó el link "Botón de
+  arrepentimiento" del pie de la web (`WebLayout.astro`). La página `/arrepentimiento` y Panel → Compradores siguen andando.
+  Volver atrás: reponer el `<a href="/arrepentimiento">` en el pie.
 - 2026-11-20 (reclamo de Mayra, pública): `20261120045800_equipo_ve_borradores`. El equipo con acceso activo ve sus fechas en
   borrador (antes solo dueños: con el 27/11 en borrador su panel quedaba vacío, "Falta tu código de venta"). La web sigue
   sin listarlas. Volver atrás: `alter policy "eventos visibles"` sin `my_staff_events()` (ver `20261013205012`).
