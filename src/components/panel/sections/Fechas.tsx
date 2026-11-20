@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { activeEventId, chooseEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
 import { navigate } from '../router';
 import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
-import { Switch } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
 
@@ -69,9 +68,9 @@ export default function Fechas() {
         <>
           <ul className="fechas-grid" role="list">
             {upcoming.map((e, i) => (
-              <li key={e.id} className="flex flex-col gap-2">
+              <li key={e.id} className={`relative ${e.roles.includes('owner') && !sandboxEventId ? 'fecha-has-menu' : ''}`}>
                 <EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} />
-                {e.roles.includes('owner') && !sandboxEventId && <WebToggle e={e} onChanged={(web) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, web } : x)) ?? l)} />}
+                {e.roles.includes('owner') && !sandboxEventId && <EventMenu e={e} onWeb={(web) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, web } : x)) ?? l)} />}
               </li>
             ))}
             {owner && !sandboxEventId && (
@@ -129,25 +128,48 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
   );
 }
 
-/** Mostrar u ocultar la fecha en la web. Una fecha en borrador no aparece igual: hay que abrir la venta. */
-function WebToggle({ e, onChanged }: { e: MyEvent; onChanged: (web: boolean) => void }) {
+/**
+ * Menú "⋯" de cada fecha (solo dueños). Por ahora: mostrar u ocultar la fecha en la web.
+ * Se irán sumando opciones acá. Se cierra al tocar afuera, con Escape o al elegir.
+ */
+function EventMenu({ e, onWeb }: { e: MyEvent; onWeb: (web: boolean) => void }) {
+  const [openMenu, setOpenMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const draft = e.status === 'borrador';
-  async function change(web: boolean) {
+  useEffect(() => {
+    if (!openMenu) return;
+    const outside = (x: PointerEvent) => { if (!ref.current?.contains(x.target as Node)) setOpenMenu(false); };
+    const esc = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOpenMenu(false); ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); } };
+    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc);
+    ref.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
+  }, [openMenu]);
+  async function toggleWeb() {
+    const web = !e.web;
     setBusy(true);
     const r = await events.setWebVisible(e.id, web);
-    setBusy(false);
+    setBusy(false); setOpenMenu(false);
     if (!r.ok) { toast(r.error, 'bad'); return; }
-    onChanged(web);
+    onWeb(web);
     toast(web ? 'La fecha aparece en la web.' : 'La fecha ya no aparece en la web.');
   }
   return (
-    <div className="fecha-web">
-      <span className="min-w-0">
-        <span className="block text-[14px] font-semibold">En la web</span>
-        <span className="block text-[13px] text-muted">{draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Se ve en malacostumbrefest.com.ar' : 'Oculta: solo la ve el equipo'}</span>
-      </span>
-      <Switch checked={e.web && !draft} busy={busy} disabled={draft} label={`Mostrar ${e.name} en la web`} on="Visible" off="Oculta" onChange={(v) => void change(v)} />
+    <div ref={ref} className="fecha-menu">
+      <button type="button" className="fecha-menu-btn" aria-haspopup="menu" aria-expanded={openMenu} aria-label={`Opciones de ${e.name}`} onClick={() => setOpenMenu((v) => !v)}>
+        <Icon name="more" size={20} />
+      </button>
+      {openMenu && (
+        <div role="menu" aria-label="Opciones de la fecha" className="fecha-menu-list">
+          <button type="button" role="menuitem" disabled={draft || busy} onClick={() => void toggleWeb()}>
+            <Icon name="share" size={18} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{busy ? 'Guardando…' : e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web'}</span>
+              <span className="block text-[13px] text-muted">{draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Ahora se ve en la web. La venta no cambia.' : 'Ahora está oculta: solo la ve el equipo.'}</span>
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
