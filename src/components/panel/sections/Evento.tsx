@@ -65,7 +65,7 @@ function EventoForm() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre"><input id="ev-name" className="input" value={e.name} onChange={(x) => ev.set({ name: x.target.value })} /></Field>
             <Field label="Día"><input id="ev-day" className="input num" type="date" value={e.day} onChange={(x) => ev.set({ day: x.target.value })} /></Field>
-            <Field label="Hora de inicio" hint="Hora argentina"><input id="ev-hour" className="input num" type="time" value={e.hour} onChange={(x) => ev.set({ hour: x.target.value })} /></Field>
+            <Field label="Hora de inicio" hint="Hora argentina. Antes de las 8 cuenta como madrugada de esa noche."><input id="ev-hour" className="input num" type="time" value={e.hour} onChange={(x) => ev.set({ hour: x.target.value })} /></Field>
             <Field label="Lugar"><input id="ev-venue" className="input" value={e.venue} onChange={(x) => ev.set({ venue: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>

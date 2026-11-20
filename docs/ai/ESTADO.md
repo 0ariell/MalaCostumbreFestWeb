@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-20 (pedido del dueño): fecha de la noche. La del 27/11 (Vinicius) estaba en vie 27 01:15 (madrugada del jueves);
+  pasó a **sáb 28/11 01:15** (`events.starts_at`, auditado `evento.fecha`). Web, panel, staff y vista previa muestran "el día de
+  la noche" (antes de las 8 = noche anterior: "Vie 27/11", link `/fecha/27-11`); el formulario "Día + Hora" carga 01:15 como
+  la madrugada siguiente. Sucht (vie 20/11 23:00) no cambia: FREE PASS hasta sáb 21 02:30, señas hasta sáb 21 04:00.
+  Volver atrás: `update events set starts_at='2026-11-27 04:15+00'` y revertir el PR.
 - 2026-11-20 (pedido del dueño): "cerrá todas las cajas en 0". La única abierta era de la fiesta de PRUEBA (Thomas Orellana,
   Barra 1, desde 21/10, 2 ventas de prueba): cerrada con `bar_shift_close` contado $0 (esperado $20.000 de prueba). No quedan
   cajas abiertas; no había plata a cargo de públicas. Calendarios del panel estilizados (`global.css`, PR #192).

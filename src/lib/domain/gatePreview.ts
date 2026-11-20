@@ -36,9 +36,11 @@ export function neutralizePreview(html: string): string {
 export interface PreviewEvent { id: string; starts_at: string; venue: string; settings?: Record<string, unknown> | null }
 
 const TZ = 'America/Argentina/Buenos_Aires';
-const parts = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso)).replace(',', '');
+// El día de la noche: una fiesta de madrugada (antes de las 8) es de la noche anterior.
+const night = (iso: string) => new Date(new Date(iso).getTime() - 8 * 3600e3);
+const parts = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(night(iso)).replace(',', '');
 const dm = (iso: string, sep: string) => {
-  const p = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: TZ }).formatToParts(new Date(iso));
+  const p = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: TZ }).formatToParts(night(iso));
   return `${p.find((x) => x.type === 'day')?.value}${sep}${p.find((x) => x.type === 'month')?.value}`;
 };
 

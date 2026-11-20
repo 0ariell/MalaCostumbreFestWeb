@@ -13,7 +13,7 @@ import { NightPicker, usePublicEvents } from './NightPicker';
 type Tab = 'entradas' | 'compras' | 'datos';
 const TABS: { id: Tab; label: string }[] = [{ id: 'entradas', label: 'Entradas' }, { id: 'compras', label: 'Compras' }, { id: 'datos', label: 'Datos' }];
 const STATUS: Record<string, string> = { pagada: 'Pagada', pendiente: 'Pendiente', expirada: 'Vencida', anulada: 'Anulada', reembolsada: 'Devuelta' };
-const eventDate = (value: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(value));
+const eventDate = (value: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(value).getTime() - 8 * 3600e3)); // el día de la noche
 
 interface Props {
   user: Profile; db: DB; secrets: Record<string, string>; qrError: boolean; onRetryQR: () => void;

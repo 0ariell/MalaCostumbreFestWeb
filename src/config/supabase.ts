@@ -41,7 +41,8 @@ export const PUBLIC_EVENTS_KEY = 'mc-fechas-publicas';
 export interface PublicEventLite { id: string; slug: string; startsAt: string }
 /** "27-11" en hora argentina: el link corto de cada fecha. */
 export function slugOf(iso: string): string {
-  const d = new Date(iso);
+  // El día de la noche: una fiesta de madrugada (antes de las 8) lleva el link del día anterior (/fecha/27-11).
+  const d = new Date(new Date(iso).getTime() - 8 * 3600e3);
   if (Number.isNaN(d.getTime())) return '';
   const p = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).formatToParts(d);
   return `${p.find((x) => x.type === 'day')?.value}-${p.find((x) => x.type === 'month')?.value}`;

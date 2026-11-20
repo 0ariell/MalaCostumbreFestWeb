@@ -52,9 +52,18 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Resu
   } catch { return fail('No hay conexión. Probá de nuevo.'); }
 }
 
-/** Hora argentina (sin horario de verano: UTC−3) → ISO. */
+/**
+ * Fecha de la noche: una fiesta que empieza de madrugada (antes de las 8) es de la noche anterior.
+ * "Viernes 27 a la 01:15" = madrugada del sábado 28. Así se muestra y así se carga.
+ */
+export const NIGHT_CUTOFF_H = 8;
+const nightOf = (iso: string) => new Date(new Date(iso).getTime() - NIGHT_CUTOFF_H * 3600e3);
+
+/** Día de la noche + hora argentina (sin horario de verano: UTC−3) → ISO. Una hora de madrugada cae al día siguiente. */
 export function argentinaToIso(day: string, hhmm: string): string {
-  return new Date(`${day}T${hhmm}:00-03:00`).toISOString();
+  const d = new Date(`${day}T${hhmm}:00-03:00`);
+  if (Number(hhmm.slice(0, 2)) < NIGHT_CUTOFF_H) d.setTime(d.getTime() + 24 * 3600e3);
+  return d.toISOString();
 }
 
 /** Una fecha está terminada cuando pasaron 18 h desde que empezó o la marcaron como finalizada. */
@@ -147,17 +156,17 @@ async function shrink(file: File, max = 1600): Promise<File> {
 
 const TZ = 'America/Argentina/Buenos_Aires';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('.', '');
-/** "Vie 27/11" */
+/** "Vie 27/11" (la noche: una fiesta de madrugada muestra el día anterior) */
 export function shortDate(iso: string): string {
-  const d = new Date(iso);
+  const d = nightOf(iso);
   if (Number.isNaN(d.getTime())) return '';
   const wd = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: TZ }).format(d);
   const dm = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', timeZone: TZ }).format(d);
   return `${cap(wd)} ${dm}`;
 }
-/** "Viernes 27 de noviembre" */
+/** "Viernes 27 de noviembre" (la noche) */
 export function longDate(iso: string): string {
-  const d = new Date(iso);
+  const d = nightOf(iso);
   if (Number.isNaN(d.getTime())) return '';
   return cap(new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d).replace(',', ''));
 }
@@ -167,9 +176,9 @@ export function hourOf(iso: string): string {
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).format(d);
 }
-/** "2026-11-27" en hora argentina (para los campos de fecha). */
+/** "2026-11-27": el día de la noche en hora argentina (para el campo "Día"; la hora va aparte). */
 export function dayOf(iso: string): string {
-  const d = new Date(iso);
+  const d = nightOf(iso);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ }).format(d);
 }
