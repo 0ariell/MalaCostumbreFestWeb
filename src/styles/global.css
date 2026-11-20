@@ -73,6 +73,9 @@
   body { overflow-x: clip; }
   /* Toques rápidos en la noche: sin demora de doble toque ni destello gris (Vercel web interface guidelines) */
   html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* Curvas compartidas por web, panel y staff (skills emil-design-eng / design-motion-principles): salida fuerte
+     para lo que entra o responde a un toque, ida y vuelta para lo que se mueve, cajón tipo iOS para hojas. */
+  :root { --ease-out: cubic-bezier(.23,1,.32,1); --ease-in-out: cubic-bezier(.77,0,.175,1); --ease-drawer: cubic-bezier(.32,.72,0,1); }
   dialog, [role="dialog"] { overscroll-behavior: contain; }
   /* Red de seguridad contra el desborde horizontal en el celular: un texto largo (un mail, un código, un
      historial) nunca puede ensanchar una grilla más que la pantalla. Una clase min-w-* explícita la pisa. */
@@ -345,7 +348,7 @@
 .ticket-list { scrollbar-width: none; overscroll-behavior: contain; }
 .ticket-list::-webkit-scrollbar { display: none; }
 .ticket-card-icon { display: block; filter: none; }
-.disclosure-motion { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s ease, opacity .2s ease; }
+.disclosure-motion { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s var(--ease-out), opacity .2s ease; }
 .disclosure-motion.is-open { grid-template-rows: 1fr; opacity: 1; }
 
 @keyframes account-menu-in {
@@ -353,9 +356,9 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .account-menu { transform-origin: top right; }
-details[open] > .account-menu { animation: account-menu-in .18s cubic-bezier(.2,.8,.2,1) both; }
-.content-appear { animation: content-appear .24s ease both; }
-.tick-in { animation: tick-in .38s cubic-bezier(.2,.8,.2,1) both; }
+details[open] > .account-menu { animation: account-menu-in .18s var(--ease-out) both; }
+.content-appear { animation: content-appear .24s var(--ease-out) both; }
+.tick-in { animation: tick-in .38s var(--ease-out) both; }
 @keyframes tick-in { from { transform: translateY(32%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes content-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .disclosure-motion { transition: none; } .content-appear, .tick-in { animation: none; } }
@@ -433,6 +436,33 @@ html.modo-prueba::after { content: ''; position: fixed; inset: 0; border: 3px so
 .card-ask { animation: card-ask-in 220ms cubic-bezier(.23,1,.32,1) both; }
 @keyframes card-ask-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .card-ask { animation: none; } }
+
+/*
+ * Web: la misma terminación que el panel (pulido 16/11), con la voz de la fiesta intacta y sin mover nada de lugar.
+ * Diálogos desde 97 % (hoja que sube en el celular), desplegables con un fundido corto y carga con brillo, no parpadeo.
+ */
+body.web .ui-modal[open] { animation: web-modal-in 220ms var(--ease-out) both; }
+body.web dialog::backdrop { background: rgb(0 0 0 / .72); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: web-fade-in 180ms ease-out both; }
+@keyframes web-modal-in { from { opacity: 0; transform: scale(.97) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes web-fade-in { from { opacity: 0; } }
+@media (max-width: 639px) { body.web .ui-modal[open] { animation: web-sheet-in 340ms var(--ease-drawer) both; } }
+@keyframes web-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+body.web details > summary svg { transition: transform 200ms var(--ease-out); }
+body.web details[open] > :not(summary, .account-menu) { animation: web-reveal 200ms var(--ease-out) both; }
+@keyframes web-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+body.web .animate-pulse {
+  animation: web-shimmer 1.4s linear infinite;
+  background-image: linear-gradient(100deg, transparent 20%, rgb(214 204 255 / .07) 50%, transparent 80%);
+  background-size: 200% 100%; background-repeat: no-repeat;
+}
+@keyframes web-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+body.web .input { transition: border-color 160ms ease; }
+/* Toda píldora o fila tocable responde al dedo como en el panel. Se usa la propiedad `scale` (no `transform`)
+   para no pisar los botones que se ubican con `translate`. Las filas anchas se achican menos: 0,97 se notaría de más. */
+body.web button[class*="rounded-full"]:not([class*="transition"]),
+body.web a[class*="rounded-full"]:not([class*="transition"]) { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out); }
+body.web :is(button, a)[class*="rounded-full"]:not(:disabled, [aria-disabled="true"]):active { scale: .97; }
+body.web button[class*="rounded-[14px]"]:not(:disabled):active { scale: .99; }
 
 /* Avisos (toast) de toda la app: suben desde abajo; se van tocándolos. */
 .ui-toast { transition: opacity 400ms ease, transform 400ms ease; }

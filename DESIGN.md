@@ -294,6 +294,15 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
 
 **Verificación:** el recorrido `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` saca todas las pantallas públicas en celular y compu.
 
+### Web: misma terminación que el panel (20/11/2026)
+Pedido del dueño: aplicar el sistema del panel a la web de venta **sin cambiar disposición ni la voz de la fiesta**. Criterio de las
+skills `impeccable` (polish), `emil-design-eng` y `web-design-guidelines`. Solo estilo, en `global.css` y `Pill` (`web/ui.tsx`):
+- **Curvas compartidas** en `:root` (`--ease-out`, `--ease-in-out`, `--ease-drawer`), las mismas del panel.
+- **Toque:** píldoras y botones redondos se achican a 0,97 (filas anchas a 0,99) con la propiedad `scale`, para no pisar `translate`.
+- **Diálogos** desde 97 % con fondo oscurecido y desenfocado; en el celular suben como hoja (340 ms).
+- **Desplegables** con flecha que gira y contenido que entra con un fundido de 200 ms (el menú de cuenta conserva el suyo).
+- **Carga:** brillo que recorre el bloque en vez de parpadeo. Con "reducir movimiento" todo queda quieto.
+
 ### Links de venta (`/panel/links`)
 Superficie Backstage para públicas, con los mismos colores, temas, tipografía y navegación del panel. Productos y resumen se apilan en celular; desde 1280 px quedan en dos columnas, con el resumen fijo al desplazarse. General / Mesas y VIP separan el catálogo y los controles − / cantidad / + limitan la cantidad al cupo disponible.
 

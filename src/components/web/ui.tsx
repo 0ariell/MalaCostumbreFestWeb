@@ -13,7 +13,7 @@ export function Flyer({ as: Tag = 'h1', size = 'lg', className = '', children, i
 }
 
 type PillTone = 'solid' | 'outline' | 'chrome' | 'dark';
-const pillBase = 'inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap cursor-pointer select-none transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:active:scale-100';
+const pillBase = 'inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap cursor-pointer select-none transition-[background-color,color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100';
 const pillTone: Record<PillTone, string> = {
   solid: 'bg-white text-black hover:bg-chrome disabled:bg-transparent disabled:text-muted disabled:ring-1 disabled:ring-line-strong',
   outline: 'text-ink ring-1 ring-white/40 hover:ring-white hover:bg-white/5 disabled:text-muted disabled:ring-line',
@@ -52,7 +52,7 @@ export function ChapterRail({ items, current, label, onSelect }: { items: string
         {items.map((it, i) => {
           return <li key={it} aria-current={!onSelect && i === current ? 'step' : undefined} className="min-w-0 text-[13px] whitespace-nowrap">
             {onSelect ? <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined}
-              className={`min-h-11 cursor-pointer rounded-full border px-3 font-semibold transition-colors ${i === current ? 'border-chrome bg-chrome text-black' : 'border-line-strong text-white/80 hover:border-white hover:text-white'}`}>{it}</button>
+              className={`min-h-11 cursor-pointer rounded-full border px-3 font-semibold transition-[background-color,border-color,color,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] ${i === current ? 'border-chrome bg-chrome text-black' : 'border-line-strong text-white/80 hover:border-white hover:text-white'}`}>{it}</button>
               : <span className={i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}>{it}</span>}
           </li>;
         })}
