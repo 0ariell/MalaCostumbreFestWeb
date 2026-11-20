@@ -34,7 +34,6 @@ test('Mis entradas pide reenvío y muestra el destinatario', async ({ page, cont
     await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '"lucia@example.com"' });
   });
   await page.goto('/mi-cuenta');
-  await page.locator('article details > summary').first().click();
   await page.getByRole('button', { name: 'Reenviar QR por mail' }).first().click();
   await expect(page.getByText('Pedimos el envío a lucia@example.com. Revisá también Spam o Promociones.')).toBeVisible();
 });

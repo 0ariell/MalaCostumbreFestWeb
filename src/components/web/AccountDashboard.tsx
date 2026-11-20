@@ -9,6 +9,8 @@ import { Icon } from '@/components/ui/Icon';
 import { MemberHeader, MemberEmptyState } from './MemberUI';
 import { isResumable, PendingPurchase } from './PendingPurchase';
 import { NightPicker, usePublicEvents } from './NightPicker';
+import { CountUp } from '@/components/ui/CountUp';
+import type { CSSProperties } from 'react';
 
 type Tab = 'entradas' | 'compras' | 'datos';
 const TABS: { id: Tab; label: string }[] = [{ id: 'entradas', label: 'Entradas' }, { id: 'compras', label: 'Compras' }, { id: 'datos', label: 'Datos' }];
@@ -48,7 +50,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
   const selected = active.find((t) => t.id === presentation);
   const selectedSecret = selected ? secrets[selected.id] || selected.qrSecret : '';
 
-  function renderTicket(lead: Ticket) {
+  function renderTicket(lead: Ticket, index = 0) {
     const group = groupOf(lead);
     const remaining = group.filter((t) => t.status === 'valida').length;
     const size = group.length;
@@ -64,10 +66,10 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
     const secret = secrets[lead.id] || lead.qrSecret;
     const usedAt = lead.usedAt ?? group.find((t) => t.usedAt)?.usedAt;
     return (
-      <article key={lead.id} aria-label={`Pase de ${lead.holderName}`} className="grid min-w-0 items-start gap-5 md:grid-cols-[360px_minmax(0,1fr)] md:gap-8">
+      <article key={lead.id} aria-label={`Pase de ${lead.holderName}`} style={{ '--i': index } as CSSProperties} className="member-ticket grid min-w-0 items-start gap-5 md:grid-cols-[360px_minmax(0,1fr)] md:gap-8">
         <Plate className="member-pass w-full overflow-hidden">
           <div className="flex flex-col gap-4 px-5 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="member-pass-band -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 px-5 py-3">
               <span className="display text-[11px]">Mala Costumbre</span>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? 'Lista para entrar' : 'Usada'}</span>
             </div>
@@ -90,14 +92,11 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
           <div className="member-detail">
             <h3 className="flyer mt-3 text-[30px]">{!remaining ? 'Un recuerdo de la noche' : size > 1 ? `Este QR hace entrar a ${size}` : 'Todo listo para la fiesta'}</h3>
             <p className="mt-3 text-sm leading-relaxed text-muted">{remaining ? size > 1 ? 'Pueden llegar juntos o de a partes. En la puerta indican cuántos son.' : 'Presentá tu QR y tu DNI físico para ingresar.' : 'Este pase ya fue utilizado.'}</p>
-            {remaining > 0 && <details className="group mt-5 border-t border-line">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">Opciones de la entrada<Icon name="plus" size={18} className="text-chrome transition-transform group-open:rotate-45" /></summary>
-              <div className="flex flex-col gap-2 pb-2">
+            {remaining > 0 && <div className="member-actions mt-5">
                 {canMove && splittable > 0 && <Pill size="head" tone="outline" onClick={() => onSplit(lead, splittable)}>Repartir lugares</Pill>}
                 {canMove && <Pill size="head" tone="outline" onClick={() => onTransfer(lead, remaining)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}
                 <Pill size="head" tone="outline" loading={mailBusy === lead.id} disabled={!!mailBusy} onClick={() => { void onResend(lead.id); }}>Reenviar QR por mail</Pill>
-              </div>
-            </details>}
+            </div>}
             {remaining > 0 && <p className="member-note mt-3 text-muted">{canMove ? `Podés ${splittable ? 'repartir o transferir' : 'transferir'} hasta el ${untilText(deadline)}.` : `Transferir y repartir cerraron ${db.settings.transferDeadlineHours} horas antes de la fiesta.`}</p>}
           </div>
 
@@ -109,7 +108,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
             <p className="mt-2 text-xs leading-relaxed text-muted">Este QR ya está activo para ingresar. El consumo se habilita cuando completes el saldo. Coordiná el pago del saldo con la organización.</p>
             <details className="mt-3 text-xs text-muted"><summary className="flex min-h-11 cursor-pointer items-center">Condiciones de la reserva</summary><p className="pb-2 leading-relaxed">Si el pago no se acredita a tiempo, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario.</p></details>
           </section>}
-          {wallet && <section aria-label="Saldo para consumir" className="member-detail"><p className="text-sm text-muted">Disponible para consumir</p><p className="num mt-2 text-[34px] font-extrabold text-chrome">{money(wallet.balance)}</p><p className="member-note mt-1 text-muted">De {money(wallet.initial)} · Mostrá este QR en la barra.</p></section>}
+          {wallet && <section aria-label="Saldo para consumir" className="member-detail"><p className="text-sm text-muted">Disponible para consumir</p><p className="member-balance num mt-1 font-extrabold text-chrome"><CountUp id={`saldo-${lead.id}`} value={wallet.balance} format={(n) => money(Math.round(n))} /></p><p className="member-note mt-1 text-muted">De {money(wallet.initial)} · Mostrá este QR en la barra.</p></section>}
         </div>
       </article>
     );
@@ -118,14 +117,14 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
   // Varias fechas: cada noche muestra sus entradas (la que se está mirando se marca).
   const nights = usePublicEvents({ id: db.event.id, date: db.event.date }, false);
   return <WebPage wide className="member-page flex flex-col pb-8">
-    <MemberHeader title="Mi cuenta" subtitle={`Hola, ${user.name.split(' ')[0]}`} action={<Pill size="head" tone="outline" onClick={() => selectTab('datos')}>Mis datos<Icon name="chevron" size={16} /></Pill>} />
+    <MemberHeader title="Mi cuenta" subtitle={`Hola, ${user.name.split(' ')[0]}`} />
     {nights.length > 1 && <div className="-mt-2 mb-4"><p className="mb-2 text-sm text-muted">Tus entradas de la noche:</p><NightPicker list={nights} path="/mi-cuenta" /></div>}
-    <div role="tablist" aria-label="Secciones de mi cuenta" className="member-tabs grid border-b border-line">{TABS.map((item, index) => <button key={item.id} id={`tab-${item.id}`} role="tab" type="button" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)} onKeyDown={(e) => {
+    <div role="tablist" aria-label="Secciones de mi cuenta" className="member-tabs" style={{ '--tab': TABS.findIndex((t) => t.id === tab) } as CSSProperties}>{TABS.map((item, index) => <button key={item.id} id={`tab-${item.id}`} role="tab" type="button" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)} onKeyDown={(e) => {
       const next = e.key === 'ArrowRight' ? (index + 1) % 3 : e.key === 'ArrowLeft' ? (index + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1;
       if (next >= 0) { e.preventDefault(); selectTab(TABS[next].id); document.getElementById(`tab-${TABS[next].id}`)?.focus(); }
-    }} className={`relative min-h-12 cursor-pointer px-2 pb-3 text-sm font-semibold transition-colors ${tab === item.id ? 'text-chrome after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-chrome' : 'text-muted hover:text-white'}`}>{item.label}</button>)}</div>
+    }} className="member-tab">{item.label}</button>)}<span aria-hidden="true" className="member-tab-bar" /></div>
 
-    <section id="panel-entradas" role="tabpanel" aria-labelledby="tab-entradas" hidden={tab !== 'entradas'} className="flex flex-col gap-7">
+    <section id="panel-entradas" role="tabpanel" aria-labelledby="tab-entradas" hidden={tab !== 'entradas'} className="member-panel flex flex-col gap-7">
       <h2 className="sr-only">Tus entradas</h2>
       {active.length === 0 && <MemberEmptyState level={3} title={reservations.length ? 'Tu mesa está reservada' : pending.length ? pending.length === 1 ? 'Tenés una compra pendiente' : 'Tenés compras pendientes' : previous.length ? 'Ya viviste esta noche' : 'Tu próxima noche empieza acá'} action={reservations.length || pending.length ? <Pill size="md" onClick={() => selectTab('compras')}>{reservations.length ? 'Ver reserva' : 'Ver compras'}</Pill> : <PillLink href="/#entradas" size="md">Ver entradas</PillLink>}>{reservations.length ? 'La reserva está confirmada. Si tu QR todavía no aparece, volvé a consultar en unos instantes.' : pending.length ? 'Cuando se confirme el pago, tu QR va a aparecer acá.' : previous.length ? 'Tus pases utilizados quedan guardados abajo.' : 'Cuando tengas una entrada, vas a encontrar tu QR en este lugar.'}</MemberEmptyState>}
       {active.map(renderTicket)}
@@ -134,7 +133,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
       {previous.length > 0 && <details className="group border-t border-line pt-2"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">Entradas anteriores ({previous.length})<Icon name="plus" size={18} className="text-chrome transition-transform group-open:rotate-45" /></summary><div className="flex flex-col gap-7 pt-4">{previous.map(renderTicket)}</div></details>}
     </section>
 
-    <section id="panel-compras" role="tabpanel" aria-labelledby="tab-compras" hidden={tab !== 'compras'} className="flex flex-col gap-5">
+    <section id="panel-compras" role="tabpanel" aria-labelledby="tab-compras" hidden={tab !== 'compras'} className="member-panel flex flex-col gap-5">
       <div><h2 className="flyer text-[32px]">Tus compras</h2><p className="mt-2 text-sm text-muted">Pagos, reservas y pedidos en un solo lugar.</p></div>
       {!orders.length && <div className="web-card p-8 text-center"><p className="font-semibold">Todavía no hiciste compras</p><p className="mt-2 text-sm text-muted">Si te transfirieron una entrada, la encontrás en Entradas.</p><PillLink href="/#entradas" size="md" tone="outline" className="mt-5">Ver entradas</PillLink></div>}
       {orders.map((o) => {
@@ -150,7 +149,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
       })}
     </section>
 
-    <section id="panel-datos" role="tabpanel" aria-labelledby="tab-datos" hidden={tab !== 'datos'} className="flex flex-col gap-5">
+    <section id="panel-datos" role="tabpanel" aria-labelledby="tab-datos" hidden={tab !== 'datos'} className="member-panel flex flex-col gap-5">
       <div><h2 className="flyer text-[32px]">Tus datos</h2><p className="mt-2 text-sm text-muted">La información de tu cuenta.</p></div>
       <dl className="member-profile divide-y divide-line">{[['Nombre y apellido', user.name], ['Mail', user.email], ['DNI', user.dni || 'No informado']].map(([label, value]) => <div key={label} className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-5"><dt className="text-muted">{label}</dt><dd className="break-words font-semibold [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
       <div className="member-access flex flex-col items-start gap-4"><h3 className="text-base font-semibold">Acceso a tu cuenta</h3><div className="flex flex-wrap gap-3"><PillLink href="/login?recuperar=1" size="head" tone="outline">Recuperar contraseña</PillLink><Pill size="head" tone="outline" onClick={async () => { await api.logout(); location.href = '/'; }}>Cerrar sesión</Pill></div></div>

@@ -303,7 +303,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
       {tk.promoterName && <p className="mt-2 text-[15px] text-white/80">Te atiende <b className="text-white">{tk.promoterName}</b>.</p>}
       <ScrollPane label="Entradas comunes" className="flex flex-col gap-6 pt-5 pb-16">
         {common.map((l) => (
-          <ol key={l.t.id} aria-label={l.t.name} className="flex flex-col">
+          <ol key={l.t.id} aria-label={l.t.name} data-reveal-list="" className="flex flex-col">
             {l.all.map((b) => {
               const st = batchState(tk.db, b);
               const rules = batchRules(l.t, b, money);
@@ -341,7 +341,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
         ))}
       </ScrollPane>
       {toVip && (
-        <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
+        <button type="button" onClick={toVip} data-reveal="" className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
           <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">{vipNote ?? 'Mesas y vouchers VIP, con consumo incluido'}</span></span>
           <span className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40"><Icon name="chevron" size={18} /></span>
         </button>
@@ -423,7 +423,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
         </div>
       )}
       {open.length > 0 && (
-      <ul className="flex flex-col gap-4 px-1 pt-3 pr-6">
+      <ul data-reveal-list="" className="flex flex-col gap-4 px-1 pt-3 pr-6">
         {open.map((l) => {
           const credit = unitCredit(l.t, l.b);
           const off = !l.b;
@@ -454,7 +454,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
       {gone.length > 0 && (
         <section aria-label={allSold ? 'Mesas vendidas' : 'Vendidas'} className="pt-6 pr-6">
           <p className="flyer mb-3 px-1 text-[20px] text-white/60">{allSold && !othersOpen ? 'Todo vendido' : gone.length === 1 ? 'Ya se vendió' : `Ya se vendieron ${gone.length}`}</p>
-          <ul className="grid grid-cols-2 gap-3">
+          <ul data-reveal-list="" className="grid grid-cols-2 gap-3">
             {gone.map((l) => (
               <li key={l.t.id} className="sold-card flex min-h-[92px] flex-col justify-between rounded-[16px] border border-white/10 px-4 py-3">
                 <span className="flyer block text-[20px] leading-none text-white/55">{l.t.name}</span>
@@ -520,7 +520,7 @@ function Night({ tk }: { tk: Tk }) {
       </dl>
       <div className="mt-10 flex flex-col gap-4">
         {lineupReady
-          ? <ul>{lineup.map((a) => <li key={a.name}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>
+          ? <ul data-reveal-list="">{lineup.map((a) => <li key={a.name}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>
           : <p className="flyer text-[34px] text-white">Line-up<br /><span className="text-chrome">muy pronto</span></p>}
         <div className="flex flex-wrap gap-2">
           <PillLink href={`https://instagram.com/${E.instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{E.instagram}</PillLink>
