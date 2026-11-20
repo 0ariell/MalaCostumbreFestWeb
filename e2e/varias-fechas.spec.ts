@@ -159,3 +159,25 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   await expect(page.getByRole('heading', { name: 'En esta fecha la barra la maneja el lugar' })).toBeVisible();
   await shot(page, `sin-barra-staff-${page.viewportSize()!.width}`);
 });
+
+test('el dueño muestra u oculta una fecha en la web desde ¿Qué fecha?', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await fechas(page);
+  let body: Record<string, unknown> | null = null;
+  await page.route(/rest\/v1\/rpc\/owner_set_web_visible/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    body = r.request().postDataJSON();
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: 'null' });
+  });
+  await page.goto('/panel/fechas');
+  const sw = page.getByRole('switch', { name: /Mostrar Mala Costumbre en la web/ }).first();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await sw.click();
+  await expect.poll(() => body).toEqual({ p_event: E20, p_visible: false });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Oculta en la web')).toBeVisible();
+  // La fecha en borrador no se puede prender: aparece al abrir la venta.
+  await expect(page.getByRole('switch', { name: /Mostrar Mala Costumbre en la web/ }).nth(1)).toBeDisabled();
+  await shot(page, 'fechas-web');
+});

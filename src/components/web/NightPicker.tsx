@@ -20,7 +20,10 @@ export function usePublicEvents(current: { id: string; date: string }, ready: bo
       setList(l);
       const go = (id: string) => location.replace(`${location.pathname}?fecha=${id}${location.hash}`);
       if (pendingWebSlug) { const hit = l.find((e) => e.slug === pendingWebSlug); if (hit && hit.id !== activeEventId) return go(hit.id); }
-      if (ready && current.date && eventEnded(current.date) && l[0] && l[0].id !== current.id) go(l[0].id);
+      if (ready && current.date && eventEnded(current.date) && l[0] && l[0].id !== current.id) return go(l[0].id);
+      // Fecha oculta en la web (sin un link que la pida a propósito): se pasa a la primera visible.
+      const asked = new URLSearchParams(location.search).has('fecha');
+      if (ready && current.id && !asked && l[0] && !l.some((e) => e.id === current.id)) go(l[0].id);
     });
     return () => { live = false; };
   }, [ready, current.id, current.date]);

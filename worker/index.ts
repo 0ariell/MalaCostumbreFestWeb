@@ -37,7 +37,9 @@ async function gateIsActive(env: Env): Promise<boolean> {
 async function upcoming(env: Env): Promise<PreviewEvent[]> {
   // Redondeado a la hora: la consulta es la misma durante una hora y la caché sirve.
   const since = new Date(Math.floor((Date.now() - 18 * 3600e3) / 3600e3) * 3600e3).toISOString();
-  return rows<PreviewEvent>(env, `select=id,starts_at,venue,settings&is_sandbox=eq.false&status=in.(en_venta,agotado,pausada)&starts_at=gt.${since}&order=starts_at.asc`);
+  const list = await rows<PreviewEvent>(env, `select=id,starts_at,venue,settings&is_sandbox=eq.false&status=in.(en_venta,agotado,pausada)&starts_at=gt.${since}&order=starts_at.asc`);
+  // Las ocultas en la web (¿Qué fecha? → En la web) no se muestran.
+  return list.filter((e) => (e.settings as Record<string, unknown> | null)?.web_hidden !== true);
 }
 
 export default {

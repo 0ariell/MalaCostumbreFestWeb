@@ -511,3 +511,7 @@ body.panel-light .panel-shell {
 /* Fecha sin barra (la maneja el lugar): las cifras se reparten en dos tarjetas. */
 .overview-metrics.no-bar .overview-capacity { grid-column: span 2; }
 @media (min-width: 1024px) { .overview-metrics.no-bar { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } .overview-metrics.no-bar .overview-capacity { grid-column: auto; } }
+
+/* ¿Qué fecha?: mostrar u ocultar cada fecha en la web, debajo de su tarjeta. */
+.fecha-web { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); }
+.fecha-hidden { position: absolute; z-index: 1; bottom: 12px; left: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / .72); color: #fff; font-size: 12px; font-weight: 700; }

@@ -71,6 +71,10 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-20 (pedido del dueño): mostrar u ocultar fechas en la web. `20261120224936_fecha_visible_en_web`: `owner_set_web_visible`
+  (solo dueños, auditado `evento.web`) guarda `settings.web_hidden`; `my_events` devuelve `web`. Panel → ¿Qué fecha? → "En la web"
+  debajo de cada tarjeta. La web y la vista previa no listan las ocultas y, si alguien tenía abierta una oculta, pasan a la
+  primera visible (salvo link con ?fecha=). La venta y el equipo no cambian. Volver atrás: prender el interruptor.
 - 2026-11-20 (pedido del dueño): **fiesta del 20/11 en Sucht cancelada por fuerza mayor.** Venta cerrada (`status` en_venta →
   pausada, auditado `evento.estado`). Mail "Comunicado oficial: se cancela la fiesta del 20/11 en Sucht" (texto del comunicado,
   estética de los mails de entradas) enviado por Resend desde entradas@, respuesta a hola@, a 143 personas en copia oculta
