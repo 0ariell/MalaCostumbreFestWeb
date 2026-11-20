@@ -71,6 +71,9 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-20 (reclamo de Mayra, pública): `20261120045800_equipo_ve_borradores`. El equipo con acceso activo ve sus fechas en
+  borrador (antes solo dueños: con el 27/11 en borrador su panel quedaba vacío, "Falta tu código de venta"). La web sigue
+  sin listarlas. Volver atrás: `alter policy "eventos visibles"` sin `my_staff_events()` (ver `20261013205012`).
 - 2026-11-19 (pedido del dueño): fecha 27/11 (Vinicius) escondida de la web por ahora: `status` en_venta → borrador
   (no se lista ni se sacan entradas; las 31 FREE VIP ya sacadas siguen valiendo). Volver: Panel → esa fecha → abrir la venta.
 - 2026-11-19 (pedido del dueño): regalos por tanda. `20261119202110_regalo_por_tanda`: `benefits.batch_id`, `create_benefit_v2`
