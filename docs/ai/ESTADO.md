@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-20 (pedido del dueño): **fiesta del 20/11 en Sucht cancelada por fuerza mayor.** Venta cerrada (`status` en_venta →
+  pausada, auditado `evento.estado`). Mail "Comunicado oficial: se cancela la fiesta del 20/11 en Sucht" (texto del comunicado,
+  estética de los mails de entradas) enviado por Resend desde entradas@, respuesta a hola@, a 143 personas en copia oculta
+  (todos los usuarios + compradores/titulares de Sucht, sin la dirección de prueba), en 3 tandas: entregadas. Pendiente:
+  reembolsar las 15 compras pagadas con plata ($470.000 en total). Volver atrás de la venta: Panel → Sucht → abrir la venta.
 - 2026-11-20 (pedido del dueño): "Mostrar cuántas quedan" (ajuste `settings.show_remaining`, Panel → Datos del evento →
   Ajustes de venta). Prendido en Vinicius (auditado `evento.ajustes`): la tanda a la venta dice "Quedan N QR disponibles".
   Volver atrás: apagar el ajuste en el panel.
