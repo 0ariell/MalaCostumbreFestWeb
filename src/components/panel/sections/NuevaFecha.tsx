@@ -88,7 +88,7 @@ export default function NuevaFecha() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre" className="sm:col-span-2"><input className="input" value={form.name} onChange={(x) => set({ name: x.target.value })} autoComplete="off" /></Field>
             <Field label="Día"><input className="input num" type="date" required min={today} value={form.day} onChange={(x) => set({ day: x.target.value })} /></Field>
-            <Field label="Hora de inicio" hint="Hora argentina"><input className="input num" type="time" required value={form.hour} onChange={(x) => set({ hour: x.target.value })} /></Field>
+            <Field label="Hora de inicio" hint="Hora argentina. Antes de las 8 cuenta como madrugada de esa noche (27 a la 01:15 = sábado 28)."><input className="input num" type="time" required value={form.hour} onChange={(x) => set({ hour: x.target.value })} /></Field>
             <Field label="Lugar"><input className="input" value={form.venue} onChange={(x) => set({ venue: x.target.value })} placeholder="Sucht" /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input className="input num" value={form.doorsOpen} onChange={(x) => set({ doorsOpen: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps." className="sm:col-span-2"><input className="input" value={form.address} onChange={(x) => set({ address: x.target.value })} /></Field>

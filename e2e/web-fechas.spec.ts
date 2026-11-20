@@ -48,7 +48,7 @@ test('la portada tiene el selector de noche y cada noche muestra lo suyo', async
 
 test('el link corto de una fecha abre esa noche aunque sea la primera visita', async ({ page }) => {
   await twoNights(page);
-  const slug = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(EV27.starts_at)).replace('/', '-');
+  const slug = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(EV27.starts_at).getTime() - 8 * 3600e3)) /* día de la noche */.replace('/', '-');
   await page.goto(`/?fecha=${slug}`);
   await expect(page).toHaveURL(new RegExp(`fecha=${E27}`));
   await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
