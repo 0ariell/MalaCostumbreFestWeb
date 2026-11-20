@@ -194,7 +194,7 @@ function DesktopLanding({ tk, common, vip, presale, nights }: { tk: Tk; common: 
           <div className="mt-6 flex items-center gap-6"><Countdown to={ev.date} /><span className="max-w-[15ch] text-sm text-muted">Mayores de 18.<br />QR y DNI físico.</span></div>
           <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>
         </div>
-        <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden rounded-[22px] border border-line-strong bg-black/85 p-6 xl:p-8">
+        <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden web-card web-card-xl web-card-glass p-6 xl:p-8">
           {vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
             {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : 'Mesas y VIP'}</button>)}
           </div>}
@@ -324,7 +324,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
                 </Plate>
               );
               return (
-                <li key={b.id} className={`my-2 rounded-[14px] border px-4 py-3 ${st === 'agotada' || st === 'cerrada' ? 'border-line bg-white/[0.02] opacity-60' : 'border-line-strong bg-white/[0.04]'}`}>
+                <li key={b.id} className={`web-card my-2 px-4 py-3 ${st === 'agotada' || st === 'cerrada' ? 'web-card-off' : ''}`}>
                   <div className="flex items-center justify-between gap-3">
                     <span>
                       <span className={`flyer block text-[22px] ${st === 'agotada' || st === 'cerrada' ? 'text-white/60 line-through decoration-2' : 'text-white'}`}>{b.name}</span>
@@ -341,7 +341,7 @@ function Batches({ tk, common, presale, toVip, vipNote }: { tk: Tk; common: Line
         ))}
       </ScrollPane>
       {toVip && (
-        <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
+        <button type="button" onClick={toVip} className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
           <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">{vipNote ?? 'Mesas y vouchers VIP, con consumo incluido'}</span></span>
           <span className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40"><Icon name="chevron" size={18} /></span>
         </button>
@@ -549,7 +549,7 @@ function MapDisclosure({ tables, onPick }: { tables: Record<string, MapTable>; o
   }, [open]);
   return (
     <div ref={box} className="mt-5 pr-6">
-      <button type="button" aria-expanded={open} aria-controls="vip-map" onClick={() => setOpen(!open)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-line-strong px-4 py-3 text-left text-white hover:bg-white/5">
+      <button type="button" aria-expanded={open} aria-controls="vip-map" onClick={() => setOpen(!open)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
         <span><span className="flyer block text-[22px]">Mapa de mesas</span><span className="text-[15px] text-white/70">Dónde queda cada una en Sucht</span></span>
         <span className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40 transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}><Icon name="chevron" size={18} /></span>
       </button>
@@ -569,7 +569,7 @@ function MapButton({ tk }: { tk: Tk }) {
   return (
     <>
       <Pill tone="outline" size="md" onClick={() => ref.current?.showModal()}>Mapa de Sucht</Pill>
-      {mounted && createPortal(<dialog ref={ref} aria-labelledby="venue-map-title" onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} className="m-auto w-[min(560px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[22px] border border-line-strong bg-black p-5 text-white backdrop:bg-black/80">
+      {mounted && createPortal(<dialog ref={ref} aria-labelledby="venue-map-title" onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} className="m-auto w-[min(560px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto web-card web-card-xl p-5 text-white backdrop:bg-black/80">
         <div className="mb-3 flex items-center justify-between gap-3">
           <Flyer as="h2" size="md" id="venue-map-title">Mapa de Sucht</Flyer>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10"><Icon name="close" size={20} /></button>

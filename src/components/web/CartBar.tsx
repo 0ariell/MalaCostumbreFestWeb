@@ -16,8 +16,8 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
   }, [count]);
   if (!count) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/90 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] backdrop-blur-md lg:pb-4">
-      <div className="mx-auto flex max-w-md items-center justify-between gap-4 lg:max-w-6xl">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] lg:pb-5">
+      <div className="web-dock pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-4 py-2.5 pr-2.5 pl-5 lg:max-w-3xl">
         <p className="min-w-0">
           <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{total ? money(total) : 'Gratis'}</span>
           <span className="block text-[14px] text-muted">{count} {count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>

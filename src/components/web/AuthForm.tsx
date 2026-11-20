@@ -206,7 +206,7 @@ function AuthForm({ mode }: { mode: Mode }) {
               />
               <button
                 type="button"
-                className="absolute top-1/2 right-0 h-11 -translate-y-1/2 cursor-pointer px-1 text-sm font-semibold text-muted hover:text-white"
+                className="absolute top-1/2 right-1.5 h-11 -translate-y-1/2 cursor-pointer rounded-full px-3 text-sm font-semibold text-muted hover:text-white"
                 aria-pressed={showPassword}
                 aria-controls="auth-password"
                 onClick={() => setShowPassword(!showPassword)}

@@ -78,7 +78,7 @@ function ResetPasswordForm() {
                   aria-invalid={touched && issue ? true : undefined}
                   aria-describedby={touched && issue ? 'rp-err' : undefined}
                 />
-                <button type="button" className="absolute top-1/2 right-0 h-11 -translate-y-1/2 cursor-pointer px-1 text-sm font-semibold text-muted hover:text-white" aria-pressed={show} onClick={() => setShow(!show)}>
+                <button type="button" className="absolute top-1/2 right-1.5 h-11 -translate-y-1/2 cursor-pointer rounded-full px-3 text-sm font-semibold text-muted hover:text-white" aria-pressed={show} onClick={() => setShow(!show)}>
                   {show ? 'Ocultar' : 'Mostrar'}
                 </button>
               </span>
