@@ -9,11 +9,14 @@ test('cerrar la venta pide confirmar con un diálogo propio y Cancelar no cambia
   page.on('request', (r) => { if (/rpc\/set_sale_status/.test(r.url())) calls.push(r.url()); });
   page.on('dialog', (d) => { throw new Error(`apareció un diálogo del navegador: ${d.message()}`); });
   await page.goto('/panel');
-  await page.getByRole('button', { name: 'Cerrar venta' }).click();
+  const sw = page.getByRole('switch', { name: 'Venta abierta' });
+  await expect(sw).toBeChecked();
+  await sw.click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog.getByRole('heading', { name: '¿Cerrar la venta?' })).toBeVisible();
   await expect(dialog).toContainText('Nadie va a poder comprar');
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(sw).toBeChecked();
   expect(calls).toEqual([]);
 });

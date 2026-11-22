@@ -310,6 +310,16 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
   const barra = rs.find((r) => r.role === 'barra' && r.active);
   const [open, setOpen] = useState(false);
   const [leadBusy, setLeadBusy] = useState(false);
+  const [accessBusy, setAccessBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
+  const ended = db.event.status === 'finalizado';
+  async function setAccess(v: boolean) {
+    if (!v && !await confirm({ title: '¿Quitar acceso?', text: `${p.name} conserva su cuenta; se lo podés devolver cuando quieras.`, ok: 'Quitar acceso', danger: true })) return;
+    setAccessBusy(true);
+    const r = await api.setUserActive(p.id, v);
+    setAccessBusy(false);
+    report(r, v ? `${p.name} tiene acceso de nuevo` : `${p.name} ya no tiene acceso`);
+  }
   const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
 
   return (
@@ -321,11 +331,6 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
           <p className="truncate text-[13px] text-muted">{p.email}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {rs.map((r) => <Badge key={r.role} tone={r.role === 'owner' ? 'vio' : 'neutral'}>{ROLE_LABEL[r.role]}</Badge>)}
-            {active ? (
-              <Badge tone="ok">Acceso activo</Badge>
-            ) : (
-              <Badge tone="bad">Acceso desactivado</Badge>
-            )}
             {promoter && <Badge>Código {promoter.code}</Badge>}
           </div>
           {barra && (
@@ -341,13 +346,13 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
               : 'Esta persona conserva su cuenta, pero no tiene activo este acceso.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {promoter && <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Cerrar' : 'Ajustes'}</Button>}
-          {!self && (active
-            ? <ConfirmButton label="Quitar acceso" confirm="¿Quitar acceso?" onConfirm={async () => report(await api.setUserActive(p.id, false), `${p.name} ya no tiene acceso`)} />
-            : <Button size="sm" onClick={async () => { if (db.event.status === 'finalizado') return report({ ok: false, error: 'El evento ya está finalizado: no se devuelven accesos.' }, ''); return report(await api.setUserActive(p.id, true), `${p.name} tiene acceso de nuevo`); }}>Devolver acceso</Button>)}
+          <Switch checked={active} busy={accessBusy} disabled={self || (!active && ended)} onChange={(v) => void setAccess(v)}
+            label={self ? `Acceso de ${p.name} (vos: no te lo podés quitar)` : !active && ended ? `Acceso de ${p.name} (evento finalizado: no se devuelven accesos)` : `Acceso de ${p.name}`} on="Con acceso" off="Sin acceso" />
         </div>
       </div>
+      {dialog}
       {open && promoter && (
         <div className="mt-3 grid gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3 sm:grid-cols-2">
           {rrpp && organizers.length > 0 && (
