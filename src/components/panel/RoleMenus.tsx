@@ -19,7 +19,7 @@ export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMen
   const homeCls = `panel-nav-home ${linkCls}`;
   // Varias fechas: siempre a mano para pasar de una fiesta a otra.
   const home = <><a href="/panel" aria-current={section === '' ? 'page' : undefined} className={homeCls}><Icon name="home" size={18} />Inicio</a>
-    <a href="/panel/fechas" className={linkCls}><Icon name="swap" size={18} /><span>Cambiar de fecha</span></a></>;
+</>;
   // Un solo menú (el del dueño): va plano, sin cajas ni acordeón; los grupos son subtítulos.
   if (groups.length === 1) return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-1"><span className="panel-selection" aria-hidden />{home}<div className="mt-4">{links(groups[0].links)}</div></div>;
   return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-2">

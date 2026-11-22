@@ -126,3 +126,8 @@
   .tt-new-rows li { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
   .tt-new-name { grid-column: auto; }
 }
+/* Toda la fila de la tanda abre su hoja (un solo lugar para editar): el botón de la flecha cubre la fila. */
+.tt-row { position: relative; }
+.tt-row-cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.tt-row:has(.tt-row-cover:active) { background: var(--color-surface-2); }
+@media (hover: hover) and (pointer: fine) { .tt-row:has(.tt-row-cover:hover) { background: var(--color-surface-2); } }

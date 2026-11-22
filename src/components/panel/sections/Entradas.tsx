@@ -206,7 +206,6 @@ function typeMenu(t: TicketType, batches: Batch[], ctx: Ctx): MenuItem[] {
   const sold = batches.reduce((a, b) => a + b.sold + b.reserved, 0);
   const items: MenuItem[] = [{ key: 'editar', icon: 'edit', label: 'Editar entrada', hint: 'Nombre, tipo, máximo por compra, sector y más.', onSelect: () => ctx.setSheet({ kind: 'type', typeId: t.id }) }];
   if (t.kind === 'mesa') {
-    if (batches[0]) items.push({ key: 'precio', icon: 'coins', label: 'Precio y consumo', hint: 'Precio, consumo, hora límite y cargo.', onSelect: () => ctx.setSheet({ kind: 'batch', typeId: t.id, batchId: batches[0]!.id }) });
     if (t.soldOutside) {
       items.push({ key: 'cobro', icon: 'receipt', label: 'Revisar cobro', hint: 'Anotar cuánto se cobró por fuera.', onSelect: () => { location.href = '/panel/transacciones?seccion=fuera'; } });
       items.push({ key: 'fuera', icon: 'swap', label: 'Volver a ponerla a la venta', hint: 'Vuelve a estar disponible en la web y en el mapa.', onSelect: async () => {
@@ -289,16 +288,12 @@ const BATCH_WORD = { activa: 'En venta', agotada: 'Agotada', proxima: 'Próxima'
  * Tocar el precio o el cupo abre ahí mismo un editor chico. El lápiz abre la hoja con todo.
  */
 function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { type: TicketType; batch: Batch; state: ReturnType<typeof batchState>; solo: boolean; selling: boolean; collected: number; onEdit: () => void }) {
-  const [editing, setEditing] = useState<'price' | 'quota' | null>(null);
-  const priceBtn = useRef<HTMLButtonElement>(null);
-  const quotaBtn = useRef<HTMLButtonElement>(null);
   const name = solo ? type.name : batch.name;
   const live = state === 'activa';
   const word = BATCH_WORD[state];
   const tone = live ? (selling ? 'ok' : 'neutral') : state === 'proxima' ? 'vio' : 'neutral';
   const credit = unitCredit(type, batch);
   const rules = [credit > 0 && `${money(credit)} de consumo`, batch.entryUntil && `entra hasta las ${batch.entryUntil}`].filter(Boolean).join(' · ');
-  function done(focus: 'price' | 'quota') { setEditing(null); requestAnimationFrame(() => (focus === 'price' ? priceBtn : quotaBtn).current?.focus()); }
   return (
     <li className="tt-row" data-live={live || undefined}>
       <div className="tt-row-name">
@@ -309,73 +304,17 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
         </span>
         {rules && <span className="block truncate text-[13px] text-muted">{rules}</span>}
       </div>
-      <button ref={priceBtn} type="button" className="tt-price" aria-expanded={editing !== null} onClick={() => setEditing(editing ? null : 'price')}
-        aria-label={`Precio de ${name}: ${batch.free ? 'gratis' : money(batch.price)}. Cambiar precio y cupo`}>
-        <span className="num">{batch.free ? 'Gratis' : money(batch.price)}</span>
-        <Icon name="edit" size={14} className="tt-pen" />
-      </button>
-      <button ref={quotaBtn} type="button" className="tt-quota" aria-expanded={editing !== null} onClick={() => setEditing(editing ? null : 'quota')}
-        aria-label={`${batch.sold} de ${batch.quota} vendidas en ${name}. Cambiar el cupo`}>
+      <span className="tt-price"><span className="num">{batch.free ? 'Gratis' : money(batch.price)}</span></span>
+      <span className="tt-quota">
         <span className="tt-quota-text">
           <span className="num"><b className="text-ink">{batch.sold}</b>/{batch.quota} vendidas{batch.reserved > 0 && <span className="text-faint"> · {batch.reserved} reservadas</span>}</span>
           {!batch.free && collected > 0 && <span className="num max-sm:hidden">{money(collected)}</span>}
         </span>
         <Progress value={batch.sold} max={batch.quota} tone={live && selling ? 'vio' : 'chrome'} label={`${batch.sold} de ${batch.quota} vendidas`} />
-      </button>
-      <button type="button" className="tt-row-edit" aria-label={`Editar ${solo ? `precio de ${type.name}` : batch.name}`} onClick={onEdit}><Icon name="chevron" size={18} /></button>
-      {editing && <QuickEdit batch={batch} name={name} focus={editing} table={false} onDone={() => done(editing)} />}
+      </span>
+      {/* Un solo lugar para cambiar precio, cupo y lo demás: la hoja de la tanda. Toda la fila la abre. */}
+      <button type="button" className="tt-row-edit tt-row-cover" aria-label={`Editar ${solo ? `precio y cupo de ${type.name}` : batch.name}: ${batch.free ? 'gratis' : money(batch.price)}, ${batch.sold} de ${batch.quota} vendidas`} onClick={onEdit}><Icon name="chevron" size={18} /></button>
     </li>
-  );
-}
-
-/**
- * Editor chico en el lugar: solo precio y cupo. Enter guarda, Escape cancela y el foco vuelve a donde estaba.
- * Gratis es un interruptor: apagado, aparece el precio en el mismo lugar.
- */
-function QuickEdit({ batch, name, focus, table, onDone }: { batch: Batch; name: string; focus: 'price' | 'quota'; table: boolean; onDone: () => void }) {
-  const [price, setPrice] = useState(batch.free ? 0 : batch.price);
-  const [free, setFree] = useState(!!batch.free);
-  const [quota, setQuota] = useState(batch.quota);
-  const [busy, setBusy] = useState(false);
-  const min = batch.sold + batch.reserved;
-  async function save(e: Submit) {
-    e.preventDefault();
-    const patch: Partial<Batch> = {};
-    if (free !== !!batch.free) patch.free = free;
-    if (!free && (price !== batch.price || batch.free)) {
-      if (!Number.isFinite(price) || price <= 0) { report({ ok: false, error: 'Ingresá un precio mayor a 0.' }, ''); return; }
-      patch.price = price;
-    }
-    if (!table && quota !== batch.quota) {
-      if (!Number.isInteger(quota) || quota < Math.max(1, min)) { report({ ok: false, error: `El cupo debe ser al menos ${Math.max(1, min)} (lo ya vendido o reservado).` }, ''); return; }
-      patch.quota = quota;
-    }
-    if (!Object.keys(patch).length) { onDone(); return; }
-    setBusy(true);
-    const ok = report(await api.updateBatch(batch.id, patch), patch.free === true ? `${name}: ahora es gratis` : patch.price !== undefined && patch.quota !== undefined ? `${name}: precio y cupo guardados` : patch.price !== undefined ? `${name}: ahora ${money(patch.price)}` : `${name}: cupo ${patch.quota}`);
-    setBusy(false);
-    if (ok) onDone();
-  }
-  const ref = useRef<HTMLFormElement>(null);
-  // En el celular el editor puede quedar debajo de la barra de abajo: se acerca a la vista.
-  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onDone(); } };
-  return (
-    <form ref={ref} className="tt-quick" onSubmit={(e) => void save(e)} onKeyDown={esc} aria-label={`Cambiar precio y cupo de ${name}`}>
-      <Field label="Precio">
-        <div className="flex items-center gap-3">
-          {!free && <MoneyInput autoFocus={focus === 'price'} aria-label={`Precio de ${name}`} className="input num min-w-0 flex-1" value={price || ''} onChange={(e) => setPrice(Number(e.target.value))} onFocus={(e) => e.target.select()} />}
-          <Switch checked={free} label={`${name} gratis`} on="Gratis" off="Gratis" onChange={setFree} />
-        </div>
-      </Field>
-      {!table && <Field label="Cupo" hint={min > 0 ? `Mínimo ${min}` : undefined}>
-        <input autoFocus={focus === 'quota' || (free && focus === 'price')} aria-label={`Cupo de ${name}`} className="input num" inputMode="numeric" value={quota || ''} onFocus={(e) => e.target.select()} onChange={(e) => setQuota(Number(e.target.value.replace(/\D/g, '')))} />
-      </Field>}
-      <div className="tt-quick-actions">
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>Cancelar</Button>
-        <Button type="submit" size="sm" variant="primary" loading={busy}>Guardar</Button>
-      </div>
-    </form>
   );
 }
 
@@ -403,8 +342,6 @@ function TableRow({ type, ctx }: { type: TicketType; ctx: Ctx }) {
   const state = typeState(db, type);
   const chip = stateChip(state, db, true);
   const picked = ctx.sel.has(type.id);
-  const [editing, setEditing] = useState(false);
-  const priceBtn = useRef<HTMLButtonElement>(null);
   const meta = [`${type.peoplePerUnit} personas`, type.detail, b && unitCredit(type, b) > 0 && `${money(unitCredit(type, b))} de consumo`].filter(Boolean).join(' · ');
   return (
     <section aria-label={type.name} className="tt-table" data-picked={picked || undefined}>
@@ -413,15 +350,14 @@ function TableRow({ type, ctx }: { type: TicketType; ctx: Ctx }) {
         <h3 className="truncate text-[16px] font-bold text-ink [font-stretch:105%]">{type.name}</h3>
         <p className="text-[13px] text-muted">{meta}</p>
       </div>
-      {b ? <button ref={priceBtn} type="button" className="tt-price" aria-expanded={editing} onClick={() => setEditing(!editing)} aria-label={`Precio de ${type.name}: ${money(b.price)}. Cambiar precio`}>
-        <span className="num">{b.free ? 'Gratis' : money(b.price)}</span><Icon name="edit" size={14} className="tt-pen" />
+      {b ? <button type="button" className="tt-price" onClick={() => ctx.setSheet({ kind: 'batch', typeId: type.id, batchId: b.id })} aria-label={`Precio y consumo de ${type.name}: ${b.free ? 'gratis' : money(b.price)}`}>
+        <span className="num">{b.free ? 'Gratis' : money(b.price)}</span><Icon name="chevron" size={16} className="tt-pen" />
       </button> : <span className="text-[13px] text-warn-ink">Sin precio</span>}
       <div className="tt-table-actions">
         <Badge tone={chip.tone}>{chip.label}</Badge>
         <VisibleSwitch type={type} />
         <Menu label={`Opciones de ${type.name}`} items={typeMenu(type, batches, ctx)} />
       </div>
-      {editing && b && <QuickEdit batch={b} name={type.name} focus="price" table onDone={() => { setEditing(false); requestAnimationFrame(() => priceBtn.current?.focus()); }} />}
     </section>
   );
 }

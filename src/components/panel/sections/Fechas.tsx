@@ -134,21 +134,20 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
 
 /**
  * Menú "⋯" de cada fecha (solo dueños): lo que se hace sobre una fecha sin tener que abrirla.
- * Arriba, interruptores de sí/no (no cierran el menú; cerrar la venta pide un segundo toque).
+ * Arriba, interruptores de sí/no de cómo se ve en la web (no cierran el menú). La venta se abre y cierra en Inicio.
  * Abajo, acciones (copiar link, ver, editar, crear otra igual), que sí lo cierran.
  * Se cierra al tocar afuera o con Escape.
  */
 function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Partial<MyEvent>) => void; onEdit: () => void }) {
   const [openMenu, setOpenMenu] = useState(false);
   const [busy, setBusy] = useState('');
-  const [confirmClose, setConfirmClose] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const draft = e.status === 'borrador';
   const ended = isPast(e);
   const publicUrl = `${location.origin}/fecha/${slugOf(e.date)}`;
   const online = !draft && e.web;
   useEffect(() => {
-    if (!openMenu) { setConfirmClose(false); return; }
+    if (!openMenu) return;
     const outside = (x: PointerEvent) => { if (!ref.current?.contains(x.target as Node)) setOpenMenu(false); };
     const esc = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOpenMenu(false); ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); } };
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc);
@@ -158,7 +157,7 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
   async function flip(key: string, job: () => Promise<{ ok: boolean; error?: string }>, done: string, patch: Partial<MyEvent>) {
     setBusy(key);
     const r = await job();
-    setBusy(''); setConfirmClose(false);
+    setBusy('');
     if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
     onChange(patch); toast(done);
   }
@@ -166,18 +165,8 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
     setOpenMenu(false);
     try { await navigator.clipboard.writeText(publicUrl); toast('Link copiado'); } catch { toast(publicUrl, 'info'); }
   }
-  const selling = e.status === 'en_venta';
   const toggles: { key: string; icon: IconName; label: string; on: boolean; hint: string; disabled?: boolean; danger?: boolean; onToggle: () => void }[] = [];
-  if (!ended && !draft && (e.status === 'en_venta' || e.status === 'pausada')) {
-    toggles.push({
-      key: 'venta', icon: 'ticket', label: 'Venta abierta', on: selling, danger: confirmClose,
-      hint: confirmClose ? 'Tocá de nuevo para cerrar la venta. Lo vendido sigue valiendo.' : selling ? 'Se puede comprar desde la web.' : 'Cerrada: la web muestra las entradas pero no deja comprar.',
-      onToggle: () => {
-        if (selling && !confirmClose) { setConfirmClose(true); return; }
-        void flip('venta', () => events.setSale(e.id, selling ? 'pausada' : 'en_venta'), selling ? 'Venta cerrada.' : 'Venta abierta.', { status: selling ? 'pausada' : 'en_venta' });
-      },
-    });
-  }
+  // La venta se abre y se cierra en un solo lugar: Inicio de la fecha (con "Programar").
   toggles.push({ key: 'web', icon: 'globe', label: 'En la web', on: e.web && !draft, disabled: draft || ended,
     hint: draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Se ve en la web. La venta no cambia.' : 'Oculta: solo la ve el equipo.',
     onToggle: () => void flip('web', () => events.options(e.id, { web: !e.web }), e.web ? 'La fecha ya no aparece en la web.' : 'La fecha aparece en la web.', { web: !e.web }) });

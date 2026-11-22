@@ -71,6 +71,8 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-22 (pedido del dueño): "una cosa, un lugar" (DESIGN.md): sin editor rápido en Entradas (la fila abre la hoja), venta
+  solo en Inicio, "cuántas quedan" solo en ⋯ de fechas, sin "Cambiar de fecha" repetido en el menú. Solo interfaz.
 - 2026-11-22 (pedido del dueño): estados con vocabulario único (`src/lib/domain/status.ts`, ver DESIGN.md): 13 etiquetas en vez de
   40+ sinónimos. Solo textos. Volver atrás: revertir el PR.
 - 2026-11-22 (pedido del dueño): interruptores para todo sí/no (venta abierta en Inicio y en ⋯ de fechas, ventas de cada pública,
