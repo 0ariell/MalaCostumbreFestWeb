@@ -127,3 +127,18 @@ test('entradas: modo selección desde el menú del encabezado (390px)', async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: shot('entradas-seleccion-1440') });
 });
+
+test('tanda gratis: tocar el precio deja pasarla a paga ahí mismo', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  const log = await writes(page, 'batches');
+  await page.goto('/panel/entradas');
+  await page.getByRole('button', { name: /Precio de .*: gratis/ }).first().click();
+  const sw = page.getByRole('switch', { name: /gratis/i }).first();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/Para cobrarla/)).toHaveCount(0);
+  await sw.click();
+  await page.getByRole('textbox', { name: /Precio de / }).first().fill('5000');
+  await page.getByRole('button', { name: 'Guardar' }).first().click();
+  await expect.poll(() => log.at(-1)?.body).toMatchObject({ free: false, price: 5000 });
+});
