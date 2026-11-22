@@ -182,21 +182,25 @@ test('menú ⋯ de cada fecha: web, cuántas quedan, venta con doble toque, comp
   await expect(page.getByText('$1.250.000').first()).toBeVisible();
   const menu = () => page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first();
   await menu().click();
-  await page.getByRole('menuitem', { name: /Ocultar de la web/ }).click();
+  await expect(page.getByRole('menuitemcheckbox', { name: /En la web/ })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('menuitemcheckbox', { name: /En la web/ }).click();
   await expect.poll(() => calls.at(-1)).toEqual({ fn: 'owner_event_options', p_event: E20, p_web: false, p_show_remaining: null });
   await expect(page.getByText('Oculta en la web')).toBeVisible();
-  await menu().click();
-  await page.getByRole('menuitem', { name: /Decir cuántas quedan/ }).click();
+  // Los interruptores no cierran el menú.
+  await expect(page.getByRole('menuitemcheckbox', { name: /En la web/ })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('menuitemcheckbox', { name: /Decir cuántas quedan/ }).click();
   await expect.poll(() => calls.at(-1)).toEqual({ fn: 'owner_event_options', p_event: E20, p_web: null, p_show_remaining: true });
-  await menu().click();
   await shot(page, 'fechas-menu');
-  await page.getByRole('menuitem', { name: /Cerrar la venta/ }).click();
+  await page.getByRole('menuitemcheckbox', { name: /Venta abierta/ }).click();
   expect(calls.filter((c) => c.fn === 'set_sale_status')).toHaveLength(0);
-  await page.getByRole('menuitem', { name: /Tocá de nuevo para cerrar la venta/ }).click();
+  await expect(page.getByText(/Tocá de nuevo para cerrar la venta/)).toBeVisible();
+  await page.getByRole('menuitemcheckbox', { name: /Venta abierta/ }).click();
   await expect.poll(() => calls.at(-1)).toEqual({ fn: 'set_sale_status', p_event: E20, p_status: 'pausada', p_opens_at: null });
+  await expect(page.getByRole('menuitemcheckbox', { name: /Venta abierta/ })).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Escape');
   // La fecha en borrador: no se puede mostrar en la web todavía.
   await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).nth(1).click();
-  await expect(page.getByRole('menuitem', { name: /Mostrar en la web/ })).toBeDisabled();
+  await expect(page.getByRole('menuitemcheckbox', { name: /En la web/ })).toBeDisabled();
   await page.getByRole('menuitem', { name: /Crear otra fecha igual/ }).click();
   await expect(page).toHaveURL(new RegExp(`/panel/nueva-fecha\\?desde=${E27}`));
 });
