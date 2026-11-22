@@ -17,14 +17,16 @@ test('panel: una mesa se pasa de pago completo a seña y se guarda solo ese camb
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/panel/entradas');
   const card = page.getByRole('region', { name: 'GASOLINA' });
-  await card.getByRole('button', { name: /GASOLINA/ }).first().click();
-  await card.getByText('Configuración de la entrada').click();
-  const pay = card.getByRole('group', { name: 'Forma de pago' });
+  await card.getByRole('button', { name: 'Opciones de GASOLINA' }).click();
+  await page.getByRole('menuitem', { name: /Editar entrada/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Editar GASOLINA' });
+  await sheet.getByText('Avanzado').click();
+  const pay = sheet.getByRole('group', { name: 'Forma de pago' });
   await expect(pay.getByRole('radio', { name: /Pago completo/ })).toBeChecked();
   await pay.getByText('Con seña').click();
   await expect(pay.getByRole('radio', { name: /Con seña/ })).toBeChecked();
-  // Con cambios sin guardar, el botón queda a mano (pegado abajo en el celular).
-  const save = card.getByRole('button', { name: 'Guardar cambios' });
+  // Un solo Guardar, pegado abajo de la hoja mientras se desplaza.
+  const save = sheet.getByRole('button', { name: 'Guardar', exact: true });
   await expect(save).toBeInViewport();
   await page.screenshot({ path: shot('forma-de-pago-390') });
   await save.click();
