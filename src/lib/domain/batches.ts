@@ -67,6 +67,26 @@ export function soldPrice(batches: Batch[]): number | undefined {
 /** Consumición incluida por unidad (la de la tanda, o la del tipo de entrada). */
 export const unitCredit = (t: TicketType, b?: Batch) => (b?.barCredit ?? null) ?? t.barCredit;
 
+/**
+ * Estado que el panel muestra de una entrada. Solo la describe: no cambia ninguna regla de venta.
+ * Antes se decía "Agotada" siempre que no hubiera tanda activa, aunque hubiera una próxima,
+ * estuviera cerrada por fecha o la entrada estuviera oculta.
+ */
+export type TypeState = 'en_venta' | 'proxima' | 'agotada' | 'cerrada' | 'oculta' | 'por_fuera' | 'reservada' | 'sin_tandas';
+
+export function typeState(db: DB, t: TicketType, now = new Date()): TypeState {
+  if (t.soldOutside) return 'por_fuera';
+  const batches = batchesOf(db, t.id);
+  if (!batches.length) return 'sin_tandas';
+  if (t.active === false) return 'oculta';
+  if (activeBatch(db, t.id, now)) return 'en_venta';
+  if (batches.some((b) => available(b) > 0 && b.opensAt && new Date(b.opensAt) > now)) return 'proxima';
+  // Lo que queda está reservado por compras sin pagar (una mesa esperando el pago): todavía no está vendida.
+  if (batches.some((b) => b.reserved > 0 && b.sold < b.quota) && batches.every((b) => available(b) <= 0)) return 'reservada';
+  if (batches.every((b) => available(b) <= 0)) return 'agotada';
+  return 'cerrada';
+}
+
 /** Línea automática con las reglas de la tanda (consumo, hora límite, tope por persona). */
 export function batchRules(t: TicketType, b: Batch, fmt: (n: number) => string): string {
   const credit = unitCredit(t, b);

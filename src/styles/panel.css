@@ -534,3 +534,17 @@ body.panel-light .panel-shell {
 .fecha-menu-list [role="menuitem"][data-danger] svg { color: var(--color-bad); }
 .fecha-menu-list { max-height: min(70vh, 34rem); overflow-y: auto; }
 .fecha-has-menu:has(.fecha-menu-list) { z-index: 20; }
+
+/* Interruptores dentro del menú ⋯ (venta abierta, en la web, cuántas quedan): no cierran el menú. */
+.fecha-menu-list [role="menuitemcheckbox"] { display: flex; width: 100%; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; color: var(--color-ink); }
+.fecha-menu-list [role="menuitemcheckbox"] > svg { flex-shrink: 0; color: var(--color-chrome); align-self: flex-start; margin-top: 2px; }
+.fecha-menu-list [role="menuitemcheckbox"]:disabled { cursor: not-allowed; opacity: .6; }
+.fecha-menu-list [role="menuitemcheckbox"]:active:not(:disabled) { background: var(--color-surface-2); }
+.fecha-menu-list [role="menuitemcheckbox"][data-danger] { background: color-mix(in srgb, var(--color-bad) 14%, transparent); }
+@media (hover: hover) and (pointer: fine) { .fecha-menu-list [role="menuitemcheckbox"]:hover:not(:disabled) { background: var(--color-surface-2); } }
+.fecha-switch { position: relative; flex-shrink: 0; width: 40px; height: 24px; border-radius: 999px; background: var(--color-surface-3); box-shadow: inset 0 0 0 1px var(--color-line-strong); transition: background-color 160ms ease; }
+.fecha-switch > span { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform 180ms var(--ease-out, ease-out); }
+.fecha-switch.is-on { background: var(--color-ok); box-shadow: none; }
+.fecha-switch.is-on > span { transform: translateX(16px); }
+.fecha-switch.is-asking { background: var(--color-bad); }
+.fecha-menu-sep { height: 1px; margin: 6px 8px; background: var(--color-line); }

@@ -26,7 +26,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
     await page.setViewportSize(size);
     await page.goto('/panel/entradas');
     await expect(page.getByRole('heading', { name: 'Precios y entradas' })).toBeVisible();
-    await page.getByRole('button', { name: 'Seleccionar', exact: true }).click();
+    await page.getByRole('button', { name: 'Más opciones de entradas' }).click();
+    await page.getByRole('menuitem', { name: /Seleccionar varias/ }).click();
     await page.getByRole('checkbox', { name: 'Seleccionar Entrada' }).check();
     await page.getByRole('checkbox', { name: 'Seleccionar Voucher VIP' }).check();
     const bar = page.getByRole('region', { name: /Acciones para 2 entradas/ });
@@ -47,10 +48,13 @@ test('entradas: seleccionar todas y archivar pide confirmar', async ({ page, con
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const log = await writes(page, 'ticket_types', TYPES.map(({ batches, ...t }) => t));
   await page.goto('/panel/entradas');
-  await page.getByRole('button', { name: 'Seleccionar', exact: true }).click();
+  await page.getByRole('button', { name: 'Más opciones de entradas' }).click();
+  await page.getByRole('menuitem', { name: /Seleccionar varias/ }).click();
   await page.getByRole('checkbox', { name: /Seleccionar todas: entradas/ }).check();
   await expect(page.getByText(`${TYPES.length} de ${TYPES.length} elegidas`)).toBeVisible();
-  await page.getByRole('region', { name: /Acciones para/ }).getByRole('button', { name: 'Archivar' }).click();
+  // En el celular, Archivar está en el menú "⋯" de la barra (para que entre en una fila).
+  await page.getByRole('region', { name: /Acciones para/ }).getByRole('button', { name: 'Más acciones para las elegidas' }).click();
+  await page.getByRole('menuitem', { name: 'Archivar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
   expect(log.filter((l) => l.method === 'PATCH')).toHaveLength(0);
   await page.getByRole('region', { name: /Acciones para/ }).getByRole('button', { name: 'Cancelar' }).click();

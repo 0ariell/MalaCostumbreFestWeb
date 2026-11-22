@@ -133,7 +133,9 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
 
 /**
  * Menú "⋯" de cada fecha (solo dueños): lo que se hace sobre una fecha sin tener que abrirla.
- * Se cierra al tocar afuera, con Escape o al elegir. Cerrar la venta pide un segundo toque.
+ * Arriba, interruptores de sí/no (no cierran el menú; cerrar la venta pide un segundo toque).
+ * Abajo, acciones (copiar link, ver, editar, crear otra igual), que sí lo cierran.
+ * Se cierra al tocar afuera o con Escape.
  */
 function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Partial<MyEvent>) => void; onEdit: () => void }) {
   const [openMenu, setOpenMenu] = useState(false);
@@ -149,13 +151,13 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
     const outside = (x: PointerEvent) => { if (!ref.current?.contains(x.target as Node)) setOpenMenu(false); };
     const esc = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOpenMenu(false); ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); } };
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc);
-    ref.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    ref.current?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)')?.focus();
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
   }, [openMenu]);
-  async function run(key: string, job: () => Promise<{ ok: boolean; error?: string }>, done: string, patch: Partial<MyEvent>) {
+  async function flip(key: string, job: () => Promise<{ ok: boolean; error?: string }>, done: string, patch: Partial<MyEvent>) {
     setBusy(key);
     const r = await job();
-    setBusy(''); setOpenMenu(false);
+    setBusy(''); setConfirmClose(false);
     if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
     onChange(patch); toast(done);
   }
@@ -163,29 +165,30 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
     setOpenMenu(false);
     try { await navigator.clipboard.writeText(publicUrl); toast('Link copiado'); } catch { toast(publicUrl, 'info'); }
   }
-  const items: { key: string; icon: IconName; label: string; hint: string; disabled?: boolean; danger?: boolean; onSelect: () => void }[] = [];
+  const selling = e.status === 'en_venta';
+  const toggles: { key: string; icon: IconName; label: string; on: boolean; hint: string; disabled?: boolean; danger?: boolean; onToggle: () => void }[] = [];
   if (!ended && !draft && (e.status === 'en_venta' || e.status === 'pausada')) {
-    const selling = e.status === 'en_venta';
-    items.push({
-      key: 'venta', icon: 'ticket', danger: selling && confirmClose,
-      label: selling ? (confirmClose ? 'Tocá de nuevo para cerrar la venta' : 'Cerrar la venta') : 'Abrir la venta',
-      hint: selling ? 'La web muestra las entradas pero no deja comprar. Lo vendido sigue valiendo.' : 'Se puede volver a comprar desde la web.',
-      onSelect: () => {
+    toggles.push({
+      key: 'venta', icon: 'ticket', label: 'Venta abierta', on: selling, danger: confirmClose,
+      hint: confirmClose ? 'Tocá de nuevo para cerrar la venta. Lo vendido sigue valiendo.' : selling ? 'Se puede comprar desde la web.' : 'Cerrada: la web muestra las entradas pero no deja comprar.',
+      onToggle: () => {
         if (selling && !confirmClose) { setConfirmClose(true); return; }
-        void run('venta', () => events.setSale(e.id, selling ? 'pausada' : 'en_venta'), selling ? 'Venta cerrada.' : 'Venta abierta.', { status: selling ? 'pausada' : 'en_venta' });
+        void flip('venta', () => events.setSale(e.id, selling ? 'pausada' : 'en_venta'), selling ? 'Venta cerrada.' : 'Venta abierta.', { status: selling ? 'pausada' : 'en_venta' });
       },
     });
   }
-  items.push({ key: 'web', icon: 'globe', label: e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web', disabled: draft || ended,
-    hint: draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Ahora se ve en la web. La venta no cambia.' : 'Ahora está oculta: solo la ve el equipo.',
-    onSelect: () => void run('web', () => events.options(e.id, { web: !e.web }), e.web ? 'La fecha ya no aparece en la web.' : 'La fecha aparece en la web.', { web: !e.web }) });
-  items.push({ key: 'quedan', icon: 'chart', label: e.showRemaining ? 'No decir cuántas quedan' : 'Decir cuántas quedan', disabled: ended,
-    hint: e.showRemaining ? 'Ahora la web dice "Quedan N" en la tanda a la venta.' : 'La web no dice cuántas quedan.',
-    onSelect: () => void run('quedan', () => events.options(e.id, { showRemaining: !e.showRemaining }), e.showRemaining ? 'La web ya no dice cuántas quedan.' : 'La web dice cuántas quedan.', { showRemaining: !e.showRemaining }) });
-  items.push({ key: 'link', icon: 'copy', label: 'Copiar el link de la fecha', disabled: !online || ended, hint: online ? publicUrl.replace(/^https?:\/\//, '') : 'Mostrala en la web y abrí la venta para compartirla.', onSelect: () => void copyLink() });
-  items.push({ key: 'ver', icon: 'search', label: 'Ver en la web', disabled: !online || ended, hint: 'Abre la web en esta fecha, en otra pestaña.', onSelect: () => { setOpenMenu(false); window.open(`/?fecha=${e.id}`, '_blank', 'noopener'); } });
-  items.push({ key: 'editar', icon: 'edit', label: 'Editar los datos', hint: 'Nombre, día, lugar, portada y ajustes de venta.', onSelect: () => { setOpenMenu(false); onEdit(); } });
-  items.push({ key: 'duplicar', icon: 'plus', label: 'Crear otra fecha igual', hint: 'Nueva fecha copiando entradas, carta y equipo de esta.', onSelect: () => { setOpenMenu(false); location.href = `/panel/nueva-fecha?desde=${e.id}`; } });
+  toggles.push({ key: 'web', icon: 'globe', label: 'En la web', on: e.web && !draft, disabled: draft || ended,
+    hint: draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Se ve en la web. La venta no cambia.' : 'Oculta: solo la ve el equipo.',
+    onToggle: () => void flip('web', () => events.options(e.id, { web: !e.web }), e.web ? 'La fecha ya no aparece en la web.' : 'La fecha aparece en la web.', { web: !e.web }) });
+  toggles.push({ key: 'quedan', icon: 'chart', label: 'Decir cuántas quedan', on: e.showRemaining, disabled: ended,
+    hint: e.showRemaining ? 'La tanda a la venta dice "Quedan N".' : 'La web no dice cuántas quedan.',
+    onToggle: () => void flip('quedan', () => events.options(e.id, { showRemaining: !e.showRemaining }), e.showRemaining ? 'La web ya no dice cuántas quedan.' : 'La web dice cuántas quedan.', { showRemaining: !e.showRemaining }) });
+  const actions: { key: string; icon: IconName; label: string; hint: string; disabled?: boolean; onSelect: () => void }[] = [
+    { key: 'link', icon: 'copy', label: 'Copiar el link de la fecha', disabled: !online || ended, hint: online ? publicUrl.replace(/^https?:\/\//, '') : 'Mostrala en la web y abrí la venta para compartirla.', onSelect: () => void copyLink() },
+    { key: 'ver', icon: 'search', label: 'Ver en la web', disabled: !online || ended, hint: 'Abre la web en esta fecha, en otra pestaña.', onSelect: () => { setOpenMenu(false); window.open(`/?fecha=${e.id}`, '_blank', 'noopener'); } },
+    { key: 'editar', icon: 'edit', label: 'Editar los datos', hint: 'Nombre, día, lugar, portada y ajustes de venta.', onSelect: () => { setOpenMenu(false); onEdit(); } },
+    { key: 'duplicar', icon: 'plus', label: 'Crear otra fecha igual', hint: 'Nueva fecha copiando entradas, carta y equipo de esta.', onSelect: () => { setOpenMenu(false); location.href = `/panel/nueva-fecha?desde=${e.id}`; } },
+  ];
   return (
     <div ref={ref} className="fecha-menu">
       <button type="button" className="fecha-menu-btn" aria-haspopup="menu" aria-expanded={openMenu} aria-label={`Opciones de ${e.name}`} onClick={() => setOpenMenu((v) => !v)}>
@@ -193,11 +196,22 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
       </button>
       {openMenu && (
         <div role="menu" aria-label="Opciones de la fecha" className="fecha-menu-list">
-          {items.map((it) => (
-            <button key={it.key} type="button" role="menuitem" disabled={it.disabled || !!busy} data-danger={it.danger || undefined} onClick={it.onSelect}>
+          {toggles.map((t) => (
+            <button key={t.key} type="button" role="menuitemcheckbox" aria-checked={t.on} disabled={t.disabled || !!busy} data-danger={t.danger || undefined} onClick={t.onToggle} className="fecha-menu-toggle">
+              <Icon name={t.icon} size={18} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t.label}</span>
+                <span className="block text-[13px] text-muted">{busy === t.key ? 'Guardando…' : t.hint}</span>
+              </span>
+              <span aria-hidden className={`fecha-switch ${t.on ? 'is-on' : ''} ${t.danger ? 'is-asking' : ''}`}><span /></span>
+            </button>
+          ))}
+          <div role="separator" className="fecha-menu-sep" />
+          {actions.map((it) => (
+            <button key={it.key} type="button" role="menuitem" disabled={it.disabled || !!busy} onClick={it.onSelect}>
               <Icon name={it.icon} size={18} />
               <span className="min-w-0">
-                <span className="block font-semibold">{busy === it.key ? 'Guardando…' : it.label}</span>
+                <span className="block font-semibold">{it.label}</span>
                 <span className="block text-[13px] text-muted">{it.hint}</span>
               </span>
             </button>

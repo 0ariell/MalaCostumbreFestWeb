@@ -4,10 +4,12 @@ import { useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
 import { Button } from '@/components/ui/Button';
 import { report } from '@/components/ui/toast';
+import { Switch } from '@/components/ui/primitives';
 import { useReadiness } from './Estado';
 
 /**
- * Plan 14 · N1.1: abrir, cerrar o programar la venta con un botón (solo dueños).
+ * Plan 14 · N1.1: abrir, cerrar o programar la venta (solo dueños). Abierta/cerrada es un interruptor que no se mueve
+ * hasta confirmar; una fecha en borrador o programada muestra su estado y los botones para abrir o programar.
  * Con la venta cerrada la web muestra las entradas pero no deja comprar.
  */
 export function SaleControl() {
@@ -51,6 +53,8 @@ export function SaleControl() {
   }
 
   const draft = db.event.status === 'borrador';
+  // Sí/no solo entre abierta y cerrada; borrador y programada no son un interruptor.
+  const switchable = open || (db.event.status === 'pausada' && !opensAt);
   const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : draft ? 'Borrador' : 'Venta cerrada';
   return (
     <section aria-label="Venta de entradas" className={`panel-sale-control flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
@@ -73,8 +77,8 @@ export function SaleControl() {
             </div>
           </details>
         )}
-        {open
-          ? <Button variant="danger" loading={busy} onClick={() => run('pausada')}>Cerrar venta</Button>
+        {switchable
+          ? <span className="order-1 sm:order-2"><Switch checked={open} busy={busy} onChange={(v) => run(v ? 'en_venta' : 'pausada')} label="Venta abierta" on="Abierta" off="Cerrada" /></span>
           : <Button variant="primary" className="order-1 sm:order-2" loading={busy} onClick={() => run('en_venta')}>Abrir venta ahora</Button>}
       </div>
       {dialog}

@@ -13,7 +13,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light']) {
     await page.addInitScript(theme => localStorage.setItem('mc-panel-theme', theme), theme);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto('/panel/entradas');
-    const outside = page.getByRole('radio', { name: 'Vendidas por fuera', exact: true });
+    const outside = page.getByRole('radio', { name: /^Por fuera/ });
     await outside.focus(); await page.keyboard.press('Enter');
     await expect(outside).toHaveAttribute('aria-checked', 'true');
     await expect(outside).toBeInViewport({ ratio: 1 });
@@ -21,7 +21,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light']) {
     await expect(page.getByRole('region', { name: 'GASOLINA', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     await page.screenshot({ path: `/tmp/mc-outside-entradas-${width}-${theme}.png`, fullPage: true });
-    await page.getByRole('radio', { name: 'Vendidas en la web', exact: true }).click();
+    await page.getByRole('radio', { name: /^Agotadas/ }).click();
     await expect(page.getByRole('region', { name: 'GASOLINA', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'RAKATA', exact: true })).toHaveCount(0);
     await page.goto('/panel/transacciones');

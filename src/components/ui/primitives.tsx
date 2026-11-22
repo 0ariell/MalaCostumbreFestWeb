@@ -1,4 +1,4 @@
-import { Children, useEffect, useId, useRef, type ReactNode } from 'react';
+import { Children, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 /** Tarjeta: agrupa algo que se entiende como una unidad (un formulario, una lista, una cifra). */
@@ -156,18 +156,23 @@ export function EmptyState({ title, children, action }: { title: string; childre
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Si el navegador la cerró por su cuenta (Escape repetido) pero quien la usa decidió dejarla abierta
+  // (por ejemplo, para preguntar si descarta cambios), se vuelve a abrir.
+  const [closedByBrowser, setClosedByBrowser] = useState(0);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, closedByBrowser]);
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      // Escape no cierra solo: avisa, y quien la usa decide (así puede pedir confirmación si hay cambios).
+      onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose(); } }}
       // Una ventana abierta encima de otra: al cerrarse, React pasa su aviso también a la de atrás. Solo cuenta el propio.
-      onClose={(e) => { if (e.target === ref.current) onClose(); }}
+      onClose={(e) => { if (e.target === ref.current) { onClose(); setClosedByBrowser((n) => n + 1); } }}
       onClick={(e) => e.target === ref.current && onClose()}
       className="ui-modal mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
     >

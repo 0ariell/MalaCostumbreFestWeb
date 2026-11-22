@@ -1,0 +1,128 @@
+/* ═══ Panel → Precios y entradas (22/11/2026) ═══
+   Tarjetas siempre abiertas, precio y cupo editables en el lugar, y una sola hoja por entrada o tanda.
+   Solo vale dentro del panel (body.panel). Tokens de color y curvas: global.css y panel.css. */
+
+/* Menú "⋯" (encabezado, cada entrada, barra de selección). */
+.panel-shell .mc-menu { position: relative; flex-shrink: 0; }
+.panel-shell .mc-menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; cursor: pointer; color: var(--color-ink);
+  border: 1px solid var(--color-line-strong); background: transparent; transition: background-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out); }
+.panel-shell .mc-menu-btn-text { display: inline-flex; width: auto; gap: 6px; padding: 0 16px 0 12px; font-size: 14px; font-weight: 600; }
+.panel-shell .mc-menu-btn:active { scale: .94; }
+.panel-shell .mc-menu-btn[aria-expanded="true"] { background: var(--color-chrome); color: var(--color-on-chrome); border-color: transparent; }
+.panel-shell .mc-menu-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 45; width: min(19rem, calc(100vw - 2rem)); max-height: min(70vh, 30rem); overflow-y: auto;
+  padding: 6px; border-radius: 18px; border: 1px solid var(--color-line-strong); background: var(--color-surface); box-shadow: 0 20px 50px rgb(0 0 0 / .4);
+  transform-origin: top right; animation: mc-menu-in 180ms var(--ease-out) both; }
+.panel-shell .mc-menu-list[data-up] { top: auto; bottom: calc(100% + 6px); transform-origin: bottom right; animation-name: mc-menu-up; }
+@keyframes mc-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes mc-menu-up { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+.panel-shell .mc-menu-list [role="menuitem"] { display: flex; width: 100%; gap: 12px; align-items: flex-start; min-height: 48px; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; color: var(--color-ink); font-size: 15px; }
+.panel-shell .mc-menu-list [role="menuitem"] svg { margin-top: 2px; flex-shrink: 0; color: var(--color-chrome); }
+.panel-shell .mc-menu-list [role="menuitem"]:active:not(:disabled), .panel-shell .mc-menu-list [role="menuitem"]:focus-visible { background: var(--color-surface-2); }
+.panel-shell .mc-menu-list [role="menuitem"]:disabled { cursor: not-allowed; opacity: .6; }
+.panel-shell .mc-menu-list [role="menuitem"][data-danger], .panel-shell .mc-menu-list [role="menuitem"][data-danger] svg { color: var(--color-bad-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .panel-shell .mc-menu-btn:not([aria-expanded="true"]):hover { background: var(--color-surface-2); }
+  .panel-shell .mc-menu-list [role="menuitem"]:hover:not(:disabled) { background: var(--color-surface-2); }
+}
+
+/* Encabezado: cupos por sector en una línea y aviso de venta cerrada. */
+.tt-sectors { margin: -8px 0 18px; font-size: 14px; }
+.tt-sectors > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.tt-sectors b { font-weight: 700; }
+.tt-sectors a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-muted); text-decoration: underline; text-underline-offset: 4px; }
+.tt-sectors a:hover { color: var(--color-ink); }
+.tt-sale-note { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, var(--color-warn) 12%, transparent); color: var(--color-warn-ink); font-size: 14px; }
+.tt-sale-note svg { margin-top: 2px; flex-shrink: 0; }
+.tt-chip-count { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: .72; }
+
+/* Tarjeta de una entrada. */
+.panel-shell .tt-card { border: 1px solid var(--color-line-strong); background: var(--color-surface); padding: 4px 6px 8px; }
+.panel-shell .tt-card[data-picked] { border-color: color-mix(in srgb, var(--color-chrome) 60%, transparent); background: color-mix(in srgb, var(--color-chrome) 5%, var(--color-surface)); }
+.tt-card-head { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px 8px 12px; }
+.tt-card-head > label { margin-top: 2px; }
+.tt-card-title { font-size: 18px; font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; font-stretch: 108%; overflow-wrap: anywhere; }
+.tt-card-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+/* Filas de tandas: nombre y estado · precio · vendidas/cupo · editar. Mismo orden en el DOM y en pantalla. */
+.tt-rows { display: flex; flex-direction: column; }
+.tt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; padding: 8px 4px 8px 12px; border-radius: 16px; }
+.tt-row + .tt-row { box-shadow: 0 -1px 0 var(--color-line); }
+.tt-row[data-live], .tt-row[data-live] + .tt-row { box-shadow: none; }
+.tt-row[data-live] { background: color-mix(in srgb, var(--color-chrome) 9%, transparent); }
+.tt-row-name { min-width: 0; }
+.tt-price { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 12px; cursor: pointer;
+  font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-stretch: 110%; color: var(--color-ink); white-space: nowrap;
+  transition: background-color 160ms ease, scale 160ms var(--ease-out); }
+.tt-pen { color: var(--color-faint); flex-shrink: 0; }
+.tt-quota { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 4px 8px; margin-left: -8px; border-radius: 12px; cursor: pointer; text-align: left;
+  font-size: 13px; color: var(--color-muted); transition: background-color 160ms ease, scale 160ms var(--ease-out); }
+.tt-quota-text { display: flex; justify-content: space-between; gap: 8px; }
+.tt-row-edit { display: grid; place-items: center; justify-self: end; width: 44px; height: 44px; border-radius: 999px; cursor: pointer; color: var(--color-muted);
+  transition: background-color 160ms ease, color 160ms ease; }
+.tt-price:active, .tt-quota:active { scale: .98; }
+.tt-price[aria-expanded="true"], .tt-quota[aria-expanded="true"] { background: var(--color-surface-2); }
+@media (hover: hover) and (pointer: fine) {
+  .tt-price:hover, .tt-quota:hover { background: var(--color-surface-2); }
+  .tt-price:hover .tt-pen { color: var(--color-chrome); }
+  .tt-row-edit:hover { background: var(--color-surface-2); color: var(--color-ink); }
+}
+@media (min-width: 768px) {
+  .tt-row { grid-template-columns: minmax(0, 1fr) auto minmax(12rem, 16rem) 44px; column-gap: 16px; padding-block: 6px; }
+  .tt-quota { margin-left: 0; }
+}
+
+/* Editor chico en el lugar. */
+.tt-quick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 12px; align-items: start;
+  margin: 6px 0 4px; scroll-margin-bottom: 120px; padding: 12px; border-radius: 14px; background: var(--color-surface-2); animation: tt-open 200ms var(--ease-out) both; }
+.tt-quick-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.tt-quick-note { align-self: center; font-size: 14px; color: var(--color-muted); }
+@keyframes tt-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.tt-empty-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 6px; padding: 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--color-warn) 10%, transparent); color: var(--color-warn-ink); font-size: 14px; }
+
+/* Mesas: una línea por mesa (dos en el celular). */
+.tt-tables { display: flex; flex-direction: column; }
+.tt-table { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 0; padding: 8px 4px 6px 12px; border-radius: 16px; }
+.tt-table + .tt-table { box-shadow: 0 -1px 0 var(--color-line); }
+.tt-table:has(> label) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.tt-table:has(> label) > label { grid-row: span 2; }
+.tt-table[data-picked] { background: color-mix(in srgb, var(--color-chrome) 8%, transparent); }
+.tt-table .tt-price { font-size: 19px; }
+.tt-table-actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.tt-table-actions > .ui-badge { margin-right: auto; }
+.tt-table:has(> label) .tt-table-actions { grid-column: 2 / -1; }
+@media (min-width: 768px) {
+  .tt-table { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; padding-block: 4px; }
+  .tt-table:has(> label) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .tt-table:has(> label) > label { grid-row: auto; }
+  .tt-table-actions, .tt-table:has(> label) .tt-table-actions { grid-column: auto; }
+  .tt-table-actions > .ui-badge { margin-right: 6px; min-width: 7.5rem; justify-content: center; }
+}
+
+/* Hojas: un bloque "Avanzado" plegado y el pie con un solo Guardar, pegado abajo mientras se desplaza. */
+.tt-advanced { padding: 0 14px; border-radius: 16px; border: 1px solid var(--color-line-strong); }
+.tt-advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; }
+.tt-advanced > summary::-webkit-details-marker { display: none; }
+.tt-advanced[open] { padding-bottom: 16px; }
+.tt-sheet-footer { position: sticky; z-index: 2; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); margin: 0 -20px calc(-20px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-line); background: var(--color-surface); }
+.tt-presets { display: flex; flex-direction: column; gap: 8px; }
+.tt-presets button { display: flex; width: 100%; align-items: center; gap: 14px; min-height: 64px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--color-line-strong); text-align: left; cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, scale 160ms var(--ease-out); }
+.tt-presets button > svg:first-child { flex-shrink: 0; color: var(--color-chrome); }
+.tt-presets button:active { scale: .98; }
+@media (hover: hover) and (pointer: fine) { .tt-presets button:hover { background: var(--color-surface-2); border-color: color-mix(in srgb, var(--color-chrome) 50%, transparent); } }
+.tt-new-rows { display: flex; flex-direction: column; gap: 10px; }
+.tt-new-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.tt-new-rows li:not(:has(.tt-new-name)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tt-new-name { grid-column: 1 / -1; }
+.tt-new-quota { position: relative; display: block; min-width: 0; }
+.tt-new-quota .input { width: 100%; padding-right: 72px; }
+.tt-new-unit { position: absolute; top: 50%; right: 14px; translate: 0 -50%; font-size: 13px; color: var(--color-muted); pointer-events: none; }
+.tt-new-remove { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; cursor: pointer; color: var(--color-muted); }
+@media (hover: hover) and (pointer: fine) { .tt-new-remove:hover { color: var(--color-ink); background: var(--color-surface-2); } }
+@media (min-width: 640px) {
+  .tt-new-rows li { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .tt-new-name { grid-column: auto; }
+}

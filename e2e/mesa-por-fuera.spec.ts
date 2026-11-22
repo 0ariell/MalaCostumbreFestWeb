@@ -38,9 +38,8 @@ test('panel: marcar una mesa como vendida por fuera pide confirmación y guarda 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/panel/entradas');
   const card = page.getByRole('region', { name: 'GASOLINA' });
-  await card.getByRole('button', { name: /GASOLINA/ }).first().click();
-  await expect(card.getByText('¿La vendiste por fuera de la web?')).toBeVisible();
-  await card.getByRole('button', { name: 'Marcar como vendida' }).click();
+  await card.getByRole('button', { name: 'Opciones de GASOLINA' }).click();
+  await page.getByRole('menuitem', { name: /Marcar como vendida por fuera/ }).click();
   const dialog = page.getByRole('dialog', { name: /GASOLINA: vendida por fuera/ });
   await dialog.getByLabel(/A quién se la vendiste/).fill('Juan Pérez, por WhatsApp');
   await page.screenshot({ path: shot('mesa-por-fuera-panel') });
@@ -48,6 +47,7 @@ test('panel: marcar una mesa como vendida por fuera pide confirmación y guarda 
   await expect.poll(() => calls[0]).toMatchObject({ p_on: true, p_note: 'Juan Pérez, por WhatsApp' });
   // Una mesa vendida por la web no ofrece la opción.
   const rakata = page.getByRole('region', { name: 'RAKATA' });
-  await rakata.getByRole('button', { name: /RAKATA/ }).first().click();
-  await expect(rakata.getByText('¿La vendiste por fuera de la web?')).toHaveCount(0);
+  await rakata.getByRole('button', { name: 'Opciones de RAKATA' }).click();
+  await expect(page.getByRole('menuitem', { name: /Editar entrada/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /vendida por fuera/ })).toHaveCount(0);
 });

@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-22 (pedido del dueño): interruptores para todo sí/no (venta abierta en Inicio y en ⋯ de fechas, ventas de cada pública,
+  objetivos, producto disponible/se cuenta en la carta, acceso de cada persona, barra/puerta en Nueva fecha, avisos, seña en links),
+  con confirmación al apagar lo delicado. "Precios y entradas" rediseñada: tarjetas sin acordeón con tandas a la vista, estado real
+  (`typeState`), edición rápida de precio/cupo, hojas Editar entrada/tanda con un solo Guardar y "Avanzado", Nueva entrada con modelos
+  (general con tandas, mesa, voucher, QR gratis). Solo interfaz: mismas funciones de datos. Volver atrás: revertir el PR.
 - 2026-11-22 (pedido del dueño: revisión de menús): `20261122134508_fechas_cifras_y_opciones` (`my_events` suma recaudado
   por entradas e "inside" = QR usados, solo dueños/organizadores; `owner_event_options` cambia web/cuántas quedan de una fecha sin
   abrirla, auditado `evento.opciones`). Panel: menú del dueño por tarea (Ventas, Entradas y web, Equipo, Gente, La noche, La fecha,

@@ -6,7 +6,7 @@ import { BarSummary } from './BarSummary';
 import { bar } from '@/lib/door/bar';
 import { barMargin } from '@/lib/data/supabase/barMargin';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle, Field, Stat, StatGrid, TableWrap, EmptyState } from '@/components/ui/primitives';
+import { Card, CardTitle, Field, Stat, StatGrid, Switch, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { useDraft } from '../useDraft';
@@ -80,6 +80,17 @@ function ProductRow({ p, sold, cost, onCost, pick }: { p: BarProduct; sold: numb
   const price = d.draft.price;
   const [busy, setBusy] = useState(false);
   const [units, setUnits] = useState(p.stockUnits ?? 1);
+  const [saving, setSaving] = useState<'active' | 'track' | null>(null);
+  async function setActive(v: boolean) {
+    setSaving('active');
+    report(await api.updateProduct(p.id, { active: v }), v ? `${p.name} disponible` : `${p.name} sin stock`);
+    setSaving(null);
+  }
+  async function setTrack(v: boolean) {
+    setSaving('track');
+    report(await bar.setTracking(p.id, v, units), v ? `${p.name} se cuenta en el inventario` : `${p.name} ya no se cuenta`);
+    setSaving(null);
+  }
   return (
     <tr className={`${p.active ? '' : 'opacity-50'} ${pick?.on ? 'bg-chrome/5' : ''}`}>
       {pick && <td><SelectBox checked={pick.on} onChange={pick.toggle} label={`Seleccionar ${p.name}`} /></td>}
@@ -88,17 +99,17 @@ function ProductRow({ p, sold, cost, onCost, pick }: { p: BarProduct; sold: numb
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td><CostCell p={p} cost={cost} onSaved={onCost} /></td>
       <td className="num text-right">{sold}</td>
-      <td><input aria-label={`${p.name} disponible`} type="checkbox" className="accent-violet" checked={p.active} onChange={async (e) => report(await api.updateProduct(p.id, { active: e.target.checked }), e.target.checked ? `${p.name} disponible` : `${p.name} sin stock`)} /></td>
-      <td className="whitespace-nowrap">
-        <input aria-label={`${p.name} se cuenta`} type="checkbox" className="accent-violet" checked={!!p.trackStock} onChange={async (e) => report(await bar.setTracking(p.id, e.target.checked, units), e.target.checked ? `${p.name} se cuenta en el inventario` : `${p.name} ya no se cuenta`)} />
+      <td><Switch checked={p.active} busy={saving === 'active'} onChange={(v) => void setActive(v)} label={`${p.name} disponible`} on="Sí" off="No" /></td>
+      <td className="whitespace-nowrap"><span className="inline-flex items-center gap-2">
+        <Switch checked={!!p.trackStock} busy={saving === 'track'} onChange={(v) => void setTrack(v)} label={`${p.name} se cuenta`} on="Sí" off="No" />
         {p.trackStock && (
-          <label className="ml-2 inline-flex items-center gap-1 text-[13px] text-muted">gasta
+          <label className="inline-flex items-center gap-1 text-[13px] text-muted">gasta
             <input aria-label={`Unidades por venta de ${p.name}`} type="number" min={1} max={24} className="input num w-16 py-1" value={units}
               onChange={(e) => setUnits(Math.max(1, Math.min(24, Number(e.target.value) || 1)))}
               onBlur={async () => { if (units !== (p.stockUnits ?? 1)) report(await bar.setTracking(p.id, true, units), `${p.name}: cada venta gasta ${units}`); }} />
           </label>
         )}
-      </td>
+      </span></td>
       <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar? Si una barra tiene una venta sin señal con este producto, no se va a poder cargar." onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
     </tr>
   );

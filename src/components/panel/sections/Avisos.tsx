@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { push, type PushState } from '@/lib/data/supabase/push';
 import { Button } from '@/components/ui/Button';
-import { Card, CardTitle } from '@/components/ui/primitives';
+import { Card, CardTitle, ToggleRow } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
@@ -51,12 +51,14 @@ export default function Avisos() {
                 <li>Abrí <b>MC Panel</b> desde la pantalla de inicio y volvé a esta sección.</li>
               </ol>
             )}
-            <div className="mt-5 flex flex-wrap gap-2">
-              {state === 'apagado' && <Button variant="primary" loading={busy === 'on'} onClick={() => run('on')}>Activar en este celular</Button>}
-              {state === 'activo' && <>
-                <Button variant="primary" loading={busy === 'test'} onClick={() => run('test')}>Mandarme uno de prueba</Button>
-                <Button variant="ghost" loading={busy === 'off'} onClick={() => run('off')}>Apagar en este celular</Button>
-              </>}
+            {(state === 'activo' || state === 'apagado') && (
+              <div className="mt-5">
+                <ToggleRow label="Avisos en este celular" detail={busy === 'on' ? 'Activando…' : busy === 'off' ? 'Apagando…' : undefined}
+                  checked={state === 'activo'} disabled={busy !== null} onChange={(v) => void run(v ? 'on' : 'off')} />
+              </div>
+            )}
+            <div className="mt-5 flex flex-wrap gap-2 empty:hidden">
+              {state === 'activo' && <Button variant="primary" loading={busy === 'test'} onClick={() => run('test')}>Mandarme uno de prueba</Button>}
               {(state === 'bloqueado' || state === 'sin-soporte' || state === 'instalar-iphone') && <Button variant="secondary" onClick={refresh}>Ya lo hice, revisar de nuevo</Button>}
             </div>
           </>
