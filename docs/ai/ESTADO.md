@@ -71,6 +71,12 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-22 (pedido del dueño: editor de la web desde el panel, en curso). `20261122212320_editor_web`: tablas `web_content`
+  (borrador y publicado por alcance: 'marca' o id de fecha) y `web_versions` (historial), funciones `owner_web_get/save/publish/
+  discard/restore` (solo dueños, publicar auditado `web.publicar`) y `web_public` (lo publicado, para la web); carpeta pública `web`
+  (fotos/videos, suben solo dueños). Con las tablas vacías la web no cambia. `public/_headers`: img-src/media-src permiten
+  Supabase (la portada de Vinicius no se veía por esto) y frame-ancestors 'self' (vista previa del editor dentro del panel).
+  Volver atrás: las funciones nuevas no las usa nada más; para la web, borrar lo publicado con `owner_web_*` o revertir el PR.
 - 2026-11-22 (pedido del dueño): "una cosa, un lugar" (DESIGN.md): sin editor rápido en Entradas (la fila abre la hoja), venta
   solo en Inicio, "cuántas quedan" solo en ⋯ de fechas, sin "Cambiar de fecha" repetido en el menú. Solo interfaz.
 - 2026-11-22 (pedido del dueño): estados con vocabulario único (`src/lib/domain/status.ts`, ver DESIGN.md): 13 etiquetas en vez de
