@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader, useScope, nameOf } from './shared';
 import { ConciliacionCard } from './Conciliacion';
 import { PendingTransfers } from './Transferencias';
+import { STATUS } from '@/lib/domain/status';
 
 const PAGE = 30;
 
@@ -143,7 +144,7 @@ const STATUS_GROUP: Record<Order['status'], 'confirmadas' | 'pendientes' | 'anul
   pagada: 'confirmadas', pendiente: 'pendientes', anulada: 'anuladas', reembolsada: 'anuladas', expirada: 'anuladas',
 };
 const STATUS_LABEL: Record<Order['status'], [string, 'ok' | 'warn' | 'bad' | 'neutral']> = {
-  pagada: ['Confirmada', 'ok'], pendiente: ['Pendiente', 'warn'], anulada: ['Anulada', 'bad'], reembolsada: ['Devuelta', 'neutral'], expirada: ['Vencida', 'neutral'],
+  pagada: [STATUS.pagada.label, 'ok'], pendiente: [STATUS.pendiente.label, 'warn'], anulada: [STATUS.anulada.label, 'bad'], reembolsada: [STATUS.devuelta.label, 'neutral'], expirada: [STATUS.anulada.label, 'neutral'],
 };
 const PAY: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', gratis: 'Gratis', beneficio: 'Beneficio', efectivo: 'Efectivo' };
 

@@ -169,7 +169,7 @@ function SectorLine({ db }: { db: DB }) {
 
 /** Si la fecha no está vendiendo, se dice arriba una vez (y las tarjetas no dicen "En venta"). */
 function saleWord(db: DB): string | null {
-  return { pausada: 'Venta cerrada', borrador: 'Borrador', finalizado: 'Terminada', agotado: null, en_venta: null }[db.event.status] ?? null;
+  return { pausada: 'Cerrada', borrador: 'Borrador', finalizado: 'Terminada', agotado: null, en_venta: null }[db.event.status] ?? null;
 }
 function SaleNote({ db }: { db: DB }) {
   const w = saleWord(db);
@@ -182,11 +182,11 @@ function SaleNote({ db }: { db: DB }) {
 function stateChip(s: TypeState, db: DB, table: boolean): { label: string; tone: 'ok' | 'warn' | 'bad' | 'vio' | 'neutral' } {
   const closed = saleWord(db);
   switch (s) {
-    case 'en_venta': return closed ? { label: closed, tone: 'warn' } : { label: table ? 'Disponible' : 'En venta', tone: 'ok' };
+    case 'en_venta': return closed ? { label: closed, tone: 'warn' } : { label: 'En venta', tone: 'ok' };
     case 'proxima': return { label: 'Próxima', tone: 'vio' };
-    case 'agotada': return table ? { label: 'Vendida', tone: 'neutral' } : { label: 'Agotada', tone: 'warn' };
-    case 'reservada': return { label: 'Reservada', tone: 'warn' };
-    case 'cerrada': return { label: 'Cerrada', tone: 'neutral' };
+    case 'agotada': return { label: 'Agotada', tone: 'warn' };
+    case 'reservada': return { label: 'Pendiente', tone: 'warn' };
+    case 'cerrada': return { label: 'Cerrada', tone: 'warn' };
     case 'oculta': return { label: 'Oculta', tone: 'neutral' };
     case 'por_fuera': return { label: 'Vendida por fuera', tone: 'ok' };
     case 'sin_tandas': return { label: 'Sin precio', tone: 'warn' };
@@ -294,7 +294,7 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
   const quotaBtn = useRef<HTMLButtonElement>(null);
   const name = solo ? type.name : batch.name;
   const live = state === 'activa';
-  const word = live && !selling ? 'Activa' : BATCH_WORD[state];
+  const word = BATCH_WORD[state];
   const tone = live ? (selling ? 'ok' : 'neutral') : state === 'proxima' ? 'vio' : 'neutral';
   const credit = unitCredit(type, batch);
   const rules = [credit > 0 && `${money(credit)} de consumo`, batch.entryUntil && `entra hasta las ${batch.entryUntil}`].filter(Boolean).join(' · ');

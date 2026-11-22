@@ -120,7 +120,7 @@ describe('stock en vivo', () => {
     expect(stockLevel(m.c)).toBe('bajo');
     expect(stockLevel({ left: -3, base: 10 })).toBe('agotado');
     expect(stockLevel(undefined)).toBeNull();
-    expect(stockText(m.b)).toBe('Agotado');
+    expect(stockText(m.b)).toBe('Agotada');
     expect(stockText(m.c)).toBe('Quedan 2');
   });
 });

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { report } from '@/components/ui/toast';
 import { Switch } from '@/components/ui/primitives';
 import { useReadiness } from './Estado';
+import { STATUS } from '@/lib/domain/status';
 
 /**
  * Plan 14 · N1.1: abrir, cerrar o programar la venta (solo dueños). Abierta/cerrada es un interruptor que no se mueve
@@ -55,7 +56,7 @@ export function SaleControl() {
   const draft = db.event.status === 'borrador';
   // Sí/no solo entre abierta y cerrada; borrador y programada no son un interruptor.
   const switchable = open || (db.event.status === 'pausada' && !opensAt);
-  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : draft ? 'Borrador' : 'Venta cerrada';
+  const label = open ? STATUS.en_venta.label : opensAt ? STATUS.proxima.label : draft ? STATUS.borrador.label : STATUS.cerrada.label;
   return (
     <section aria-label="Venta de entradas" className={`panel-sale-control flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
       <div className="min-w-0">

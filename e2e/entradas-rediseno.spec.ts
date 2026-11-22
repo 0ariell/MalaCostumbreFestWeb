@@ -29,7 +29,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
     await expect(card.getByRole('list', { name: 'Tandas de Entrada' }).getByRole('listitem')).toHaveCount(3);
     await expect(card.getByText('En venta').first()).toBeVisible();
     await expect(card.getByRole('progressbar').first()).toBeVisible();
-    await expect(page.getByRole('region', { name: 'RAKATA' }).getByText('Vendida', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'RAKATA' }).getByText('Agotada', { exact: true })).toBeVisible();
     await noOverflow(page);
     await page.screenshot({ path: shot(`entradas-lista-${size.width}`), fullPage: true });
 

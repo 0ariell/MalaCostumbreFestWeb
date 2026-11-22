@@ -11,8 +11,9 @@ import { dateTime } from '@/lib/domain/money';
 import { isSiteGateActive } from '@/lib/domain/siteGate';
 import { argentinaToIso, dayOf, events, hourOf } from '@/lib/data/supabase/events';
 import { useRef } from 'react';
+import { STATUS } from '@/lib/domain/status';
 
-const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'Venta abierta', agotado: 'Entradas agotadas', finalizado: 'Terminada' } as const;
+const STATUS_LABEL = { borrador: STATUS.borrador.label, pausada: STATUS.cerrada.label, en_venta: STATUS.en_venta.label, agotado: STATUS.agotada.label, finalizado: STATUS.terminada.label } as const;
 
 /** Con cambios sin guardar, los botones quedan pegados abajo (arriba de la barra del celular), como en Entradas. */
 const STICKY_SAVE = 'sticky bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-20 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong bg-surface px-4 py-3 shadow-[0_8px_24px_rgb(0_0_0/.25)] lg:bottom-4';
