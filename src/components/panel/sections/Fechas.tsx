@@ -12,7 +12,7 @@ import { recordError } from '@/lib/errorLog';
 const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | 'muted' }> = {
   en_venta: { label: 'En venta', tone: 'ok' },
   borrador: { label: 'Borrador', tone: 'muted' },
-  pausada: { label: 'Venta pausada', tone: 'warn' },
+  pausada: { label: 'Venta cerrada', tone: 'warn' },
   agotado: { label: 'Agotado', tone: 'warn' },
   finalizado: { label: 'Terminada', tone: 'muted' },
 };
@@ -176,7 +176,7 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
       },
     });
   }
-  items.push({ key: 'web', icon: 'share', label: e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web', disabled: draft || ended,
+  items.push({ key: 'web', icon: 'globe', label: e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web', disabled: draft || ended,
     hint: draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Ahora se ve en la web. La venta no cambia.' : 'Ahora está oculta: solo la ve el equipo.',
     onSelect: () => void run('web', () => events.options(e.id, { web: !e.web }), e.web ? 'La fecha ya no aparece en la web.' : 'La fecha aparece en la web.', { web: !e.web }) });
   items.push({ key: 'quedan', icon: 'chart', label: e.showRemaining ? 'No decir cuántas quedan' : 'Decir cuántas quedan', disabled: ended,
