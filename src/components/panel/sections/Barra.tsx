@@ -46,7 +46,7 @@ export default function Barra() {
   }
   return (
     <>
-      <PageHeader title="Barra" />
+      <PageHeader title="Carta de la barra" />
       <BarSummary />
       <NewProduct />
       <StatGrid>

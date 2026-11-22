@@ -82,8 +82,10 @@ test('el menú del dueño va plano, con subtítulos y sin opciones ocultas', asy
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/panel/ventas');
   const menu=page.locator('aside');
-  await expect(menu.getByRole('button',{name:'Owner',exact:true})).toHaveCount(0);
-  await expect(menu.getByText('Configuración',{exact:true})).toBeVisible();
+  await expect(menu.getByRole('button',{name:'Dueño',exact:true})).toHaveCount(0);
+  for (const group of ['Ventas','Entradas y web','Equipo','Gente','La noche','La fecha','Sistema']) await expect(menu.getByText(group,{exact:true})).toBeVisible();
+  await expect(menu.getByRole('link',{name:'Puesta en marcha',exact:true})).toBeVisible();
+  await expect(menu.getByRole('link',{name:'Carta de la barra',exact:true})).toBeVisible();
   await expect(menu.getByRole('link',{name:'Todas las ventas',exact:true})).toHaveAttribute('aria-current','page');
   await expect(menu.getByRole('link',{name:'Datos del evento',exact:true})).toBeVisible();
 });

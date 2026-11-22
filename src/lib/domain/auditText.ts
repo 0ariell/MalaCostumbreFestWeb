@@ -26,7 +26,7 @@ const WORDS: Record<string, string> = { comun: 'sala común', vip: 'VIP', mayor:
 /** Más de esto en una sola frase no se lee: el resto se resume. */
 const MAX_PARTS = 3;
 const MONEY = new Set(['price', 'service_fee', 'bar_credit']);
-const STATUS: Record<string, string> = { borrador: 'borrador', en_venta: 'en venta', pausada: 'venta cerrada', programada: 'apertura programada', agotado: 'agotado', finalizado: 'finalizado' };
+const STATUS: Record<string, string> = { borrador: 'borrador', en_venta: 'en venta', pausada: 'venta cerrada', programada: 'apertura programada', agotado: 'agotado', finalizado: 'terminada' };
 
 function value(field: string, v: unknown): string {
   if (v === null || v === undefined || v === '') return 'vacío';

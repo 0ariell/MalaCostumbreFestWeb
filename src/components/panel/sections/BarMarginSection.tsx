@@ -28,7 +28,7 @@ export function BarMarginSection({ refresh }: { refresh: number }) {
       {!m && error ? <ErrorState title="No pudimos calcular la ganancia." message={error} retry={() => void load()} /> : !m ? <SectionSkeleton /> : m.products.length === 0 ? (
         <EmptyState title={m.units === 0 && m.missingCost.length === 0 ? 'Todavía no hay costos cargados' : 'Todavía no se vendieron bebidas con costo'}
           action={<a href="/panel/barra" className="font-semibold text-chrome underline underline-offset-4">Cargar cuánto nos sale cada bebida</a>}>
-          En Barra: carta y ventas, completá "Nos sale" en las botellas, combos y cervezas. Los tragos se dejan vacíos.
+          En Carta de la barra, completá "Nos sale" en las botellas, combos y cervezas. Los tragos se dejan vacíos.
         </EmptyState>
       ) : (
         <div className="flex flex-col gap-4">

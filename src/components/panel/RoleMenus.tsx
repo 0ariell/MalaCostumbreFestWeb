@@ -9,7 +9,7 @@ export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMen
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const selectionRef = useSlidingSelection<HTMLDivElement>(`${section}:${[...expanded].join(',')}`);
   const linkCls = `panel-nav-link flex items-center gap-2.5 rounded-[var(--radius-ctl)] px-3 text-[14px] text-muted transition-colors hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[&_svg]:text-chrome ${mobile ? 'min-h-12' : 'min-h-10'}`;
-  /** Los links, con un subtítulo cada vez que cambia de grupo (Día a día, Configuración…). */
+  /** Los links, con un subtítulo cada vez que cambia de grupo (Ventas, La noche, La fecha…). */
   const links = (list: RoleMenu['links']) => list.map((link, i) => (
     <div key={link.href}>
       {link.group && link.group !== list[i - 1]?.group && <p className={`panel-nav-group px-3 pb-1 text-[11.5px] font-semibold tracking-[.08em] text-faint uppercase ${i === 0 ? 'pt-1' : 'pt-5'}`}>{link.group}</p>}
@@ -19,7 +19,7 @@ export function RoleMenus({ groups, section, mobile = false }: { groups: RoleMen
   const homeCls = `panel-nav-home ${linkCls}`;
   // Varias fechas: siempre a mano para pasar de una fiesta a otra.
   const home = <><a href="/panel" aria-current={section === '' ? 'page' : undefined} className={homeCls}><Icon name="home" size={18} />Inicio</a>
-    <a href="/panel/fechas" className={linkCls}><Icon name="calendar" size={18} /><span>Cambiar de fecha</span></a></>;
+    <a href="/panel/fechas" className={linkCls}><Icon name="swap" size={18} /><span>Cambiar de fecha</span></a></>;
   // Un solo menú (el del dueño): va plano, sin cajas ni acordeón; los grupos son subtítulos.
   if (groups.length === 1) return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-1"><span className="panel-selection" aria-hidden />{home}<div className="mt-4">{links(groups[0].links)}</div></div>;
   return <div ref={selectionRef} className="panel-role-menu flex flex-col gap-2">

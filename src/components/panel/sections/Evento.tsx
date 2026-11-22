@@ -12,7 +12,10 @@ import { isSiteGateActive } from '@/lib/domain/siteGate';
 import { argentinaToIso, dayOf, events, hourOf } from '@/lib/data/supabase/events';
 import { useRef } from 'react';
 
-const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'En venta', agotado: 'Agotado', finalizado: 'Finalizado' } as const;
+const STATUS_LABEL = { borrador: 'Borrador', pausada: 'Venta cerrada', en_venta: 'Venta abierta', agotado: 'Entradas agotadas', finalizado: 'Terminada' } as const;
+
+/** Con cambios sin guardar, los botones quedan pegados abajo (arriba de la barra del celular), como en Entradas. */
+const STICKY_SAVE = 'sticky bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-20 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong bg-surface px-4 py-3 shadow-[0_8px_24px_rgb(0_0_0/.25)] lg:bottom-4';
 
 export default function Evento() {
   const db = useDB();
@@ -23,7 +26,7 @@ export default function Evento() {
 function EventoForm() {
   const db = useDB();
   const { confirm, dialog } = useConfirm();
-  const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity });
+  const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, minAge: db.event.minAge });
   const st = useDraft({ ...db.settings });
   const last = useLastChange(db.event.id);
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
@@ -34,6 +37,7 @@ function EventoForm() {
     // Valores vacíos o en cero rompen la web y la venta: se frenan antes de guardar.
     if (!String(e.name).trim()) return report({ ok: false, error: 'El evento necesita un nombre.' }, '');
     if (!(Number(e.capacity) >= 1)) return report({ ok: false, error: 'El aforo tiene que ser de al menos 1 persona.' }, '');
+    if (!(Number.isInteger(Number(e.minAge)) && Number(e.minAge) >= 0 && Number(e.minAge) <= 99)) return report({ ok: false, error: 'La edad mínima va como un número, por ejemplo 18.' }, '');
     if (e.doorsOpen && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(e.doorsOpen).trim())) return report({ ok: false, error: 'La apertura de puertas va como 00:30.' }, '');
     const { day, hour, ...patch } = ev.changes();
     if (day !== undefined || hour !== undefined) {
@@ -70,6 +74,7 @@ function EventoForm() {
             <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>
             <Field label="Aforo" hint="Capacidad habilitada del lugar"><input id="ev-cap" className="input num" type="number" inputMode="numeric" min={1} value={e.capacity} onChange={(x) => ev.set({ capacity: Number(x.target.value) })} /></Field>
+            <Field label="Edad mínima" hint="Se muestra en la web. 0 si no hay edad mínima."><input id="ev-min-age" className="input num" type="number" inputMode="numeric" min={0} max={99} value={e.minAge} onChange={(x) => ev.set({ minAge: Number(x.target.value) })} /></Field>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2.5 text-sm">
             <span><span className="text-muted">Estado de la venta: </span><b>{STATUS_LABEL[db.event.status]}</b></span>
@@ -84,7 +89,7 @@ function EventoForm() {
           <CardTitle>Ajustes de venta</CardTitle>
           {st.remote && <RemoteChangeNotice who={last?.who} onDiscard={st.discard} />}
           <div className="mb-4">
-            <ToggleRow label="Mostrar cuántas quedan en la web" detail={s.showRemaining ? 'Cada tanda a la venta dice cuántos lugares (o QR) quedan. Se guarda con "Guardar ajustes".' : 'La web no dice cuántas quedan.'} checked={!!s.showRemaining} onChange={(v) => st.set({ showRemaining: v })} />
+            <ToggleRow label="Mostrar cuántas quedan en la web" detail={s.showRemaining ? 'Cada tanda a la venta dice cuántos lugares (o QR) quedan.' : 'La web no dice cuántas quedan.'} checked={!!s.showRemaining} onChange={(v) => st.set({ showRemaining: v })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Comisión de Mercado Pago (%)" hint="Solo para estimar el neto"><input id="st-mp" className="input num" type="number" step={0.1} value={s.mpFeePct} onChange={(x) => st.set({ mpFeePct: Number(x.target.value) })} /></Field>
@@ -101,10 +106,6 @@ function EventoForm() {
             <Field label="Titular de la cuenta"><input id="st-holder" className="input" value={s.transferHolder ?? ''} onChange={(x) => st.set({ transferHolder: x.target.value })} /></Field>
             <Field label="CBU / CVU (opcional)" clear={() => st.set({ transferCbu: '' })}><input id="st-cbu" className="input num" inputMode="numeric" value={s.transferCbu ?? ''} onChange={(x) => st.set({ transferCbu: x.target.value.replace(/\D/g, '') })} /></Field>
             <Field label="Reserva mientras transfieren (min)" hint="Por defecto 120 (2 horas)"><input id="st-tres" className="input num" type="number" min={15} value={s.transferReservationMinutes ?? 120} onChange={(x) => st.set({ transferReservationMinutes: Number(x.target.value) })} /></Field>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="primary" disabled={!st.dirty} loading={busy === 'st'} onClick={saveSettings}>Guardar ajustes</Button>
-            {st.dirty && <Button variant="ghost" onClick={st.discard}>Descartar cambios</Button>}
           </div>
         </Card>
       </div>
@@ -126,11 +127,15 @@ function EventoForm() {
           </Field>
         </div>
         <p className={`mt-3 text-sm ${gateActive ? 'text-ok-ink' : 'text-muted'}`}>{gateActive ? 'La pantalla está activa y la web pública se encuentra cerrada.' : 'La pantalla está apagada o la fecha ya pasó.'}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!st.dirty} loading={busy === 'st'} onClick={saveSettings}>Guardar ajustes</Button>
-          {st.dirty && <Button variant="ghost" onClick={st.discard}>Descartar cambios</Button>}
-        </div>
       </Card>
+      {/* Ajustes de venta y Pantalla de espera son un mismo borrador: un solo Guardar, pegado abajo mientras haya cambios. */}
+      {st.dirty && (
+        <div role="region" aria-label="Ajustes sin guardar" className={STICKY_SAVE}>
+          <p className="w-full text-sm font-medium sm:mr-auto sm:w-auto">Tenés ajustes sin guardar</p>
+          <Button variant="ghost" onClick={st.discard}>Descartar</Button>
+          <Button variant="primary" loading={busy === 'st'} onClick={saveSettings} className="flex-1 sm:flex-none">Guardar ajustes</Button>
+        </div>
+      )}
       {dialog}
     </>
   );

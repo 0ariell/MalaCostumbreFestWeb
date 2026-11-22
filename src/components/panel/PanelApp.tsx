@@ -10,7 +10,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
-import { canOpenPanel, featureOk, href, menusByRole, NAV, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { canOpenPanel, featureOk, href, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
@@ -23,6 +23,12 @@ import { activeEventId, chooseEvent, hasChosenEvent, markEventChosen, sandboxEve
 import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 
 const HELP: Record<string, string> = {
+  '': 'Tu punto de partida en esta fecha: lo que hay que resolver y los accesos directos a lo tuyo.',
+  'mi-actividad': 'Cuánto vendiste con tu código, cuánto vas a cobrar y cuánto te falta para el próximo premio.',
+  'mis-ventas': 'Cada entrada que se vendió con tu código: quién compró, cuándo y si ya entró.',
+  'ventas-equipo': 'Todas las ventas de las públicas de tu equipo, una por una.',
+  fechas: 'Elegí con qué fecha trabajar. Todo el panel muestra los datos de la fecha que abras.',
+  'nueva-fecha': 'Creá otra fecha en dos pasos: los datos y qué copiamos de otra fecha. Nace en borrador y no aparece en la web hasta que abras la venta.',
   estado: 'Lo que falta para abrir la venta de esta fecha. Cada paso dice por qué importa y dónde se hace.',
   ventas: 'Todas las entradas vendidas: quién vendió, cuándo y cuánto entró.',
   escaneos: 'Cada QR que se leyó en la puerta y en la barra: si pasó, por qué no, de quién es y cuánto saldo tenía.',
@@ -45,7 +51,7 @@ const HELP: Record<string, string> = {
   developer: 'Errores técnicos capturados por la aplicación, con contexto y detalle para resolverlos.',
   pruebas: 'Una copia de la fiesta para probar compras, pagos, puerta y barra sin tocar nada real.',
   avisos: 'Una notificación en tu celular por cada entrada o QR entregado, aunque tengas el panel cerrado.',
-  bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para el owner.',
+  bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para los dueños.',
 };
 
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
@@ -79,6 +85,9 @@ function prefetch(sections: string[]) {
 // Varias fechas: si todavía no se eligió fecha en este celular, las fechas se piden apenas carga el código,
 // en paralelo con la sesión y los datos (la misma respuesta la usa la pantalla "¿Qué fecha?").
 if (typeof window !== 'undefined' && !sandboxEventId && !hasChosenEvent() && location.pathname.startsWith('/panel')) void events.mine();
+
+/** Estado de la fecha, con las mismas palabras en todo el panel. */
+const EVENT_STATUS: Record<string, string> = { en_venta: 'Venta abierta', pausada: 'Venta cerrada', agotado: 'Entradas agotadas', finalizado: 'Terminada', borrador: 'Borrador' };
 
 const THEME_KEY = 'mc-panel-theme';
 /** El tema se aplica antes de pintar (script en la página del panel); acá se lee igual para no parpadear. */
@@ -258,15 +267,17 @@ function PanelShell({ section }: { section: string }) {
 
   // Lo que la fecha no maneja (barra o puerta del lugar) no aparece ni se puede abrir.
   const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles) && featureOk(n, features));
-  // "Puesta en marcha" vuelve al menú mientras la fecha está en preparación.
-  const items = allowedItems.map((n) => (n.section === 'estado' && event.status === 'borrador' ? { ...n, hidden: false } : n)).filter((n) => !n.hidden);
+  const items = allowedItems.filter((n) => !n.hidden);
+  // El buscador también encuentra lo que no está en el menú pero se puede abrir (Cambiar de fecha, Nueva fecha).
+  const findable = allowedItems.filter((n) => !n.hidden || n.findable);
   const current = allowedItems.find((n) => n.section === section);
   const View = current ? VIEWS[section] : undefined;
 
   const groups = menusByRole(items, roles, session.can, features);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
-  const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => ROLE_LABEL[r]).join(', ');
-  const eventStatus = event.status === 'en_venta' ? 'Venta abierta' : event.status === 'pausada' ? 'Venta pausada' : event.status === 'agotado' ? 'Entradas agotadas' : event.status === 'finalizado' ? 'Evento finalizado' : 'En preparación';
+  const staffTabs = staffTabsFor(session.can, features);
+  const roleLabel = roles.filter((r) => r !== 'cliente').map((r) => (r === 'owner' ? 'Dueño' : ROLE_LABEL[r])).join(', ');
+  const eventStatus = EVENT_STATUS[event.status] ?? 'Borrador';
   const logout = async () => { if (user && !(await leaveSafely(user.id, confirm))) return; await api.logout(); location.href = '/login'; };
 
   return (
@@ -336,12 +347,18 @@ function PanelShell({ section }: { section: string }) {
       </div>
 
       {/* Celular: barra inferior */}
-      <nav ref={tabsRef} aria-label="Panel" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }} className="panel-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
+      <nav ref={tabsRef} aria-label="Panel" style={{ gridTemplateColumns: `repeat(${tabs.length + staffTabs.length + 1}, minmax(0, 1fr))` }} className="panel-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
         <span className="panel-selection" aria-hidden />
         {tabs.map((t) => (
           <a key={t.section} href={href(t.section)} aria-current={t.section === section ? 'page' : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
             <Icon name={t.icon ?? 'list'} size={22} />
             <span>{t.short ?? t.label}</span>
+          </a>
+        ))}
+        {staffTabs.map((t) => (
+          <a key={t.href} href={t.href} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted">
+            <Icon name={t.icon} size={22} />
+            <span>{t.short}</span>
           </a>
         ))}
         <button onClick={() => setMore(true)} aria-expanded={more} aria-current={!tabs.some((t) => t.section === section) ? 'page' : undefined} className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted aria-[current=page]:text-chrome">
@@ -351,7 +368,7 @@ function PanelShell({ section }: { section: string }) {
       </nav>
 
       <MoreSheet open={more} onClose={() => setMore(false)} groups={groups} section={section} name={user.name} role={roleLabel} onLogout={logout} />
-      <PanelSearch open={search} onClose={() => setSearch(false)} items={items} currentSection={section} />
+      <PanelSearch open={search} onClose={() => setSearch(false)} items={findable} currentSection={section} />
       {dialog}
       <Toaster />
     </div>
@@ -376,7 +393,7 @@ function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
   return (
     <dialog
       ref={ref}
-      aria-label="Menú del equipo"
+      aria-label="Menú"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className="panel-more-sheet mt-auto mb-0 w-full max-w-none rounded-t-[12px] border-t border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 sm:mx-auto sm:max-w-md"
@@ -395,8 +412,8 @@ function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
         <nav aria-label="Más secciones" className="border-t border-line pt-2">
           <RoleMenus groups={groups} section={section} mobile />
           <div className="my-2 border-t border-line" />
-          <a href="/mi-cuenta" className={link}><span className="flex items-center gap-3"><Icon name="ticket" size={18} className="text-muted" />Mis entradas</span><Icon name="chevron" size={16} className="text-faint" /></a>
-          <a href="/" className={link}><span className="flex items-center gap-3"><Icon name="home" size={18} className="text-muted" />Ver la web</span><Icon name="chevron" size={16} className="text-faint" /></a>
+          <a href="/mi-cuenta" className={link}><span className="flex items-center gap-3"><Icon name="qr" size={18} className="text-muted" />Mis entradas</span><Icon name="chevron" size={16} className="text-faint" /></a>
+          <a href="/" className={link}><span className="flex items-center gap-3"><Icon name="globe" size={18} className="text-muted" />Ver la web</span><Icon name="chevron" size={16} className="text-faint" /></a>
           <button onClick={onLogout} className={`${link} w-full cursor-pointer text-muted`}>Salir</button>
         </nav>
       </div>
