@@ -330,17 +330,19 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
 
 /**
  * Editor chico en el lugar: solo precio y cupo. Enter guarda, Escape cancela y el foco vuelve a donde estaba.
- * Una tanda gratis solo cambia el cupo (para cobrarla está "Editar").
+ * Gratis es un interruptor: apagado, aparece el precio en el mismo lugar.
  */
 function QuickEdit({ batch, name, focus, table, onDone }: { batch: Batch; name: string; focus: 'price' | 'quota'; table: boolean; onDone: () => void }) {
-  const [price, setPrice] = useState(batch.price);
+  const [price, setPrice] = useState(batch.free ? 0 : batch.price);
+  const [free, setFree] = useState(!!batch.free);
   const [quota, setQuota] = useState(batch.quota);
   const [busy, setBusy] = useState(false);
   const min = batch.sold + batch.reserved;
   async function save(e: Submit) {
     e.preventDefault();
     const patch: Partial<Batch> = {};
-    if (!batch.free && price !== batch.price) {
+    if (free !== !!batch.free) patch.free = free;
+    if (!free && (price !== batch.price || batch.free)) {
       if (!Number.isFinite(price) || price <= 0) { report({ ok: false, error: 'Ingresá un precio mayor a 0.' }, ''); return; }
       patch.price = price;
     }
@@ -350,7 +352,7 @@ function QuickEdit({ batch, name, focus, table, onDone }: { batch: Batch; name: 
     }
     if (!Object.keys(patch).length) { onDone(); return; }
     setBusy(true);
-    const ok = report(await api.updateBatch(batch.id, patch), patch.price !== undefined && patch.quota !== undefined ? `${name}: precio y cupo guardados` : patch.price !== undefined ? `${name}: ahora ${money(patch.price)}` : `${name}: cupo ${patch.quota}`);
+    const ok = report(await api.updateBatch(batch.id, patch), patch.free === true ? `${name}: ahora es gratis` : patch.price !== undefined && patch.quota !== undefined ? `${name}: precio y cupo guardados` : patch.price !== undefined ? `${name}: ahora ${money(patch.price)}` : `${name}: cupo ${patch.quota}`);
     setBusy(false);
     if (ok) onDone();
   }
@@ -360,10 +362,14 @@ function QuickEdit({ batch, name, focus, table, onDone }: { batch: Batch; name: 
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onDone(); } };
   return (
     <form ref={ref} className="tt-quick" onSubmit={(e) => void save(e)} onKeyDown={esc} aria-label={`Cambiar precio y cupo de ${name}`}>
-      {batch.free ? <p className="tt-quick-note">Es gratis. Para cobrarla, tocá la flecha de la tanda.</p>
-        : <Field label="Precio"><MoneyInput autoFocus={focus === 'price'} aria-label={`Precio de ${name}`} className="input num" value={price || ''} onChange={(e) => setPrice(Number(e.target.value))} onFocus={(e) => e.target.select()} /></Field>}
+      <Field label="Precio">
+        <div className="flex items-center gap-3">
+          {!free && <MoneyInput autoFocus={focus === 'price'} aria-label={`Precio de ${name}`} className="input num min-w-0 flex-1" value={price || ''} onChange={(e) => setPrice(Number(e.target.value))} onFocus={(e) => e.target.select()} />}
+          <Switch checked={free} label={`${name} gratis`} on="Gratis" off="Gratis" onChange={setFree} />
+        </div>
+      </Field>
       {!table && <Field label="Cupo" hint={min > 0 ? `Mínimo ${min}` : undefined}>
-        <input autoFocus={focus === 'quota' || batch.free} aria-label={`Cupo de ${name}`} className="input num" inputMode="numeric" value={quota || ''} onFocus={(e) => e.target.select()} onChange={(e) => setQuota(Number(e.target.value.replace(/\D/g, '')))} />
+        <input autoFocus={focus === 'quota' || (free && focus === 'price')} aria-label={`Cupo de ${name}`} className="input num" inputMode="numeric" value={quota || ''} onFocus={(e) => e.target.select()} onChange={(e) => setQuota(Number(e.target.value.replace(/\D/g, '')))} />
       </Field>}
       <div className="tt-quick-actions">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>Cancelar</Button>
