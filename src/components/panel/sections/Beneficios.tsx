@@ -185,7 +185,7 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
             {live.length > 1 && (!l.revoked && !l.redeemedAt ? <SelectBox checked={sel.has(l.id)} onChange={() => sel.toggle(l.id)} label={`Seleccionar el link ${l.token.slice(0, 8)}`} /> : <span className="w-7 shrink-0" aria-hidden />)}
             <span className="code mr-auto min-w-0 truncate text-xs">{l.token}</span>
             <span className="flex items-center gap-2">
-              {l.revoked ? <Badge tone="bad">Anulado</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
+              {l.revoked ? <Badge tone="bad">Anulada</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
               {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copyLinks([benefitLink(l.token)])}>Copiar</Button>}
               {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: '¿Anular este link?', text: 'Quien lo tenga ya no va a poder reclamar el beneficio.', ok: 'Anular', danger: true }) && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
             </span>

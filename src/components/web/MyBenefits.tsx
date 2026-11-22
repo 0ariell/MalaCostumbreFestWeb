@@ -64,7 +64,7 @@ export function MyBenefits({ cards = false, summary = false }: { cards?: boolean
         <ul className={cards ? 'member-prize-grid' : 'mt-3 divide-y divide-line border-y border-line'}>
           {(cards ? sorted : items).map((b) => {
             const redeemed = !!b.redeemedAt;
-            const status = b.revoked ? 'Anulado' : redeemed ? 'Canjeado' : 'Para canjear';
+            const status = b.revoked ? 'Anulada' : redeemed ? 'Canjeado' : 'Para canjear';
             return cards ? (
               <li key={b.linkId} className="member-prize" data-state={b.revoked ? 'revoked' : redeemed ? 'redeemed' : 'available'}>
                 <div className="member-prize-content">
@@ -80,7 +80,7 @@ export function MyBenefits({ cards = false, summary = false }: { cards?: boolean
             ) : (
               <li key={b.linkId} className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <span className="min-w-0"><b className="block text-[17px]">{describeBenefit(b)}</b><span className="block text-[14px] text-muted">{b.kind === 'entrada' ? 'Tu entrada para la fiesta.' : 'Se usa en la barra con tu QR.'}</span></span>
-                {b.revoked ? <span className="text-sm font-semibold text-bad-ink">Anulado</span>
+                {b.revoked ? <span className="text-sm font-semibold text-bad-ink">Anulada</span>
                   : redeemed ? <span className="text-sm font-semibold text-ok-ink">Canjeado</span>
                   : <Pill size="sm" loading={busy === b.linkId} disabled={!!busy} onClick={() => { void redeem(b); }}>Canjear</Pill>}
               </li>

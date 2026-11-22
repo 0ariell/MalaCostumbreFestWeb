@@ -428,3 +428,12 @@ Cada escaneo suena y vibra, para no tener que mirar la pantalla en la fila (`src
 aprobado = dos tonos cortos que suben y una vibración corta; rechazado = un zumbido grave y tres vibraciones.
 Un grupo esperando "¿cuántos entran?" solo da un toque corto. En iPhone el sonido arranca después del primer toque a la pantalla
 y la vibración no existe en Safari (solo en Android).
+
+## Estados: vocabulario único (22/11/2026)
+Una palabra y un color por estado en todo el sistema (fuente: `src/lib/domain/status.ts`):
+En venta (verde) · Próxima (lila) · Agotada (ámbar) · Cerrada (ámbar) · Oculta · Borrador · Terminada (grises) ·
+Pagada (verde) · Pendiente (ámbar) · Anulada (rojo) · Devuelta · Usada · Archivada (grises).
+Se juntaron sinónimos (Agotado/Sold out/No disponible/Sin stock/Vendida → Agotada; Venta abierta/Disponible/Activa → En venta;
+Venta cerrada/Pausada → Cerrada; Confirmada/Verificada → Pagada; Pendiente de pago/Reservada → Pendiente; Vencida/Anulado → Anulada).
+"Devuelta" queda aparte porque dice que se devolvió plata. Los chips de tipo (VIP, Mesa, Voucher, Gratis, Solo se regala,
+Vendida por fuera) no son estados. El cartel de neón "Sold out" del mapa es arte de la marca, no una etiqueta.

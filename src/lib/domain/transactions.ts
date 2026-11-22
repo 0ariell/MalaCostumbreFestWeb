@@ -27,7 +27,7 @@ export interface ReconStatus {
 export const METHOD_LABEL: Record<string, string> = {
   mp: 'Mercado Pago', transferencia: 'Transferencia', gratis: 'Gratis', beneficio: 'Beneficio', efectivo: 'Efectivo', saldo: 'Saldo de consumición',
 };
-export const STATE_LABEL: Record<TxState, string> = { verificada: 'Verificada', pendiente: 'Pendiente de pago', vencida: 'Vencida', devuelta: 'Devuelta', anulada: 'Anulada' };
+export const STATE_LABEL: Record<TxState, string> = { verificada: 'Pagada', pendiente: 'Pendiente', vencida: 'Anulada', devuelta: 'Devuelta', anulada: 'Anulada' };
 export const RECON_LABEL: Record<ReconState, string> = {
   sin_conciliar: 'Sin conciliar', conciliada: 'Conciliada', error: 'Error en conciliación', manual: 'Verificada a mano', no_aplica: 'No aplica',
 };

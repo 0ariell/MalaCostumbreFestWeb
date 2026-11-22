@@ -8,13 +8,14 @@ import { money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
+import { STATUS as S } from '@/lib/domain/status';
 
 const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | 'muted' }> = {
-  en_venta: { label: 'En venta', tone: 'ok' },
-  borrador: { label: 'Borrador', tone: 'muted' },
-  pausada: { label: 'Venta cerrada', tone: 'warn' },
-  agotado: { label: 'Agotado', tone: 'warn' },
-  finalizado: { label: 'Terminada', tone: 'muted' },
+  en_venta: { label: S.en_venta.label, tone: 'ok' },
+  borrador: { label: S.borrador.label, tone: 'muted' },
+  pausada: { label: S.cerrada.label, tone: 'warn' },
+  agotado: { label: S.agotada.label, tone: 'warn' },
+  finalizado: { label: S.terminada.label, tone: 'muted' },
 };
 const FALLBACK = '/brand/mala-costumbre-ttf-board-800.webp';
 

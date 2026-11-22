@@ -435,7 +435,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[22px] leading-none ${off ? 'text-white/50' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`num mt-1.5 block text-[17px] font-extrabold ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? 'No disponible' : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                <span className={`num mt-1.5 block text-[17px] font-extrabold ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? 'Agotada' : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
                 {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-1 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{l.t.peoplePerUnit} personas{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
@@ -464,7 +464,7 @@ function Vip({ tk, vip }: { tk: Tk; vip: Line[] }) {
                     {soldPrice(l.all) !== undefined && <span className="num text-[15px] font-bold text-white/70">{money(soldPrice(l.all)!)}</span>}
                     <span>{l.t.peoplePerUnit} pers.</span>
                   </span>
-                  <span className="flyer rounded-full border border-chrome/45 px-2.5 pt-1 pb-[3px] text-[14px] text-chrome">{l.t.kind === 'mesa' ? 'Vendida' : 'Agotado'}</span>
+                  <span className="flyer rounded-full border border-chrome/45 px-2.5 pt-1 pb-[3px] text-[14px] text-chrome">Agotada</span>
                 </span>
               </li>
             ))}

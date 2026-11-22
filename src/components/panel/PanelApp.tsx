@@ -21,6 +21,7 @@ import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
 import { LiveBadge } from './LiveBadge';
 import { activeEventId, chooseEvent, hasChosenEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
 import { events, isPast, shortDate } from '@/lib/data/supabase/events';
+import { STATUS, EVENT_STATUS_KEY } from '@/lib/domain/status';
 
 const HELP: Record<string, string> = {
   '': 'Tu punto de partida en esta fecha: lo que hay que resolver y los accesos directos a lo tuyo.',
@@ -87,7 +88,7 @@ function prefetch(sections: string[]) {
 if (typeof window !== 'undefined' && !sandboxEventId && !hasChosenEvent() && location.pathname.startsWith('/panel')) void events.mine();
 
 /** Estado de la fecha, con las mismas palabras en todo el panel. */
-const EVENT_STATUS: Record<string, string> = { en_venta: 'Venta abierta', pausada: 'Venta cerrada', agotado: 'Entradas agotadas', finalizado: 'Terminada', borrador: 'Borrador' };
+const EVENT_STATUS: Record<string, string> = Object.fromEntries(Object.entries(EVENT_STATUS_KEY).map(([k, v]) => [k, STATUS[v].label]));
 
 const THEME_KEY = 'mc-panel-theme';
 /** El tema se aplica antes de pintar (script en la página del panel); acá se lee igual para no parpadear. */

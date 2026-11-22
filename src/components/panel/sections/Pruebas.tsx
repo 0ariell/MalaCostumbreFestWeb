@@ -183,7 +183,7 @@ function InsideSandbox() {
                 <ListRow key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <button type="button" className="code cursor-pointer text-left font-semibold underline decoration-line-strong underline-offset-4 hover:text-ink" onClick={() => copy(c.code, 'Código')} aria-label={`Copiar código ${c.code}`}>{c.code}</button>
                   <span className="min-w-0 flex-1 text-sm text-muted">{c.kind === 'monto' ? `${money(c.value)} menos` : `${c.value}% menos`} · <span className="num">{c.uses}/{c.max}</span> usos</span>
-                  {spent ? <Badge tone="warn">Agotado</Badge> : <Badge tone="ok">Sirve</Badge>}
+                  {spent ? <Badge tone="warn">Agotada</Badge> : <Badge tone="ok">Sirve</Badge>}
                 </ListRow>
               );
             })}

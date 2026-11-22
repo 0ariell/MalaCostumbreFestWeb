@@ -270,12 +270,12 @@ test('el cierre es a ciegas y al guardar muestra qué falta', async ({ page, con
   await expect(page.getByText('$60.000')).toBeVisible();
 });
 
-test('la caja muestra "Quedan" y "Agotado" en los productos que se están acabando', async ({ page, context }) => {
+test('la caja muestra "Quedan" y "Agotada" en los productos que se están acabando', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 });
   await barServer(page, { left: [{ id: 'p1', quedan: 2, base: 20 }, { id: 'p2', quedan: 0, base: 48 }] });
   await openCaja(page);
   await expect(page.getByRole('button', { name: /Fernet Branca.*quedan 2/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Cerveza.*agotado/ })).toBeVisible();
-  await expect(page.getByText('Agotado')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cerveza.*agotada/i })).toBeVisible();
+  await expect(page.getByText('Agotada')).toBeVisible();
 });

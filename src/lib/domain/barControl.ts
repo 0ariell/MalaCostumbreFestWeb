@@ -56,7 +56,7 @@ export function stockLevel(s: { left: number; base: number } | null | undefined)
 export function stockText(s: { left: number; base: number } | null | undefined): string | null {
   const level = stockLevel(s);
   if (!level || !s) return null;
-  return level === 'agotado' ? 'Agotado' : `Quedan ${s.left}`;
+  return level === 'agotado' ? 'Agotada' : `Quedan ${s.left}`;
 }
 
 /** Con qué número arranca cada renglón: apertura y cierre, lo ya contado; entradas y rotas, vacío (se suma). */

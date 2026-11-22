@@ -58,7 +58,7 @@ test('en la prueba: crear usuario, simular pago, dar por pagada y entrar como un
   await expect(page.locator('.prueba-franja')).toContainText('MODO PRUEBA');
   await expect(page.getByText('Prueba Puerta')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copiar código AGOTADO' })).toBeVisible();
-  await expect(page.getByText('Agotado', { exact: true })).toBeVisible();
+  await expect(page.getByText('Agotada', { exact: true })).toBeVisible();
   await expect(page.getByText('Ya se reclamaron todos los links')).toBeVisible();
   await expect(page.getByText('DNI 11111111')).toBeVisible();
   // Cada pedido a la base dice en qué fiesta está.

@@ -374,5 +374,5 @@ function CloseModal({ shift, onClose, onDone }: { shift: ControlShift | null; on
 function StockLeftCell({ left, base }: { left: number; base: number }) {
   const level = stockLevel({ left, base });
   if (level === 'ok') return <>{left}</>;
-  return <Badge tone={level === 'agotado' ? 'bad' : 'warn'}>{level === 'agotado' ? 'Agotado' : `Quedan ${left}`}</Badge>;
+  return <Badge tone={level === 'agotado' ? 'bad' : 'warn'}>{level === 'agotado' ? 'Agotada' : `Quedan ${left}`}</Badge>;
 }
