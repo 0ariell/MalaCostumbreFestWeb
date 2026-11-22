@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { activeEventId, chooseEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
+import { activeEventId, chooseEvent, markEventChosen, sandboxEventId, slugOf } from '@/config/supabase';
 import { navigate } from '../router';
 import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
@@ -70,7 +71,7 @@ export default function Fechas() {
             {upcoming.map((e, i) => (
               <li key={e.id} className={`relative ${e.roles.includes('owner') && !sandboxEventId ? 'fecha-has-menu' : ''}`}>
                 <EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} />
-                {e.roles.includes('owner') && !sandboxEventId && <EventMenu e={e} onWeb={(web) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, web } : x)) ?? l)} />}
+                {e.roles.includes('owner') && !sandboxEventId && <EventMenu e={e} onChange={(patch) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, ...patch } : x)) ?? l)} onEdit={() => { setGoing(e.id); chooseEvent(e.id, '/panel/evento'); }} />}
               </li>
             ))}
             {owner && !sandboxEventId && (
@@ -84,6 +85,7 @@ export default function Fechas() {
             )}
           </ul>
           {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.</p>}
+          {owner && (list ?? []).filter((e) => e.revenue != null).length > 1 && <Compare list={(list ?? []).filter((e) => e.revenue != null)} />}
           {past.length > 0 && (
             <details className="fechas-past">
               <summary><span>Fechas pasadas ({past.length})</span><Icon name="chevron" size={16} /></summary>
@@ -120,6 +122,7 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
           <span className="fecha-sales">
             <span className="fecha-bar" aria-hidden><span style={{ width: `${pct}%` }} /></span>
             <span className="fecha-nums"><b className="num">{sold.toLocaleString('es-AR')}</b> vendidas<span className="text-muted"> · {Math.max(0, quota - sold).toLocaleString('es-AR')} libres</span></span>
+            {e.revenue != null && (e.revenue > 0 || (e.inside ?? 0) > 0) && <span className="fecha-nums text-muted"><b className="num text-ink">{money(e.revenue)}</b> en entradas{(e.inside ?? 0) > 0 && <> · <b className="num text-ink">{(e.inside ?? 0).toLocaleString('es-AR')}</b> entraron</>}</span>}
           </span>
         )}
         <span className="fecha-go">{busy ? 'Abriendo…' : current ? 'Seguir con esta fecha' : 'Abrir esta fecha'}<Icon name="chevron" size={16} /></span>
@@ -129,31 +132,60 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
 }
 
 /**
- * Menú "⋯" de cada fecha (solo dueños). Por ahora: mostrar u ocultar la fecha en la web.
- * Se irán sumando opciones acá. Se cierra al tocar afuera, con Escape o al elegir.
+ * Menú "⋯" de cada fecha (solo dueños): lo que se hace sobre una fecha sin tener que abrirla.
+ * Se cierra al tocar afuera, con Escape o al elegir. Cerrar la venta pide un segundo toque.
  */
-function EventMenu({ e, onWeb }: { e: MyEvent; onWeb: (web: boolean) => void }) {
+function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Partial<MyEvent>) => void; onEdit: () => void }) {
   const [openMenu, setOpenMenu] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [confirmClose, setConfirmClose] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const draft = e.status === 'borrador';
+  const ended = isPast(e);
+  const publicUrl = `${location.origin}/fecha/${slugOf(e.date)}`;
+  const online = !draft && e.web;
   useEffect(() => {
-    if (!openMenu) return;
+    if (!openMenu) { setConfirmClose(false); return; }
     const outside = (x: PointerEvent) => { if (!ref.current?.contains(x.target as Node)) setOpenMenu(false); };
     const esc = (x: KeyboardEvent) => { if (x.key === 'Escape') { setOpenMenu(false); ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); } };
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc);
     ref.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
   }, [openMenu]);
-  async function toggleWeb() {
-    const web = !e.web;
-    setBusy(true);
-    const r = await events.setWebVisible(e.id, web);
-    setBusy(false); setOpenMenu(false);
-    if (!r.ok) { toast(r.error, 'bad'); return; }
-    onWeb(web);
-    toast(web ? 'La fecha aparece en la web.' : 'La fecha ya no aparece en la web.');
+  async function run(key: string, job: () => Promise<{ ok: boolean; error?: string }>, done: string, patch: Partial<MyEvent>) {
+    setBusy(key);
+    const r = await job();
+    setBusy(''); setOpenMenu(false);
+    if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
+    onChange(patch); toast(done);
   }
+  async function copyLink() {
+    setOpenMenu(false);
+    try { await navigator.clipboard.writeText(publicUrl); toast('Link copiado'); } catch { toast(publicUrl, 'info'); }
+  }
+  const items: { key: string; icon: IconName; label: string; hint: string; disabled?: boolean; danger?: boolean; onSelect: () => void }[] = [];
+  if (!ended && !draft && (e.status === 'en_venta' || e.status === 'pausada')) {
+    const selling = e.status === 'en_venta';
+    items.push({
+      key: 'venta', icon: 'ticket', danger: selling && confirmClose,
+      label: selling ? (confirmClose ? 'Tocá de nuevo para cerrar la venta' : 'Cerrar la venta') : 'Abrir la venta',
+      hint: selling ? 'La web muestra las entradas pero no deja comprar. Lo vendido sigue valiendo.' : 'Se puede volver a comprar desde la web.',
+      onSelect: () => {
+        if (selling && !confirmClose) { setConfirmClose(true); return; }
+        void run('venta', () => events.setSale(e.id, selling ? 'pausada' : 'en_venta'), selling ? 'Venta cerrada.' : 'Venta abierta.', { status: selling ? 'pausada' : 'en_venta' });
+      },
+    });
+  }
+  items.push({ key: 'web', icon: 'share', label: e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web', disabled: draft || ended,
+    hint: draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Ahora se ve en la web. La venta no cambia.' : 'Ahora está oculta: solo la ve el equipo.',
+    onSelect: () => void run('web', () => events.options(e.id, { web: !e.web }), e.web ? 'La fecha ya no aparece en la web.' : 'La fecha aparece en la web.', { web: !e.web }) });
+  items.push({ key: 'quedan', icon: 'chart', label: e.showRemaining ? 'No decir cuántas quedan' : 'Decir cuántas quedan', disabled: ended,
+    hint: e.showRemaining ? 'Ahora la web dice "Quedan N" en la tanda a la venta.' : 'La web no dice cuántas quedan.',
+    onSelect: () => void run('quedan', () => events.options(e.id, { showRemaining: !e.showRemaining }), e.showRemaining ? 'La web ya no dice cuántas quedan.' : 'La web dice cuántas quedan.', { showRemaining: !e.showRemaining }) });
+  items.push({ key: 'link', icon: 'copy', label: 'Copiar el link de la fecha', disabled: !online || ended, hint: online ? publicUrl.replace(/^https?:\/\//, '') : 'Mostrala en la web y abrí la venta para compartirla.', onSelect: () => void copyLink() });
+  items.push({ key: 'ver', icon: 'search', label: 'Ver en la web', disabled: !online || ended, hint: 'Abre la web en esta fecha, en otra pestaña.', onSelect: () => { setOpenMenu(false); window.open(`/?fecha=${e.id}`, '_blank', 'noopener'); } });
+  items.push({ key: 'editar', icon: 'edit', label: 'Editar los datos', hint: 'Nombre, día, lugar, portada y ajustes de venta.', onSelect: () => { setOpenMenu(false); onEdit(); } });
+  items.push({ key: 'duplicar', icon: 'plus', label: 'Crear otra fecha igual', hint: 'Nueva fecha copiando entradas, carta y equipo de esta.', onSelect: () => { setOpenMenu(false); location.href = `/panel/nueva-fecha?desde=${e.id}`; } });
   return (
     <div ref={ref} className="fecha-menu">
       <button type="button" className="fecha-menu-btn" aria-haspopup="menu" aria-expanded={openMenu} aria-label={`Opciones de ${e.name}`} onClick={() => setOpenMenu((v) => !v)}>
@@ -161,15 +193,47 @@ function EventMenu({ e, onWeb }: { e: MyEvent; onWeb: (web: boolean) => void }) 
       </button>
       {openMenu && (
         <div role="menu" aria-label="Opciones de la fecha" className="fecha-menu-list">
-          <button type="button" role="menuitem" disabled={draft || busy} onClick={() => void toggleWeb()}>
-            <Icon name="share" size={18} />
-            <span className="min-w-0">
-              <span className="block font-semibold">{busy ? 'Guardando…' : e.web && !draft ? 'Ocultar de la web' : 'Mostrar en la web'}</span>
-              <span className="block text-[13px] text-muted">{draft ? 'Está en borrador: aparece cuando abras la venta.' : e.web ? 'Ahora se ve en la web. La venta no cambia.' : 'Ahora está oculta: solo la ve el equipo.'}</span>
-            </span>
-          </button>
+          {items.map((it) => (
+            <button key={it.key} type="button" role="menuitem" disabled={it.disabled || !!busy} data-danger={it.danger || undefined} onClick={it.onSelect}>
+              <Icon name={it.icon} size={18} />
+              <span className="min-w-0">
+                <span className="block font-semibold">{busy === it.key ? 'Guardando…' : it.label}</span>
+                <span className="block text-[13px] text-muted">{it.hint}</span>
+              </span>
+            </button>
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** Comparar fechas: vendidas, recaudado y cuántos entraron, una fila por fecha (solo dueños y organizadores). */
+function Compare({ list }: { list: MyEvent[] }) {
+  const rows = list.slice().sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <details className="fechas-past">
+      <summary><span>Comparar fechas ({rows.length})</span><Icon name="chevron" size={16} /></summary>
+      <div className="table-wrap mt-4 overflow-x-auto rounded-[16px] border border-line">
+        <table className="w-full min-w-[520px] text-left text-[14px]">
+          <caption className="sr-only">Comparación entre fechas</caption>
+          <thead><tr className="text-muted"><th className="px-4 py-3 font-semibold">Fecha</th><th className="px-4 py-3 text-right font-semibold">Vendidas</th><th className="px-4 py-3 text-right font-semibold">En entradas</th><th className="px-4 py-3 text-right font-semibold">Entraron</th><th className="px-4 py-3 text-right font-semibold">De las vendidas</th></tr></thead>
+          <tbody>
+            {rows.map((e) => {
+              const sold = e.sold ?? 0, inside = e.inside ?? 0;
+              return (
+                <tr key={e.id} className="border-t border-line">
+                  <td className="px-4 py-3"><span className="block font-semibold">{shortDate(e.date)}</span><span className="block text-[13px] text-muted">{e.venue || e.name}</span></td>
+                  <td className="num px-4 py-3 text-right">{sold.toLocaleString('es-AR')}</td>
+                  <td className="num px-4 py-3 text-right">{money(e.revenue ?? 0)}</td>
+                  <td className="num px-4 py-3 text-right">{inside.toLocaleString('es-AR')}</td>
+                  <td className="num px-4 py-3 text-right">{sold > 0 ? `${Math.round((inside * 100) / sold)} %` : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }

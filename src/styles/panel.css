@@ -530,3 +530,7 @@ body.panel-light .panel-shell {
 .fecha-menu-list [role="menuitem"]:active:not(:disabled) { background: var(--color-surface-2); }
 .fecha-menu-list [role="menuitem"]:disabled { cursor: not-allowed; opacity: .6; }
 @media (hover: hover) and (pointer: fine) { .fecha-menu-list [role="menuitem"]:hover:not(:disabled) { background: var(--color-surface-2); } .fecha-menu-btn:not([aria-expanded="true"]):hover { background: rgb(12 9 18 / .9); } }
+.fecha-menu-list [role="menuitem"][data-danger] { background: color-mix(in srgb, var(--color-bad) 14%, transparent); }
+.fecha-menu-list [role="menuitem"][data-danger] svg { color: var(--color-bad); }
+.fecha-menu-list { max-height: min(70vh, 34rem); overflow-y: auto; }
+.fecha-has-menu:has(.fecha-menu-list) { z-index: 20; }

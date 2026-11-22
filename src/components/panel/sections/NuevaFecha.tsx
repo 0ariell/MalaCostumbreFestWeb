@@ -23,18 +23,29 @@ export default function NuevaFecha() {
     name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', venue: db.event.venue, address: db.event.address,
     capacity: db.event.capacity || 400, minAge: db.event.minAge || 18, doorsOpen: db.event.doorsOpen || '',
   }));
-  const [from, setFrom] = useState(activeEventId);
+  // "Crear otra fecha igual" desde el menú ⋯ de ¿Qué fecha? llega con ?desde=<fecha>.
+  const desde = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('desde') : null;
+  const [from, setFrom] = useState(desde || activeEventId);
   const [copy, setCopy] = useState<CopyOptions>({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true });
   // ¿Qué manejamos nosotros en esta fecha? En algunos lugares la barra (o la puerta) es del boliche.
   const [bar, setBar] = useState<'si' | 'no'>('si');
   const [door, setDoor] = useState<'si' | 'no'>('si');
+  // Cómo se ve en la web cuando abran la venta (no se copia de la otra fecha).
+  const [web, setWeb] = useState(true);
+  const [showRemaining, setShowRemaining] = useState(false);
   const [cover, setCover] = useState<{ url: string | null; preview: string | null; busy: boolean; error: string }>({ url: null, preview: null, busy: false, error: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => { void events.mine().then((r) => r.ok && setMine(r.value.filter((e) => e.roles.includes('owner')))); }, []);
+  useEffect(() => { void events.mine().then((r) => {
+    if (!r.ok) return;
+    const own = r.value.filter((e) => e.roles.includes('owner'));
+    setMine(own);
+    const src = desde ? own.find((e) => e.id === desde) : null;
+    if (src) setForm((f) => ({ ...f, name: src.name || f.name, venue: src.venue || f.venue, capacity: src.capacity || f.capacity }));
+  }); }, []);
   useEffect(() => () => { if (cover.preview) URL.revokeObjectURL(cover.preview); }, [cover.preview]);
   useEffect(() => { titleRef.current?.focus(); }, [step]);
 
@@ -66,6 +77,8 @@ export default function NuevaFecha() {
     setBusy(true); setError('');
     const r = await events.create(from, { ...form, startsAt, cover: cover.url, bar: bar === 'si', door: door === 'si' }, { ...copy, barra: copy.barra && bar === 'si' });
     if (!r.ok) { setBusy(false); setError(r.error); return; }
+    // Lo de la web se fija en la fecha nueva (si no, heredaría lo de la fecha de origen). Si falla, se cambia desde el menú ⋯.
+    await events.options(r.value, { web, showRemaining });
     chooseEvent(r.value, '/panel/estado');
   }
 
@@ -117,6 +130,10 @@ export default function NuevaFecha() {
               options={[{ value: 'si', label: 'Sí', detail: 'Escaneamos los QR' }, { value: 'no', label: 'No', detail: 'La maneja el lugar' }]} columns={2} />
           </div>
           <p className="-mt-2 text-[14px] text-muted">Lo que no manejen no aparece en el panel de esta fecha. Se puede cambiar después en "Datos del evento".</p>
+          <div className="flex flex-col gap-2">
+            <ToggleRow label="Mostrarla en la web" detail={web ? 'Aparece en la web cuando abras la venta.' : 'Queda oculta en la web aunque abras la venta (por ejemplo, para venderla solo por link).'} checked={web} onChange={setWeb} />
+            <ToggleRow label="Decir cuántas quedan" detail={showRemaining ? 'La tanda a la venta dice "Quedan N".' : 'La web no dice cuántas quedan.'} checked={showRemaining} onChange={setShowRemaining} />
+          </div>
           <div className="flex flex-col gap-2">
             {COPY_LABELS.filter((c) => c.key !== 'barra' || bar === 'si').map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
           </div>

@@ -5,9 +5,14 @@ const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
 const E27 = 'e7777777-0000-0000-0000-000000000027';
 if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height: 900 } });
 const shot = (page: Page, name: string) => process.env.OUT ? page.screenshot({ path: `${process.env.OUT}/${name}.png`, fullPage: true }) : Promise.resolve();
+// Fechas relativas a hoy (con fechas fijas, las pruebas se rompían solas al pasar el día).
+const dayFromNow = (d: number) => new Date(Math.floor(Date.now() / 864e5) * 864e5 + d * 864e5 + 2 * 3600e3).toISOString();
+// Día de la noche en Argentina ("dd/mm") y día del formulario ("aaaa-mm-dd") de una fecha.
+const nightDM = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(Date.parse(iso) - 8 * 3600e3));
+const nightDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(Date.parse(iso) - 8 * 3600e3));
 const MINE = [
-  { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', status: 'en_venta', cover: null, capacity: 400, roles: ['owner'], sold: 312, quota: 400 },
-  { id: E27, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00Z', venue: 'Sucht', status: 'borrador', cover: null, capacity: 400, roles: ['owner'], sold: 0, quota: 400 },
+  { id: E20, name: 'Mala Costumbre', starts_at: dayFromNow(1), venue: 'Sucht', status: 'en_venta', cover: null, capacity: 400, roles: ['owner'], sold: 312, quota: 400, revenue: 1250000, inside: 0 },
+  { id: E27, name: 'Mala Costumbre', starts_at: dayFromNow(8), venue: 'Sucht', status: 'borrador', cover: null, capacity: 400, roles: ['owner'], sold: 0, quota: 400, revenue: 0, inside: 0 },
 ];
 
 async function fechas(page: Page, created?: { body?: any }) {
@@ -28,10 +33,10 @@ test('con dos fechas, el panel pregunta cuál y al elegir trabaja sobre esa', as
   await page.goto('/panel');
   await expect(page).toHaveURL(/\/panel\/fechas$/);
   await expect(page.getByRole('heading', { name: '¿Qué fecha?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Sab 28\/11|Vie 27\/11/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(nightDM(MINE[1].starts_at)) })).toBeVisible();
   await expect(page.getByRole('link', { name: /Nueva fecha/ })).toBeVisible();
   await shot(page, `fechas-${page.viewportSize()!.width}`);
-  await page.getByRole('button', { name: /27\/11/ }).click();
+  await page.getByRole('button', { name: new RegExp(nightDM(MINE[1].starts_at)) }).click();
   await expect(page).toHaveURL(/\/panel$/);
   expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
   await expect.poll(() => headers.at(-1)).toBe(E27);
@@ -51,7 +56,7 @@ test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Nueva fecha' })).toBeVisible();
   await page.getByRole('button', { name: 'Seguir' }).click();
   await expect(page.getByRole('alert')).toContainText('Elegí el día');
-  await page.getByLabel('Día').fill('2026-11-27');
+  await page.getByLabel('Día').fill(nightDay(MINE[1].starts_at));
   await page.getByLabel('Hora de inicio').fill('23:00');
   await shot(page, `nueva-1-${page.viewportSize()!.width}`);
   await page.getByRole('button', { name: 'Seguir' }).click();
@@ -60,7 +65,7 @@ test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
   await shot(page, `nueva-2-${page.viewportSize()!.width}`);
   await page.getByRole('button', { name: 'Crear fecha' }).click();
   await expect(page).toHaveURL(/\/panel\/estado$/);
-  expect(created.body.p_data.starts_at).toBe('2026-11-28T02:00:00.000Z');
+  expect(created.body.p_data.starts_at).toBe(MINE[1].starts_at);
   expect(created.body.p_copy).toEqual({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: false });
   expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
 });
@@ -73,7 +78,7 @@ test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el men�
   await expect(page).toHaveURL(/\/panel\/fechas$/);
   await expect(page.locator('.fecha-card button, button.fecha-card')).toHaveCount(1);
   await expect(page.getByRole('link', { name: /Nueva fecha/ })).toBeVisible();
-  await page.getByRole('button', { name: /20\/11/ }).click();
+  await page.getByRole('button', { name: new RegExp(nightDM(MINE[0].starts_at)) }).click();
   await expect(page).toHaveURL(/\/panel$/);
   await expect(page.locator('main#contenido h1')).toBeVisible();
   const mobile = (page.viewportSize()?.width ?? 0) < 1024;
@@ -87,7 +92,7 @@ test('fecha en borrador: puesta en marcha en Inicio y en el menú, y abrir la ve
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rest\/v1\/events\?/, async (r) => {
     if (r.request().method() !== 'GET' || (new URL(r.request().url()).searchParams.get('select') ?? '').includes('(')) return r.fallback();
-    const row = { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'borrador', settings: {}, updated_at: new Date().toISOString() };
+    const row = { id: E20, name: 'Mala Costumbre', starts_at: MINE[1].starts_at, venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'borrador', settings: {}, updated_at: new Date().toISOString() };
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([row]) });
   });
   await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
@@ -137,7 +142,7 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rest\/v1\/events\?/, async (r) => {
     if (r.request().method() !== 'GET' || (new URL(r.request().url()).searchParams.get('select') ?? '').includes('(')) return r.fallback();
-    const row = { id: E20, name: 'Mala Costumbre', starts_at: '2026-11-28T02:00:00.000Z', venue: 'Vinicius', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', settings: { bar_enabled: false }, updated_at: new Date().toISOString() };
+    const row = { id: E20, name: 'Mala Costumbre', starts_at: MINE[1].starts_at, venue: 'Vinicius', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', settings: { bar_enabled: false }, updated_at: new Date().toISOString() };
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([row]) });
   });
   await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ ...MINE[0], venue: 'Vinicius', bar: false, door: true }]) }));
@@ -160,26 +165,49 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   await shot(page, `sin-barra-staff-${page.viewportSize()!.width}`);
 });
 
-test('el dueño muestra u oculta una fecha en la web desde el menú ⋯ de ¿Qué fecha?', async ({ page, context }) => {
+test('menú ⋯ de cada fecha: web, cuántas quedan, venta con doble toque, comparar y crear otra igual', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await fechas(page);
-  let body: Record<string, unknown> | null = null;
-  await page.route(/rest\/v1\/rpc\/owner_set_web_visible/, (r) => {
-    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
-    body = r.request().postDataJSON();
-    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: 'null' });
-  });
+  const calls: Record<string, unknown>[] = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  for (const fn of ['owner_event_options', 'set_sale_status']) {
+    await page.route(new RegExp(`rest/v1/rpc/${fn}`), (r) => {
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      calls.push({ fn, ...r.request().postDataJSON() });
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: 'null' });
+    });
+  }
   await page.goto('/panel/fechas');
-  await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first().click();
+  await expect(page.getByText('$1.250.000').first()).toBeVisible();
+  const menu = () => page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first();
+  await menu().click();
   await page.getByRole('menuitem', { name: /Ocultar de la web/ }).click();
-  await expect.poll(() => body).toEqual({ p_event: E20, p_visible: false });
+  await expect.poll(() => calls.at(-1)).toEqual({ fn: 'owner_event_options', p_event: E20, p_web: false, p_show_remaining: null });
   await expect(page.getByText('Oculta en la web')).toBeVisible();
-  await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).first().click();
-  await expect(page.getByRole('menuitem', { name: /Mostrar en la web/ })).toBeEnabled();
+  await menu().click();
+  await page.getByRole('menuitem', { name: /Decir cuántas quedan/ }).click();
+  await expect.poll(() => calls.at(-1)).toEqual({ fn: 'owner_event_options', p_event: E20, p_web: null, p_show_remaining: true });
+  await menu().click();
   await shot(page, 'fechas-menu');
-  await page.keyboard.press('Escape');
-  // La fecha en borrador no se puede mostrar: aparece al abrir la venta.
+  await page.getByRole('menuitem', { name: /Cerrar la venta/ }).click();
+  expect(calls.filter((c) => c.fn === 'set_sale_status')).toHaveLength(0);
+  await page.getByRole('menuitem', { name: /Tocá de nuevo para cerrar la venta/ }).click();
+  await expect.poll(() => calls.at(-1)).toEqual({ fn: 'set_sale_status', p_event: E20, p_status: 'pausada', p_opens_at: null });
+  // La fecha en borrador: no se puede mostrar en la web todavía.
   await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).nth(1).click();
-  await expect(page.getByRole('menuitem')).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: /Mostrar en la web/ })).toBeDisabled();
+  await page.getByRole('menuitem', { name: /Crear otra fecha igual/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/panel/nueva-fecha\\?desde=${E27}`));
+});
+
+test('comparar fechas muestra vendidas, recaudado y cuántos entraron', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  await fechas(page);
+  await page.goto('/panel/fechas');
+  await page.getByText(/Comparar fechas/).click();
+  const table = page.getByRole('table', { name: 'Comparación entre fechas' });
+  await expect(table.getByText('$1.250.000')).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(3);
 });
