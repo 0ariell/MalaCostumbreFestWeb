@@ -156,7 +156,7 @@ Los radios compartidos originales permanecen en web/staff. En panel: cajas/lista
 - Portada: control de venta separado, recaudación en hero lila con desglose de medios de pago, aforo con progreso y saldo de barra con acceso. Pendientes y accesos son filas dentro de contenedores; el estado sin pendientes es un bloque propio.
 - Menús: Inicio aparece una sola vez; grupos según roles y permisos. Con varios grupos, acordeón accesible con `aria-expanded` e `inert` al cerrar. Una única placa de selección se mueve por `transform` durante 280 ms (`cubic-bezier(.16,1,.3,1)`); `ResizeObserver` actualiza posición/tamaño al cambiar el menú. La barra móvil comparte ese patrón; Más representa las secciones fuera de sus accesos directos.
 - Grupos del menú, por tarea (`src/components/panel/nav.ts`). Arriba siempre Inicio y Cambiar de fecha. Dueño, en este orden:
-  **Ventas** (Todas las ventas, Transacciones, Compradores, Links de venta) · **Entradas y web** (Precios y entradas, Beneficios y premios, Analíticas de la web) ·
+  **Ventas** (Todas las ventas, Transacciones, Compradores, Links de venta) · **Entradas y web** (Precios y entradas, Beneficios y premios, Editar la web, Analíticas de la web) ·
   **Equipo** (Públicas, Accesos del equipo) · **Gente** (Usuarios registrados, Personas bloqueadas) ·
   **La noche** (Escaneos de QR, Control de barra, Carta de la barra, Operación, Control de ingreso, Cobrar en barra) ·
   **La fecha** (Datos del evento, Puesta en marcha, siempre visible) · **Sistema** (Avisos al celular, Bandeja, Historial, Entorno de pruebas, Soporte técnico).
@@ -447,3 +447,11 @@ Cada dato o ajuste se EDITA en un solo lugar; en los demás, a lo sumo se muestr
 - Cambiar de fecha: la fecha abierta (tarjeta del menú lateral en la compu, cabecera en el celular) y el buscador.
 - Transferencias por confirmar: la lista vive en Ventas; Inicio solo avisa con un link.
 Crear (Nueva fecha, Nueva entrada) no cuenta como repetición: es elegir el valor inicial.
+
+## Editar la web (`/panel/editar-web`, 22/11/2026, solo dueños)
+- Barra fija arriba: "Qué editás" (Toda la marca o una fecha) con el estado del guardado en la misma línea (Guardando… / Guardado · falta publicar / Igual que la web), el "⋯" (Historial, Descartar cambios) y **Publicar**, la única acción principal. En el celular, Editar / Ver van en esa misma barra.
+- Izquierda, bloques plegables con un resumen cuando están cerrados; derecha, la web real en un iframe (Celular 390 px / Computadora 1440 px, escalada para entrar). Protocolo de la vista previa: `src/components/panel/sections/editorweb/Preview.tsx`.
+- Todo se guarda solo como borrador (~1 s). Publicar y Descartar piden confirmar; Publicar resume qué cambia. "Volver a esta" deja una versión vieja como borrador.
+- Temas armados como muestras reales (fondo, letra, botón y acento); el aviso de contraste sale de `themeWarnings`. Sí/no con interruptores; listas con flechas subir/bajar.
+- Estilos en `src/styles/editorweb.css`.
+
