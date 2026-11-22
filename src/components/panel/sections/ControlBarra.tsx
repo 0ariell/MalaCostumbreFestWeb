@@ -177,7 +177,7 @@ export default function ControlBarra() {
           Inventario{missingValue > 0 ? ` · faltan ${money(missingValue)}` : ''}
         </SectionLabel>
         {control.stock.length === 0 ? (
-          <EmptyState title="No hay productos que se cuenten" action={<a href="/panel/barra" className="font-semibold text-chrome underline underline-offset-4">Elegir productos en Barra: carta y ventas</a>}>
+          <EmptyState title="No hay productos que se cuenten" action={<a href="/panel/barra" className="font-semibold text-chrome underline underline-offset-4">Elegir productos en Carta de la barra</a>}>
             Marcá cuáles (botellas, cervezas) y contalas al abrir y al cerrar: así se detecta un trago cobrado de menos.
           </EmptyState>
         ) : (

@@ -155,6 +155,14 @@ Los radios compartidos originales permanecen en web/staff. En panel: cajas/lista
 
 - Portada: control de venta separado, recaudación en hero lila con desglose de medios de pago, aforo con progreso y saldo de barra con acceso. Pendientes y accesos son filas dentro de contenedores; el estado sin pendientes es un bloque propio.
 - Menús: Inicio aparece una sola vez; grupos según roles y permisos. Con varios grupos, acordeón accesible con `aria-expanded` e `inert` al cerrar. Una única placa de selección se mueve por `transform` durante 280 ms (`cubic-bezier(.16,1,.3,1)`); `ResizeObserver` actualiza posición/tamaño al cambiar el menú. La barra móvil comparte ese patrón; Más representa las secciones fuera de sus accesos directos.
+- Grupos del menú, por tarea (`src/components/panel/nav.ts`). Arriba siempre Inicio y Cambiar de fecha. Dueño, en este orden:
+  **Ventas** (Todas las ventas, Transacciones, Compradores, Links de venta) · **Entradas y web** (Precios y entradas, Beneficios y premios, Analíticas de la web) ·
+  **Equipo** (Públicas, Accesos del equipo) · **Gente** (Usuarios registrados, Personas bloqueadas) ·
+  **La noche** (Escaneos de QR, Control de barra, Carta de la barra, Operación, Control de ingreso, Cobrar en barra) ·
+  **La fecha** (Datos del evento, Puesta en marcha, siempre visible) · **Sistema** (Avisos al celular, Bandeja, Historial, Entorno de pruebas, Soporte técnico).
+  Públicas y organizadores ven lo suyo bajo **Mi actividad**. Cada función aparece una sola vez, en el rol más específico; lo de barra o puerta solo si la fecha lo maneja.
+  Dentro de un mismo menú no se repiten íconos. Palabras fijas de estado: Borrador, Venta abierta, Venta cerrada, Entradas agotadas, Terminada; el rol se llama "Dueño".
+  Celular: Inicio + 2 accesos del rol + Más; puerta o barra sin ventas suman "Ingreso" o "Barra" (su app). El buscador también encuentra Cambiar de fecha y Nueva fecha.
 - Búsqueda: diálogo “Buscar sección”, desde botón o Ctrl/Cmd+K cuando no hay otro diálogo abierto. Filtra nombres, nombre corto y grupo de las secciones autorizadas, ignora tildes y mayúsculas y combina palabras. No consulta compradores ni ventas. Campo enfocado al abrir, contador accesible, estado vacío, Tab/Enter para navegar y Escape o Atrás para cerrar. Al cambiar de sección el foco pasa al contenido después del cierre nativo del diálogo.
 - Campos: borde fuerte y fondo del tema; foco cromo con anillo del 12 %, radio de control y alto mínimo de 46 px (búsqueda 50 px). El botón de control de venta mide 38 px en escritorio y 44 px en móvil.
 - Movimiento: controles/menús 160 ms, hover de cifras y flechas 180 ms, progreso 480 ms, entrada de diálogo 200 ms y backdrop 180 ms. `prefers-reduced-motion` elimina animaciones/transiciones, desplazamiento suave y traslación de hover en el panel.

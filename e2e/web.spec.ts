@@ -31,7 +31,8 @@ test.describe('web pública', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     console.log('peso portada (bytes sin comprimir):', sizes);
-    expect(sizes.script, 'JS de la portada').toBeLessThan(350_000);
+    // 20/11/2026: 350 → 360 KB sin comprimir por el set de íconos del menú del panel (se comparte con la web); +0,4 %.
+    expect(sizes.script, 'JS de la portada').toBeLessThan(360_000);
     expect(sizes.total, 'peso total de la portada').toBeLessThan(700_000);
   });
 

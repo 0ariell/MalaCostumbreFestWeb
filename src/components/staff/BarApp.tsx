@@ -258,7 +258,7 @@ export default function BarApp() {
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
           {review > 0 && <ReviewBanner count={review} />}
-          {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Barra: carta y ventas.</EmptyState>}
+          {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Carta de la barra.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>
               <h2 id={`cat-${c}`} className="bar-cat mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{barCategoryLabel(c)}</h2>

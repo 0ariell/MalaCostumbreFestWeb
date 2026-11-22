@@ -23,6 +23,11 @@ export interface MyEvent {
   door: boolean;
   /** ¿Aparece en la web? (los dueños la muestran u ocultan desde ¿Qué fecha?) */
   web: boolean;
+  /** ¿La web dice cuántas quedan? */
+  showRemaining: boolean;
+  /** Recaudado por entradas (compras pagadas + saldos de señas) y personas que ya entraron: solo dueños y organizadores. */
+  revenue: number | null;
+  inside: number | null;
 }
 
 export interface NewEventInput {
@@ -84,7 +89,8 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
     id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
     capacity: Number(e.capacity) || 0, roles: (e.roles ?? []) as Role[],
     sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
-    bar: e.bar !== false, door: e.door !== false, web: e.web !== false,
+    bar: e.bar !== false, door: e.door !== false, web: e.web !== false, showRemaining: e.show_remaining === true,
+    revenue: e.revenue == null ? null : Number(e.revenue), inside: e.inside == null ? null : Number(e.inside),
   }));
   try { localStorage.setItem(MINE_CACHE, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
   return ok(list);
@@ -104,6 +110,18 @@ export const events = {
     try { const v = JSON.parse(localStorage.getItem(MINE_CACHE) || 'null'); return Array.isArray(v) ? v : null; } catch { return null; }
   },
 
+  /** Opciones de una fecha sin abrirla (solo dueños): mostrarla en la web y decir cuántas quedan. Lo que no se manda no cambia. */
+  async options(id: string, o: { web?: boolean; showRemaining?: boolean }): Promise<Result<void>> {
+    const r = await rpc<unknown>('owner_event_options', { p_event: id, p_web: o.web ?? null, p_show_remaining: o.showRemaining ?? null });
+    inflight = null;
+    return r.ok ? ok(undefined) : r;
+  },
+  /** Abrir o cerrar la venta de una fecha sin abrirla (solo dueños). */
+  async setSale(id: string, status: 'en_venta' | 'pausada'): Promise<Result<void>> {
+    const r = await rpc<unknown>('set_sale_status', { p_event: id, p_status: status, p_opens_at: null });
+    inflight = null;
+    return r.ok ? ok(undefined) : r;
+  },
   /** Mostrar u ocultar la fecha en la web (solo dueños). No cambia la venta ni lo que ve el equipo. */
   async setWebVisible(id: string, visible: boolean): Promise<Result<void>> {
     const r = await rpc<unknown>('owner_set_web_visible', { p_event: id, p_visible: visible });

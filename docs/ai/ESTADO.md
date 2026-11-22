@@ -71,6 +71,14 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-22 (pedido del dueño: revisión de menús): `20261122134508_fechas_cifras_y_opciones` (`my_events` suma recaudado
+  por entradas e "inside" = QR usados, solo dueños/organizadores; `owner_event_options` cambia web/cuántas quedan de una fecha sin
+  abrirla, auditado `evento.opciones`). Panel: menú del dueño por tarea (Ventas, Entradas y web, Equipo, Gente, La noche, La fecha,
+  Sistema), nombres unificados (Dueño, Venta cerrada, Terminada, Carta de la barra), barra inferior con Ingreso/Barra para staff,
+  buscador encuentra Fechas/Nueva fecha/Puesta en marcha, Datos del evento con un solo Guardar y Edad mínima. ¿Qué fecha?: menú ⋯
+  (abrir/cerrar venta con doble toque, web, cuántas quedan, copiar link, ver en la web, editar, crear otra igual), cifras en la
+  tarjeta y "Comparar fechas". Nueva fecha: ?desde= y preguntas de web/cuántas quedan. Volver atrás: revertir el PR (las funciones
+  nuevas no cambian datos).
 - 2026-11-20 (pedido del dueño): mostrar u ocultar fechas en la web. `20261120224936_fecha_visible_en_web`: `owner_set_web_visible`
   (solo dueños, auditado `evento.web`) guarda `settings.web_hidden`; `my_events` devuelve `web`. Panel → ¿Qué fecha? → menú "⋯" de la tarjeta → "Ocultar/Mostrar en la web"
   (el menú irá sumando opciones). La web y la vista previa no listan las ocultas y, si alguien tenía abierta una oculta, pasan a la

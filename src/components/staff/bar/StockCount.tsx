@@ -137,7 +137,7 @@ export function StockCount({ open, onClose, onSaved }: { open: boolean; onClose:
 
       {error && !rows && <ErrorState title="No pudimos cargar el inventario." message={error} retry={() => void load()} />}
       {!rows && !error && <SkeletonGroup label="Cargando el inventario"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></SkeletonGroup>}
-      {rows && rows.length === 0 && <EmptyState title="Todavía no hay productos que se cuenten">Un dueño marca cuáles (botellas, cervezas) en Panel → Barra: carta y ventas.</EmptyState>}
+      {rows && rows.length === 0 && <EmptyState title="Todavía no hay productos que se cuenten">Un dueño marca cuáles (botellas, cervezas) en Panel → Carta de la barra.</EmptyState>}
       {rows && rows.length > 6 && (
         <input type="search" className="input" aria-label="Buscar producto" placeholder="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} />
       )}
