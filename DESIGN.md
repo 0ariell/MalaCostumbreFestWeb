@@ -437,3 +437,13 @@ Se juntaron sinónimos (Agotado/Sold out/No disponible/Sin stock/Vendida → Ago
 Venta cerrada/Pausada → Cerrada; Confirmada/Verificada → Pagada; Pendiente de pago/Reservada → Pendiente; Vencida/Anulado → Anulada).
 "Devuelta" queda aparte porque dice que se devolvió plata. Los chips de tipo (VIP, Mesa, Voucher, Gratis, Solo se regala,
 Vendida por fuera) no son estados. El cartel de neón "Sold out" del mapa es arte de la marca, no una etiqueta.
+
+## Una cosa, un lugar (22/11/2026)
+Cada dato o ajuste se EDITA en un solo lugar; en los demás, a lo sumo se muestra o se enlaza ("Ver y gestionar").
+- Precio, cupo y todo lo de una tanda: su hoja (toda la fila la abre). Sin lápices ni editores rápidos aparte.
+- Mesas: el precio abre la hoja de su tanda; el ⋯ no repite "Precio y consumo".
+- Venta abierta/cerrada (y programar): Inicio. El ⋯ de "¿Qué fecha?" no la repite.
+- Cómo se ve una fecha en la web (en la web, decir cuántas quedan): ⋯ de "¿Qué fecha?". Datos del evento no lo repite.
+- Cambiar de fecha: la fecha abierta (tarjeta del menú lateral en la compu, cabecera en el celular) y el buscador.
+- Transferencias por confirmar: la lista vive en Ventas; Inicio solo avisa con un link.
+Crear (Nueva fecha, Nueva entrada) no cuenta como repetición: es elegir el valor inicial.

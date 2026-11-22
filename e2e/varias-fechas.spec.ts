@@ -70,7 +70,7 @@ test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
   expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
 });
 
-test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el menú tiene "Cambiar de fecha"', async ({ page, context }) => {
+test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; se cambia de fecha desde la fecha abierta', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.route(/rest\/v1\/rpc\/my_events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(MINE.slice(0, 1)) }));
@@ -81,9 +81,8 @@ test('con una sola fecha, el dueño igual ve la tarjeta y "Nueva fecha"; el men�
   await page.getByRole('button', { name: new RegExp(nightDM(MINE[0].starts_at)) }).click();
   await expect(page).toHaveURL(/\/panel$/);
   await expect(page.locator('main#contenido h1')).toBeVisible();
-  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
-  if (mobile) await page.getByRole('button', { name: 'Más' }).click();
-  await (mobile ? page.locator('dialog[open]') : page.locator('aside')).getByRole('link', { name: 'Cambiar de fecha', exact: true }).click();
+  // Cambiar de fecha: un solo lugar, la fecha abierta (tarjeta del menú lateral en la compu, cabecera en el celular).
+  await page.locator('a[href="/panel/fechas"]:visible').first().click();
   await expect(page).toHaveURL(/\/panel\/fechas$/);
 });
 
@@ -165,7 +164,7 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   await shot(page, `sin-barra-staff-${page.viewportSize()!.width}`);
 });
 
-test('menú ⋯ de cada fecha: web, cuántas quedan, venta con doble toque, comparar y crear otra igual', async ({ page, context }) => {
+test('menú ⋯ de cada fecha: web, cuántas quedan, comparar y crear otra igual', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await fechas(page);
@@ -191,12 +190,8 @@ test('menú ⋯ de cada fecha: web, cuántas quedan, venta con doble toque, comp
   await page.getByRole('menuitemcheckbox', { name: /Decir cuántas quedan/ }).click();
   await expect.poll(() => calls.at(-1)).toEqual({ fn: 'owner_event_options', p_event: E20, p_web: null, p_show_remaining: true });
   await shot(page, 'fechas-menu');
-  await page.getByRole('menuitemcheckbox', { name: /Venta abierta/ }).click();
-  expect(calls.filter((c) => c.fn === 'set_sale_status')).toHaveLength(0);
-  await expect(page.getByText(/Tocá de nuevo para cerrar la venta/)).toBeVisible();
-  await page.getByRole('menuitemcheckbox', { name: /Venta abierta/ }).click();
-  await expect.poll(() => calls.at(-1)).toEqual({ fn: 'set_sale_status', p_event: E20, p_status: 'pausada', p_opens_at: null });
-  await expect(page.getByRole('menuitemcheckbox', { name: /Venta abierta/ })).toHaveAttribute('aria-checked', 'false');
+  // La venta se abre y se cierra solo en Inicio: no está en este menú.
+  await expect(page.getByRole('menuitemcheckbox', { name: /Venta abierta/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   // La fecha en borrador: no se puede mostrar en la web todavía.
   await page.getByRole('button', { name: /Opciones de Mala Costumbre/ }).nth(1).click();

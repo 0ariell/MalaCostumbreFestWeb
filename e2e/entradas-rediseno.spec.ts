@@ -33,20 +33,17 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
     await noOverflow(page);
     await page.screenshot({ path: shot(`entradas-lista-${size.width}`), fullPage: true });
 
-    // (a) Precio: un toque en el precio, escribir y Enter.
-    await card.getByRole('button', { name: /^Precio de Con consumición/ }).click();
-    const price = card.getByRole('textbox', { name: 'Precio de Con consumición' });
-    await expect(price).toBeFocused();
+    // (a) Precio: toda la fila de la tanda abre su hoja; es el único lugar donde se cambian precio y cupo.
+    await expect(card.getByRole('button', { name: /^Precio de / })).toHaveCount(0);
+    await card.getByRole('button', { name: /^Editar Con consumición/ }).click();
+    const hoja = page.getByRole('dialog', { name: 'Editar Con consumición' });
+    const price = hoja.getByRole('textbox', { name: 'Precio de Con consumición' });
     await price.fill('12500');
     await page.screenshot({ path: shot(`entradas-precio-${size.width}`) });
-    await price.press('Enter');
+    await hoja.getByRole('button', { name: 'Guardar' }).click();
     await expect.poll(() => batches.find((l) => l.method === 'PATCH')?.body).toEqual({ price: 12500 });
     expect(batches[0].query).toContain('id=eq.t-ent-b1');
-    // Escape cancela sin guardar y el foco vuelve al cupo.
-    await card.getByRole('button', { name: /vendidas en Entrada sola/ }).click();
-    await card.getByRole('textbox', { name: 'Cupo de Entrada sola' }).press('Escape');
-    await expect(card.getByRole('button', { name: /vendidas en Entrada sola/ })).toBeFocused();
-    expect(batches.filter((l) => l.method === 'PATCH')).toHaveLength(1);
+    await expect(hoja).toBeHidden();
 
     // Editar entrada: una hoja, lo básico arriba y "Avanzado" plegado.
     await card.getByRole('button', { name: 'Opciones de Entrada' }).click();
@@ -128,17 +125,14 @@ test('entradas: modo selección desde el menú del encabezado (390px)', async ({
   await page.screenshot({ path: shot('entradas-seleccion-1440') });
 });
 
-test('tanda gratis: tocar el precio deja pasarla a paga ahí mismo', async ({ page, context }) => {
+test('tanda gratis: la fila abre su hoja con precio y cupo; no hay un segundo lugar para editarlos', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
-  const log = await writes(page, 'batches');
   await page.goto('/panel/entradas');
-  await page.getByRole('button', { name: /Precio de .*: gratis/ }).first().click();
-  const sw = page.getByRole('switch', { name: /gratis/i }).first();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText(/Para cobrarla/)).toHaveCount(0);
-  await sw.click();
-  await page.getByRole('textbox', { name: /Precio de / }).first().fill('5000');
-  await page.getByRole('button', { name: 'Guardar' }).first().click();
-  await expect.poll(() => log.at(-1)?.body).toMatchObject({ free: false, price: 5000 });
+  await page.getByRole('button', { name: /^Editar QR gratis/ }).first().click();
+  const hoja = page.getByRole('dialog', { name: 'Editar QR gratis' });
+  // En la hoja está todo junto: precio (con "Gratis") y cupo.
+  await expect(hoja.getByRole('button', { name: /Precio/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(hoja.getByText(/^Cupo/).first()).toBeVisible();
 });

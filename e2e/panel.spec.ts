@@ -37,8 +37,8 @@ test('los campos de plata se ven con formato y guardan el número limpio', async
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.goto('/panel/entradas');
-  // Las tandas se ven sin abrir nada: tocar el precio abre el editor en el lugar.
-  await page.getByRole('button', { name: /^Precio de Tanda 1/ }).first().click();
+  // Las tandas se ven sin abrir nada: tocar la fila abre su hoja (único lugar para el precio).
+  await page.getByRole('button', { name: /^Editar Tanda 1/ }).first().click();
   const price = page.getByRole('textbox', { name: /^Precio / }).first();
   await expect(price).toHaveValue('18.000');
   await price.fill('');

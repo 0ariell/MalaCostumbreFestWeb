@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { install } from './mock';
 
-// "Mostrar cuántas quedan" (Panel → Datos del evento → Ajustes de venta): la tanda a la venta dice cuántas quedan.
+// "Decir cuántas quedan" (Panel → ¿Qué fecha? → ⋯ de la fecha): la tanda a la venta dice cuántas quedan.
 test('con el ajuste prendido, la web dice cuántas quedan', async ({ page }) => {
   await install(page, { latency: 10, settings: { show_remaining: true } });
   await page.goto('/#entradas');
