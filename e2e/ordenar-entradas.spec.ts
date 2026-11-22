@@ -13,7 +13,8 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
     await page.route(/rpc\/reorder_ticket_types$/, (r) => { calls.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 204, headers: cors, body: '' }); });
     await page.setViewportSize(size);
     await page.goto('/panel/entradas');
-    await page.getByRole('button', { name: 'Ordenar' }).click();
+    await page.getByRole('button', { name: 'Más opciones de entradas' }).click();
+    await page.getByRole('menuitem', { name: /^Ordenar/ }).click();
     const vip = page.getByRole('list', { name: 'Orden de VIP' });
     const names = () => vip.getByRole('listitem').locator('span.block.truncate').allInnerTexts();
     const before = await names();
@@ -29,6 +30,6 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
     await expect.poll(() => calls.length).toBe(1);
     const ids: string[] = calls[0].p_ids;
     expect(new Set(ids).size).toBe(ids.length);
-    await expect(page.getByRole('button', { name: 'Ordenar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nueva entrada' })).toBeVisible();
   });
 }

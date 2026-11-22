@@ -236,7 +236,7 @@ Estado de la implementación:
 - [x] Barra
 - [x] Escáner y puerta: cabecera de una línea, secciones con rótulo y cifras en franja
 - [x] Panel: oscuro por defecto, claro persistido como alternativa; portada con recaudación dominante, grilla de tarjetas de cifras y "Para resolver" como lista agrupada
-- [x] Precios y entradas: lo que más se toca (precio y cupo) arriba; los datos de cada entrada, plegados
+- [x] Precios y entradas: tarjetas siempre abiertas, precio y cupo editables en el lugar (ver "Precios y entradas" abajo)
 - [x] Puesta en marcha: una lista, no una tarjeta por paso
 - [x] Web: carrito vacío a pantalla, sin repetir la marca arriba en el celular
 
@@ -323,6 +323,18 @@ Pedido del dueño: estilizar la web de venta con el lenguaje del panel, conserva
 - **Menú de cuenta** (`AccountLink`): con sesión, círculo cromo con la inicial; sin sesión, "Acceder". El panel baja (clip + escala desde 95 %) y las opciones caen una tras otra en letra de flyer de 34 px; la página actual va en cromo. Cerrar sesión, chico abajo.
 - **Mi cuenta:** sin el botón "Mis datos" (repetía la pestaña). Pestañas en letra de flyer con una barra cromo que se desliza (380 ms). Cada panel entra con un fundido corto. El pase lleva una franja cromo arriba y "cae" en su lugar (640 ms, cada pase 90 ms después). Opciones de la entrada a la vista. El saldo cuenta hasta su valor (`CountUp`).
 - **Aparecer al llegar** (`src/lib/reveal.ts`): `data-reveal` (un bloque) y `data-reveal-list` (sus hijos, escalonados) entran al llegar a la pantalla, también al deslizar los capítulos en el celular. Se marca con `data-in`; sin IntersectionObserver o con "reducir movimiento" no se esconde nada.
+
+### Precios y entradas (`/panel/entradas`, 22/11/2026)
+- **Encabezado:** una sola acción, "Nueva entrada"; Ordenar, Seleccionar varias y Ver archivadas van en el "⋯". Debajo, una línea con los lugares cargados por sector (`Sala común 285/300 · VIP 100/100`) y "Cambiar topes". Si la fecha no vende (venta cerrada, borrador, terminada) se avisa una vez arriba y las tarjetas no dicen "En venta".
+- **Filtro** con contadores (Todas · En venta · Agotadas · Ocultas · Por fuera), solo con más de 5 entradas.
+- **Una tarjeta por entrada, sin acordeón:** nombre, chip de estado real (`typeState` en `batches.ts`: En venta, Próxima, Agotada, Reservada, Cerrada, Oculta, Vendida por fuera, Sin precio), chips de tipo (Sector VIP, Voucher, Gratis, Solo se regala), interruptor Visible y "⋯" (Editar entrada, Agregar tanda, vendida por fuera, Archivar).
+- **Tandas como filas** siempre visibles: nombre y estado, precio grande (22 px, ancho 110 %), "vendidas/cupo" con barra fina también en el celular y una flecha que abre la hoja. La tanda en venta lleva un fondo cromo al 9 %, sin borde de color.
+- **Mesas** juntas en un bloque "Mesas", una fila por mesa (dos líneas en el celular): nombre, personas y consumo, estado, precio, Visible y "⋯".
+- **Edición rápida:** tocar el precio o el cupo abre debajo de la fila un editor con esos dos campos; Enter guarda, Escape cancela y el foco vuelve a donde estaba.
+- **Hojas** (`Modal`: sube desde abajo en el celular): Editar entrada, Editar tanda y Nueva entrada. Lo básico arriba y un único desplegable "Avanzado" (se abre solo si ya tiene algo cargado). Un solo Guardar, pegado abajo. Cerrar con cambios pregunta "¿Descartar los cambios?" en el mismo pie, sin otra ventana encima.
+- **Nueva entrada con modelos:** Entrada general con tandas (3 tandas sugeridas, precios que suben), Mesa, Voucher VIP, QR gratis y Otra; después un formulario con la tabla de tandas y un solo "Crear".
+- **Palabras:** "entrada" y "tanda" (nunca "ítem"); el acceso VIP se llama "Sello VIP en la puerta"; "Cargo de servicio".
+- **Movimiento:** menús 180 ms y editor 200 ms con `--ease-out`, toques a 0,98; todo se apaga con "reducir movimiento". Estilos en `src/styles/entradas.css`.
 
 ### Links de venta (`/panel/links`)
 Superficie Backstage para públicas, con los mismos colores, temas, tipografía y navegación del panel. Productos y resumen se apilan en celular; desde 1280 px quedan en dos columnas, con el resumen fijo al desplazarse. General / Mesas y VIP separan el catálogo y los controles − / cantidad / + limitan la cantidad al cupo disponible.

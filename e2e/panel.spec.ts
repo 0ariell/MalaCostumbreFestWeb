@@ -37,9 +37,8 @@ test('los campos de plata se ven con formato y guardan el número limpio', async
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   await page.goto('/panel/entradas');
-  // Cada ítem es una tarjeta plegada: se abre para ver sus tandas.
-  await page.locator('button[aria-expanded="false"][aria-controls^="tt-body-"]').first().click();
-  await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+  // Las tandas se ven sin abrir nada: tocar el precio abre el editor en el lugar.
+  await page.getByRole('button', { name: /^Precio de Tanda 1/ }).first().click();
   const price = page.getByRole('textbox', { name: /^Precio / }).first();
   await expect(price).toHaveValue('18.000');
   await price.fill('');
@@ -59,7 +58,7 @@ test('todas las secciones del menú tienen ícono', async ({ page, context }) =>
   await page.screenshot({ path: 'test-results/menu-mas.png' });
 });
 
-test('archivar un ítem con ventas conserva su historial y lo saca de venta', async ({ page, context }) => {
+test('archivar una entrada con ventas conserva su historial y lo saca de venta', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
   const writes: { url: string; body: Record<string, any> }[] = [];
@@ -69,10 +68,11 @@ test('archivar un ítem con ventas conserva su historial y lo saca de venta', as
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[{"id":"x"}]' });
   });
   await page.goto('/panel/entradas');
-  await page.locator('button[aria-controls^="tt-body-"]').first().click();
-  await page.getByText('Configuración de la entrada', { exact: true }).click();
-  await page.getByRole('button', { name: 'Archivar entrada' }).click();
-  await page.getByRole('button', { name: /¿Archivar General\?/ }).click();
+  await page.getByRole('button', { name: 'Opciones de General' }).click();
+  await page.getByRole('menuitem', { name: /Archivar/ }).click();
+  const ask = page.getByRole('dialog', { name: '¿Archivar General?' });
+  await expect(ask).toContainText('siguen valiendo');
+  await ask.getByRole('button', { name: 'Archivar' }).click();
   await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body).toMatchObject({ active: false, sellable: false });
   await expect.poll(() => writes.find((w) => w.url.includes('ticket_types'))?.body?.archived_at).toEqual(expect.any(String));
 });
