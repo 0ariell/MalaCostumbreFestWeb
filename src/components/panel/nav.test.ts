@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '@/lib/domain/permissions';
 import type { Role } from '@/lib/domain/types';
-import { NAV, canOpenPanel, menusByRole, tabsFor, visibleFor } from './nav';
+import { NAV, canOpenPanel, menusByRole, staffTabsFor, tabsFor, visibleFor } from './nav';
 
 const roles: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'cliente'];
 const menu = (assigned: Role[]) => NAV.filter((item) => !item.hidden && visibleFor(item, (p) => can(assigned, p), assigned)).map((item) => item.section);
@@ -24,7 +24,7 @@ describe('menús acumulativos por rol', () => {
   });
 
   it('pública y organizador tienen sus vistas sin acceso administrativo', () => {
-    expect(menu(['rrpp'])).toEqual(['', 'links', 'mi-actividad', 'mis-ventas']);
+    expect(menu(['rrpp'])).toEqual(['', 'mi-actividad', 'mis-ventas', 'links']);
     expect(menu(['organizador'])).toEqual(expect.arrayContaining(['mi-actividad', 'mis-ventas', 'equipo', 'ventas-equipo']));
     expect(menu(['organizador'])).not.toContain('usuarios');
   });
@@ -59,13 +59,45 @@ describe('menús acumulativos por rol', () => {
     }
   });
 
-  it('Owner conserva solo lo que no está en los roles específicos', () => {
+  it('Dueño conserva solo lo que no está en los roles específicos', () => {
     const assigned = roles;
     const check = (p: Parameters<typeof can>[1]) => can(assigned, p);
     const groups = menusByRole(NAV.filter((item) => visibleFor(item, check, assigned)), assigned, check);
-    expect(groups.map((group) => group.label)).toEqual(['Pública', 'Organizador', 'Owner', 'Puerta', 'Barra']);
-    expect(groups.find((group) => group.id === 'rrpp')!.links.map((link) => link.section)).toEqual(['links', 'mi-actividad', 'mis-ventas']);
+    expect(groups.map((group) => group.label)).toEqual(['Pública', 'Organizador', 'Dueño', 'Puerta', 'Barra']);
+    expect(groups.find((group) => group.id === 'rrpp')!.links.map((link) => link.section)).toEqual(['mi-actividad', 'mis-ventas', 'links']);
     expect(groups.find((group) => group.id === 'organizador')!.links.map((link) => link.section)).toEqual(['equipo', 'ventas-equipo']);
     expect(groups.find((group) => group.id === 'owner')!.links.every((link) => !['links', 'mi-actividad', 'mis-ventas', 'equipo', 'ventas-equipo'].includes(link.section ?? ''))).toBe(true);
+  });
+
+  it('el dueño ve sus secciones agrupadas por tarea, sin íconos repetidos y con las apps de la noche en "La noche"', () => {
+    const assigned: Role[] = ['owner'];
+    const check = (p: Parameters<typeof can>[1]) => can(assigned, p);
+    const [owner] = menusByRole(NAV.filter((item) => visibleFor(item, check, assigned)), assigned, check);
+    const groups = owner.links.map((link) => link.group).filter((g, i, all) => g !== all[i - 1]);
+    expect(groups).toEqual(['Ventas', 'Entradas y web', 'Equipo', 'Gente', 'La noche', 'La fecha', 'Sistema']);
+    expect(owner.links.map((link) => link.label)).toEqual(expect.arrayContaining(['Puesta en marcha', 'Carta de la barra', 'Control de ingreso', 'Cobrar en barra']));
+    const icons = [...owner.links.map((link) => link.icon), 'home', 'swap'];
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+
+  it('ningún menú repite íconos, en ninguna combinación de roles', () => {
+    for (let mask = 1; mask < 1 << roles.length; mask++) {
+      const assigned = roles.filter((_, i) => mask & (1 << i));
+      const check = (p: Parameters<typeof can>[1]) => can(assigned, p);
+      for (const group of menusByRole(NAV.filter((item) => visibleFor(item, check, assigned)), assigned, check)) {
+        const icons = group.links.map((link) => link.icon);
+        expect(new Set(icons).size).toBe(icons.length);
+      }
+    }
+  });
+
+  it('puerta y barra sin ventas tienen su acceso directo abajo, solo si la fecha lo maneja', () => {
+    const tabs = (assigned: Role[], f = { bar: true, door: true }) => staffTabsFor((p) => can(assigned, p), f).map((t) => t.href);
+    expect(tabs(['puerta'])).toEqual(['/staff/puerta']);
+    expect(tabs(['barra'])).toEqual(['/staff/barra']);
+    expect(tabs(['puerta', 'barra'])).toEqual(['/staff/puerta', '/staff/barra']);
+    expect(tabs(['puerta', 'barra'], { bar: false, door: true })).toEqual(['/staff/puerta']);
+    expect(tabs(['owner'])).toEqual([]);
+    expect(tabs(['rrpp', 'puerta'])).toEqual([]);
   });
 });

@@ -51,7 +51,7 @@ export function SaleControl() {
   }
 
   const draft = db.event.status === 'borrador';
-  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : draft ? 'En preparación' : 'Venta cerrada';
+  const label = open ? 'Venta abierta' : opensAt ? 'Apertura programada' : draft ? 'Borrador' : 'Venta cerrada';
   return (
     <section aria-label="Venta de entradas" className={`panel-sale-control flex flex-col gap-3 rounded-[var(--radius-box)] border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${open ? 'border-line' : 'border-warn/50'}`}>
       <div className="min-w-0">

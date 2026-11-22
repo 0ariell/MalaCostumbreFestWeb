@@ -92,7 +92,7 @@ test('fecha en borrador: puesta en marcha en Inicio y en el menú, y abrir la ve
   });
   await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
   await page.goto('/panel');
-  await expect(page.getByLabel('Venta de entradas').getByText('En preparación')).toBeVisible();
+  await expect(page.getByLabel('Venta de entradas').getByText('Borrador', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver la lista completa' })).toBeVisible();
   await shot(page, `borrador-inicio-${page.viewportSize()!.width}`);
   const mobile = (page.viewportSize()?.width ?? 0) < 1024;
@@ -149,7 +149,7 @@ test('fecha sin barra: no aparece nada de barra en el panel y la app de barra lo
   if (mobile) await page.getByRole('button', { name: 'Más' }).click();
   const menu = mobile ? page.locator('dialog[open]') : page.locator('aside');
   await expect(menu.getByRole('link', { name: 'Datos del evento' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: /Barra: carta|Control de barra|Cobrar en barra/ })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: /Carta de la barra|Control de barra|Cobrar en barra/ })).toHaveCount(0);
   await expect(menu.getByRole('link', { name: 'Control de ingreso' })).toHaveCount(1);
   await shot(page, `sin-barra-menu-${page.viewportSize()!.width}`);
   await page.goto('/panel/evento');
