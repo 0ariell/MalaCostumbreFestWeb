@@ -167,7 +167,7 @@ export const events = {
 };
 
 /** Achica la foto en el celular (lado mayor 1600 px, WEBP). Si el navegador no puede, sube la original. */
-async function shrink(file: File, max = 1600): Promise<File> {
+export async function shrink(file: File, max = 1600): Promise<File> {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));

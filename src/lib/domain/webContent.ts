@@ -1,0 +1,288 @@
+/**
+ * Editor de la web (Panel → Entradas y web → Editar la web). Contrato común entre el editor y la web pública.
+ *
+ * Dos alcances, guardados en la tabla web_content (ver supabase/migrations/20261122212320_editor_web.sql):
+ * - "marca": lo de Mala Costumbre para todas las fechas (estilo base, logo, preguntas, Instagram, mail, avisos).
+ * - cada fecha (por id): lineup, frase, géneros, textos de mesas/VIP, secciones, galería, video y colores propios.
+ *
+ * Todo campo es opcional en la base: lo que falta sale de los valores por defecto (la web de hoy), así que con la
+ * base vacía la web se ve exactamente igual que antes. Lo que llega de la base pasa SIEMPRE por sanitizeBrand /
+ * sanitizeEvent antes de usarse (colores hex, fuentes de la lista, links https o de nuestra carpeta "web", largos topeados).
+ */
+import { EVENT_CONTENT } from '@/config/event';
+
+// ─── Estilo ───────────────────────────────────────────────────────────────────
+
+/** Fuentes de títulos permitidas (archivos propios en public/fonts: la seguridad de la web no deja cargar fuentes de afuera). */
+export const TITLE_FONTS = [
+  { id: 'archivo', label: 'Archivo angosto (la de siempre)' },
+  { id: 'anton', label: 'Anton' },
+  { id: 'bebas', label: 'Bebas Neue' },
+  { id: 'unbounded', label: 'Unbounded' },
+  { id: 'syne', label: 'Syne' },
+  { id: 'dela', label: 'Dela Gothic One' },
+] as const;
+export type TitleFont = (typeof TITLE_FONTS)[number]['id'];
+
+export type ButtonShape = 'pill' | 'rounded' | 'square';
+export type BackgroundKind = 'color' | 'image' | 'video';
+
+export interface WebTheme {
+  /** Color de fondo de la web. */
+  bg: string;
+  /** Color principal (botones, cinta de géneros, detalles). Hoy: el cromo del logo. */
+  primary: string;
+  /** Acento (lo que destaca: "Quedan N", destacados del lineup). */
+  accent: string;
+  titleFont: TitleFont;
+  buttonShape: ButtonShape;
+  background: { kind: BackgroundKind; url: string; /** 0–80: cuánto se oscurece la imagen/video para que el texto se lea. */ dim: number };
+}
+
+// ─── Marca ────────────────────────────────────────────────────────────────────
+
+export interface FaqItem { id: string; q: string; a: string; hidden?: boolean }
+
+export interface WebBrand {
+  theme: WebTheme;
+  /** Logo (imagen subida). Vacío = la estrella y "Mala Costumbre" de siempre. */
+  logo: string;
+  instagram: string;
+  contactEmail: string;
+  /** Aviso del pie y de la sección "La noche". */
+  ageNote: string;
+  faq: FaqItem[];
+}
+
+// ─── Fecha ────────────────────────────────────────────────────────────────────
+
+export interface Artist {
+  id: string;
+  name: string;
+  /** Ej. "3 sets distintos en la noche". */
+  role: string;
+  /** Ej. "02:00 – 03:30". */
+  time: string;
+  instagram: string;
+  photo: string;
+  featured: boolean;
+  hidden: boolean;
+}
+
+export interface GalleryItem { id: string; url: string; alt: string }
+
+/** Secciones de la web de una fecha, en el orden en que se muestran. */
+export const SECTION_IDS = ['portada', 'entradas', 'vip', 'lineup', 'noche', 'galeria', 'preguntas'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+export const SECTION_LABELS: Record<SectionId, string> = {
+  portada: 'Portada', entradas: 'Entradas', vip: 'Mesas y VIP', lineup: 'Lineup', noche: 'La noche (datos)', galeria: 'Galería de fotos', preguntas: 'Preguntas frecuentes',
+};
+/** Las que no se pueden apagar ni mover (sin ellas no se puede comprar). */
+export const FIXED_SECTIONS: readonly SectionId[] = ['portada', 'entradas'];
+
+export interface SectionSetting { id: SectionId; on: boolean }
+
+export interface WebEventTexts {
+  /** Frase de la portada. */
+  tagline: string;
+  /** Cartel de urgencia cuando la primera tanda se agotó. */
+  firstBatchGone: string;
+  vipTitle: string;
+  vipSubtitle: string;
+  vipTablesSoldOut: string;
+  vipAllSoldOutTitle: string;
+  vipAllSoldOutBody: string;
+  vipOnlyVouchersLeft: string;
+  /** Horario de puertas ("Horario a confirmar" si no hay). */
+  doors: string;
+}
+
+export interface WebEvent {
+  texts: WebEventTexts;
+  genres: string[];
+  /** Cinta de géneros arriba de todo. */
+  marquee: boolean;
+  lineup: Artist[];
+  sections: SectionSetting[];
+  gallery: GalleryItem[];
+  /** Video corto arriba de todo en vez de la portada fija. Vacío = portada. */
+  heroVideo: string;
+  /** Colores propios de esta fecha (pisan los de la marca). null = usa los de la marca. */
+  theme: Partial<WebTheme> | null;
+}
+
+// ─── Valores por defecto: la web de hoy ───────────────────────────────────────
+
+export const DEFAULT_THEME: WebTheme = {
+  bg: '#000000', primary: '#d6ccff', accent: '#8b5cf6', titleFont: 'archivo', buttonShape: 'pill',
+  background: { kind: 'color', url: '', dim: 40 },
+};
+
+export const DEFAULT_BRAND: WebBrand = {
+  theme: DEFAULT_THEME,
+  logo: '',
+  instagram: EVENT_CONTENT.instagram,
+  contactEmail: EVENT_CONTENT.contactEmail,
+  ageNote: 'Mayores de 18, con DNI físico',
+  faq: EVENT_CONTENT.faq.map((f, i) => ({ id: `faq${i + 1}`, q: f.q, a: f.a })),
+};
+
+export const DEFAULT_TEXTS: WebEventTexts = {
+  tagline: EVENT_CONTENT.tagline,
+  firstBatchGone: 'Ya se fue la primera tanda',
+  vipTitle: 'Mesas y VIP',
+  vipSubtitle: 'Mesas y vouchers VIP, con consumo incluido',
+  vipTablesSoldOut: 'Mesas sold out. Quedan vouchers VIP',
+  vipAllSoldOutTitle: 'Se vendieron todas las mesas.',
+  vipAllSoldOutBody: 'Gracias a todos los que reservaron. Nos vemos en la pista.',
+  vipOnlyVouchersLeft: 'Todavía quedan vouchers VIP.',
+  doors: EVENT_CONTENT.doors,
+};
+
+export const DEFAULT_SECTIONS: SectionSetting[] = SECTION_IDS.map((id) => ({ id, on: id !== 'galeria' }));
+
+/** Por defecto para una fecha. `legacyLineup`: la fecha de Sucht traía su lineup del código (config/event.ts). */
+export function defaultEvent(legacyLineup = false): WebEvent {
+  return {
+    texts: DEFAULT_TEXTS,
+    genres: [...EVENT_CONTENT.genres],
+    marquee: true,
+    lineup: legacyLineup
+      ? EVENT_CONTENT.lineup.map((a, i) => ({ id: `a${i + 1}`, name: a.name, role: a.role, time: '', instagram: a.instagram, photo: '', featured: false, hidden: false }))
+      : [],
+    sections: DEFAULT_SECTIONS,
+    gallery: [],
+    heroVideo: '',
+    theme: null,
+  };
+}
+
+// ─── Saneado: lo que viene de la base nunca se usa sin pasar por acá ──────────
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown, fallback: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : fallback);
+const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+const color = (v: unknown, fallback: string) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : fallback);
+const id = (v: unknown, i: number, p: string) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : `${p}${i + 1}`);
+
+/** Solo links https (fotos/videos subidos a nuestra carpeta o páginas externas). Nada de javascript:, data:, http:. */
+export function safeUrl(v: unknown): string {
+  if (typeof v !== 'string' || v.length > 600) return '';
+  try { const u = new URL(v); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
+}
+/** Usuario de Instagram sin @ ni link. */
+export function cleanInstagram(v: unknown, fallback = ''): string {
+  if (typeof v !== 'string') return fallback;
+  const m = v.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0];
+  return /^[\w.]{1,30}$/.test(m) ? m : '';
+}
+
+function sanitizeTheme(v: unknown, base: WebTheme): WebTheme {
+  const t = isObj(v) ? v : {};
+  const bgIn = isObj(t.background) ? t.background : {};
+  const kind = (['color', 'image', 'video'] as const).includes(bgIn.kind as BackgroundKind) ? (bgIn.kind as BackgroundKind) : base.background.kind;
+  const url = 'url' in bgIn ? safeUrl(bgIn.url) : base.background.url;
+  const dim = typeof bgIn.dim === 'number' && Number.isFinite(bgIn.dim) ? Math.max(0, Math.min(80, Math.round(bgIn.dim))) : base.background.dim;
+  return {
+    bg: color(t.bg, base.bg),
+    primary: color(t.primary, base.primary),
+    accent: color(t.accent, base.accent),
+    titleFont: TITLE_FONTS.some((f) => f.id === t.titleFont) ? (t.titleFont as TitleFont) : base.titleFont,
+    buttonShape: (['pill', 'rounded', 'square'] as const).includes(t.buttonShape as ButtonShape) ? (t.buttonShape as ButtonShape) : base.buttonShape,
+    background: { kind: kind !== 'color' && !url ? 'color' : kind, url, dim },
+  };
+}
+
+export function sanitizeBrand(v: unknown): WebBrand {
+  const b = isObj(v) ? v : {};
+  const d = DEFAULT_BRAND;
+  return {
+    theme: sanitizeTheme(b.theme, d.theme),
+    logo: 'logo' in b ? safeUrl(b.logo) : d.logo,
+    instagram: 'instagram' in b ? cleanInstagram(b.instagram) : d.instagram,
+    contactEmail: typeof b.contactEmail === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(b.contactEmail) ? b.contactEmail : d.contactEmail,
+    ageNote: str(b.ageNote, d.ageNote, 120),
+    faq: Array.isArray(b.faq)
+      ? b.faq.filter(isObj).slice(0, 40).map((f, i) => ({ id: id(f.id, i, 'faq'), q: str(f.q, '', 200), a: str(f.a, '', 1500), hidden: bool(f.hidden, false) })).filter((f) => f.q || f.a)
+      : d.faq,
+  };
+}
+
+export function sanitizeEvent(v: unknown, legacyLineup = false): WebEvent {
+  const e = isObj(v) ? v : {};
+  const d = defaultEvent(legacyLineup);
+  const tIn = isObj(e.texts) ? e.texts : {};
+  const texts = Object.fromEntries(
+    (Object.keys(DEFAULT_TEXTS) as (keyof WebEventTexts)[]).map((k) => [k, str(tIn[k], DEFAULT_TEXTS[k], k === 'vipAllSoldOutBody' ? 300 : 160)]),
+  ) as unknown as WebEventTexts;
+  // Secciones: las conocidas, sin repetir, en el orden guardado; las que falten se agregan al final con su valor por defecto.
+  const seen = new Set<SectionId>();
+  const sections: SectionSetting[] = [];
+  if (Array.isArray(e.sections)) for (const s of e.sections) {
+    if (!isObj(s) || !SECTION_IDS.includes(s.id as SectionId) || seen.has(s.id as SectionId)) continue;
+    seen.add(s.id as SectionId);
+    sections.push({ id: s.id as SectionId, on: FIXED_SECTIONS.includes(s.id as SectionId) ? true : bool(s.on, true) });
+  }
+  for (const s of DEFAULT_SECTIONS) if (!seen.has(s.id)) sections.push(s);
+  // Portada y entradas siempre primero y en ese orden.
+  const ordered = [...FIXED_SECTIONS.map((fid) => sections.find((s) => s.id === fid)!), ...sections.filter((s) => !FIXED_SECTIONS.includes(s.id))];
+  return {
+    texts,
+    genres: Array.isArray(e.genres) ? e.genres.filter((g): g is string => typeof g === 'string' && !!g.trim()).slice(0, 12).map((g) => g.trim().slice(0, 40)) : d.genres,
+    marquee: bool(e.marquee, d.marquee),
+    lineup: Array.isArray(e.lineup)
+      ? e.lineup.filter(isObj).slice(0, 40).map((a, i) => ({
+          id: id(a.id, i, 'a'), name: str(a.name, '', 80), role: str(a.role, '', 120), time: str(a.time, '', 40),
+          instagram: cleanInstagram(a.instagram), photo: safeUrl(a.photo), featured: bool(a.featured, false), hidden: bool(a.hidden, false),
+        })).filter((a) => a.name)
+      : d.lineup,
+    sections: ordered,
+    gallery: Array.isArray(e.gallery)
+      ? e.gallery.filter(isObj).slice(0, 30).map((g, i) => ({ id: id(g.id, i, 'g'), url: safeUrl(g.url), alt: str(g.alt, '', 160) })).filter((g) => g.url)
+      : d.gallery,
+    heroVideo: safeUrl(e.heroVideo),
+    theme: isObj(e.theme) ? e.theme as Partial<WebTheme> : null,
+  };
+}
+
+/** El estilo que se usa para una fecha: el de la marca con lo que la fecha pisa. */
+export function effectiveTheme(brand: WebBrand, ev: WebEvent): WebTheme {
+  return ev.theme ? sanitizeTheme({ ...brand.theme, ...ev.theme, background: { ...brand.theme.background, ...(isObj(ev.theme.background) ? ev.theme.background : {}) } }, brand.theme) : brand.theme;
+}
+
+// ─── Contraste: que el texto siempre se lea ───────────────────────────────────
+
+function lum(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+/** Relación de contraste WCAG entre dos colores hex (1 a 21). */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+/** Texto que va arriba de un color: negro o blanco, el que se lea mejor. */
+export const inkOn = (hex: string) => (contrast(hex, '#000000') >= contrast(hex, '#ffffff') ? '#000000' : '#ffffff');
+/** Avisos para el editor (vacío = todo se lee bien). */
+export function themeWarnings(t: WebTheme): string[] {
+  const w: string[] = [];
+  if (contrast(t.primary, t.bg) < 3) w.push('El color principal casi no se distingue del fondo.');
+  if (contrast(t.accent, t.bg) < 3) w.push('El acento casi no se distingue del fondo.');
+  if (contrast(t.bg, '#ffffff') < 4.5 && contrast(t.bg, '#000000') < 4.5) w.push('Con ese fondo cuesta leer el texto.');
+  return w;
+}
+
+/** Variables CSS para aplicar el estilo (la web las pone en <body>). */
+export function themeVars(t: WebTheme): Record<string, string> {
+  const radius = t.buttonShape === 'pill' ? '999px' : t.buttonShape === 'rounded' ? '14px' : '4px';
+  return {
+    '--color-bg': t.bg,
+    '--color-chrome': t.primary,
+    '--color-on-chrome': inkOn(t.primary),
+    '--color-violet': t.accent,
+    '--color-ink': inkOn(t.bg) === '#000000' ? '#111111' : '#f1edfa',
+    '--web-btn-radius': radius,
+    '--web-title-font': `var(--font-title-${t.titleFont})`,
+  };
+}
