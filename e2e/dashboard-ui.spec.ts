@@ -57,7 +57,7 @@ test('el tema persiste al navegar y la preferencia de movimiento se respeta', as
   await page.goto('/panel');
   await expect(page.locator('main h1')).toBeVisible();
   await page.getByRole('button', { name: 'Activar modo claro' }).click();
-  expect(await page.getByRole('button', { name: 'Cerrar venta', exact: true }).evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await page.getByRole('switch', { name: 'Venta abierta', exact: true }).evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await expect(page.locator('body')).toHaveClass(/panel-light/);
   await page.locator('nav.fixed').getByText('Ventas', { exact: true }).click();
   await expect(page.locator('main h1')).toContainText('Todas las ventas');

@@ -183,6 +183,7 @@ Los tokens del frontmatter describen las primitivas compartidas de las superfici
   - Botones y opciones se achican un 2 % al tocarlos.
   - En la barra de abajo, la sección actual sube su ícono.
 - **Controles de formulario:** `Choice` (opciones en botones en vez de listas cortas), `ToggleRow` (sí/no con explicación) y `Stepper` (− y +). Con cambios sin guardar, Guardar y Descartar quedan pegados abajo.
+- **Sí/no = interruptor; acciones de un solo sentido = botón.** Un estado que se prende y se apaga (venta abierta, ventas de una pública, acceso, producto disponible, avisos) va con `Switch` (en filas y tablas) o `ToggleRow` (en formularios). Muestra el estado real, guarda al tocarlo y queda `busy` mientras guarda; si apagarlo es delicado, pide confirmar y no se mueve hasta que confirmás. Cerrar caja, archivar, borrar, anular, finalizar y las acciones masivas sobre una selección siguen siendo botones.
 
 ### Panel: rediseño v5 (16/11/2026)
 El panel toma el lenguaje visual de la web.

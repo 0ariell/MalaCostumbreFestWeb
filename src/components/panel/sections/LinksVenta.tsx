@@ -4,7 +4,7 @@ import { activeBatch, available, typesSorted, unitCredit, unitFee, unitPrice } f
 import { buildCheckoutLink, type Cart } from '@/lib/data/cart';
 import { money } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
-import { Card, CardTitle, Field } from '@/components/ui/primitives';
+import { Card, CardTitle, Field, ToggleRow } from '@/components/ui/primitives';
 import { report, toast } from '@/components/ui/toast';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { salesLinks } from '@/lib/data/supabase/salesLinks';
@@ -91,8 +91,8 @@ export default function LinksVenta() {
               <div className="min-w-0 flex-1"><h2 className="font-semibold">{t.name}{t.active === false && <span className="ml-2 text-xs text-muted">Oculta en la web</span>}</h2><p className="mt-1 text-sm text-muted">{t.peoplePerUnit} {t.peoplePerUnit === 1 ? 'persona' : 'personas'} por unidad{unitCredit(t, b) > 0 ? ` · ${money(unitCredit(t, b))} de consumo` : ''}</p><p className="num mt-1 text-sm font-medium">{b ? money(unitPrice(b) + unitFee(b)) : 'Agotada'}</p></div>
               <div className="flex items-center gap-2"><Button aria-label={`Quitar ${t.name}`} disabled={!q || closed} onClick={() => change(t.id, -1)}>−</Button><output aria-label={`Cantidad de ${t.name}`} className="num min-w-6 text-center font-bold">{q}</output><Button aria-label={`Agregar ${t.name}`} disabled={!b || q >= max || closed} onClick={() => change(t.id, 1)}>+</Button></div>
               {q>0 && b && !b.free && (t.kind==='mesa' || t.kind==='vip') && !t.allowDeposit && <p className="content-appear w-full text-[13px] text-muted">Se paga completo: no admite seña.</p>}
-              {q>0 && b && !b.free && (t.kind==='mesa' || t.kind==='vip') && t.allowDeposit && <div className="content-appear w-full">
-                <label className="flex min-h-11 items-center gap-2.5 text-[15px]"><input type="checkbox" className="ui-toggle" checked={deposits[t.id]!==undefined} onChange={(e) => setDeposits((d) => { const next={...d}; if(e.target.checked) next[t.id]=Math.max(unitFee(b)+1,Math.round((unitPrice(b)+unitFee(b))*0.4)); else delete next[t.id]; return next; })} />Cobrar una seña</label>
+              {q>0 && b && !b.free && (t.kind==='mesa' || t.kind==='vip') && t.allowDeposit && <div className="content-appear flex w-full flex-col gap-3">
+                <ToggleRow label="Cobrar una seña" detail="Paga una parte ahora y el resto queda como saldo pendiente." checked={deposits[t.id]!==undefined} onChange={(on) => setDeposits((d) => { const next={...d}; if(on) next[t.id]=Math.max(unitFee(b)+1,Math.round((unitPrice(b)+unitFee(b))*0.4)); else delete next[t.id]; return next; })} />
                 {deposits[t.id]!==undefined && <Field label={`A cobrar ahora por unidad · ${t.name}`} hint="Incluye el cargo de servicio. El resto queda como saldo pendiente."><MoneyInput className="input num" value={deposits[t.id]} onChange={(e) => setDeposits({...deposits,[t.id]:Number(e.target.value)})} /></Field>}
               </div>}
             </li>;

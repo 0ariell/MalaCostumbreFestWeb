@@ -6,7 +6,7 @@ import type { DB, Profile } from '@/lib/domain/types';
 import { money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/Button';
-import { Badge, Choice, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, StatGrid } from '@/components/ui/primitives';
+import { Badge, Choice, EmptyState, Field, ListBox, ListRow, Modal, SectionLabel, Stat, StatGrid, Switch } from '@/components/ui/primitives';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report, toast } from '@/components/ui/toast';
@@ -176,8 +176,12 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
     setBusy(false);
     if (report(r, 'Objetivo agregado')) onChange();
   }
+  const [toggling, setToggling] = useState<string | null>(null);
   async function toggle(g: Goal) {
-    if (report(await sales.setGoalActive(g.id, !g.active), g.active ? 'Objetivo pausado' : 'Objetivo activo')) onChange();
+    setToggling(g.id);
+    const r = await sales.setGoalActive(g.id, !g.active);
+    setToggling(null);
+    if (report(r, g.active ? 'Objetivo pausado' : 'Objetivo activo')) onChange();
   }
   async function setSetting(patch: Record<string, string>) {
     if (report(await api.updateSettings(patch), 'Guardado')) onChange();
@@ -194,7 +198,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
               {goals.map((g) => (
                 <ListRow key={g.id}>
                   <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{g.reward>0 ? money(g.reward) : ''}{g.reward>0 && g.rewardTicketTypeId ? ' + ' : ''}{g.rewardTicketTypeId ? `${g.rewardQuantity??1} × ${db.ticketTypes.find((t) => t.id===g.rewardTicketTypeId)?.name??'Mesa o entrada'}` : ''}</b> <span className="text-[13px] text-muted">· {name(g.promoterId)}</span></span>
-                  <Button size="sm" variant="ghost" onClick={() => toggle(g)}>{g.active ? 'Pausar' : 'Activar'}</Button>
+                  <Switch checked={g.active} busy={toggling === g.id} onChange={() => toggle(g)} label={`Objetivo de ${g.minCount} entradas (${name(g.promoterId)})`} on="Activo" off="Pausado" />
                 </ListRow>
               ))}
             </div>
@@ -339,22 +343,13 @@ function SalesPermissions({ db, board }: { db: DB; board: Board }) {
           return (
             <ListRow key={r.promoterId}>
               {canSell !== null && known.length > 1 && <SelectBox checked={sel.has(r.promoterId)} onChange={() => sel.toggle(r.promoterId)} label={`Seleccionar a ${r.name}`} />}
-              <span className="mr-auto flex min-w-0 items-baseline gap-2">
+              <span className="mr-auto min-w-0">
                 <b className="block truncate">{r.name}</b>
-                {canSell === null ? (
-                  <span className="text-faint">Sin datos</span>
-                ) : (
-                  <Badge tone={canSell ? 'ok' : 'warn'}>{canSell ? 'Habilitada' : 'Deshabilitada'}</Badge>
-                )}
+                {canSell === null && <span className="text-faint">Sin datos</span>}
               </span>
-              {canSell === null ? null : canSell ? (
-                <Button size="sm" variant="secondary" disabled={busy} loading={busy} onClick={() => toggle(r.promoterId, false)}>
-                  Deshabilitar
-                </Button>
-              ) : (
-                <Button size="sm" variant="primary" disabled={busy} loading={busy} onClick={() => toggle(r.promoterId, true)}>
-                  Habilitar
-                </Button>
+              {canSell !== null && (
+                <Switch checked={canSell} busy={busy} onChange={(v) => toggle(r.promoterId, v)}
+                  label={`Ventas de ${r.name}`} on="Habilitada" off="Deshabilitada" />
               )}
             </ListRow>
           );
