@@ -76,7 +76,10 @@ el director lanza cada Codex con su propia terminal con sandbox. Historia de la 
   (`store.ts`). FREE VIP de Vinicius: tope 5 por persona (`ticket_types.max_per_order` 1→5, `batches.max_per_dni` 1→5).
   Volver atrás: la versión anterior de `catalog_batches` es la misma sin `remaining` (y sin el join a events); topes en
   Panel → Precios y entradas.
-- 2026-11-22 (pedido del dueño: editor de la web desde el panel, en curso). `20261122212320_editor_web`: tablas `web_content`
+- 2026-11-23: publicado el editor (Panel → Entradas y web → Editar la web, solo dueños) y la web que lee lo publicado
+  (`webLook.ts`, `WebExtras.tsx`, fuentes en `public/fonts`, vista previa por postMessage con `?editor=1`). Volver atrás: revertir el PR
+  o volver a una versión anterior desde Historial.
+- 2026-11-22 (pedido del dueño: editor de la web desde el panel). `20261122212320_editor_web`: tablas `web_content`
   (borrador y publicado por alcance: 'marca' o id de fecha) y `web_versions` (historial), funciones `owner_web_get/save/publish/
   discard/restore` (solo dueños, publicar auditado `web.publicar`) y `web_public` (lo publicado, para la web); carpeta pública `web`
   (fotos/videos, suben solo dueños). Con las tablas vacías la web no cambia. `public/_headers`: img-src/media-src permiten

@@ -53,6 +53,7 @@ export const NAV: NavItem[] = [
   { section: 'links', label: 'Links de venta', short: 'Links', icon: 'share', perms: ['sales.view_own', 'sales.view_all'], group: 'Ventas' },
   { section: 'entradas', label: 'Precios y entradas', short: 'Entradas', icon: 'ticket', perms: ['config.edit'], group: 'Entradas y web' },
   { section: 'beneficios', label: 'Beneficios y premios', icon: 'gift', perms: ['config.edit'], group: 'Entradas y web' },
+  { section: 'editar-web', label: 'Editar la web', short: 'Web', icon: 'globe', perms: ['users.manage'], roles: ['owner'], group: 'Entradas y web' },
   { section: 'analiticas', label: 'Analíticas de la web', short: 'Analíticas', icon: 'chart', perms: ['users.manage'], roles: ['owner'], group: 'Entradas y web' },
   { section: 'publicas', label: 'Públicas', short: 'Públicas', icon: 'users', perms: ['sales.view_all'], group: 'Equipo' },
   { section: 'usuarios', label: 'Accesos del equipo', icon: 'key', perms: ['users.manage'], group: 'Equipo' },
