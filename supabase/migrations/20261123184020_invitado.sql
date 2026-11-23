@@ -1,4 +1,4 @@
--- PENDIENTE (no aplicada en Supabase). Rol "invitado" (pedido del dueño, 23/11/2026). Parte 2 de 2.
+-- APLICADA en Supabase (versión 20261123184020). Rol "invitado" (pedido del dueño, 23/11/2026). Parte 2 de 2.
 -- Requiere 20261123150000_invitado_rol.sql (agrega 'invitado' al enum app_role).
 --
 -- Un invitado solo MIRA datos de UNA fecha, y solo los bloques que un dueño le prendió:
