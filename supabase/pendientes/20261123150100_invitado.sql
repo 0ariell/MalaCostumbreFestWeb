@@ -46,7 +46,8 @@ create or replace function pg_temp.reemplazar(p_fn regprocedure, p_old text, p_n
 language plpgsql as $$
 declare v_def text := pg_get_functiondef(p_fn); v_n int;
 begin
-  if position(p_new in v_def) > 0 then return; end if;  -- ya aplicado
+  -- Ya aplicado: el texto nuevo está y el viejo ya no queda.
+  if position(p_new in v_def) > 0 and position(p_old in v_def) = 0 then return; end if;
   v_n := (length(v_def) - length(replace(v_def, p_old, ''))) / length(p_old);
   if v_n <> p_veces then
     raise exception 'reemplazar %: se esperaban % apariciones de «%» y hay %', p_fn, p_veces, p_old, v_n;
@@ -257,3 +258,17 @@ begin
 end $$;
 revoke all on function public.guest_buyers(uuid, text, int, int) from public, anon;
 grant execute on function public.guest_buyers(uuid, text, int, int) to authenticated;
+
+-- 5. Volver a dar acceso a un invitado arranca con todo apagado (revisión de seguridad: no recupera lo de antes).
+create or replace function private.guest_reset_scopes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.role = 'invitado' and new.active and (tg_op = 'INSERT' or not old.active) then
+    update guest_access set scopes = '{}', updated_at = now(), updated_by = auth.uid()
+     where event_id = new.event_id and user_id = new.user_id and scopes <> '{}';
+  end if;
+  return new;
+end $$;
+revoke all on function private.guest_reset_scopes() from public, anon, authenticated;
+create or replace trigger event_roles_guest_reset after insert or update of active on public.event_roles
+  for each row execute function private.guest_reset_scopes();

@@ -183,5 +183,10 @@ select pg_temp.check((select count(*) from jsonb_array_elements(my_events()) e w
 reset role;
 select pg_temp.check((select count(*) from audit_log where action = 'invitado.permisos' and event_id = :'ev') = 2, 'cada cambio de interruptores queda auditado');
 select pg_temp.check((select detail->'despues' from audit_log where action = 'invitado.permisos' and event_id = :'ev' order by id desc limit 1) = '["ingreso", "barra", "compradores"]'::jsonb, 'la auditoría guarda antes y después');
+select pg_temp.check((select scopes <> '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'revocado conserva los interruptores guardados');
+-- Volver a darle acceso: arranca con todo apagado (no recupera los interruptores de antes).
+reset role;
+update event_roles set active = true where user_id = :'g' and event_id = :'ev' and role = 'invitado';
+select pg_temp.check((select coalesce(scopes, '{}') = '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'reactivado arranca sin interruptores');
 rollback;
 \echo 'OK: rol invitado'
