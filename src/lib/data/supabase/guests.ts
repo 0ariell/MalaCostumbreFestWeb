@@ -5,7 +5,7 @@
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
-import { parseGuestBuyers, parseGuestList, parseGuestView, type GuestAccess, type GuestBuyersPage, type GuestScope, type GuestView } from '@/lib/domain/guest';
+import { parseGuestBuyers, parseGuestList, parseGuestState, parseGuestView, type GuestAccess, type GuestBuyersPage, type GuestState, type GuestView } from '@/lib/domain/guest';
 
 async function rpc(name: string, body: Record<string, unknown>): Promise<Result<any>> {
   const token = await auth.accessToken();
@@ -38,9 +38,12 @@ export const guests = {
     const r = await rpc('owner_guest_list', { p_event: activeEventId });
     return r.ok ? ok(parseGuestList(r.value)) : r;
   },
-  /** Dueños: guarda los interruptores de un invitado (queda auditado en la base). */
-  async setScopes(userId: string, scopes: GuestScope[]): Promise<Result<GuestScope[]>> {
-    const r = await rpc('owner_guest_set_scopes', { p_event: activeEventId, p_user: userId, p_scopes: scopes });
-    return r.ok ? ok(scopes) : r;
+  /**
+   * Dueños: guarda el estado completo (bloques y detalles) de un invitado; queda auditado en la base.
+   * Devuelve lo que quedó guardado según la base (ordenado y sin repetidos), que es lo que hay que mostrar.
+   */
+  async setAccess(userId: string, state: GuestState): Promise<Result<GuestState>> {
+    const r = await rpc('owner_guest_set_access', { p_event: activeEventId, p_user: userId, p_scopes: state.scopes, p_details: state.details });
+    return r.ok ? ok(parseGuestState(r.value)) : r;
   },
 };
