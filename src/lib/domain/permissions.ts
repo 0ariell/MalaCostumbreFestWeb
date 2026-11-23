@@ -23,11 +23,13 @@ export const PERMISSIONS = {
   'door.scan': 'Controlar el ingreso',
   'bar.charge': 'Cobrar en la barra',
   'tickets.own': 'Ver y transferir sus entradas',
+  'guest.view': 'Mirar solo los datos de la fecha que le prendieron',
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
 
-const ALL = Object.keys(PERMISSIONS) as Permission[];
+/** El dueño tiene todo menos la vista acotada del invitado (él ya ve todo en su panel). */
+const ALL = (Object.keys(PERMISSIONS) as Permission[]).filter((p) => p !== 'guest.view');
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   owner: ALL,
@@ -36,6 +38,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   puerta: ['door.scan'],
   barra: ['bar.charge'],
   cliente: ['tickets.own'],
+  // Solo mira. Qué bloques ve (ventas, ingreso, barra, compradores) lo decide la base en guest_view.
+  invitado: ['guest.view'],
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -45,6 +49,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   puerta: 'Puerta',
   barra: 'Barra',
   cliente: 'Cliente',
+  invitado: 'Invitado',
 };
 
 export function can(roles: readonly Role[], perm: Permission): boolean {
@@ -53,7 +58,7 @@ export function can(roles: readonly Role[], perm: Permission): boolean {
 
 /** Pantalla de inicio después de loguearse, según el rol más alto. */
 export function homeFor(roles: readonly Role[]): string {
-  if (can(roles, 'panel.access')) return '/panel';
+  if (can(roles, 'panel.access') || can(roles, 'guest.view')) return '/panel';
   if (can(roles, 'door.scan')) return '/staff/puerta';
   if (can(roles, 'bar.charge')) return '/staff/barra';
   return '/mi-cuenta';

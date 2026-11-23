@@ -7,7 +7,8 @@
 export type ID = string;
 export type ISODate = string;
 
-export type Role = 'owner' | 'organizador' | 'rrpp' | 'puerta' | 'barra' | 'cliente';
+/** 'invitado': solo mira los datos de UNA fecha que un dueño le prendió (ventas, ingreso, barra, compradores). */
+export type Role = 'owner' | 'organizador' | 'rrpp' | 'puerta' | 'barra' | 'cliente' | 'invitado';
 
 export interface Profile {
   id: ID;

@@ -40,6 +40,8 @@ export const AUDIT_LIMIT = 300;
 function tablesForRoles(roles: Role[],signedIn: boolean): TableKey[] {
   if (!signedIn) return ['ticketTypes','batches'];
   if (roles.includes('owner')) return Object.keys(tables) as TableKey[];
+  // El invitado no lee tablas (sus datos vienen de guest_view): solo su perfil.
+  if (!isStaffRoles(roles)) return roles.includes('invitado') ? ['profiles'] : ['profiles','ticketTypes','batches','orders','tickets','wallets'];
   const selected = new Set<TableKey>(['profiles','ticketTypes','batches','orders','tickets','wallets']);
   if (roles.some(r => r === 'rrpp' || r === 'organizador')) {
     for (const key of ['roles','promoters'] as TableKey[]) selected.add(key);
@@ -169,7 +171,8 @@ async function context(): Promise<Ctx> {
   return { token, roles, userId: authStore.snapshot()?.id, owner: roles.includes('owner'),
     customer: !roles.some(r => ['owner','organizador','rrpp','puerta','barra'].includes(r)), eventId: activeEventId };
 }
-const isStaffRoles = (roles: Role[]) => roles.some(r => r !== 'cliente');
+/** Equipo que opera (sincroniza por marcadores). El invitado no: la base no le da marcadores ni avisos. */
+const isStaffRoles = (roles: Role[]) => roles.some(r => r !== 'cliente' && r !== 'invitado');
 
 async function fetchMarkers(token: string): Promise<Record<string,string> | null> {
   try {

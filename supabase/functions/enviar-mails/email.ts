@@ -93,6 +93,7 @@ const ROLE_LABELS: Record<string, string> = {
   puerta: 'Puerta',
   barra: 'Barra',
   owner: 'Owner',
+  invitado: 'Invitado',
 };
 export const roleName = (r?: string) => (r && ROLE_LABELS[r]) || r || 'Equipo';
 

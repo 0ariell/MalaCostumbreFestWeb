@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
 import { emailIssue } from '@/lib/domain/validation';
@@ -12,8 +12,10 @@ import { PageHeader } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useConfirm } from '@/components/ui/useConfirm';
+import { guests } from '@/lib/data/supabase/guests';
+import { GUEST_SCOPE_INFO, GUEST_SCOPES, toggleScope, type GuestAccess, type GuestScope } from '@/lib/domain/guest';
 
-const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra'];
+const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'invitado'];
 /** Qué hace cada rol, en una línea (para elegir sin dudar). */
 const ROLE_HINT: Record<Role, string> = {
   owner: 'Ve y controla todo, igual que vos.',
@@ -22,6 +24,7 @@ const ROLE_HINT: Record<Role, string> = {
   puerta: 'Escanea entradas y controla el ingreso.',
   barra: 'Cobra en la barra: con el saldo de las entradas, en efectivo o por transferencia.',
   cliente: '',
+  invitado: 'Solo mira los datos de esta fecha que vos le prendas. No vende ni cambia nada.',
 };
 const SIGNUP_URL = typeof location !== 'undefined' ? `${location.origin}/registro` : '/registro';
 
@@ -51,6 +54,15 @@ export default function Usuarios() {
   const memSel = useSelection(others.map((p) => p.id));
   const { confirm, dialog } = useConfirm();
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Interruptores de cada invitado (solo los dueños los leen, por RPC).
+  const [guestList, setGuestList] = useState<GuestAccess[] | null>(null);
+  const [guestError, setGuestError] = useState('');
+  const hasGuests = db.roles.some((r) => r.role === 'invitado');
+  const loadGuests = useCallback(async () => {
+    const r = await guests.list();
+    if (r.ok) { setGuestList(r.value); setGuestError(''); } else setGuestError(r.error);
+  }, []);
+  useEffect(() => { if (hasGuests) void loadGuests(); }, [hasGuests, db.roles, loadGuests]);
   const nameOf = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? 'Alguien';
   async function bulkInvites(kind: 'reenviar' | 'cancelar') {
     const picked = pending.filter((i) => invSel.has(i.id));
@@ -256,7 +268,8 @@ export default function Usuarios() {
           <>
             <SelectAll sel={memSel} noun="personas" />
             <ul className="flex flex-col">
-              {staff.map((p) => <Member key={p.id} profileId={p.id} self={p.id === user?.id} organizers={organizers}
+              {guestError && hasGuests && <li className="py-2 text-[14px] text-warn-ink" role="alert">No pudimos cargar lo que ve cada invitado: {guestError} <button type="button" className="cursor-pointer underline underline-offset-4" onClick={() => void loadGuests()}>Reintentar</button></li>}
+              {staff.map((p) => <Member key={p.id} profileId={p.id} self={p.id === user?.id} organizers={organizers} guest={guestList?.find((g) => g.userId === p.id)} guestReady={!!guestList}
                 picked={memSel.has(p.id)} onPick={p.id !== user?.id && others.length > 1 ? () => memSel.toggle(p.id) : undefined} />)}
             </ul>
           </>
@@ -300,7 +313,7 @@ export default function Usuarios() {
   );
 }
 
-function Member({ profileId, self, organizers, picked = false, onPick }: { profileId: string; self: boolean; organizers: { id: string; name: string }[]; picked?: boolean; onPick?: () => void }) {
+function Member({ profileId, self, organizers, picked = false, onPick, guest, guestReady = false }: { profileId: string; self: boolean; organizers: { id: string; name: string }[]; picked?: boolean; onPick?: () => void; guest?: GuestAccess; guestReady?: boolean }) {
   const db = useDB();
   const p = db.profiles.find((x) => x.id === profileId)!;
   const rs = db.roles.filter((r) => r.userId === p.id && r.role !== 'cliente');
@@ -308,6 +321,7 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
   const promoter = db.promoters.find((x) => x.userId === p.id);
   const rrpp = rs.find((r) => r.role === 'rrpp');
   const barra = rs.find((r) => r.role === 'barra' && r.active);
+  const invitado = rs.find((r) => r.role === 'invitado');
   const [open, setOpen] = useState(false);
   const [leadBusy, setLeadBusy] = useState(false);
   const [accessBusy, setAccessBusy] = useState(false);
@@ -342,7 +356,8 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
           )}
           <p className="mt-1 text-[13px] text-muted">
             {active
-              ? (rs.some((r) => r.role === 'puerta' || r.role === 'barra') && !rs.some((r) => ['owner', 'organizador', 'rrpp'].includes(r.role)) ? 'Esta persona ya puede entrar a su app de trabajo (puerta o barra).' : 'Esta persona ya puede ingresar al panel.')
+              ? (rs.every((r) => r.role === 'invitado') ? 'Puede entrar al panel a mirar solo lo que le prendas abajo.'
+                : rs.some((r) => r.role === 'puerta' || r.role === 'barra') && !rs.some((r) => ['owner', 'organizador', 'rrpp'].includes(r.role)) ? 'Esta persona ya puede entrar a su app de trabajo (puerta o barra).' : 'Esta persona ya puede ingresar al panel.')
               : 'Esta persona conserva su cuenta, pero no tiene activo este acceso.'}
           </p>
         </div>
@@ -352,6 +367,7 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
             label={self ? `Acceso de ${p.name} (vos: no te lo podés quitar)` : !active && ended ? `Acceso de ${p.name} (evento finalizado: no se devuelven accesos)` : `Acceso de ${p.name}`} on="Con acceso" off="Sin acceso" />
         </div>
       </div>
+      {invitado && <GuestScopes userId={p.id} name={p.name} active={invitado.active} access={guest} ready={guestReady} />}
       {dialog}
       {open && promoter && (
         <div className="mt-3 grid gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3 sm:grid-cols-2">
@@ -369,5 +385,51 @@ function Member({ profileId, self, organizers, picked = false, onPick }: { profi
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * Qué ve un invitado de esta fecha: 4 interruptores, todos apagados al invitar.
+ * Guarda al tocar (queda auditado en la base). "Compradores" son datos personales: pide confirmar antes de prenderlo.
+ */
+function GuestScopes({ userId, name, active, access, ready }: { userId: string; name: string; active: boolean; access?: GuestAccess; ready: boolean }) {
+  const [scopes, setScopes] = useState<GuestScope[]>(access?.scopes ?? []);
+  const [busy, setBusy] = useState<GuestScope | null>(null);
+  const { confirm, dialog } = useConfirm();
+  useEffect(() => { if (access) setScopes(access.scopes); }, [access]);
+  async function toggle(scope: GuestScope, on: boolean) {
+    const info = GUEST_SCOPE_INFO[scope];
+    if (on && info.sensitive && !await confirm({
+      title: '¿Mostrarle los compradores?',
+      text: `${name} va a ver el nombre, el DNI, el mail y el teléfono de cada persona que compró en esta fecha. Son datos personales: prendelo solo si lo necesita.`,
+      ok: 'Mostrar compradores',
+    })) return;
+    const next = toggleScope(scopes, scope, on);
+    setBusy(scope);
+    const r = await guests.setScopes(userId, next);
+    setBusy(null);
+    if (report(r, on ? `${name} ahora ve ${info.label.toLowerCase()}` : `${name} ya no ve ${info.label.toLowerCase()}`)) setScopes(next);
+  }
+  return (
+    <div className="mt-3 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2 sm:px-4">
+      <p className="pt-1 text-[14px] font-semibold">Qué puede ver de esta fecha</p>
+      {!active && <p className="text-[13px] text-muted">Sin acceso: no ve nada. Si se lo devolvés, vuelve a ver lo que esté prendido.</p>}
+      <ul aria-label={`Qué puede ver ${name}`}>
+        {GUEST_SCOPES.map((scope) => {
+          const info = GUEST_SCOPE_INFO[scope];
+          return (
+            <li key={scope} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <span className="min-w-0">
+                <span className="block text-[15px] font-medium">{info.label}</span>
+                <span className="block text-[13px] leading-snug text-muted">{info.help}</span>
+              </span>
+              <Switch checked={scopes.includes(scope)} busy={busy === scope} disabled={!ready || !active || (busy !== null && busy !== scope)}
+                label={`${info.label}: ${name}`} on="Lo ve" off="No lo ve" onChange={(v) => void toggle(scope, v)} />
+            </li>
+          );
+        })}
+      </ul>
+      {dialog}
+    </div>
   );
 }

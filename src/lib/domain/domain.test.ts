@@ -84,7 +84,9 @@ describe('permisos', () => {
     expect(can(['rrpp'], 'sales.view_all')).toBe(false);
     expect(can(['puerta'], 'buyers.view')).toBe(false);
     expect(can(['owner'], 'config.edit')).toBe(true);
-    expect(Object.keys(PERMISSIONS).every((p) => can(['owner'], p as keyof typeof PERMISSIONS))).toBe(true);
+    // El dueño tiene todo, salvo la vista acotada del invitado (él ya ve todo).
+    expect(Object.keys(PERMISSIONS).filter((p) => p !== 'guest.view').every((p) => can(['owner'], p as keyof typeof PERMISSIONS))).toBe(true);
+    expect(can(['owner'], 'guest.view')).toBe(false);
     expect(homeFor(['barra'])).toBe('/staff/barra');
     expect(homeFor(['cliente'])).toBe('/mi-cuenta');
   });

@@ -9,6 +9,8 @@ const USERS = {
   cliente: { id: '11111111-1111-1111-1111-111111111111', email: 'lucia@example.com', user_metadata: { name: 'Lucía Fernández', dni: '40123456' } },
   owner: { id: '22222222-2222-2222-2222-222222222222', email: 'owner@example.com', user_metadata: { name: 'Martina Owner', dni: '30111222' } },
   rrpp: { id: '33333333-3333-3333-3333-333333333333', email: 'tomi@example.com', user_metadata: { name: 'Tomi Díaz', dni: '38111222' } },
+  // Solo mira lo que un dueño le prendió (guest_view): no lee tablas.
+  invitado: { id: '44444444-4444-4444-4444-444444444444', email: 'socia@example.com', user_metadata: { name: 'Carla Socia', dni: '32111222' } },
 };
 const TT = [
   { id: 'aaaaaaa1-0000-0000-0000-000000000001', event_id: EVENT, name: 'General', kind: 'general', description: 'Entrada general a la fiesta.', people_per_unit: 1, bar_credit: 0, max_per_order: 6, sort_order: 1, updated_at: iso(-1e6) },
@@ -26,7 +28,7 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
   const ev = settings ? { ...EVENT_ROW, settings: { ...EVENT_ROW.settings, ...settings } } : EVENT_ROW;
   let statusCalls = 0;
   const user = USERS[persona];
-  const roles = persona === 'owner' ? [{ role: 'owner' }] : persona === 'rrpp' ? [{ role: 'rrpp' }] : [];
+  const roles = persona === 'owner' ? [{ role: 'owner' }] : persona === 'rrpp' ? [{ role: 'rrpp' }] : persona === 'invitado' ? [{ role: 'invitado' }] : [];
   return page.route(/supabase\.co\//, async (route: Route) => {
     const req = route.request();
     const u = new URL(req.url());
@@ -65,4 +67,4 @@ export async function login(ctx: BrowserContext, persona: Persona) {
   await ctx.addInitScript(([s]) => { try { if (!sessionStorage.getItem('__noauth')) localStorage.setItem('mc-auth-session', s); } catch (e) {} }, [JSON.stringify({ access_token: 'fake', refresh_token: 'fake-r', expires_at: Math.floor(Date.now() / 1000) + 3600, user })]);
 }
 
-export { USERS, TT, BATCHES };
+export { USERS, TT, BATCHES, EVENT };

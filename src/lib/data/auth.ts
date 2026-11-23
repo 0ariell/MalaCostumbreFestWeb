@@ -127,7 +127,7 @@ async function loadRoles(expectedEpoch: number) {
   if (!response.ok) throw new Error('No se pudieron verificar tus permisos. Intentá nuevamente.');
   const rows = await response.json() as {role:Role}[];
   if (epoch !== expectedEpoch || session?.access_token !== token) return;
-  const valid = new Set<Role>(['owner','organizador','rrpp','puerta','barra','cliente']);
+  const valid = new Set<Role>(['owner','organizador','rrpp','puerta','barra','cliente','invitado']);
   const next = Array.from(new Set(rows.map(r => r.role).filter(r => valid.has(r))));
   if (next.length !== verifiedRoles.length || next.some((r) => !verifiedRoles.includes(r))) verifiedRoles = next;
   verifiedAt = Date.now();
