@@ -55,6 +55,8 @@ interface DeleteAsk {
   name?: string;
   /** Qué se va a borrar junto (ej. "Sus 3 tandas y su carta"). */
   detail?: ReactNode;
+  /** Reemplaza "Si solo querés sacarlo de la vista, archivalo." cuando no hay archivar (ej. una cuenta). */
+  note?: ReactNode;
 }
 
 /**
@@ -75,7 +77,7 @@ export function useConfirmDelete() {
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (ready) close(true); }}>
         <div className="flex flex-col gap-2 text-[15px] text-muted">
           {ask?.detail && <div>{ask.detail}</div>}
-          <p><b className="text-ink">Se borra para siempre: no se puede deshacer.</b> Si solo querés sacarlo de la vista, archivalo.</p>
+          <p><b className="text-ink">Se borra para siempre: no se puede deshacer.</b> {ask?.note ?? 'Si solo querés sacarlo de la vista, archivalo.'}</p>
         </div>
         {ask?.name && (
           <label className="flex flex-col gap-1.5 text-sm">

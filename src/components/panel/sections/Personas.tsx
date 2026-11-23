@@ -11,6 +11,8 @@ import { toast } from '@/components/ui/toast';
 import { Segmented } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
 import { useLiveRefresh } from '@/lib/realtime/changes';
+import { DELETED_ACCOUNT_ID } from '@/lib/domain/accounts';
+import { DeleteAccount } from '../DeleteAccount';
 
 const PAGE = 60;
 const day = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
@@ -33,7 +35,8 @@ export default function Personas() {
 
   const load = useCallback(async () => {
     const r = await audience.people();
-    if (r.ok) { setList(r.value); setError(''); } else setError(r.error);
+    // La cuenta que guarda lo borrado ("Cuenta eliminada") no es una persona.
+    if (r.ok) { setList(r.value.filter((p) => p.id !== DELETED_ACCOUNT_ID)); setError(''); } else setError(r.error);
   }, []);
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['orders', 'tickets', 'wallets', 'benefit_links', 'event_roles', 'blacklist'], () => { void load(); }, 30_000);
@@ -105,7 +108,7 @@ export default function Personas() {
             ) : (
               <>
                 <ul className="overflow-hidden rounded-[var(--radius-box)] border border-line bg-surface">
-                  {shown.slice(0, limit).map((p) => <PersonRow key={p.id} p={p} open={open === p.id} toggle={() => setOpen(open === p.id ? null : p.id)} />)}
+                  {shown.slice(0, limit).map((p) => <PersonRow key={p.id} p={p} open={open === p.id} toggle={() => setOpen(open === p.id ? null : p.id)} onDeleted={() => { setOpen(null); void load(); }} />)}
                 </ul>
                 {shown.length > limit && (
                   <div className="mt-3 flex justify-center"><Button variant="secondary" onClick={() => setLimit(limit + PAGE)}>Ver {Math.min(PAGE, shown.length - limit)} más</Button></div>
@@ -119,7 +122,7 @@ export default function Personas() {
   );
 }
 
-function PersonRow({ p, open, toggle }: { p: Person; open: boolean; toggle: () => void }) {
+function PersonRow({ p, open, toggle, onDeleted }: { p: Person; open: boolean; toggle: () => void; onDeleted: () => void }) {
   const detail = `persona-${p.id}`;
   return (
     <li className="border-b border-line last:border-b-0">
@@ -178,6 +181,12 @@ function PersonRow({ p, open, toggle }: { p: Person; open: boolean; toggle: () =
           )}
           {p.tickets > 0 && p.tickets !== p.inside && p.inside > 0 && <p className="text-[13px] text-muted">{pct(p.inside, p.tickets)}% de sus entradas ya entró.</p>}
         </div>
+        {/* Lo que no se deshace, al final y en rojo. Se monta al abrir: recién ahí se pregunta a la base si se puede. */}
+        {open && (
+          <div className="border-t border-line pt-4 md:col-span-3">
+            <DeleteAccount userId={p.id} name={p.name} email={p.email} onDeleted={onDeleted} />
+          </div>
+        )}
       </div>
     </li>
   );

@@ -7,6 +7,7 @@
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { remoteStore } from './store';
+import { accounts } from './accounts';
 import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -257,9 +258,8 @@ export const catalog = {
     return ok({ applied: !!created.accepted_at || !!inv?.acceptedAt });
   },
 
-  async cancelInvitation(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'event_invitations', { id: `eq.${id}`, select: 'id' }));
-  },
+  /** "Cancelar invitación": por la función auditada (ya no hay DELETE directo sobre la tabla). */
+  cancelInvitation: (id: string): Promise<Result> => accounts.cancelInvitation(id),
 
   async resendInvitation(invitationId: string): Promise<Result<{ email: string; role?: string }>> {
     const token = await auth.accessToken();
@@ -317,7 +317,7 @@ export const catalog = {
   },
   async cancelInvitations(ids: string[]): Promise<Result> {
     if (!ids.length) return ok(undefined);
-    return done(await rest('DELETE', 'event_invitations', { id: inList(ids), select: 'id' }));
+    return accounts.cancelInvitations(ids);
   },
   async unblockDnis(dnis: string[]): Promise<Result> {
     const clean = dnis.map((d) => d.replace(/\D/g, '')).filter(Boolean);
