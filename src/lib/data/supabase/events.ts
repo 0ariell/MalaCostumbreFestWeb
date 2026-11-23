@@ -28,6 +28,9 @@ export interface MyEvent {
   /** Recaudado por entradas (compras pagadas + saldos de señas) y personas que ya entraron: solo dueños y organizadores. */
   revenue: number | null;
   inside: number | null;
+  /** Solo dueños: ¿se puede borrar? Si no, por qué (tiene ventas, es la única fecha…). */
+  deletable: boolean;
+  deleteBlock: string | null;
 }
 
 export interface NewEventInput {
@@ -91,6 +94,7 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
     sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
     bar: e.bar !== false, door: e.door !== false, web: e.web !== false, showRemaining: e.show_remaining === true,
     revenue: e.revenue == null ? null : Number(e.revenue), inside: e.inside == null ? null : Number(e.inside),
+    deletable: e.deletable === true, deleteBlock: typeof e.delete_block === 'string' ? e.delete_block : null,
   }));
   try { localStorage.setItem(MINE_CACHE, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
   return ok(list);
@@ -126,6 +130,18 @@ export const events = {
   async setWebVisible(id: string, visible: boolean): Promise<Result<void>> {
     const r = await rpc<unknown>('owner_set_web_visible', { p_event: id, p_visible: visible });
     inflight = null;
+    return r.ok ? ok(undefined) : r;
+  },
+  /**
+   * Borrar una fecha para siempre (solo dueños). Hay que mandar el nombre tal como lo escribió el dueño.
+   * El servidor se niega si tiene ventas, cobros o historial, y queda en la auditoría.
+   */
+  async remove(id: string, confirmName: string): Promise<Result<void>> {
+    const r = await rpc<unknown>('owner_delete_event', { p_event: id, p_confirm_name: confirmName });
+    inflight = null;
+    if (r.ok) {
+      try { localStorage.setItem(MINE_CACHE, JSON.stringify((events.cached() ?? []).filter((e) => e.id !== id))); } catch { /* sin almacenamiento */ }
+    }
     return r.ok ? ok(undefined) : r;
   },
 

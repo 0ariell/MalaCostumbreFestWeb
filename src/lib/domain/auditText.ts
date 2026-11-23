@@ -94,6 +94,16 @@ const MESA: Record<string, (d: any) => string> = {
   'mesa.a_la_venta': (d) => `Volvió a poner a la venta la mesa ${d.mesa ?? ''}${d.nota ? ` (${d.nota})` : ''}`,
 };
 
+/** Borrados desde el panel (DESIGN.md "CRUD + archivar"): para siempre, solo sin ventas. */
+const BORRADO: Record<string, (d: any) => string> = {
+  'evento.borrar': (d) => `Borró la fecha “${d.nombre ?? ''}” para siempre (no tenía ventas)`,
+  'entrada.borrar': (d) => `Borró la entrada “${d.nombre ?? ''}”${Number(d.tandas) ? ` con ${d.tandas} ${Number(d.tandas) === 1 ? 'tanda' : 'tandas'}` : ''}`,
+  'tanda.borrar': (d) => `Borró la tanda “${d.nombre ?? ''}” de ${d.entrada ?? 'una entrada'}`,
+  'barra.producto_borrado': (d) => `Borró “${d.nombre ?? ''}” de la carta`,
+  'beneficio.borrar': (d) => `Borró el beneficio “${d.nombre ?? ''}” y sus ${Number(d.links) || 0} links sin usar`,
+  'objetivo.borrar': (d) => `Borró el objetivo de ${Number(d.entradas) || 0} entradas`,
+};
+
 const BARRA: Record<string, (d: any) => string> = {
   'barra.caja_abierta': (d) => `Abrió la caja de ${d.barra ?? 'la barra'} con ${money(Number(d.fondo) || 0)}`,
   'barra.caja_cerrada': (d) => `Cerró la caja de ${d.barra ?? 'la barra'}: debía haber ${money(Number(d.esperado) || 0)}, contó ${money(Number(d.contado) || 0)} (${Number(d.diferencia) === 0 ? 'justa' : Number(d.diferencia) < 0 ? `faltaron ${money(-Number(d.diferencia))}` : `sobraron ${money(Number(d.diferencia))}`})${d.por_encargado ? ', cerrada por el encargado' : ''}`,
@@ -111,7 +121,7 @@ export function describeAudit(a: { entity: string; action: string; detail: strin
   let d: any;
   try { d = JSON.parse(a.detail); } catch { return a.detail; }   // texto ya legible (datos viejos)
   if (!d || typeof d !== 'object') return a.detail;
-  const pay = PAYMENT[a.action] ?? BARRA[a.action] ?? MESA[a.action];
+  const pay = PAYMENT[a.action] ?? BARRA[a.action] ?? MESA[a.action] ?? BORRADO[a.action];
   if (pay) return pay(d);
   if (d.nuevo) return `Creó ${subject(a.entity, d.nuevo, db)}`;
   if (d.borrado) return `Borró ${subject(a.entity, d.borrado, db)}`;

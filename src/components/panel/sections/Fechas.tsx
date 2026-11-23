@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { activeEventId, chooseEvent, markEventChosen, sandboxEventId, slugOf } from '@/config/supabase';
+import { activeEventId, chooseEvent, markEventChosen, realEventId, sandboxEventId, slugOf } from '@/config/supabase';
 import { navigate } from '../router';
 import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
 import { STATUS as S } from '@/lib/domain/status';
+import { useConfirmDelete } from '@/components/ui/useConfirm';
 
 const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | 'muted' }> = {
   en_venta: { label: S.en_venta.label, tone: 'ok' },
@@ -45,6 +46,19 @@ export default function Fechas() {
     if (e.id === activeEventId && next.startsWith('/panel')) { markEventChosen(); if (!navigate(next)) location.href = next; return; }
     setGoing(e.id); chooseEvent(e.id, next);
   };
+  // Borrada la fecha: sale de la lista. Si era la abierta en este celular, se pasa a otra (los datos son por fecha).
+  const removed = (e: MyEvent) => {
+    const rest = (list ?? []).filter((x) => x.id !== e.id);
+    setList(rest);
+    if (e.id === activeEventId) {
+      const other = rest.find((x) => !isPast(x)) ?? rest[0];
+      if (other) { setGoing(other.id); chooseEvent(other.id, '/panel/fechas'); }
+    }
+  };
+  const menu = (e: MyEvent) => (
+    <EventMenu e={e} onChange={(patch) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, ...patch } : x)) ?? l)}
+      onEdit={() => { setGoing(e.id); chooseEvent(e.id, '/panel/evento'); }} onRemoved={() => removed(e)} />
+  );
 
   return (
     <div className="fechas">
@@ -72,7 +86,7 @@ export default function Fechas() {
             {upcoming.map((e, i) => (
               <li key={e.id} className={`relative ${e.roles.includes('owner') && !sandboxEventId ? 'fecha-has-menu' : ''}`}>
                 <EventCard first={i === 0} e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} />
-                {e.roles.includes('owner') && !sandboxEventId && <EventMenu e={e} onChange={(patch) => setList((l) => l?.map((x) => (x.id === e.id ? { ...x, ...patch } : x)) ?? l)} onEdit={() => { setGoing(e.id); chooseEvent(e.id, '/panel/evento'); }} />}
+                {e.roles.includes('owner') && !sandboxEventId && menu(e)}
               </li>
             ))}
             {owner && !sandboxEventId && (
@@ -91,7 +105,12 @@ export default function Fechas() {
             <details className="fechas-past">
               <summary><span>Fechas pasadas ({past.length})</span><Icon name="chevron" size={16} /></summary>
               <ul className="fechas-grid mt-4" role="list">
-                {past.map((e) => <li key={e.id}><EventCard e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} /></li>)}
+                {past.map((e) => (
+                  <li key={e.id} className={`relative ${e.roles.includes('owner') && !sandboxEventId ? 'fecha-has-menu' : ''}`}>
+                    <EventCard e={e} current={e.id === activeEventId} busy={going === e.id} disabled={!!sandboxEventId || (!!going && going !== e.id)} onOpen={() => open(e)} />
+                    {e.roles.includes('owner') && !sandboxEventId && menu(e)}
+                  </li>
+                ))}
               </ul>
             </details>
           )}
@@ -136,10 +155,13 @@ function EventCard({ e, current, busy, disabled, onOpen, first = false }: { e: M
  * Menú "⋯" de cada fecha (solo dueños): lo que se hace sobre una fecha sin tener que abrirla.
  * Arriba, interruptores de sí/no de cómo se ve en la web (no cierran el menú). La venta se abre y cierra en Inicio.
  * Abajo, acciones (copiar link, ver, editar, crear otra igual), que sí lo cierran.
+ * Al final, aparte y en rojo, "Borrar la fecha": para siempre, escribiendo el nombre. Si tiene ventas o historial
+ * queda deshabilitado con el motivo (lo dice el servidor en my_events, y lo vuelve a chequear al borrar).
  * Se cierra al tocar afuera o con Escape.
  */
-function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Partial<MyEvent>) => void; onEdit: () => void }) {
+function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (patch: Partial<MyEvent>) => void; onEdit: () => void; onRemoved: () => void }) {
   const [openMenu, setOpenMenu] = useState(false);
+  const { confirmDelete, dialog } = useConfirmDelete();
   const [busy, setBusy] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const draft = e.status === 'borrador';
@@ -160,6 +182,23 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
     setBusy('');
     if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
     onChange(patch); toast(done);
+  }
+  // La fiesta principal es la que abre la web y el panel cuando nadie eligió fecha: no se ofrece borrarla.
+  const deleteBlock = e.id === realEventId ? 'Es la fiesta principal: la web y el panel arrancan en ella.' : e.deletable ? null : e.deleteBlock || 'Tiene ventas o historial: no se puede borrar.';
+  async function remove() {
+    setOpenMenu(false);
+    if (deleteBlock) return;
+    const ok = await confirmDelete({
+      what: 'la fecha', name: e.name,
+      detail: <><b className="text-ink">{e.name}</b> · {shortDate(e.date)}{e.venue ? ` · ${e.venue}` : ''}. Se borran también sus entradas y tandas, la carta, el equipo, las públicas, las invitaciones y lo que cargaste en Editar la web.</>,
+    });
+    if (!ok) { ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); return; }
+    setBusy('borrar');
+    const r = await events.remove(e.id, e.name);
+    setBusy('');
+    if (!r.ok) { toast(r.error || 'No se pudo borrar. Probá de nuevo.', 'bad'); return; }
+    toast(`${e.name} (${shortDate(e.date)}) borrada.`);
+    onRemoved();
   }
   async function copyLink() {
     setOpenMenu(false);
@@ -206,8 +245,18 @@ function EventMenu({ e, onChange, onEdit }: { e: MyEvent; onChange: (patch: Part
               </span>
             </button>
           ))}
+          <div role="separator" className="fecha-menu-sep" />
+          {/* Deshabilitado con aria-disabled (no disabled): sigue recibiendo el foco y se lee el motivo. */}
+          <button type="button" role="menuitem" className="fecha-menu-delete" aria-disabled={!!deleteBlock || !!busy || undefined} onClick={() => { if (!deleteBlock && !busy) void remove(); }}>
+            <Icon name="trash" size={18} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{busy === 'borrar' ? 'Borrando…' : 'Borrar la fecha'}</span>
+              <span className="block text-[13px] text-muted">{deleteBlock ?? 'Para siempre. Se puede porque no tiene ventas ni cobros.'}</span>
+            </span>
+          </button>
         </div>
       )}
+      {dialog}
     </div>
   );
 }

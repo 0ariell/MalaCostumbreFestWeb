@@ -8,7 +8,7 @@ import { Badge, Card, EmptyState, Field, Modal, Progress, Switch } from '@/compo
 import { Icon } from '@/components/ui/Icon';
 import { report } from '@/components/ui/toast';
 import { MoneyInput } from '@/components/ui/MoneyInput';
-import { useConfirm } from '@/components/ui/useConfirm';
+import { useConfirm, useConfirmDelete } from '@/components/ui/useConfirm';
 import { PageHeader } from './shared';
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { Segmented } from '../Charts';
@@ -20,6 +20,7 @@ import '@/styles/entradas.css';
 type Submit = { preventDefault(): void };
 
 type Confirm = ReturnType<typeof useConfirm>['confirm'];
+type ConfirmDelete = ReturnType<typeof useConfirmDelete>['confirmDelete'];
 type Sheet = { kind: 'type'; typeId: string } | { kind: 'batch'; typeId: string; batchId?: string } | { kind: 'outside'; typeId: string } | { kind: 'new' };
 type Filter = 'todas' | 'en_venta' | 'agotadas' | 'ocultas' | 'por_fuera';
 const FILTER_OF: Partial<Record<TypeState, Filter>> = { en_venta: 'en_venta', agotada: 'agotadas', oculta: 'ocultas', por_fuera: 'por_fuera' };
@@ -45,13 +46,14 @@ export default function Entradas() {
   const shown = sorted.filter((t) => active === 'todas' || FILTER_OF[states.get(t.id)!] === active);
   const sel = useSelection(selecting ? shown.map((t) => t.id) : []);
   const { confirm, dialog } = useConfirm();
+  const { confirmDelete, dialog: deleteDialog } = useConfirmDelete();
   const [bulkBusy, setBulkBusy] = useState(false);
   const picked = shown.filter((t) => sel.has(t.id));
   const close = () => setSheet(null);
 
   async function bulk(kind: 'mostrar' | 'ocultar' | 'vender' | 'regalar' | 'archivar') {
     const n = picked.length;
-    if (kind === 'archivar' && !await confirm({ title: `¿Archivar ${n} ${n === 1 ? 'entrada' : 'entradas'}?`, text: `${picked.map((t) => t.name).join(', ')}. Salen de la venta; lo vendido sigue valiendo y se pueden recuperar.`, ok: 'Archivar', danger: true })) return;
+    if (kind === 'archivar' && !await confirm({ title: `¿Archivar ${n} ${n === 1 ? 'entrada' : 'entradas'}?`, text: `${picked.map((t) => t.name).join(', ')}. Salen de la venta; lo vendido sigue valiendo y se pueden recuperar.`, ok: 'Archivar' })) return;
     if (kind === 'ocultar' && !await confirm({ title: `¿Ocultar ${n} en la web?`, text: 'Dejan de verse en la web. Siguen disponibles para links de públicas y premios.', ok: 'Ocultar' })) return;
     setBulkBusy(true);
     const ids = picked.map((t) => t.id);
@@ -78,7 +80,7 @@ export default function Entradas() {
   const firstTable = tables[0]?.id;
   const typeOf = (id: string) => db.ticketTypes.find((t) => t.id === id);
   const sheetType = sheet && sheet.kind !== 'new' ? typeOf(sheet.typeId) : undefined;
-  const ctx = { db, confirm, setSheet, selecting, sel };
+  const ctx = { db, confirm, confirmDelete, setSheet, selecting, sel };
 
   return (
     <>
@@ -124,13 +126,13 @@ export default function Entradas() {
         <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('ocultar')}>Ocultar</Button>
         <Button size="sm" variant="secondary" className="max-sm:hidden" disabled={bulkBusy} onClick={() => bulk('vender')}>Vender</Button>
         <Button size="sm" variant="secondary" className="max-sm:hidden" disabled={bulkBusy} onClick={() => bulk('regalar')}>Solo regalar</Button>
-        <Button size="sm" variant="danger" className="max-sm:hidden" disabled={bulkBusy} onClick={() => bulk('archivar')}>Archivar</Button>
+        <Button size="sm" variant="secondary" className="max-sm:hidden" disabled={bulkBusy} onClick={() => bulk('archivar')}>Archivar</Button>
         {/* En el celular, una sola fila: lo demás va a este menú. */}
         <span className="sm:hidden"><Menu label="Más acciones para las elegidas" items={[
           { key: 'mostrar', icon: 'globe', label: 'Mostrar en la web', onSelect: () => void bulk('mostrar') },
           { key: 'vender', icon: 'ticket', label: 'Vender', hint: 'Aparecen para comprar y en los links.', onSelect: () => void bulk('vender') },
           { key: 'regalar', icon: 'gift', label: 'Solo regalar', hint: 'Solo se regalan desde Beneficios.', onSelect: () => void bulk('regalar') },
-          { key: 'archivar', icon: 'ban', label: 'Archivar', danger: true, onSelect: () => void bulk('archivar') },
+          { key: 'archivar', icon: 'history', label: 'Archivar', hint: 'Salen de la venta. Se pueden recuperar.', onSelect: () => void bulk('archivar') },
         ]} /></span>
       </BulkBar>
       {sheet?.kind === 'new' && <NewEntrySheet onDone={close} />}
@@ -138,11 +140,12 @@ export default function Entradas() {
       {sheet?.kind === 'batch' && sheetType && <BatchSheet type={sheetType} batches={batchesOf(db, sheetType.id)} batch={sheet.batchId ? db.batches.find((b) => b.id === sheet.batchId) : undefined} onDone={close} />}
       {sheet?.kind === 'outside' && sheetType && <SoldOutsideSheet type={sheetType} onDone={close} />}
       {dialog}
+      {deleteDialog}
     </>
   );
 }
 
-interface Ctx { db: DB; confirm: Confirm; setSheet: (s: Sheet) => void; selecting: boolean; sel: ReturnType<typeof useSelection> }
+interface Ctx { db: DB; confirm: Confirm; confirmDelete: ConfirmDelete; setSheet: (s: Sheet) => void; selecting: boolean; sel: ReturnType<typeof useSelection> }
 
 /** Plan 14: lugares cargados por sector contra el tope de cada uno, en una línea. Cuentan personas (una mesa de 10 son 10). */
 function SectorLine({ db }: { db: DB }) {
@@ -218,11 +221,27 @@ function typeMenu(t: TicketType, batches: Batch[], ctx: Ctx): MenuItem[] {
   } else {
     items.push({ key: 'tanda', icon: 'plus', label: batches.length ? 'Agregar tanda' : 'Ponerle precio', hint: batches.length ? 'Otra tanda que se vende después de la última.' : 'Sin precio no se puede vender.', onSelect: () => ctx.setSheet({ kind: 'batch', typeId: t.id }) });
   }
-  items.push({ key: 'archivar', icon: 'ban', label: 'Archivar', danger: true, hint: sold ? `Sale de la venta. Sus ${sold} vendidas siguen valiendo.` : 'Sale de la venta. Se puede recuperar.', onSelect: async () => {
-    if (!await ctx.confirm({ title: `¿Archivar ${t.name}?`, text: sold ? `Sale de la venta. Sus ${sold} entradas vendidas siguen valiendo y se puede recuperar.` : 'Sale de la venta y libera el nombre. Se puede recuperar desde "Ver archivadas".', ok: 'Archivar', danger: true })) return;
+  // Archivar es reversible (estilo neutro); borrar es para siempre (rojo, escribiendo el nombre). DESIGN.md "CRUD + archivar".
+  items.push({ key: 'archivar', icon: 'history', label: 'Archivar', hint: sold ? `Sale de la venta. Sus ${sold} vendidas siguen valiendo.` : 'Sale de la venta. Se puede recuperar.', onSelect: async () => {
+    if (!await ctx.confirm({ title: `¿Archivar ${t.name}?`, text: sold ? `Sale de la venta. Sus ${sold} entradas vendidas siguen valiendo y se puede recuperar.` : 'Sale de la venta y libera el nombre. Se puede recuperar desde "Ver archivadas".', ok: 'Archivar' })) return;
     report(await api.archiveTicketType(t.id), sold ? `${t.name} archivada. Sus ${sold} entradas siguen valiendo.` : `${t.name} archivada.`);
   } });
+  items.push(deleteItem(t, batches, ctx.confirmDelete));
   return items;
+}
+
+/** "Borrar entrada": solo sin ventas. Con ventas queda deshabilitado y sugiere archivar; el servidor vuelve a chequear todo. */
+function deleteItem(t: TicketType, batches: Batch[], confirmDelete: ConfirmDelete): MenuItem {
+  const sold = batches.reduce((a, b) => a + b.sold + b.reserved, 0);
+  const n = batches.length;
+  return {
+    key: 'borrar', icon: 'trash', label: 'Borrar entrada', danger: true, disabled: sold > 0 || !!t.soldOutside,
+    hint: sold > 0 ? `Tiene ${sold} vendidas: archivala en vez de borrarla.` : t.soldOutside ? 'Está vendida por fuera: archivala.' : 'Para siempre, con sus tandas. Solo sin ventas.',
+    onSelect: async () => {
+      if (!await confirmDelete({ what: 'la entrada', name: t.name, detail: n ? `Se borra con ${n === 1 ? 'su tanda' : `sus ${n} tandas`}.` : undefined })) return;
+      report(await api.deleteTicketType(t.id, t.name), `${t.name} borrada.`);
+    },
+  };
 }
 
 function VisibleSwitch({ type }: { type: TicketType }) {

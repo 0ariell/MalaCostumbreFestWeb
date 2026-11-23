@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/Icon';
 import { benefitLink } from '@/lib/data/supabase/benefits';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { PageHeader } from './shared';
+import { useConfirmDelete } from '@/components/ui/useConfirm';
 import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
 
 /**
@@ -186,6 +187,15 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
   async function setSetting(patch: Record<string, string>) {
     if (report(await api.updateSettings(patch), 'Guardado')) onChange();
   }
+  // Borrar un objetivo: solo si nadie lo ganó (si no, el servidor se niega y se pausa con el interruptor).
+  const { confirmDelete, dialog } = useConfirmDelete();
+  async function remove(g: Goal) {
+    if (!await confirmDelete({ what: 'el objetivo', detail: <>Vender <b className="text-ink">{g.minCount}</b> entradas ({name(g.promoterId)}). Si alguna pública ya lo ganó, no se puede borrar: pausalo.</> })) return;
+    setToggling(g.id);
+    const r = await sales.deleteGoal(g.id);
+    setToggling(null);
+    if (report(r, 'Objetivo borrado')) onChange();
+  }
 
   return (
     <section aria-labelledby="configurar-objetivos-t" id="configurar-objetivos" className="scroll-mt-20">
@@ -198,7 +208,10 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
               {goals.map((g) => (
                 <ListRow key={g.id}>
                   <span className={g.active ? '' : 'text-faint line-through'}><b className="num">{g.minCount}</b> entradas → <b className="num">{g.reward>0 ? money(g.reward) : ''}{g.reward>0 && g.rewardTicketTypeId ? ' + ' : ''}{g.rewardTicketTypeId ? `${g.rewardQuantity??1} × ${db.ticketTypes.find((t) => t.id===g.rewardTicketTypeId)?.name??'Mesa o entrada'}` : ''}</b> <span className="text-[13px] text-muted">· {name(g.promoterId)}</span></span>
-                  <Switch checked={g.active} busy={toggling === g.id} onChange={() => toggle(g)} label={`Objetivo de ${g.minCount} entradas (${name(g.promoterId)})`} on="Activo" off="Pausado" />
+                  <span className="flex items-center gap-1">
+                    <Switch checked={g.active} busy={toggling === g.id} onChange={() => toggle(g)} label={`Objetivo de ${g.minCount} entradas (${name(g.promoterId)})`} on="Activo" off="Pausado" />
+                    <button type="button" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-bad-ink disabled:cursor-not-allowed" disabled={toggling === g.id} onClick={() => void remove(g)} aria-label={`Borrar el objetivo de ${g.minCount} entradas (${name(g.promoterId)})`} title="Borrar objetivo"><Icon name="trash" size={18} /></button>
+                  </span>
                 </ListRow>
               ))}
             </div>
@@ -237,6 +250,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
           </div>
         </details>
       </div>
+      {dialog}
     </section>
   );
 }

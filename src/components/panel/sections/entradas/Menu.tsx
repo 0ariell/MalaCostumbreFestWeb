@@ -55,9 +55,10 @@ export function Menu({ label, items, variant = 'icon', text }: { label: string; 
       {open && (
         <div role="menu" aria-label={label} className="mc-menu-list" data-up={up || undefined} onKeyDown={keys}>
           {items.map((it) => (
-            <button key={it.key} type="button" role="menuitem" disabled={it.disabled} data-danger={it.danger || undefined}
+            // Deshabilitada con aria-disabled (no disabled): se puede recorrer con el teclado y leer por qué no se puede.
+            <button key={it.key} type="button" role="menuitem" aria-disabled={it.disabled || undefined} data-danger={it.danger || undefined}
               // El foco vuelve al botón antes de abrir una hoja: al cerrarla, el navegador lo devuelve ahí.
-              onClick={() => { setOpen(false); btn.current?.focus(); it.onSelect(); }}>
+              onClick={() => { if (it.disabled) return; setOpen(false); btn.current?.focus(); it.onSelect(); }}>
               <Icon name={it.icon} size={18} />
               <span className="min-w-0">
                 <span className="block font-semibold">{it.label}</span>

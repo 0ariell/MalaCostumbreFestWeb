@@ -1,4 +1,4 @@
-import { useConfirm } from '@/components/ui/useConfirm';
+import { useConfirm, useConfirmDelete } from '@/components/ui/useConfirm';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useCallback, useEffect, useState } from 'react';
 import { useDB } from '@/lib/data';
@@ -10,6 +10,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report, toast } from '@/components/ui/toast';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { PageHeader } from './shared';
+import { Icon } from '@/components/ui/Icon';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /**
@@ -143,6 +144,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
 
 function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
   const { confirm, dialog } = useConfirm();
+  const { confirmDelete, dialog: deleteDialog } = useConfirmDelete();
   const claimed = b.links.filter((l) => l.claimedBy).length;
   const redeemed = b.links.filter((l) => l.redeemedAt).length;
   const free = b.links.filter((l) => !l.claimedBy && !l.revoked);
@@ -163,6 +165,16 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
     const picked = live.filter((l) => sel.has(l.id) && !l.claimedBy);
     if (!picked.length) return toast('Los elegidos ya fueron reclamados: no hay links libres para copiar.', 'bad');
     copyLinks(picked.map((l) => benefitLink(l.token)));
+  }
+  // Borrar: solo si nadie reclamó ningún link. Si ya lo usaron, queda en el historial (se anulan los libres).
+  const used = b.links.filter((l) => l.claimedBy || l.redeemedAt).length;
+  const [deleting, setDeleting] = useState(false);
+  async function remove() {
+    if (!await confirmDelete({ what: 'el beneficio', detail: <><b className="text-ink">{b.title}</b> y {b.links.length === 1 ? 'su link' : `sus ${b.links.length} links`}: quien tenga uno ya no lo va a poder reclamar.</> })) return;
+    setDeleting(true);
+    const ok = report(await benefits.remove(b.id), `${b.title} borrado`);
+    setDeleting(false);
+    if (ok) onChange();
   }
   /** Uno solo: con el mensaje adelante. Varios: uno por párrafo y sin el mensaje (avisa). */
   function copyLinks(links: string[]) {
@@ -192,11 +204,18 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
           </ListRow>
         ))}
       </details>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3">
+        <Button size="sm" variant="ghost" className={used ? '' : 'text-bad-ink'} disabled={used > 0} loading={deleting} onClick={() => void remove()}>
+          <Icon name="trash" size={16} /> Borrar beneficio
+        </Button>
+        <span className="text-[13px] text-muted">{used ? `Ya ${used === 1 ? 'reclamaron 1 link' : `reclamaron ${used} links`}: queda en el historial. Anulá los libres para cerrarlo.` : 'Nadie lo reclamó todavía: se puede borrar.'}</span>
+      </div>
       <BulkBar sel={sel} noun="links">
         <Button size="sm" variant="secondary" onClick={copyMany}>Copiar</Button>
         <Button size="sm" variant="danger" loading={bulkBusy} onClick={revokeMany}>Anular</Button>
       </BulkBar>
       {dialog}
+      {deleteDialog}
     </Card>
   );
 }

@@ -68,6 +68,11 @@ export const benefits = {
     const r = await call('POST', 'rpc/revoke_benefit_link', { p_link: linkId });
     return r.ok ? ok(undefined) : r;
   },
+  /** Borrar un beneficio que nadie reclamó (se lleva sus links libres). El servidor se niega si alguno se usó. */
+  async remove(id: string): Promise<Result> {
+    const r = await call('POST', 'rpc/owner_delete_benefit', { p_benefit: id });
+    return r.ok ? ok(undefined) : r;
+  },
   async preview(token: string): Promise<Result<BenefitPreview>> {
     const r = await call<Record<string, any>>('POST', 'rpc/benefit_preview', { p_token: token }, false);
     if (!r.ok) return r;

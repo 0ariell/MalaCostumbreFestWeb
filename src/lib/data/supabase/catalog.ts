@@ -325,15 +325,18 @@ export const catalog = {
     return done(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: inList(clean), select: 'dni' }));
   },
 
-  // --- Borrar lo cargado por error -------------------------------------------
-  async deleteTicketType(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'ticket_types', { id: `eq.${id}`, select: 'id' }));
+  // --- Borrar (DESIGN.md "CRUD + archivar") ------------------------------------
+  // Solo por funciones del servidor: exigen dueño, se niegan si hay ventas o historial (el mensaje dice qué hacer)
+  // y quedan en la auditoría. El DELETE directo por REST está cerrado.
+  /** Borra una entrada sin ventas con todas sus tandas. Hay que mandar el nombre que escribió el dueño. */
+  async deleteTicketType(id: string, confirmName: string): Promise<Result> {
+    return rpc('owner_delete_ticket_type', { p_type: id, p_confirm_name: confirmName });
   },
   async deleteBatch(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'batches', { id: `eq.${id}`, select: 'id' }));
+    return rpc('owner_delete_batch', { p_batch: id });
   },
   async deleteProduct(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'bar_products', { id: `eq.${id}`, select: 'id' }));
+    return rpc('owner_delete_bar_product', { p_product: id });
   },
   // --- Respaldo ----------------------------------------------------------------
   async backupExport(): Promise<Result<unknown>> {
