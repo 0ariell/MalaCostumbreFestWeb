@@ -122,8 +122,7 @@ begin
   return old;
 end $$;
 revoke all on function private.trg_keep_one_owner_on_delete() from public, anon, authenticated;
-drop trigger if exists event_roles_keep_one_owner_del on public.event_roles;
-create trigger event_roles_keep_one_owner_del before delete on public.event_roles
+create or replace trigger event_roles_keep_one_owner_del before delete on public.event_roles
   for each row execute function private.trg_keep_one_owner_on_delete();
 
 -- ---------------------------------------------------------------------------
@@ -157,10 +156,8 @@ begin
   return new;
 end $$;
 revoke all on function private.trg_team_removed_guard() from public, anon, authenticated;
-drop trigger if exists event_roles_team_removed on public.event_roles;
-create trigger event_roles_team_removed before insert on public.event_roles for each row execute function private.trg_team_removed_guard();
-drop trigger if exists promoters_team_removed on public.promoters;
-create trigger promoters_team_removed before insert on public.promoters for each row execute function private.trg_team_removed_guard();
+create or replace trigger event_roles_team_removed before insert on public.event_roles for each row execute function private.trg_team_removed_guard();
+create or replace trigger promoters_team_removed before insert on public.promoters for each row execute function private.trg_team_removed_guard();
 
 -- Igual que en 20261123184020, con la marca "compartiendo" alrededor de la copia.
 create or replace function private.share_role() returns trigger
