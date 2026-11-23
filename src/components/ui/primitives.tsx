@@ -205,12 +205,13 @@ export function ListRow({ children, className = '' }: { children: ReactNode; cla
 }
 
 /** Interruptor encendido/apagado (se guarda al tocarlo). El texto dice el estado, no solo el color. */
-export function Switch({ checked, onChange, label, busy, disabled, on = 'Habilitada', off = 'Apagada' }: { checked: boolean; onChange: (v: boolean) => void; label: string; busy?: boolean; disabled?: boolean; on?: string; off?: string }) {
+export function Switch({ checked, onChange, label, busy, disabled, on = 'Habilitada', off = 'Apagada', size }: { checked: boolean; onChange: (v: boolean) => void; label: string; busy?: boolean; disabled?: boolean; on?: string; off?: string; size?: 'sm' }) {
+  const sm = size === 'sm';
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled || busy} onClick={() => onChange(!checked)}
-      className="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full text-[13px] font-semibold text-muted disabled:cursor-wait disabled:opacity-60">
-      <span className={`relative h-6 w-10 rounded-full transition-colors ${checked ? 'bg-ok' : 'bg-surface-3 ring-1 ring-line-strong'}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      className={`group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted disabled:opacity-60 ${busy ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'} ${sm ? 'text-[12px]' : 'text-[13px]'}`}>
+      <span className={`relative rounded-full transition-colors ${sm ? 'h-5 w-8' : 'h-6 w-10'} ${checked ? 'bg-ok' : 'bg-surface-3 ring-1 ring-line-strong'}`}>
+        <span className={`absolute top-0.5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${sm ? 'size-4' : 'size-5'} ${checked ? (sm ? 'left-[14px]' : 'left-[18px]') : 'left-0.5'}`} />
       </span>
       <span className={checked ? 'text-ok-ink' : ''}>{checked ? on : off}</span>
     </button>

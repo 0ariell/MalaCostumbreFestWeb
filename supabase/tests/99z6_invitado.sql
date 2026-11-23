@@ -117,12 +117,24 @@ select set_config('request.jwt.claim.sub', :'bar', true);
 select pg_temp.check(pg_temp.err(format('select owner_guest_set_scopes(%L, %L, %L)', :'ev', :'g', '{ventas}')) like 'Solo un dueño%', 'la barra no cambia interruptores');
 select pg_temp.check(pg_temp.err(format('select guest_view(%L)', :'ev')) like 'No tenés acceso%', 'quien no es invitado no usa guest_view');
 
--- El dueño prende "ventas".
+select pg_temp.check(pg_temp.err(format('select owner_guest_set_access(%L, %L, %L, %L)', :'ev', :'g', '{ventas}', '{ventas_plata}')) like 'Solo un dueño%', 'la barra no usa owner_guest_set_access');
+reset role;
+-- Todas las claves de un jsonb, a cualquier profundidad (para probar que un monto no viaja ni escondido en una lista).
+create or replace function pg_temp.keys(j jsonb) returns text[] language sql as $$
+  select coalesce(array_agg(distinct k), '{}') from jsonb_path_query(j, '$.** ? (@.type() == "object")') o, jsonb_object_keys(o) k
+$$;
+
+-- El dueño prende "ventas" (con la función de antes: compatible; sin detalles = solo cantidades).
+set role authenticated;
 select set_config('request.jwt.claim.sub', :'owner', true);
 select pg_temp.check(pg_temp.err(format('select owner_guest_set_scopes(%L, %L, %L)', :'ev', :'g', '{todo}')) like 'Permiso desconocido%', 'solo los 4 interruptores');
 select pg_temp.check(pg_temp.err(format('select owner_guest_set_scopes(%L, %L, %L)', :'ev', :'bar', '{ventas}')) like 'Esa persona no es invitada%', 'solo a invitados');
+select pg_temp.check(pg_temp.err(format('select owner_guest_set_access(%L, %L, %L, %L)', :'ev', :'g', '{ventas}', '{todo}')) like 'Permiso desconocido%', 'solo los detalles conocidos');
+select pg_temp.check(pg_temp.err(format('select owner_guest_set_access(%L, %L, %L, null)', :'ev', :'g', '{ventas}')) like 'Permiso desconocido%', 'detalles null: no');
+select pg_temp.check(pg_temp.err(format('select owner_guest_set_access(%L, %L, %L, %L)', :'ev', :'bar', '{ventas}', '{}')) like 'Esa persona no es invitada%', 'set_access: solo a invitados');
 select pg_temp.check(owner_guest_set_scopes(:'ev', :'g', '{ventas,ventas}') = '["ventas"]'::jsonb, 'prende ventas');
-select pg_temp.check((select count(*) from jsonb_array_elements(owner_guest_list(:'ev')) x where x->>'user_id' = :'g' and x->'scopes' = '["ventas"]'::jsonb) = 1, 'la lista del dueño lo muestra');
+select pg_temp.check((select count(*) from jsonb_array_elements(owner_guest_list(:'ev')) x where x->>'user_id' = :'g' and x->'scopes' = '["ventas"]'::jsonb and x->'details' = '[]'::jsonb) = 1,
+  'la lista del dueño lo muestra, con sus detalles');
 select transactions_summary(:'ev', 'entradas', null, null, 'dia') as tx \gset
 select qr_scans_summary(:'ev', null, null, 'hora') as qs \gset
 select bar_summary(:'ev') as bs \gset
@@ -130,47 +142,120 @@ reset role;
 select coalesce(sum(total + coalesce(balance_paid, 0)), 0) + (select coalesce(sum(amount), 0) from outside_sales where event_id = :'ev') as gross
   from orders where event_id = :'ev' and status = 'pagada' \gset
 select count(*) as sold from tickets where event_id = :'ev' and status <> 'anulada' \gset
+select count(*) as norders from orders where event_id = :'ev' and status = 'pagada' \gset
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'g', true);
 select guest_view(:'ev') as gv \gset
 select pg_temp.check((:'gv'::jsonb ? 'ventas') and not (:'gv'::jsonb ?| array['ingreso', 'barra']), 'con ventas ve solo ventas');
-select pg_temp.check((:'gv'::jsonb->'ventas'->>'recaudado')::bigint = :gross and :gross > 0, 'recaudado igual al Inicio del dueño');
-select pg_temp.check((:'gv'::jsonb->'ventas'->>'vendidas')::bigint = :sold, 'vendidas igual al Inicio del dueño');
-select pg_temp.check((select jsonb_agg(x - 'personas' order by n) from jsonb_array_elements(:'gv'::jsonb->'ventas'->'por_tipo') with ordinality as t(x, n)) = :'tx'::jsonb->'por_tipo',
-  'por tipo igual a Transacciones');
-select pg_temp.check(:'gv'::jsonb->'ventas'->'por_publica' = :'tx'::jsonb->'por_publica', 'por pública igual a Transacciones');
-select pg_temp.check(:'gv'::jsonb->'ventas'->'por_dia' = :'tx'::jsonb->'serie', 'por día igual a Transacciones');
+select pg_temp.check(not (pg_temp.keys(:'gv'::jsonb) && array['recaudado', 'monto', 'por_fuera', 'devuelto']), 'ventas sin plata: ninguna clave de monto, en ningún nivel');
+select pg_temp.check((:'gv'::jsonb->'ventas'->>'vendidas')::bigint = :sold and (:'gv'::jsonb->'ventas'->>'compras')::bigint = :norders, 'sin plata: vendidas y compras igual al Inicio');
+select pg_temp.check(jsonb_array_length(:'gv'::jsonb->'ventas'->'por_tipo') > 0 and (:'gv'::jsonb->'ventas'->'por_tipo'->0) ?& array['nombre', 'cantidad', 'personas'], 'sin plata: por tipo con cantidad y personas');
+select pg_temp.check((:'gv'::jsonb->'ventas'->'por_publica'->0) ?& array['nombre', 'cantidad', 'personas'], 'sin plata: por pública con cantidad y personas');
+select pg_temp.check(coalesce((select bool_and((a->>'cantidad')::int >= (b->>'cantidad')::int)
+  from jsonb_array_elements(:'gv'::jsonb->'ventas'->'por_tipo') with ordinality x(a, i)
+  join jsonb_array_elements(:'gv'::jsonb->'ventas'->'por_tipo') with ordinality y(b, j) on j = i + 1), true), 'sin plata: ordena por cantidad, no por monto');
+select pg_temp.check(:'gv'::jsonb->'details' = '[]'::jsonb, 'sin detalles');
 select pg_temp.check(pg_temp.err(format('select guest_buyers(%L)', :'ev')) like 'No tenés acceso%', 'con ventas no ve compradores');
 select pg_temp.check(not (guest_view(:'ev2') ? 'ventas'), 'en la otra fecha no tiene nada prendido');
 select pg_temp.check(pg_temp.err(format('select guest_view(%L)', :'ev3')) like 'No tenés acceso%', 'no ve una fecha a la que no lo invitaron');
 select pg_temp.check((select count(*) from orders) = 0, 'aun con ventas prendido, no lee la tabla de compras');
+select pg_temp.check(pg_temp.err(format('select owner_guest_set_access(%L, %L, %L, %L)', :'ev', :'g', '{ventas}', '{ventas_plata}')) like 'Solo un dueño%', 'no se prende la plata solo');
+
+-- Con ventas_plata: los mismos números que el panel del dueño.
+select set_config('request.jwt.claim.sub', :'owner', true);
+select pg_temp.check(owner_guest_set_access(:'ev', :'g', '{ventas}', '{ventas_plata,ventas_plata}') = '{"scopes": ["ventas"], "details": ["ventas_plata"]}'::jsonb, 'prende la plata de ventas');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_view(:'ev') as gv \gset
+select pg_temp.check(pg_temp.keys(:'gv'::jsonb->'ventas') @> array['recaudado', 'monto', 'por_fuera', 'devuelto'], 'con plata: trae los montos');
+select pg_temp.check((:'gv'::jsonb->'ventas'->>'recaudado')::bigint = :gross and :gross > 0, 'recaudado igual al Inicio del dueño');
+select pg_temp.check((:'gv'::jsonb->'ventas'->>'vendidas')::bigint = :sold, 'vendidas igual al Inicio del dueño');
+select pg_temp.check((select jsonb_agg(x - 'personas' order by n) from jsonb_array_elements(:'gv'::jsonb->'ventas'->'por_tipo') with ordinality as t(x, n)) = :'tx'::jsonb->'por_tipo',
+  'por tipo igual a Transacciones');
+select pg_temp.check((select jsonb_agg(x - 'personas' order by n) from jsonb_array_elements(:'gv'::jsonb->'ventas'->'por_publica') with ordinality as t(x, n)) = :'tx'::jsonb->'por_publica',
+  'por pública igual a Transacciones');
+select pg_temp.check(:'gv'::jsonb->'ventas'->'por_dia' = :'tx'::jsonb->'serie', 'por día igual a Transacciones');
+select pg_temp.check(:'gv'::jsonb->'details' = '["ventas_plata"]'::jsonb, 'devuelve los detalles efectivos');
+
+-- Un detalle sin su bloque principal no muestra nada; barra_pagos sin barra_plata tampoco.
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_access(:'ev', :'g', '{barra}', '{ventas_plata,ingreso_hora,ingreso_puertas,barra_pagos,barra_productos,barra_detalle,comp_nombre,comp_dni}');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_view(:'ev') as gv \gset
+select pg_temp.check(not (:'gv'::jsonb ?| array['ventas', 'ingreso']), 'detalles sin su bloque: ni ventas ni ingreso');
+select pg_temp.check(:'gv'::jsonb->'details' = '["barra_productos", "barra_detalle"]'::jsonb, 'efectivos: solo los de barra, y sin pagos (falta la plata)');
+select pg_temp.check(not (pg_temp.keys(:'gv'::jsonb) && array['total', 'monto', 'efectivo', 'transferencia', 'saldo', 'beneficios']), 'barra_pagos sin barra_plata: ningún monto');
+select pg_temp.check((:'gv'::jsonb->'barra') ?& array['ventas', 'anuladas', 'por_producto', 'por_barra', 'por_hora'], 'barra: cantidades, productos y detalle');
+select pg_temp.check(pg_temp.err(format('select guest_buyers(%L)', :'ev')) like 'No tenés acceso%', 'comp_* sin compradores: no ve compradores');
+-- Solo el principal de barra e ingreso: solo cuántas y el total.
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_access(:'ev', :'g', '{barra,ingreso}', '{}');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_view(:'ev') as gv \gset
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(:'gv'::jsonb->'barra') k) = array['anuladas', 'ventas'], 'barra principal: solo cuántas ventas y anuladas');
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(:'gv'::jsonb->'ingreso') k) = array['adentro', 'capacidad', 'entraron', 'primera', 'ultima', 'ultimos_15', 'vendidas'],
+  'ingreso principal: solo el total');
+-- ingreso_hora sin ingreso_puertas: el gráfico sin rechazos.
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_access(:'ev', :'g', '{ingreso}', '{ingreso_hora}');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_view(:'ev') as gv \gset
+select pg_temp.check((:'gv'::jsonb->'ingreso') ? 'por_hora' and not (pg_temp.keys(:'gv'::jsonb) && array['rechazos', 'lecturas', 'sin_senal', 'por_puesto']), 'por hora sin rechazos ni puestos');
 reset role;
 
--- Ingreso, barra y compradores.
+-- Ingreso, barra y compradores con todos los detalles: los mismos números que el panel del dueño.
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'owner', true);
-select owner_guest_set_scopes(:'ev', :'g', '{compradores,barra,ingreso}');
+select owner_guest_set_access(:'ev', :'g', '{compradores,barra,ingreso}', '{comp_tel,ingreso_hora,ingreso_puertas,barra_plata,barra_pagos,barra_productos,barra_detalle,comp_nombre,comp_dni,comp_mail}');
 select set_config('request.jwt.claim.sub', :'g', true);
 select guest_view(:'ev') as gv \gset
 select pg_temp.check(not (:'gv'::jsonb ? 'ventas') and (:'gv'::jsonb ?& array['ingreso', 'barra']), 'apagar ventas la saca');
 select pg_temp.check(:'gv'::jsonb->'scopes' = '["ingreso", "barra", "compradores"]'::jsonb, 'interruptores en orden fijo');
+select pg_temp.check(:'gv'::jsonb->'details' = '["ingreso_hora", "ingreso_puertas", "barra_plata", "barra_pagos", "barra_productos", "barra_detalle", "comp_nombre", "comp_dni", "comp_mail", "comp_tel"]'::jsonb,
+  'detalles en orden fijo');
 select pg_temp.check((:'gv'::jsonb->'ingreso'->>'entraron') = (:'qs'::jsonb->>'entraron') and (:'gv'::jsonb->'ingreso'->>'adentro') = (:'qs'::jsonb->>'adentro')
   and (:'gv'::jsonb->'ingreso'->>'rechazos') = (:'qs'::jsonb->>'rechazos') and :'gv'::jsonb->'ingreso'->'por_hora' = :'qs'::jsonb->'serie', 'ingreso igual a Escaneos de QR');
 select pg_temp.check(not (:'gv'::jsonb->'ingreso' ? 'por_quien'), 'no ve quién escaneó');
 select pg_temp.check((:'gv'::jsonb->'barra'->>'total') = (:'bs'::jsonb->>'total') and (:'gv'::jsonb->'barra'->>'efectivo') = (:'bs'::jsonb->>'cash')
   and (:'gv'::jsonb->'barra'->>'saldo') = (:'bs'::jsonb->>'wallet') and (:'gv'::jsonb->'barra'->>'total')::int > 0, 'barra igual al resumen de barra');
+select pg_temp.check((:'gv'::jsonb->'barra'->'por_producto'->0) ? 'monto', 'con plata: monto por producto');
 select pg_temp.check(not (:'gv'::jsonb->'barra' ? 'stations'), 'no ve cierres de caja');
 select guest_buyers(:'ev') as gb \gset
 select pg_temp.check((:'gb'::jsonb->>'total')::int > 0, 've compradores');
-select pg_temp.check((:'gb'::jsonb->'rows'->0) ?& array['name', 'dni', 'email', 'phone', 'entradas', 'tipos'], 'con nombre, DNI, mail y teléfono');
+select pg_temp.check((:'gb'::jsonb->'rows'->0) ?& array['name', 'dni', 'email', 'phone', 'entradas', 'tipos', 'code'], 'con nombre, DNI, mail y teléfono');
+select pg_temp.check(:'gb'::jsonb->'fields' = '["name", "dni", "email", "phone"]'::jsonb, 'dice qué campos manda');
 select pg_temp.check(not ((:'gb'::jsonb->'rows'->0) ? 'total'), 'compradores no trae importes');
 select pg_temp.check(jsonb_array_length(guest_buyers(:'ev', '', 2, 0)->'rows') <= 2, 'paginado');
-select pg_temp.check((guest_buyers(:'ev', (:'gb'::jsonb->'rows'->0->>'dni'))->>'total')::int >= 1, 'busca por DNI');
+select (:'gb'::jsonb->'rows'->0->>'dni') as buyer_dni, (:'gb'::jsonb->'rows'->0->>'code') as buyer_code \gset
+select pg_temp.check((guest_buyers(:'ev', :'buyer_dni')->>'total')::int >= 1, 'con comp_dni: busca por DNI');
 select pg_temp.check((guest_buyers(:'ev', 'zzz-nadie-%')->>'total')::int = 0, 'busca sin comodines');
 select pg_temp.check(pg_temp.err(format('select guest_buyers(%L)', :'ev2')) like 'No tenés acceso%', 'compradores de otra fecha: no');
 reset role;
-select pg_temp.check((:'gb'::jsonb->>'total')::int = (select count(*) from orders where event_id = :'ev' and status = 'pagada'), 'cuenta todas las compras pagadas');
+select pg_temp.check((:'gb'::jsonb->>'total')::int = :norders, 'cuenta todas las compras pagadas');
+
+-- Compradores sin datos personales: solo código, entradas, tipos y fecha. La búsqueda no mira lo que no ve.
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_access(:'ev', :'g', '{compradores}', '{}');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_buyers(:'ev') as gb \gset
+select pg_temp.check((:'gb'::jsonb->>'total')::int = :norders, 'sin campos: igual ve todas las compras');
+select pg_temp.check(not (pg_temp.keys(:'gb'::jsonb) && array['name', 'dni', 'email', 'phone']), 'sin campos: ni la clave de nombre, DNI, mail ni teléfono');
+select pg_temp.check((:'gb'::jsonb->'rows'->0) ?& array['id', 'code', 'at', 'entradas', 'tipos'], 'sin campos: código, fecha, entradas y tipos');
+select pg_temp.check(:'gb'::jsonb->'fields' = '[]'::jsonb, 'sin campos: lista vacía');
+select pg_temp.check((guest_buyers(:'ev', :'buyer_dni')->>'total')::int = 0, 'sin comp_dni: buscar por DNI no encuentra a nadie');
+select pg_temp.check((guest_buyers(:'ev', :'buyer_code')->>'total')::int >= 1, 'el código de compra siempre se busca');
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_access(:'ev', :'g', '{compradores}', '{comp_dni}');
+select set_config('request.jwt.claim.sub', :'g', true);
+select guest_buyers(:'ev', :'buyer_dni') as gb \gset
+select pg_temp.check((:'gb'::jsonb->>'total')::int >= 1 and pg_temp.keys(:'gb'::jsonb->'rows') && array['dni'] and not (pg_temp.keys(:'gb'::jsonb->'rows') && array['name', 'email', 'phone']),
+  'con comp_dni: encuentra y trae solo el DNI');
+-- owner_guest_set_scopes (versión anterior) cambia solo los bloques y conserva los detalles.
+select set_config('request.jwt.claim.sub', :'owner', true);
+select owner_guest_set_scopes(:'ev', :'g', '{compradores,barra}');
+select pg_temp.check((select x->'details' from jsonb_array_elements(owner_guest_list(:'ev')) x where x->>'user_id' = :'g') = '["comp_dni"]'::jsonb, 'set_scopes conserva los detalles');
+reset role;
 
 -- Revocar (como cualquier acceso: active = false, sin borrar).
 set role authenticated;
@@ -181,12 +266,28 @@ select pg_temp.check(pg_temp.err(format('select guest_view(%L)', :'ev')) like 'N
 select pg_temp.check(pg_temp.err(format('select guest_buyers(%L)', :'ev')) like 'No tenés acceso%', 'revocado no ve compradores');
 select pg_temp.check((select count(*) from jsonb_array_elements(my_events()) e where e->>'id' = :'ev') = 0, 'revocado: la fecha sale de su lista');
 reset role;
-select pg_temp.check((select count(*) from audit_log where action = 'invitado.permisos' and event_id = :'ev') = 2, 'cada cambio de interruptores queda auditado');
-select pg_temp.check((select detail->'despues' from audit_log where action = 'invitado.permisos' and event_id = :'ev' order by id desc limit 1) = '["ingreso", "barra", "compradores"]'::jsonb, 'la auditoría guarda antes y después');
-select pg_temp.check((select scopes <> '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'revocado conserva los interruptores guardados');
--- Volver a darle acceso: arranca con todo apagado (no recupera los interruptores de antes).
-reset role;
+select pg_temp.check((select count(*) from audit_log where action = 'invitado.permisos' and event_id = :'ev') = 9, 'cada cambio de interruptores queda auditado');
+select pg_temp.check((select detail from audit_log where action = 'invitado.permisos' and event_id = :'ev' order by id desc limit 1)
+  = '{"antes": {"scopes": ["compradores"], "details": ["comp_dni"]}, "despues": {"scopes": ["barra", "compradores"], "details": ["comp_dni"]}}'::jsonb,
+  'la auditoría guarda antes y después de bloques y detalles');
+select pg_temp.check((select scopes <> '{}' and details <> '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'revocado conserva lo guardado');
+-- Volver a darle acceso: arranca con todo apagado, bloques y detalles (no recupera lo de antes).
 update event_roles set active = true where user_id = :'g' and event_id = :'ev' and role = 'invitado';
-select pg_temp.check((select coalesce(scopes, '{}') = '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'reactivado arranca sin interruptores');
+select pg_temp.check((select scopes = '{}' and details = '{}' from guest_access where user_id = :'g' and event_id = :'ev'), 'reactivado arranca sin bloques ni detalles');
+
+-- Compatibilidad: una fila de antes de los detalles (con bloques prendidos) recibe todos los detalles de esos bloques.
+-- Se simula la base vieja renombrando la columna (dentro de esta transacción, que se deshace) y volviendo a correr la
+-- migración. Cuando la migración pase a supabase/migrations/, actualizar esta ruta.
+update guest_access set scopes = '{ventas,compradores}', details = '{}' where user_id = :'g' and event_id = :'ev';
+insert into guest_access (event_id, user_id, scopes) values (:'ev2', :'g', '{}');
+alter table guest_access rename column details to details_antes;
+\ir ../migrations/20261123191620_invitado_detalles.sql
+select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev') = '{ventas_plata,comp_nombre,comp_dni,comp_mail,comp_tel}',
+  'compatibilidad: quien veía ventas y compradores sigue viendo todo');
+select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev2') = '{}', 'compatibilidad: sin bloques, sin detalles');
+-- Volver a correrla no vuelve a prender nada.
+update guest_access set details = '{}' where user_id = :'g' and event_id = :'ev';
+\ir ../migrations/20261123191620_invitado_detalles.sql
+select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev') = '{}', 'la compatibilidad corre una sola vez');
 rollback;
 \echo 'OK: rol invitado'
