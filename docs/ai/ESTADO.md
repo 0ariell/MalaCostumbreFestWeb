@@ -17,7 +17,7 @@ Varias fechas quedó terminado (resumen en `HISTORIAL.md`, misión 5; plan en `d
 
 ## Autorización general del dueño (2026-10-26)
 "Te autorizo a todo": push, PR, merge, deploy, migraciones y producción sin frenar a preguntar (el dueño no está).
-Siguen las reglas duras de `AGENTS.md` (nada de DROP/DELETE/TRUNCATE, secretos ni protecciones) y nunca `gpt-6-astra`.
+Siguen las reglas duras de `AGENTS.md` (un agente no borra datos por su cuenta; borrar es solo acción de dueño desde el panel, ver AGENTS.md; nada de secretos ni protecciones) y nunca `gpt-6-astra`.
 Todo lo que toque producción se anota abajo en "Cambios en producción" con riesgo y cómo volver atrás.
 
 ## Misión vigente (2026-10-26): auditar, arreglar y mejorar el sistema de RRPP
