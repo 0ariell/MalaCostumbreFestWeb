@@ -10,6 +10,13 @@
   font-display: swap;
   src: url('/fonts/archivo-es.woff2') format('woff2');
 }
+/* Fuentes de títulos que el dueño puede elegir en "Editar la web" (OFL, subconjunto latino, servidas desde la web porque la
+   seguridad no deja traerlas de afuera). Una @font-face no se descarga hasta que algo la usa: solo baja la elegida. */
+@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/anton-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bebas-neue-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/unbounded-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Syne'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/syne-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Dela Gothic One'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/dela-gothic-one-latin.woff2') format('woff2'); }
 
 /*
  * Sistema visual · docs/02-diseno.md
@@ -302,7 +309,14 @@
     --color-line-strong: rgb(214 204 255 / 0.28);
     --color-muted: #b3abc4;
     --color-faint: #958ca8;
-    background: #000;
+    /* Fuentes de títulos ("Editar la web"): `--web-title-font` apunta a una de estas cuando hay tema propio. */
+    --font-title-archivo: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --font-title-anton: "Anton", "Archivo", sans-serif;
+    --font-title-bebas: "Bebas Neue", "Archivo", sans-serif;
+    --font-title-unbounded: "Unbounded", "Archivo", sans-serif;
+    --font-title-syne: "Syne", "Archivo", sans-serif;
+    --font-title-dela: "Dela Gothic One", "Archivo", sans-serif;
+    background: var(--color-bg);
   }
 }
 
@@ -320,8 +334,18 @@
   .board-prose h2 { font-stretch: 62%; font-weight: 800; text-transform: uppercase; line-height: 0.95; font-size: 28px; color: #fff; margin-top: 2.5rem; margin-bottom: 0.5rem; }
   /* Voz de flyer: Archivo angosto y pesado, en mayúsculas (como el texto de los flyers de la fiesta) */
   .flyer { font-stretch: 62%; font-weight: 800; text-transform: uppercase; line-height: 0.9; letter-spacing: -0.005em; text-wrap: balance; }
+  /* Con otra fuente de títulos elegida: esa familia, sin el ancho de Archivo ni negrita inventada por el navegador. */
+  body.web :is(.flyer, .display) { font-family: var(--web-title-font, inherit); }
+  body.web[data-title-font] :is(.flyer, .display) { font-stretch: normal; font-synthesis: none; letter-spacing: 0; overflow-wrap: break-word; hyphens: auto; }
+  /* Las anchas ocupan mucho más que Archivo angosto: se achican en proporción para que los títulos y precios entren igual. */
+  body.web[data-title-font="unbounded"] .flyer, body.web[data-title-font="dela"] .flyer { zoom: .7; letter-spacing: -0.01em; line-height: 0.98; }
+  body.web[data-title-font="syne"] .flyer { zoom: .82; line-height: 0.95; }
+  body.web[data-title-font="anton"] .flyer { zoom: .88; }
+  /* "Preguntas" va en una columna angosta: con las anchas se achica un poco más para no cortar la palabra. */
+  body.web[data-title-font="unbounded"] [data-web-long-title], body.web[data-title-font="dela"] [data-web-long-title] { zoom: .5; }
+  body.web[data-title-font="syne"] [data-web-long-title] { zoom: .7; }
   /* Placa: lo importante de la pantalla (la tanda que se vende, el QR, el total). Blanca, texto negro. */
-  .plate { background: #fff; color: #0b0812; border-radius: 18px; }
+  .plate { background: #fff; color: #0b0812; border-radius: min(18px, var(--web-btn-radius, 18px)); }
   .plate .muted { color: rgb(11 8 18 / 0.62); }
   /* Marco del board: cuatro esquinas finas, como en el arte de la marca */
   .board-frame { position: relative; }
@@ -343,6 +367,22 @@
 }
 /* Portada responsive: el celular no lleva esquinas decorativas. */
 @media (max-width: 1023px) { .board-frame::before { display: none; } }
+/* Fondo de imagen o video ("Editar la web"): fijo detrás de todo, oscurecido con `--web-dim` para que el texto se lea. */
+.web-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.web-backdrop > img, .web-backdrop > video { width: 100%; height: 100%; object-fit: cover; }
+.web-backdrop::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg) var(--web-dim, 40%), transparent); }
+body.web-has-bg > :is(main, footer, [data-web-marquee]) { position: relative; }
+body.web-has-bg .web-surface { background-color: transparent; }
+/* Fondo claro ("Editar la web"): la web está pensada sobre negro, así que lo oscuro fijo pasa a tonos del fondo. */
+body.web[data-tone="light"] .smoke { background: var(--color-bg); }
+body.web[data-tone="light"] .logo-blend { mix-blend-mode: multiply; filter: invert(1) hue-rotate(180deg); }
+body.web[data-tone="light"] :is(.web-card, .web-card-glass, .sold-card, .web-dock) { background: color-mix(in srgb, #000 5%, var(--color-bg)); box-shadow: 0 10px 30px rgb(0 0 0 / .08); }
+body.web[data-tone="light"] :is(.bg-\[\#17111f\], .bg-\[\#100d16\]) { background-color: color-mix(in srgb, #000 5%, var(--color-bg)); }
+body.web[data-tone="light"] .night-pill-venue { color: var(--color-muted); }
+body.web[data-tone="light"] :is(.account-enter, .night-pill) { color: var(--color-ink); border-color: var(--color-line-strong); }
+body.web[data-tone="light"] .account[open] > .account-enter { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
+/* Con fondo de imagen o video, el humo no lo tapa. */
+body.web-has-bg .smoke { display: none; }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
 .ticket-list { scrollbar-width: none; overscroll-behavior: contain; }
@@ -485,6 +525,9 @@ html.modo-prueba::after { content: ''; position: fixed; inset: 0; border: 3px so
  * Diálogos desde 97 % (hoja que sube en el celular), desplegables con un fundido corto y carga con brillo, no parpadeo.
  */
 body.web .ui-modal[open] { animation: web-modal-in 220ms var(--ease-out) both; }
+/* Fotos ampliadas: aparecen en el lugar (también en el celular: una foto no es una hoja que sube). */
+body.web .web-lightbox[open] { animation: web-modal-in 220ms var(--ease-out) both; }
+body.web .web-lightbox::backdrop { background: color-mix(in srgb, var(--color-bg) 92%, transparent); }
 body.web dialog::backdrop { background: rgb(0 0 0 / .72); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: web-fade-in 180ms ease-out both; }
 @keyframes web-modal-in { from { opacity: 0; transform: scale(.97) translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes web-fade-in { from { opacity: 0; } }
@@ -516,10 +559,10 @@ body.web {
   background:
     radial-gradient(1000px 520px at 82% -14%, rgb(167 128 255 / .20), transparent 62%),
     radial-gradient(760px 380px at -8% -12%, rgb(213 197 247 / .07), transparent 60%),
-    #000;
+    var(--color-bg);
   background-attachment: fixed;
 }
-.web-topbar { background: color-mix(in srgb, #000 70%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+.web-topbar { background: color-mix(in srgb, var(--color-bg) 70%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
 /* Tarjeta: degradé tonal muy suave, borde fino, filo de luz arriba y sombra profunda (como las del panel). */
 .web-card {
   border: 1px solid var(--color-line-strong); border-radius: 20px;

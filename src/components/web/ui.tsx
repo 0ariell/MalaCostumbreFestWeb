@@ -1,4 +1,5 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
 
 /**
  * Piezas de la web pública ("El board", DESIGN.md). Toda pantalla pública se arma con esto:
@@ -12,8 +13,9 @@ export function Flyer({ as: Tag = 'h1', size = 'lg', className = '', children, i
   return <Tag id={id} className={`flyer ${sz} ${className}`}>{children}</Tag>;
 }
 
+// Forma de los botones: `--web-btn-radius` ("Editar la web": píldora, redondeado o recto). Sin tema, píldora como siempre.
 type PillTone = 'solid' | 'outline' | 'chrome' | 'dark';
-const pillBase = 'inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap cursor-pointer select-none transition-[background-color,color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100';
+const pillBase = 'inline-flex items-center justify-center gap-2 rounded-[var(--web-btn-radius,9999px)] font-bold whitespace-nowrap cursor-pointer select-none transition-[background-color,color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100';
 const pillTone: Record<PillTone, string> = {
   solid: 'bg-white text-black hover:bg-chrome disabled:bg-transparent disabled:text-muted disabled:ring-1 disabled:ring-line-strong',
   outline: 'text-ink ring-1 ring-white/40 hover:ring-white hover:bg-white/5 disabled:text-muted disabled:ring-line',
@@ -103,4 +105,26 @@ export function WebPage({ children, wide = false, className = '' }: { children: 
 /** Momento clave (compra lista, beneficio, 404): contenido centrado dentro del marco del board. */
 export function Moment({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`board-frame mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-12 text-center sm:px-10 ${className}`}>{children}</div>;
+}
+
+/** Lista con desplazamiento propio dentro de un capítulo, con un botón para bajar cuando queda más abajo. */
+export function ScrollPane({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const check = () => setCanScroll(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    el.addEventListener('scroll', check, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', check); };
+  }, []);
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={list} role="region" aria-label={label} className={`ticket-list h-full min-h-0 overflow-y-auto ${className}`}>{children}</div>
+      <button type="button" aria-label={`Ver más ${label.toLowerCase()}`} aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
+    </div>
+  );
 }
