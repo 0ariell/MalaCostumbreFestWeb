@@ -68,7 +68,11 @@ Deno.serve(async (req) => {
     const prof = await rest(`/rest/v1/profiles?select=name,email&id=eq.${target}`);
     const p = (prof.data as { name: string; email: string }[] | null)?.[0];
     if (!p) return json({ error: 'Esa cuenta ya no existe.' }, 404, origin);
-    if (!input.confirm || (norm(input.confirm) !== norm(p.email) && norm(input.confirm) !== norm(p.name))) {
+    // Si un intento anterior ya borró los datos (el perfil dice "Cuenta eliminada"), vale también el mail del login.
+    const login = await rest(`/auth/v1/admin/users/${target}`);
+    const loginEmail = (login.data as { email?: string } | null)?.email ?? '';
+    const typed = norm(input.confirm);
+    if (!typed || ![p.email, p.name, loginEmail].some((x) => x && norm(x) === typed)) {
       return json({ error: 'Para confirmar, escribí su mail o su nombre tal cual.' }, 400, origin);
     }
   }
@@ -76,16 +80,18 @@ Deno.serve(async (req) => {
   // 3) La base borra los datos personales y reapunta todo (se niega si hay plata a cargo)
   const anon = await rest('/rest/v1/rpc/anonymize_and_detach_user', { method: 'POST', body: JSON.stringify({ p_user: target, p_actor: me.id, p_event: eventId }) });
   if (!anon.ok) {
-    const message = (anon.data as { message?: string } | null)?.message;
-    console.error('borrar-cuenta: la base no borró los datos', anon.status);
-    return json({ error: message || 'No se pudo borrar la cuenta. Probá de nuevo.' }, anon.status === 404 ? 404 : 409, origin);
+    // Solo los mensajes escritos para la persona (motivos, permisos, cuenta inexistente); nunca un error crudo de la base.
+    const err = (anon.data as { message?: string; code?: string } | null) ?? {};
+    const shown = ['23514', '42501', 'P0002'].includes(String(err.code)) ? err.message : null;
+    console.error('borrar-cuenta: la base no borró los datos', anon.status, err.code ?? '');
+    return json({ error: shown || 'No se pudo borrar la cuenta. Probá de nuevo en un rato.' }, err.code === 'P0002' ? 404 : 409, origin);
   }
 
   // 4) El login (el perfil, ya sin datos, se va por cascade)
   const del = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${target}`, { method: 'DELETE', headers: admin, signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (!del?.ok && del?.status !== 404) {
     console.error('borrar-cuenta: no se pudo borrar el login', del?.status ?? 0);
-    return json({ error: 'Sus datos ya se borraron, pero no pudimos cerrar el acceso. Probá de nuevo en un rato.' }, 502, origin);
+    return json({ error: 'Los datos ya se borraron, pero no pudimos cerrar el acceso. Volvé a tocar "Borrar" en un rato: se puede reintentar sin problema.' }, 502, origin);
   }
   return json({ ok: true, self }, 200, origin);
 });

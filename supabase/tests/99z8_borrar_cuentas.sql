@@ -103,7 +103,7 @@ insert into checkins (event_id, ticket_id, direction, gate, device_id, scanned_b
 insert into qr_scans (event_id, place, action, ok, ticket_id, holder_name, holder_dni) values (:'past', 'puerta', 'ingreso', true, '7c000000-0000-4000-8000-000000000001', 'Comprador Real', '30111444');
 insert into regret_requests (code, event_id, name, dni, email, order_id, in_term, status)
   values ('ARR-T1', :'past', 'Comprador Real', '30111444', 'compra@example.test', '0c000000-0000-4000-8000-000000000001', true, 'resuelto');
-insert into audit_log (event_id, action, entity, detail) values (:'past', 'prueba', 'orders', '{"mail":"compra@example.test","dni":"30111444","monto":30111444}');
+insert into audit_log (event_id, action, entity, entity_id, detail) values (:'past', 'prueba', 'orders', '0c000000-0000-4000-8000-000000000001', '{"mail":"compra@example.test","dni":"30111444","monto":30111444}');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'compra', true);
@@ -171,5 +171,89 @@ insert into events (id, name, starts_at, venue, capacity, status) values ('e0c00
 insert into event_roles (user_id, event_id, role) values (:'owner', 'e0c00000-0000-4000-8000-000000000003', 'owner');
 delete from events where id = 'e0c00000-0000-4000-8000-000000000003';
 select pg_temp.check(not exists (select 1 from event_roles where event_id = 'e0c00000-0000-4000-8000-000000000003'), 'borrar la fecha se lleva sus roles');
+rollback;
+
+-- ===== Revisión de seguridad: solo se toca lo que es de la cuenta =====
+\set atk 'b0c00000-0000-4000-8000-0000000000a1'
+\set vic 'b0c00000-0000-4000-8000-0000000000a2'
+\set pub 'b0c00000-0000-4000-8000-0000000000a3'
+begin;
+update events set status = 'en_venta', starts_at = now() + interval '30 days' where id = :'ev';
+insert into events (id, name, starts_at, venue, capacity, status) values (:'past', 'Fecha vieja', now() - interval '20 days', 'Sucht', 300, 'finalizado');
+insert into ticket_types (id, event_id, name, kind, people_per_unit, bar_credit) values ('70c00000-0000-4000-8000-000000000001', :'past', 'General vieja', 'general', 1, 0);
+insert into batches (id, ticket_type_id, name, price, quota) values ('b0c00000-0000-4000-8000-0000000000b1', '70c00000-0000-4000-8000-000000000001', 'Única', 1000, 100);
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:'atk', 'atacante@example.test', '{"name":"Atacante","dni":"20000001"}'),
+  (:'vic', 'victima@example.test', '{"name":"Victoria Real","dni":"30222333"}'),
+  (:'pub', 'publica@example.test', '{"name":"La Pública","dni":"30444555"}');
+-- La víctima: compra, entrada, escaneo, arrepentimiento pendiente, lugar en una lista futura, historial
+insert into orders (id, event_id, buyer_id, buyer_name, buyer_dni, buyer_email, channel, status, subtotal, total, created_by, pay_method)
+  values ('0c000000-0000-4000-8000-0000000000a2', :'past', :'vic', 'Victoria Real', '30222333', 'victima@example.test', 'online', 'pagada', 1000, 1000, :'vic', 'mp');
+insert into tickets (id, order_id, event_id, ticket_type_id, batch_id, owner_id, holder_name, holder_dni, holder_email, status)
+  values ('7c000000-0000-4000-8000-0000000000a2', '0c000000-0000-4000-8000-0000000000a2', :'past', '70c00000-0000-4000-8000-000000000001',
+          'b0c00000-0000-4000-8000-0000000000b1', :'vic', 'Victoria Real', '30222333', 'victima@example.test', 'usada');
+insert into qr_scans (event_id, place, action, ok, ticket_id, holder_name, holder_dni) values (:'past', 'puerta', 'ingreso', true, '7c000000-0000-4000-8000-0000000000a2', 'Victoria Real', '30222333');
+insert into regret_requests (code, event_id, name, dni, email, order_id, in_term, status)
+  values ('ARR-VIC', :'past', 'Victoria Real', '30222333', 'victima@example.test', '0c000000-0000-4000-8000-0000000000a2', true, 'pendiente');
+-- Un arrepentimiento que alguien cargó con el mail del atacante pero sobre la compra de la víctima: tampoco se toca
+insert into regret_requests (code, event_id, name, dni, email, in_term, status)
+  values ('ARR-SUELTO', :'past', 'Victoria Real', '30222333', 'atacante@example.test', true, 'pendiente');
+insert into guest_list (event_id, promoter_id, name, dni, kind) values (:'ev', :'owner', 'Victoria Real', '30222333', 'free');
+insert into audit_log (event_id, action, entity, detail) values
+  (:'past', 'prueba.ajena', 'orders', '{"estado":"pagada","medio":"efectivo","nombre":"Victoria Real","dni":"30222333","caja":"Barra 1"}');
+-- El atacante pone en su perfil el nombre y el DNI de la víctima (puede: grant update (name, dni))
+update profiles set name = 'Victoria Real', dni = '30222333' where id = :'atk';
+-- Lo suyo: una mesa con un lugar sin dueño (invitado de mesa) y una venta en efectivo que una pública cargó con su mail
+insert into orders (id, event_id, buyer_id, buyer_name, buyer_dni, buyer_email, channel, status, subtotal, total, created_by, pay_method, mp_payment_id)
+  values ('0c000000-0000-4000-8000-0000000000a1', :'past', :'atk', 'Atacante', '20000001', 'atacante@example.test', 'online', 'pagada', 1000, 1000, :'atk', 'mp', 'MP-ATK-1');
+insert into tickets (id, order_id, event_id, ticket_type_id, batch_id, owner_id, holder_name, holder_dni, holder_email, status, seat_role)
+  values ('7c000000-0000-4000-8000-0000000000a1', '0c000000-0000-4000-8000-0000000000a1', :'past', '70c00000-0000-4000-8000-000000000001',
+          'b0c00000-0000-4000-8000-0000000000b1', null, 'Amigo De Mesa', '41000111', 'amigo@example.test', 'valida', 'invitado');
+insert into orders (id, event_id, buyer_id, buyer_name, buyer_dni, buyer_email, channel, status, subtotal, total, created_by, pay_method)
+  values ('0c000000-0000-4000-8000-0000000000a3', :'past', :'pub', 'Atacante', '20000001', 'atacante@example.test', 'efectivo', 'pagada', 1000, 1000, :'pub', 'efectivo');
+insert into mp_payments (id, event_id, status, amount, payer_name, payer_email, detail)
+  values ('MP-ATK-1', :'past', 'approved', 1000, 'Atacante Pagador', 'otro-mail@example.test',
+          '{"id":"MP-ATK-1","status":"approved","payer":{"first_name":"Atacante","email":"otro-mail@example.test"},"point_of_interaction":{"transaction_data":{"bank_info":{"payer":{"long_name":"Atacante Pagador"},"collector":{"account_id":1}}}}}');
+insert into inbound_emails (event_id, provider_id, sender, subject, text_body, html_body, received_at) values
+  (:'past', 'in-atk', 'Atacante <Atacante@Example.test>', 'Mi comprobante', 'Hola, soy el atacante, DNI 20000001', '<p>hola</p>', now()),
+  (:'past', 'in-otro', 'Otra Persona <otra@example.test>', 'Consulta', 'Hola', null, now());
+insert into audit_log (event_id, actor_id, action, entity, entity_id, detail) values
+  (:'past', :'atk', 'prueba.propia', 'orders', '0c000000-0000-4000-8000-0000000000a1', '{"mail":"atacante@example.test","estado":"pagada","dni":"20000001"}');
+
+select pg_temp.check((private.anonymize_and_detach_user(:'atk', :'atk', null) ->> 'ok')::boolean, 'el atacante borra su cuenta');
+-- La víctima no pierde nada
+select pg_temp.check((select buyer_name = 'Victoria Real' and buyer_dni = '30222333' and buyer_email = 'victima@example.test' and buyer_id = :'vic'
+                        from orders where id = '0c000000-0000-4000-8000-0000000000a2'), 'mismo DNI y nombre: la compra de otra persona no se toca');
+select pg_temp.check((select holder_name = 'Victoria Real' and holder_dni = '30222333' and owner_id = :'vic' from tickets where id = '7c000000-0000-4000-8000-0000000000a2'),
+  'mismo DNI y nombre: la entrada de otra persona no se toca');
+select pg_temp.check((select holder_name = 'Victoria Real' and holder_dni = '30222333' from qr_scans where ticket_id = '7c000000-0000-4000-8000-0000000000a2'), 'su escaneo no se toca');
+select pg_temp.check((select count(*) = 2 from regret_requests where code in ('ARR-VIC', 'ARR-SUELTO') and name = 'Victoria Real' and dni = '30222333'),
+  'los arrepentimientos de otra persona (aunque tengan el mail del que se borra) no se tocan');
+select pg_temp.check(exists (select 1 from guest_list where event_id = :'ev' and dni = '30222333' and name = 'Victoria Real'), 'la lista de invitados no se toca');
+select pg_temp.check((select detail = '{"estado":"pagada","medio":"efectivo","nombre":"Victoria Real","dni":"30222333","caja":"Barra 1"}'::jsonb
+                        from audit_log where action = 'prueba.ajena'), 'el historial ajeno (con "pagada") no cambia');
+-- Lo suyo sí
+select pg_temp.check((select detail ->> 'mail' = 'Cuenta eliminada' and detail ->> 'dni' = 'Cuenta eliminada' and detail ->> 'estado' = 'pagada'
+                        from audit_log where action = 'prueba.propia'), 'su historial pierde su mail y su DNI, no el estado');
+select pg_temp.check((select buyer_name = 'Cuenta eliminada' and buyer_email like 'eliminado+%' and buyer_id = :'pub'
+                        from orders where id = '0c000000-0000-4000-8000-0000000000a3'), 'la venta en efectivo con su mail queda anónima y sigue a nombre de la pública');
+select pg_temp.check((select holder_name = 'Cuenta eliminada' and owner_id is null from tickets where id = '7c000000-0000-4000-8000-0000000000a1'),
+  'el lugar de mesa sin dueño queda anónimo y sin dueño (no se le vuelve a colgar al perfil)');
+select pg_temp.check((select payer_name = 'Cuenta eliminada' and payer_email like 'eliminado+%' and not detail ? 'payer'
+                        and detail #> '{point_of_interaction,transaction_data,bank_info,payer}' is null
+                        and detail #> '{point_of_interaction,transaction_data,bank_info,collector}' is not null and detail ->> 'status' = 'approved'
+                        from mp_payments where id = 'MP-ATK-1'), 'el pago de MP de su compra queda sin pagador');
+select pg_temp.check((select sender like 'eliminado+%' and text_body = '' and html_body is null from inbound_emails where provider_id = 'in-atk'), 'sus mails recibidos quedan sin remitente ni texto');
+select pg_temp.check((select sender = 'Otra Persona <otra@example.test>' and text_body = 'Hola' from inbound_emails where provider_id = 'in-otro'), 'los mails de otros no se tocan');
+-- Y el login se puede borrar (nada volvió a apuntar al perfil)
+delete from auth.users where id = :'atk';
+select pg_temp.check(not exists (select 1 from profiles where id = :'atk'), 'el login se borra después: nada quedó colgado del perfil');
+-- Reintentar sobre una cuenta ya anonimizada (si falló el último paso) anda igual
+select pg_temp.check((private.anonymize_and_detach_user(:'pub', :'owner', null) ->> 'ok')::boolean, 'otra cuenta sin frenos se borra');
+select pg_temp.check((private.anonymize_and_detach_user(:'pub', :'owner', null) ->> 'ok')::boolean, 'reintentar el mismo borrado anda (idempotente)');
+-- Una fecha con mails recibidos (pueden ser comprobantes) no se puede borrar
+insert into events (id, name, starts_at, venue, capacity, status) values ('e0c00000-0000-4000-8000-000000000004', 'Con mails', now() + interval '60 days', 'Sucht', 300, 'borrador');
+insert into inbound_emails (event_id, provider_id, sender, received_at) values ('e0c00000-0000-4000-8000-000000000004', 'in-fecha', 'x@example.test', now());
+select pg_temp.check(private.event_delete_block('e0c00000-0000-4000-8000-000000000004') like '%mail recibido%', 'una fecha con mails recibidos no se borra');
 rollback;
 \echo 'OK: quitar del equipo, cancelar invitación y borrar cuentas (anónimas, auditadas, con sus frenos)'

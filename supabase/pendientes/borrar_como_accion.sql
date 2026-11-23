@@ -47,7 +47,9 @@ begin
       (15, 'qr_scans', 'QR escaneado', 'QR escaneados'),
       (16, 'checkins', 'ingreso', 'ingresos'),
       (17, 'regret_requests', 'pedido de arrepentimiento', 'pedidos de arrepentimiento'),
-      (18, 'recon_items', 'pago conciliado', 'pagos conciliados')
+      (18, 'recon_items', 'pago conciliado', 'pagos conciliados'),
+      -- Mails recibidos: pueden ser comprobantes de transferencias.
+      (19, 'inbound_emails', 'mail recibido', 'mails recibidos')
     ) t(ord, tbl, one, many) order by ord
   loop
     execute format('select count(*) from public.%I where event_id = $1', c.tbl) into n using p_event;

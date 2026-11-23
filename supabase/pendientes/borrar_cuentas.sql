@@ -17,6 +17,10 @@
 --   5. owner_account_deletable: chequeo previo (qué impide borrar una cuenta), para el panel y para Mi cuenta.
 --   6. anonymize_and_detach_user: borra los datos personales y reapunta todo a "Cuenta eliminada". Solo service role
 --      (la usa la edge function borrar-cuenta, que después borra el login con la Admin API).
+--      Solo toca lo que es de la cuenta (compras con buyer_id, sus entradas, sus escaneos y arrepentimientos, su mail de
+--      login): nunca usa el nombre ni el DNI del perfil como llave, porque los escribe la propia persona.
+--      Se conserva a propósito: blacklist (DNI bloqueados: dato del negocio para la seguridad de la fiesta) y los
+--      adjuntos de los mails recibidos (pueden ser comprobantes de transferencias).
 -- Volver atrás: las funciones nuevas no las usa nada más; las guardas anteriores están en
 --   20261013154445 (keep_one_owner; el trigger de borrado nuevo se apaga con alter table ... disable trigger),
 --   20261019165803 (bar_shift_guard), 20261019170740 (bar_stock_guard), 20261019220623 (qr_scans_immutable),
@@ -108,6 +112,24 @@ begin
   if tg_op = 'UPDATE' and private.account_reassign_only(to_jsonb(old), to_jsonb(new)) then return new; end if;
   raise exception 'Los escaneos no se modifican.' using errcode = '42501';
 end $$;
+
+-- Al cambiar el mail de un perfil se le aplican invitaciones, entradas sin dueño y compras en efectivo con ese mail
+-- (igual que en 20261014011402). Mientras se borra una cuenta no hace nada: si no, volvería a colgarle filas al perfil
+-- que se está por borrar y el borrado del login fallaría.
+create or replace function private.trg_profile_invitations() returns trigger
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if coalesce(current_setting('mc.borrando_cuenta', true), '') <> '' then return null; end if;
+  if new.email is not null then
+    perform private.apply_invitations(new.id, new.email);
+    update tickets set owner_id = new.id
+     where owner_id is null and status <> 'anulada' and lower(holder_email) = lower(new.email);
+    update orders set buyer_id = new.id
+     where channel = 'efectivo' and lower(buyer_email) = lower(new.email) and buyer_id = created_by and created_by <> new.id;
+  end if;
+  return null;
+end $$;
+revoke all on function private.trg_profile_invitations() from public, anon, authenticated;
 
 -- Nunca el último dueño, tampoco borrando (antes solo se cuidaba al desactivar).
 -- Si se borra la fecha entera (owner_delete_event), sus roles se van con ella: ahí no aplica.
@@ -294,17 +316,44 @@ revoke delete on public.event_invitations from anon, authenticated;
 --   efectivo    : movimientos de efectivo sin conciliar a su nombre (cash_ledger: promoter_id, organizer_id o by).
 --   arrepent.   : un pedido de arrepentimiento sin resolver con su mail.
 --   premio      : ya hay otra cuenta borrada con el mismo premio (goal_awards no admite dos iguales).
+-- Qué es "de la cuenta". Nunca se usa el nombre ni el DNI del perfil como llave: los escribe la propia persona
+-- (grant update (name, dni) on profiles) y podría poner los de otro para borrarle sus datos.
+--   mail de login : el de auth.users (la persona no lo puede cambiar desde la base).
+--   compras       : buyer_id = la cuenta, o con su mail de login como comprador (ej. una venta en efectivo que cargó una
+--                   pública a su nombre).
+--   entradas      : owner_id = la cuenta; de sus compras y sin dueño (owner_id null); o a nombre de su mail de login.
+create or replace function private.account_login_email(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select lower(btrim(coalesce((select email from auth.users where id = p_user), (select email from profiles where id = p_user), '')))
+$$;
+revoke all on function private.account_login_email(uuid) from public, anon, authenticated;
+
+create or replace function private.account_orders(p_user uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select o.id from orders o
+   where o.buyer_id = p_user
+      or (nullif(private.account_login_email(p_user), '') is not null and lower(o.buyer_email) = private.account_login_email(p_user))
+$$;
+revoke all on function private.account_orders(uuid) from public, anon, authenticated;
+
+create or replace function private.account_tickets(p_user uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select t.id from tickets t
+   where t.owner_id = p_user
+      or (t.owner_id is null and t.order_id in (select private.account_orders(p_user)))
+      or (nullif(private.account_login_email(p_user), '') is not null and lower(t.holder_email) = private.account_login_email(p_user))
+$$;
+revoke all on function private.account_tickets(uuid) from public, anon, authenticated;
+
 create or replace function private.account_delete_blockers(p_user uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare v_p profiles; v_mail text; v_dni text; v jsonb := '[]'::jsonb;
+declare v_p profiles; v jsonb := '[]'::jsonb;
 begin
   select * into v_p from profiles where id = p_user;
   if not found then return jsonb_build_array(jsonb_build_object('code', 'no_existe', 'text', 'Esa cuenta ya no existe.')); end if;
   if p_user = private.deleted_account_id() then
     return jsonb_build_array(jsonb_build_object('code', 'cuenta_eliminada', 'text', 'Es la cuenta que guarda lo borrado.'));
   end if;
-  v_mail := lower(btrim(v_p.email)); v_dni := nullif(btrim(v_p.dni), '');
-
   if exists (select 1 from event_roles where user_id = p_user and role = 'owner' and active) then
     v := v || jsonb_build_object('code', 'dueno', 'text', 'Es dueño de una fecha: primero hay que sacarle ese rol.');
   end if;
@@ -322,7 +371,7 @@ begin
     v := v || jsonb_build_object('code', 'compra', 'text', 'Tiene una compra esperando el pago.');
   end if;
   if exists (select 1 from tickets t join events e on e.id = t.event_id
-              where t.status = 'valida' and (t.owner_id = p_user or lower(t.holder_email) = v_mail or (v_dni is not null and t.holder_dni = v_dni))
+              where t.status = 'valida' and t.id in (select private.account_tickets(p_user))
                 and e.status <> 'finalizado' and (not e.is_sandbox or e.sandbox_closed_at is null) and e.starts_at > now() - interval '18 hours') then
     v := v || jsonb_build_object('code', 'entradas', 'text', 'Tiene entradas para una fecha que todavía no pasó.');
   end if;
@@ -346,7 +395,7 @@ begin
   if exists (select 1 from cash_ledger where not reconciled and (promoter_id = p_user or organizer_id = p_user or "by" = p_user)) then
     v := v || jsonb_build_object('code', 'efectivo', 'text', 'Tiene efectivo a cargo sin rendir.');
   end if;
-  if exists (select 1 from regret_requests where status = 'pendiente' and (lower(email) = v_mail or order_id in (select id from orders where buyer_id = p_user))) then
+  if exists (select 1 from regret_requests where status = 'pendiente' and order_id in (select id from orders where buyer_id = p_user)) then
     v := v || jsonb_build_object('code', 'arrepentimiento', 'text', 'Tiene un pedido de arrepentimiento sin resolver.');
   end if;
   if exists (select 1 from goal_awards a where a.promoter_id = p_user
@@ -399,8 +448,8 @@ revoke all on function private.scrub_json(jsonb, text[], text) from public, anon
 create or replace function private.anonymize_and_detach_user(p_user uuid, p_actor uuid default null, p_event uuid default null) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare
-  v_p profiles; v_ph uuid; v_block jsonb; v_mail text; v_dni text; v_new_mail text; v_tag text;
-  v_tickets uuid[]; v_orders int := 0; v_tix int := 0; r record;
+  v_p profiles; v_ph uuid; v_block jsonb; v_mail text; v_new_mail text; v_tag text;
+  v_tickets uuid[]; v_order_ids uuid[]; v_values text[]; v_orders int := 0; v_tix int := 0; r record;
 begin
   if p_user is null then raise exception 'Falta la cuenta a borrar.' using errcode = '22023'; end if;
   if p_user = private.deleted_account_id() then raise exception 'Esa es la cuenta que guarda lo borrado: no se borra.' using errcode = '22023'; end if;
@@ -416,46 +465,67 @@ begin
       using errcode = '23514';
   end if;
 
-  v_mail := lower(btrim(v_p.email)); v_dni := nullif(btrim(v_p.dni), '');
+  v_mail := nullif(private.account_login_email(p_user), '');
   v_tag := left(replace(p_user::text, '-', ''), 12);
   v_new_mail := 'eliminado+' || v_tag || '@invalid';   -- sin punto: los mails nunca se encolan a esta dirección
   perform set_config('mc.borrando_cuenta', p_user::text, true);
   perform set_config('mc.copiando_fecha', '1', true);  -- nada de esto se copia a otras fechas
 
-  -- a) Datos personales en compras y entradas (antes de reapuntar, para encontrarlas)
-  update orders set buyer_name = 'Cuenta eliminada', buyer_dni = '0', buyer_email = v_new_mail
-   where buyer_id = p_user or lower(buyer_email) = v_mail;
+  -- a) Datos personales, solo de lo que es de la cuenta (ver account_tickets). Antes de reapuntar, para encontrarlo.
+  select coalesce(array_agg(x), '{}') into v_order_ids from private.account_orders(p_user) x;
+  select coalesce(array_agg(x), '{}') into v_tickets from private.account_tickets(p_user) x;
+  -- Lo exacto que figuraba en sus compras y entradas (para limpiar su historial; solo textos de 5 o más letras).
+  select coalesce(array_agg(distinct v) filter (where length(v) >= 5), '{}') into v_values from (
+    select btrim(buyer_name) v from orders where id = any(v_order_ids) union all select btrim(buyer_dni) from orders where id = any(v_order_ids)
+    union all select lower(btrim(buyer_email)) from orders where id = any(v_order_ids)
+    union all select btrim(holder_name) from tickets where id = any(v_tickets) union all select btrim(holder_dni) from tickets where id = any(v_tickets)
+    union all select lower(btrim(holder_email)) from tickets where id = any(v_tickets) and holder_email is not null) x
+   where v is not null and v not in ('Cuenta eliminada');
+  v_values := array_append(v_values, v_mail);
+
+  update orders set buyer_name = 'Cuenta eliminada', buyer_dni = '0', buyer_email = v_new_mail where id = any(v_order_ids);
   get diagnostics v_orders = row_count;
-  select array_agg(id) into v_tickets from tickets
-   where lower(holder_email) = v_mail or (v_dni is not null and holder_dni = v_dni)
-      or (owner_id = p_user and seat_role is distinct from 'invitado' and holder_email is null);
-  update tickets set holder_name = 'Cuenta eliminada', holder_dni = '0', holder_email = v_new_mail where id = any(coalesce(v_tickets, '{}'));
+  update tickets set holder_name = 'Cuenta eliminada', holder_dni = '0', holder_email = v_new_mail where id = any(v_tickets);
   get diagnostics v_tix = row_count;
   update qr_scans set holder_name = 'Cuenta eliminada', holder_dni = '0'
-   where (ticket_id = any(coalesce(v_tickets, '{}')) or (v_dni is not null and holder_dni = v_dni))
-     and (holder_name is distinct from 'Cuenta eliminada' or holder_dni is distinct from '0');
-  update guest_list set name = 'Cuenta eliminada', dni = '0-' || v_tag where v_dni is not null and dni = v_dni;
-  update regret_requests set name = 'Cuenta eliminada', dni = '0', email = v_new_mail
-   where lower(email) = v_mail or (v_dni is not null and dni = v_dni)
-      or order_id in (select id from orders where buyer_id = p_user);
+   where ticket_id = any(v_tickets) and (holder_name is distinct from 'Cuenta eliminada' or holder_dni is distinct from '0');
+  -- Arrepentimientos de sus compras (el mail de un arrepentimiento lo escribe cualquiera: no sirve de llave).
+  update regret_requests set name = 'Cuenta eliminada', dni = '0', email = v_new_mail where order_id = any(v_order_ids);
   update mail_outbox set to_email = v_new_mail,
          status = case when status in ('pendiente', 'error') then 'omitido' else status end,
          last_error = case when status in ('pendiente', 'error') then 'Cuenta eliminada' else last_error end
-   where lower(to_email) = v_mail;
+   where (v_mail is not null and lower(to_email) = v_mail) or order_id = any(v_order_ids);
   update event_invitations set email = v_new_mail, name = '', revoked_at = case when accepted_at is null then coalesce(revoked_at, now()) else revoked_at end
-   where lower(email) = v_mail;
+   where v_mail is not null and lower(email) = v_mail;
   update event_reminders set recipient_email = v_new_mail,
          cancelled_at = case when completed_at is null then coalesce(cancelled_at, now()) else cancelled_at end
-   where lower(recipient_email) = v_mail;
+   where v_mail is not null and lower(recipient_email) = v_mail;
+  -- Pagos de Mercado Pago de sus compras (o pagados con su mail de login): sin pagador. En el detalle (el pago crudo
+  -- de MP de las transferencias) se sacan las claves con datos de quien pagó.
   update mp_payments set payer_name = 'Cuenta eliminada', payer_email = v_new_mail,
-         detail = private.scrub_json(detail, array[v_p.email, v_mail, v_p.name, v_dni], 'Cuenta eliminada')
-   where lower(payer_email) = v_mail;
+         detail = case when detail is null then null
+                       else (detail - 'payer' - 'card' - 'additional_info') #- '{point_of_interaction,transaction_data,bank_info,payer}' end
+   where id in (select mp_payment_id from orders where id = any(v_order_ids) and mp_payment_id is not null)
+      or external_reference in (select id::text from orders where id = any(v_order_ids)
+                                union select short_code from orders where id = any(v_order_ids) and short_code is not null)
+      or (v_mail is not null and lower(payer_email) = v_mail);
+  -- Mails que mandó a la casilla de la fiesta: sin remitente ni texto (los adjuntos quedan: pueden ser comprobantes).
+  if v_mail is not null then
+    update inbound_emails set sender = v_new_mail, text_body = '', html_body = null, subject = '(cuenta eliminada)'
+     where position(v_mail in lower(sender)) > 0;
+  end if;
   update sandbox_accounts set email = v_new_mail, name = 'Cuenta eliminada', password = '' where user_id = p_user;
   update page_events set user_id = null where user_id = p_user;
-  update audit_log set detail = private.scrub_json(detail, array[v_p.email, v_mail, v_p.name, v_dni], 'Cuenta eliminada')
-   where detail::text like '%' || v_mail || '%'
-      or (v_dni is not null and detail::text like '%"' || v_dni || '"%')
-      or (length(v_p.name) >= 3 and detail::text like '%' || to_json(v_p.name)::text || '%');
+  -- Historial: solo las filas de la cuenta (lo que hizo o lo que es sobre ella o sus compras), y solo su mail y los
+  -- valores exactos de sus compras y entradas. Nunca el nombre del perfil.
+  update audit_log set detail = private.scrub_json(detail, v_values, 'Cuenta eliminada')
+   where actor_id = p_user or entity_id = p_user::text or entity_id = any(array(select x::text from unnest(v_order_ids) x))
+      or entity_id = any(array(select x::text from unnest(v_tickets) x));
+
+  -- d) El perfil queda sin datos (antes de reapuntar: con la marca puesta, cambiar el mail no dispara nada; el login
+  --    lo borra la edge function y el perfil se va por cascade)
+  update profiles set name = 'Cuenta eliminada', email = v_new_mail, dni = '', phone = null, birth_date = null, marketing_opt_in = false
+   where id = p_user;
 
   -- b) Lo que es configuración de la persona (no historia): se saca
   delete from guest_access where user_id = p_user;
@@ -483,10 +553,6 @@ begin
   loop
     execute format('update public.%I set %I = $1 where %I = $2', r.tbl, r.col, r.col) using v_ph, p_user;
   end loop;
-
-  -- d) El perfil queda sin datos (el login lo borra la edge function; al borrarlo, el perfil se va por cascade)
-  update profiles set name = 'Cuenta eliminada', email = v_new_mail, dni = '', phone = null, birth_date = null, marketing_opt_in = false
-   where id = p_user;
 
   perform set_config('mc.borrando_cuenta', '', true);
   perform set_config('mc.copiando_fecha', '', true);
