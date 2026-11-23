@@ -71,6 +71,13 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-23 (pedido del dueño): rol **invitado** (solo mira una fecha). `20261123183813_invitado_rol` (enum) y `20261123184020_invitado`:
+  tabla `guest_access` (interruptores ventas/ingreso/barra/compradores por persona y fecha, sin acceso directo), `guest_view`,
+  `guest_buyers`, `owner_guest_list`, `owner_guest_set_scopes` (solo dueños, auditado `invitado.permisos`); el invitado queda excluido
+  de catalog_visible, changes_ok, data_version, sync_markers, create_order_for, share_role y owner_create_event; al reactivarlo
+  arranca con todo apagado (disparador `event_roles_guest_reset`). Revisión de seguridad independiente (Opus): sin críticos ni altos.
+  Panel → Accesos del equipo → Invitado. Volver atrás: apagar el acceso de cada invitado; las funciones anteriores están en
+  `supabase/migrations` (solo se sumó 'invitado' a la exclusión de 'cliente').
 - 2026-11-23 (pedido del dueño): Editar la web v2 (investigación en `docs/editor-web.md`): esquema de la página, selección
   preview↔panel, edición directa (compu), deshacer/rehacer, herencia marca→fecha, paleta desde imagen/color, "Qué cambia" antes
   de publicar, hoja móvil, punto de enfoque, buscador de ajustes, borrador local con reintento. Solo interfaz. Volver atrás: revertir el PR.

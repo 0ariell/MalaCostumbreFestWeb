@@ -10,7 +10,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
-import { canOpenPanel, featureOk, href, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { canOpenPanel, featureOk, href, isGuestOnly, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
@@ -55,6 +55,8 @@ const HELP: Record<string, string> = {
   avisos: 'Una notificación en tu celular por cada entrada o QR entregado, aunque tengas el panel cerrado.',
   bandeja: 'Mails enviados a entradas@malacostumbrefest.com.ar, visibles solo para los dueños.',
 };
+/** El inicio del invitado: solo mirar lo que un dueño le prendió. */
+const GUEST_SECTION = 'invitado';
 
 /** Cada sección se baja recién cuando hace falta (y las demás, en segundo plano, cuando el celular está libre). */
 const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
@@ -78,6 +80,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   'mi-actividad': () => import('./sections/MiActividad'),
   'mis-ventas': () => import('./sections/MisVentas'),
   'ventas-equipo': () => import('./sections/VentasEquipo'),
+  [GUEST_SECTION]: () => import('./sections/Invitado'),
 };
 const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = Object.fromEntries(Object.entries(LOADERS).map(([k, load]) => [k, lazy(load)]));
 function prefetch(sections: string[]) {
@@ -274,7 +277,9 @@ function PanelShell({ section }: { section: string }) {
   // El buscador también encuentra lo que no está en el menú pero se puede abrir (Cambiar de fecha, Nueva fecha).
   const findable = allowedItems.filter((n) => !n.hidden || n.findable);
   const current = allowedItems.find((n) => n.section === section);
-  const View = current ? VIEWS[section] : undefined;
+  // Solo invitado: su Inicio es "Lo que podés ver" (no el resumen del equipo).
+  const guest = isGuestOnly(session.can);
+  const View = current ? VIEWS[guest && section === '' ? GUEST_SECTION : section] : undefined;
 
   const groups = menusByRole(items, roles, session.can, features);
   const tabs = tabsFor(session.can).map((s) => items.find((i) => i.section === s)).filter((x): x is NavItem => !!x);
@@ -322,7 +327,8 @@ function PanelShell({ section }: { section: string }) {
         <div className="panel-workbar hidden lg:flex">
           <div className="panel-breadcrumb"><span>Panel del equipo</span><Icon name="chevron" size={14} /><strong>{current?.label ?? 'Panel'}</strong></div>
           <button type="button" className="panel-search-trigger" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}><Icon name="search" size={17} /><span>Buscar sección</span><kbd aria-hidden>Ctrl K</kbd></button>
-          <LiveBadge />
+          {/* El invitado no recibe avisos en vivo (la base no se los da): su pantalla se actualiza sola cada minuto. */}
+          {!guest && <LiveBadge />}
           <a href="/" className="panel-web-link">Ver la web <Icon name="chevron" size={14} /></a>
         </div>
         {/* Celular: barra superior mínima */}
@@ -332,13 +338,13 @@ function PanelShell({ section }: { section: string }) {
             <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">Mala Costumbre</span>}</span>
             <Icon name="chevron" size={14} className="shrink-0 rotate-90" />
           </a>
-          <LiveBadge compact />
+          {!guest && <LiveBadge compact />}
           <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
         </header>
 
         <main id="contenido" ref={mainRef} tabIndex={-1} className="panel-content mx-auto max-w-[1280px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] outline-none sm:px-8 lg:px-10 lg:pt-10 lg:pb-24 xl:px-12">
-          <SectionHelp.Provider value={HELP[section]}>
+          <SectionHelp.Provider value={guest ? undefined : HELP[section]}>
             <div key={section} className="panel-route">
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>

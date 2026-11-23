@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '@/lib/domain/permissions';
 import type { Role } from '@/lib/domain/types';
-import { NAV, canOpenPanel, menusByRole, staffTabsFor, tabsFor, visibleFor } from './nav';
+import { NAV, canOpenPanel, isGuestOnly, menusByRole, staffTabsFor, tabsFor, visibleFor } from './nav';
 
-const roles: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'cliente'];
+const roles: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'cliente', 'invitado'];
 const menu = (assigned: Role[]) => NAV.filter((item) => !item.hidden && visibleFor(item, (p) => can(assigned, p), assigned)).map((item) => item.section);
 
 describe('menús acumulativos por rol', () => {
-  it('agregar roles nunca elimina un menú existente, en las 64 combinaciones', () => {
+  it('agregar roles nunca elimina un menú existente, en las 128 combinaciones', () => {
     for (let mask = 0; mask < 1 << roles.length; mask++) {
       const assigned = roles.filter((_, i) => mask & (1 << i));
       for (const role of roles) {
@@ -99,5 +99,18 @@ describe('menús acumulativos por rol', () => {
     expect(tabs(['puerta', 'barra'], { bar: false, door: true })).toEqual(['/staff/puerta']);
     expect(tabs(['owner'])).toEqual([]);
     expect(tabs(['rrpp', 'puerta'])).toEqual([]);
+  });
+
+  it('el invitado entra al panel solo a su inicio, sin menús ni accesos de otros', () => {
+    const check = (p: Parameters<typeof can>[1]) => can(['invitado'], p);
+    expect(canOpenPanel(check)).toBe(true);
+    expect(isGuestOnly(check)).toBe(true);
+    expect(menu(['invitado'])).toEqual(['']);
+    expect(menusByRole(NAV.filter((item) => visibleFor(item, check, ['invitado'])), ['invitado'], check)).toEqual([]);
+    expect(tabsFor(check)).toEqual(['']);
+    expect(staffTabsFor(check)).toEqual([]);
+    // Con otro rol de la fecha, manda el panel de ese rol.
+    expect(isGuestOnly((p) => can(['invitado', 'puerta'], p))).toBe(false);
+    expect(isGuestOnly((p) => can(['invitado', 'owner'], p))).toBe(false);
   });
 });

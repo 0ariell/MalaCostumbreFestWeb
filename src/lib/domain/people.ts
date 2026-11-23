@@ -96,4 +96,4 @@ export function summarizePeople(list: Person[], now = Date.now()): PeopleSummary
   };
 }
 
-export const ROLE_LABEL: Record<string, string> = { owner: 'Dueño', organizador: 'Organizador', rrpp: 'Pública', puerta: 'Puerta', barra: 'Barra' };
+export const ROLE_LABEL: Record<string, string> = { owner: 'Dueño', organizador: 'Organizador', rrpp: 'Pública', puerta: 'Puerta', barra: 'Barra', invitado: 'Invitado' };

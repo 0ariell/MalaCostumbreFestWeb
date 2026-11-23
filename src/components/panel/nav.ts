@@ -33,14 +33,18 @@ export const visibleFor = (item: NavItem, can: (permission: Permission) => boole
   item.perms.some(can) && (!item.roles || item.roles.some((role) => roles.includes(role)));
 
 export const canOpenPanel = (can: (permission: Permission) => boolean) =>
-  can('panel.access') || can('door.scan') || can('bar.charge');
+  can('panel.access') || can('door.scan') || can('bar.charge') || can('guest.view');
+
+/** Solo invitado: su inicio es "Lo que podés ver" y no tiene menús de lo que no puede usar. */
+export const isGuestOnly = (can: (permission: Permission) => boolean) =>
+  can('guest.view') && !can('panel.access') && !can('door.scan') && !can('bar.charge');
 
 /**
  * Navegación del panel. Cada ítem se muestra solo a quien tiene permiso.
  * Plan 14: sin venta en efectivo, listas ni caja de públicas (se vende por link; los regalos van por Beneficios).
  */
 export const NAV: NavItem[] = [
-  { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access', 'door.scan', 'bar.charge'], group: 'Inicio' },
+  { section: '', label: 'Inicio', short: 'Inicio', icon: 'home', perms: ['panel.access', 'door.scan', 'bar.charge', 'guest.view'], group: 'Inicio' },
   // Lo personal de públicas y organizadores (en su propio menú cuando además son dueños).
   { section: 'mi-actividad', label: 'Mi actividad como pública', short: 'Mi actividad', icon: 'star', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
   { section: 'mis-ventas', label: 'Mis ventas', icon: 'receipt', perms: ['sales.view_own'], roles: ['rrpp', 'organizador'], group: 'Mi actividad' },
@@ -65,7 +69,7 @@ export const NAV: NavItem[] = [
   { section: 'operacion', label: 'Operación', icon: 'alert', perms: ['operations.manage'], group: 'La noche' },
   { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'La fecha' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'La fecha' },
-  { section: 'fechas', label: 'Cambiar de fecha', short: 'Fechas', icon: 'swap', perms: ['panel.access', 'door.scan', 'bar.charge'], group: 'La fecha', hidden: true, findable: true },
+  { section: 'fechas', label: 'Cambiar de fecha', short: 'Fechas', icon: 'swap', perms: ['panel.access', 'door.scan', 'bar.charge', 'guest.view'], group: 'La fecha', hidden: true, findable: true },
   { section: 'nueva-fecha', label: 'Nueva fecha', icon: 'calendarPlus', perms: ['users.manage'], roles: ['owner'], group: 'La fecha', hidden: true, findable: true },
   { section: 'avisos', label: 'Avisos al celular', short: 'Avisos', icon: 'bell', perms: ['users.manage'], roles: ['owner'], group: 'Sistema' },
   { section: 'bandeja', label: 'Bandeja de entrada', short: 'Bandeja', icon: 'inbox', perms: ['inbox.view'], group: 'Sistema' },
