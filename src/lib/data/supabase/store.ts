@@ -268,7 +268,10 @@ async function myBootstrap(token: string): Promise<PublicData> {
     event: data?.event ?? null, ticketTypes: data?.ticket_types ?? [],
     // Con sesión, la base manda solo los lugares que quedan (no cuántos se vendieron). Una tanda que tenía cupo y se agotó
     // (una mesa vendida) llega con 0: se marca como vendida para que la web diga "vendida" y no "no disponible".
-    batches: (data?.batches ?? []).map((b: any) => (b.has_capacity && Number(b.quota) <= 0 ? { ...b, quota: 1, sold: 1 } : b)),
+    // Si la fecha dice cuántas quedan, la base suma 'remaining' (lugares reales): se usa ese, no el tope por persona
+    // (con tope 1 la web decía "Queda 1" aunque quedaran cientos). El tope por persona lo sigue poniendo la compra.
+    batches: (data?.batches ?? []).map((b: any) => (b.remaining != null ? { ...b, quota: Number(b.remaining) } : b))
+      .map((b: any) => (b.has_capacity && Number(b.quota) <= 0 ? { ...b, quota: 1, sold: 1 } : b)),
     orders: (data?.orders ?? []).map((o: any) => ({ ...o, items: (o.items ?? []).map(camelRow) })),
     tickets: data?.tickets ?? [], wallets: data?.wallets ?? [], secrets: data?.secrets ?? {},
   };

@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-23 (pedido del dueño): "Queda 1 QR disponible" en Vinicius era el tope por persona, no el stock. `20261123032633_quedan_reales`:
+  `catalog_batches` suma `remaining` (lugares reales) solo si la fecha tiene "Decir cuántas quedan"; la web con sesión lo usa
+  (`store.ts`). FREE VIP de Vinicius: tope 5 por persona (`ticket_types.max_per_order` 1→5, `batches.max_per_dni` 1→5).
+  Volver atrás: la versión anterior de `catalog_batches` es la misma sin `remaining` (y sin el join a events); topes en
+  Panel → Precios y entradas.
 - 2026-11-22 (pedido del dueño: editor de la web desde el panel, en curso). `20261122212320_editor_web`: tablas `web_content`
   (borrador y publicado por alcance: 'marca' o id de fecha) y `web_versions` (historial), funciones `owner_web_get/save/publish/
   discard/restore` (solo dueños, publicar auditado `web.publicar`) y `web_public` (lo publicado, para la web); carpeta pública `web`
