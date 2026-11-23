@@ -3,14 +3,17 @@ import WebLayout from '@/layouts/WebLayout.astro';
 import StoryLanding from '@/components/web/StoryLanding';
 import { EVENT_CONTENT as E } from '@/config/event';
 import { catalogUrl } from '@/lib/data/supabase/store';
-import { realEventId } from '@/config/supabase';
+import { realEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 const catalog = catalogUrl(realEventId);
 const defaultId = realEventId;
+// Lo publicado en "Editar la web" (rpc/web_public por GET: sin consulta previa del navegador), junto con el catálogo.
+const webPublic = `${supabaseUrl}/rest/v1/rpc/web_public?${new URLSearchParams({ p_event: realEventId, apikey: supabaseKey })}`;
 ---
 <WebLayout title="Mala Costumbre" marquee>
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
   <!-- Varias fechas: se pide el catálogo de la fecha que va a mostrar la pestaña (link ?fecha=, la que venía mirando o la próxima). -->
-  <script is:inline define:vars={{ catalog, defaultId }}>try{if(!localStorage.getItem('mc-auth-session')&&!localStorage.getItem('mc-prueba')){var re=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,q=(new URLSearchParams(location.search).get('fecha')||'').toLowerCase(),now=Date.now(),list=(JSON.parse(localStorage.getItem('mc-fechas-publicas')||'[]')||[]).filter(function(e){return new Date(e.startsAt).getTime()>now-648e5}),kept=sessionStorage.getItem('mc-fecha-web')||(function(){try{var c=JSON.parse(localStorage.getItem('mc-fecha-web-compartida')||'null');return c&&now-c.at<864e5?c.id:null}catch(e){return null}})(),hit=list.filter(function(e){return e.slug===q})[0],id=re.test(q)?q:hit?hit.id:(q?null:(kept&&re.test(kept)&&(!list.length||list.some(function(e){return e.id===kept}))?kept:(list[0]?list[0].id:defaultId)));if(id){window.__mcCatalogId=id;window.__mcCatalog=fetch(catalog.replace(defaultId,id));}}}catch(e){}</script>
+  <!-- También lo publicado en "Editar la web" (salvo en la vista previa del editor): así la portada decide al instante. -->
+  <script is:inline define:vars={{ catalog, defaultId, webPublic }}>try{if(!localStorage.getItem('mc-auth-session')&&!localStorage.getItem('mc-prueba')){var re=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,q=(new URLSearchParams(location.search).get('fecha')||'').toLowerCase(),now=Date.now(),list=(JSON.parse(localStorage.getItem('mc-fechas-publicas')||'[]')||[]).filter(function(e){return new Date(e.startsAt).getTime()>now-648e5}),kept=sessionStorage.getItem('mc-fecha-web')||(function(){try{var c=JSON.parse(localStorage.getItem('mc-fecha-web-compartida')||'null');return c&&now-c.at<864e5?c.id:null}catch(e){return null}})(),hit=list.filter(function(e){return e.slug===q})[0],id=re.test(q)?q:hit?hit.id:(q?null:(kept&&re.test(kept)&&(!list.length||list.some(function(e){return e.id===kept}))?kept:(list[0]?list[0].id:defaultId)));if(id){window.__mcCatalogId=id;window.__mcCatalog=fetch(catalog.replace(defaultId,id));if(!/[?&]editor=1(&|$)/.test(location.search)){window.__mcWebId=id;window.__mcWeb=fetch(webPublic.replace(defaultId,id)).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(d){window.__mcWebDone={d:d};return d});}}}}catch(e){}</script>
 
   <StoryLanding client:only="react">
     <section slot="fallback" aria-label="Cargando Mala Costumbre" class="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden bg-black px-5 py-16">
@@ -25,7 +28,9 @@ const defaultId = realEventId;
     </section>
   </StoryLanding>
 
-  <section hidden data-public-when-open id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
+  <!-- Preguntas de siempre (base vacía). Con algo publicado en "Editar la web" se ocultan y StoryLanding arma las suyas,
+       con el orden y las preguntas de la marca. -->
+  <section hidden data-public-when-open data-web-faq id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
     <h2 class="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (

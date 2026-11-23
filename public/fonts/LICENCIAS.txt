@@ -1,0 +1,7 @@
+Fuentes de títulos para "Editar la web" (subconjunto latino, bajadas de Google Fonts el 22/11/2026).
+Todas bajo SIL Open Font License 1.1: https://openfontlicense.org
+- anton-latin.woff2: Anton (c) The Anton Project Authors
+- bebas-neue-latin.woff2: Bebas Neue (c) The Bebas Neue Project Authors
+- unbounded-latin.woff2: Unbounded (peso 800) (c) The Unbounded Project Authors
+- syne-latin.woff2: Syne (peso 800) (c) The Syne Project Authors
+- dela-gothic-one-latin.woff2: Dela Gothic One (c) The Dela Gothic One Project Authors
