@@ -28,6 +28,7 @@ const PostSections = lazy(() => extras().then((m) => ({ default: m.PostSections 
 const HeroMedia = lazy(() => extras().then((m) => ({ default: m.HeroMedia })));
 
 const isSucht = (venue: string) => /sucht/i.test(venue);
+const EDITOR = isEditorPreview();
 
 /**
  * Lo publicado en "Editar la web" para la fecha que se muestra. Arranca con la copia de la última visita y espera un
@@ -67,6 +68,8 @@ function useWebLook(eventId: string) {
         show({ marca: e.data.marca ?? null, fecha: e.data.fecha ?? null });
       };
       window.addEventListener('message', onMessage);
+      // Tocar para elegir, editar texto ahí mismo e ir a lo que enfoca el panel: en su propio archivo, solo acá.
+      void import('./editorBridge').then((m) => m.startEditorBridge());
       window.parent.postMessage({ type: 'mc-web-preview-ready' }, location.origin);
       return () => { live = false; window.clearTimeout(settle); window.removeEventListener('message', onMessage); };
     }
@@ -253,6 +256,8 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
               inert={i !== cur || undefined}
               className="relative h-full w-full shrink-0 snap-start snap-always"
               onClick={(e) => {
+                // En la vista previa del editor, tocar elige qué editar (editorBridge.ts): no pasa de capítulo.
+                if (EDITOR) return;
                 // Tocar a la izquierda vuelve; en el resto, avanza. Botones y links hacen lo suyo.
                 if ((e.target as Element).closest('a,button,input,select,label,dialog,[role="button"]')) return;
                 const r = e.currentTarget.getBoundingClientRect();

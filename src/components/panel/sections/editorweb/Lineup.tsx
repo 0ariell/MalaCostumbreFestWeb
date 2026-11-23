@@ -5,13 +5,16 @@ import { Switch } from '@/components/ui/primitives';
 import type { Artist } from '@/lib/domain/webContent';
 import { move, newId } from './model';
 import { RowTools, TextField, UploadButton } from './parts';
+import { FocalPicker } from './FocalPicker';
 
 type Ask = (title: string, text: string) => Promise<boolean>;
 
-export function Lineup({ lineup, onChange, ask }: { lineup: Artist[]; onChange: (fn: (l: Artist[]) => Artist[]) => void; ask: Ask }) {
-  const [editing, setEditing] = useState<string | null>(null);
+/** `openId`: el artista que se tocó en la vista previa (se abre solo). `onChange(fn, key)`: `key` para deshacer por campo. */
+export function Lineup({ lineup, onChange, ask, openId }: { lineup: Artist[]; onChange: (fn: (l: Artist[]) => Artist[], key?: string) => void; ask: Ask; openId?: { id: string; n: number } | null }) {
+  const [editing, setEditing] = useState<string | null>(openId?.id ?? null);
   const [fresh, setFresh] = useState<string | null>(null);
-  const patch = (id: string, p: Partial<Artist>) => onChange((l) => l.map((a) => (a.id === id ? { ...a, ...p } : a)));
+  useEffect(() => { if (openId) setEditing(openId.id); }, [openId]);
+  const patch = (id: string, p: Partial<Artist>) => onChange((l) => l.map((a) => (a.id === id ? { ...a, ...p } : a)), `lineup.${id}.${Object.keys(p).join()}`);
   function add() {
     const id = newId('a');
     onChange((l) => [...l, { id, name: '', role: '', time: '', instagram: '', photo: '', featured: false, hidden: false }]);
@@ -42,10 +45,10 @@ function ArtistRow({ artist: a, index, count, open, autoFocus, onToggle, onPatch
   const label = a.name.trim() || 'Artista sin nombre';
   const detail = [a.role, a.time].filter(Boolean).join(' · ');
   return (
-    <div className="ew-item ew-artist" data-off={a.hidden || undefined} data-open={open || undefined}>
+    <div className="ew-item ew-artist" data-off={a.hidden || undefined} data-open={open || undefined} data-target={`lineup.${a.id}`}>
       <div className="ew-artist-head">
         <button type="button" className="ew-artist-main" aria-expanded={open} onClick={onToggle}>
-          <span className="ew-thumb" aria-hidden>{a.photo ? <img src={a.photo} alt="" /> : <Icon name="user" size={18} />}</span>
+          <span className="ew-thumb" aria-hidden>{a.photo ? <img src={a.photo} alt="" style={{ objectPosition: a.focal ? `${a.focal.x}% ${a.focal.y}%` : undefined }} /> : <Icon name="user" size={18} />}</span>
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-semibold ${a.name.trim() ? '' : 'text-warn-ink'}`}>{label}</span>
             {(detail || a.featured || a.hidden) && (
@@ -70,10 +73,10 @@ function ArtistRow({ artist: a, index, count, open, autoFocus, onToggle, onPatch
           <TextField label="Instagram" prefix="@" value={a.instagram} max={60} placeholder="usuario" onChange={(instagram) => onPatch({ instagram: instagram.replace(/^@/, '') })} />
           <div className="ew-field">
             <span className="ew-label">Foto</span>
+            {a.photo && <FocalPicker src={a.photo} value={a.focal} crop="1 / 1" label={`Centro de la foto de ${label}`} onChange={(focal) => onPatch({ focal })} />}
             <div className="flex flex-wrap items-center gap-3">
-              {a.photo && <span className="ew-thumb ew-thumb-lg"><img src={a.photo} alt={`Foto de ${label}`} /></span>}
-              <UploadButton kind="image" maxSide={900} label={a.photo ? 'Cambiar foto' : 'Subir foto'} onUploaded={(photo) => onPatch({ photo })} />
-              {a.photo && <button type="button" className="ew-link" onClick={() => onPatch({ photo: '' })}>Quitar foto</button>}
+              <UploadButton kind="image" maxSide={900} label={a.photo ? 'Cambiar foto' : 'Subir foto'} onUploaded={(photo) => onPatch({ photo, focal: undefined })} />
+              {a.photo && <button type="button" className="ew-link" onClick={() => onPatch({ photo: '', focal: undefined })}>Quitar foto</button>}
             </div>
           </div>
           <div className="ew-switches">

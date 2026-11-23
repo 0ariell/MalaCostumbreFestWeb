@@ -1,13 +1,16 @@
 /**
- * Vista previa en vivo: la web real en un iframe, con lo que se está editando.
- * Protocolo acordado con la web (no cambiarlo de un solo lado):
- *  - la web, lista, le manda al panel `{ type: 'mc-web-preview-ready' }`;
- *  - el panel le manda `{ type: 'mc-web-preview', marca, fecha }` al recibir "ready" y en cada cambio (cada ~150 ms como mucho).
- *  Siempre con `location.origin` y validando el origen al recibir.
+ * Vista previa en vivo: la web real en un iframe, con lo que se está editando, y selección en los dos sentidos.
+ * Protocolo acordado con la web (no cambiarlo de un solo lado; está documentado en src/lib/domain/webContent.ts):
+ *  - la web, lista, manda `mc-web-preview-ready`; el panel responde `mc-web-preview {marca, fecha}` y lo repite en cada
+ *    cambio (cada ~150 ms como mucho);
+ *  - la web manda `mc-web-select {target}` (tocaron algo), `mc-web-edit {target, value}` (texto editado ahí mismo)
+ *    y `mc-web-undo {redo}` (Ctrl/Cmd+Z con el foco adentro);
+ *  - el panel manda `mc-web-focus {target}` (la web va hasta eso y lo resalta).
+ *  Siempre con `location.origin`, y al recibir se valida el origen y que venga de este iframe.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import type { WebBrand, WebEvent } from '@/lib/domain/webContent';
+import { isEditTarget, type WebBrand, type WebEvent } from '@/lib/domain/webContent';
 
 export type Device = 'phone' | 'desktop';
 const SIZE: Record<Device, { w: number; h: number }> = { phone: { w: 390, h: 844 }, desktop: { w: 1440, h: 900 } };
@@ -17,32 +20,53 @@ export function previewSrc(eventId: string) {
   return `/?fecha=${encodeURIComponent(eventId)}&editor=1`;
 }
 
-export function Preview({ eventId, marca, fecha, device, onDevice, fitHeight }: {
-  eventId: string; marca: WebBrand; fecha: WebEvent; device: Device; onDevice: (d: Device) => void;
-  /** En la compu la vista previa entra entera en la columna; en el celular se ajusta solo al ancho. */
+export interface PreviewApi { focus: (target: string) => void }
+
+export function Preview({ eventId, marca, fecha, device, fitHeight, onSelect, onEdit, onUndo, ref }: {
+  eventId: string; marca: WebBrand; fecha: WebEvent; device: Device;
+  /** En la compu (y a pantalla completa en el celular) la vista previa entra entera; si no, se ajusta solo al ancho. */
   fitHeight: boolean;
+  onSelect: (target: string) => void; onEdit: (target: string, value: string) => void; onUndo: (redo: boolean) => void;
+  ref?: Ref<PreviewApi>;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const data = useRef({ marca, fecha });
   data.current = { marca, fecha };
+  const handlers = useRef({ onSelect, onEdit, onUndo });
+  handlers.current = { onSelect, onEdit, onUndo };
   const lastSent = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ready, setReady] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
 
+  const post = (msg: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(msg, location.origin);
   const send = () => {
-    const win = frame.current?.contentWindow;
-    if (!win) return;
+    if (!frame.current?.contentWindow) return;
     lastSent.current = Date.now();
-    win.postMessage({ type: 'mc-web-preview', marca: data.current.marca, fecha: data.current.fecha }, location.origin);
+    post({ type: 'mc-web-preview', marca: data.current.marca, fecha: data.current.fecha });
   };
+  const lastFocus = useRef<{ t: string; at: number }>({ t: '', at: 0 });
+  useImperativeHandle(ref, () => ({
+    focus(target: string) {
+      // El mismo foco seguido (tipear en un campo) no vuelve a mover la vista previa.
+      const now = Date.now();
+      if (lastFocus.current.t === target && now - lastFocus.current.at < 1500) { lastFocus.current.at = now; return; }
+      lastFocus.current = { t: target, at: now };
+      post({ type: 'mc-web-focus', target });
+    },
+  }), []);
 
-  // "Lista": la web avisa que ya escucha. Solo se acepta de nuestro mismo origen y de este iframe.
+  // Mensajes de la web: solo de nuestro mismo origen y de este iframe.
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data && typeof e.data === 'object' && e.data.type === 'mc-web-preview-ready') { setReady(true); send(); }
+      const d = e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'mc-web-preview-ready') { setReady(true); send(); }
+      else if (d.type === 'mc-web-select' && isEditTarget(d.target)) { lastFocus.current = { t: d.target, at: Date.now() }; handlers.current.onSelect(d.target); }
+      else if (d.type === 'mc-web-edit' && isEditTarget(d.target) && typeof d.value === 'string') handlers.current.onEdit(d.target, d.value.slice(0, 300));
+      else if (d.type === 'mc-web-undo') handlers.current.onUndo(!!d.redo);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -76,14 +100,8 @@ export function Preview({ eventId, marca, fecha, device, onDevice, fitHeight }: 
   return (
     <div className="ew-preview">
       <div className="ew-preview-bar">
-        <div className="ew-seg ew-seg-sm" role="group" aria-label="Ver como">
-          {(['phone', 'desktop'] as const).map((d) => (
-            <button key={d} type="button" aria-pressed={device === d} className="ew-seg-btn" onClick={() => onDevice(d)}>
-              <Icon name={d === 'phone' ? 'phone' : 'monitor'} size={16} />{d === 'phone' ? 'Celular' : 'Computadora'}
-            </button>
-          ))}
-        </div>
-        <span className="ew-preview-note">{ready ? 'En vivo: así quedaría con tus cambios' : 'La web como está ahora'}</span>
+        <span className="ew-preview-note" role="status">{ready ? <><i className="ew-live" aria-hidden />En vivo: así quedaría con tus cambios</> : 'La web como está ahora'}</span>
+        <span className="ew-preview-tip"><Icon name="edit" size={15} />Tocá algo de la web para editarlo</span>
       </div>
       <div ref={stage} className="ew-stage" data-device={device} data-fit={fitHeight || undefined}>
         <div className="ew-screen" data-device={device} style={{ width: size.w * scale, height: size.h * scale }}>
@@ -91,6 +109,19 @@ export function Preview({ eventId, marca, fecha, device, onDevice, fitHeight }: 
             style={{ width: size.w, height: size.h, transform: `scale(${scale})` }} onLoad={() => send()} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Celular / Computadora. */
+export function DeviceSwitch({ device, onDevice }: { device: Device; onDevice: (d: Device) => void }) {
+  return (
+    <div className="ew-seg ew-seg-sm" role="group" aria-label="Ver como">
+      {(['phone', 'desktop'] as const).map((d) => (
+        <button key={d} type="button" aria-pressed={device === d} className="ew-seg-btn" onClick={() => onDevice(d)} title={d === 'phone' ? 'Celular' : 'Computadora'}>
+          <Icon name={d === 'phone' ? 'phone' : 'monitor'} size={16} /><span className="ew-seg-label">{d === 'phone' ? 'Celular' : 'Computadora'}</span>
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/ui/Icon';
-import { safeUrl, type Artist, type FaqItem, type GalleryItem } from '@/lib/domain/webContent';
+import { focalPosition, safeUrl, type Artist, type FaqItem, type GalleryItem } from '@/lib/domain/webContent';
 import { canPlayVideo, type DesktopBlock, type WebLook } from './webLook';
 import { Flyer, ScrollPane } from './ui';
 
@@ -21,7 +21,7 @@ export function LineupGrid({ artists }: { artists: Artist[] }) {
       {artists.map((a) => (
         <li key={a.id} className={a.featured ? 'col-span-2' : undefined}>
           {a.photo && <img src={a.photo} alt={a.name} width={a.featured ? 640 : 320} height={400} loading="lazy" decoding="async"
-            className={`mb-4 w-full rounded-[18px] object-cover ${a.featured ? 'aspect-[8/5]' : 'aspect-[4/5]'}`} />}
+            style={{ objectPosition: focalPosition(a.focal) }} className={`mb-4 w-full rounded-[18px] object-cover ${a.featured ? 'aspect-[8/5]' : 'aspect-[4/5]'}`} />}
           {a.instagram
             ? <a href={igUrl(a.instagram)} target="_blank" rel="noopener" className={`flyer block text-white underline-offset-4 hover:underline ${a.featured ? 'text-[64px]' : 'text-[40px]'}`}>{a.name}</a>
             : <span className={`flyer block text-white ${a.featured ? 'text-[64px]' : 'text-[40px]'}`}>{a.name}</span>}
@@ -131,7 +131,7 @@ export function RichLineup({ artists, className = '' }: { artists: Artist[]; cla
         return (
           <li key={a.id} className="flex items-center gap-4 py-2">
             <img src={a.photo} alt={a.name} width={size} height={size} loading="lazy" decoding="async"
-              className={`shrink-0 rounded-[14px] object-cover ${a.featured ? 'size-[104px]' : 'size-16'}`} />
+              style={{ objectPosition: focalPosition(a.focal) }} className={`shrink-0 rounded-[14px] object-cover ${a.featured ? 'size-[104px]' : 'size-16'}`} />
             <span className="min-w-0">{text}</span>
           </li>
         );

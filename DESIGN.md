@@ -448,10 +448,11 @@ Cada dato o ajuste se EDITA en un solo lugar; en los demás, a lo sumo se muestr
 - Transferencias por confirmar: la lista vive en Ventas; Inicio solo avisa con un link.
 Crear (Nueva fecha, Nueva entrada) no cuenta como repetición: es elegir el valor inicial.
 
-## Editar la web (`/panel/editar-web`, 22/11/2026, solo dueños)
-- Barra fija arriba: "Qué editás" (Toda la marca o una fecha) con el estado del guardado en la misma línea (Guardando… / Guardado · falta publicar / Igual que la web), el "⋯" (Historial, Descartar cambios) y **Publicar**, la única acción principal. En el celular, Editar / Ver van en esa misma barra.
-- Izquierda, bloques plegables con un resumen cuando están cerrados; derecha, la web real en un iframe (Celular 390 px / Computadora 1440 px, escalada para entrar). Protocolo de la vista previa: `src/components/panel/sections/editorweb/Preview.tsx`.
-- Todo se guarda solo como borrador (~1 s). Publicar y Descartar piden confirmar; Publicar resume qué cambia. "Volver a esta" deja una versión vieja como borrador.
-- Temas armados como muestras reales (fondo, letra, botón y acento); el aviso de contraste sale de `themeWarnings`. Sí/no con interruptores; listas con flechas subir/bajar.
-- Estilos en `src/styles/editorweb.css`.
-
+## Editar la web (`/panel/editar-web`, 22/11/2026; v2 23/11/2026, solo dueños)
+Patrones y por qué: `docs/editor-web.md`. Estilos en `src/styles/editorweb.css`.
+- **Barra fija arriba:** "Qué editás" (Toda la marca o una fecha) con el estado en la misma línea (Guardando… / Cambios sin publicar: N / Igual que la web / Sin guardar: se reintenta solo), deshacer y rehacer, Celular / Computadora (en la compu), el "⋯" (Historial, Descartar cambios) y **Publicar**, la única acción principal. En el celular: [deshacer][Editar | Ver][Publicar] y el "⋯" al lado de "Qué editás".
+- **Esquema de la página** (izquierda): buscador "Buscar ajuste"; "Estilo" y "Datos de la marca" arriba; después las secciones en el orden real, una lista dentro de un contenedor (no una tarjeta por fila). Cada fila: ícono en chip cromo, nombre, resumen, ojo (mostrar u ocultar) y manija (arrastrar o flechas con la manija enfocada). Portada y Entradas con candado. Tocar una fila entra a sus ajustes ("← Volver", el nombre y el ojo).
+- **Vista previa** (derecha; en el celular, "Ver" a pantalla completa con botón flotante "Volver a editar"): tocar algo abre sus ajustes (en el celular, en una hoja abajo, y la web se achica arriba); doble clic edita textos simples ahí mismo (solo con mouse). Contorno lila con el nombre al pasar el mouse; lo elegido se resalta un momento. Las marcas las pone `src/components/web/editorBridge.ts`, que se baja solo en la vista previa (la portada no paga nada).
+- **Estilo:** temas como mini webs; "Sacar colores del flyer" (portada de la fecha o una foto, sin subirla) y "Desde un color", con 3 propuestas que se leen bien; letras con su vibra y una muestra real; en una fecha, cada grupo dice "De la marca" o "Cambiado para esta fecha · Volver al de la marca".
+- **Publicar** abre "¿Publicar los cambios?" con la lista de lo que cambia; tocar un ítem lleva al campo.
+- El campo al que se llega (desde la vista previa o la búsqueda) se marca con un anillo cromo que se apaga en 1,4 s. Detalle entra en 220 ms; la hoja sube en 340 ms (`--ease-drawer`). Todo se apaga con "reducir movimiento".

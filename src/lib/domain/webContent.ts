@@ -27,6 +27,12 @@ export type TitleFont = (typeof TITLE_FONTS)[number]['id'];
 export type ButtonShape = 'pill' | 'rounded' | 'square';
 export type BackgroundKind = 'color' | 'image' | 'video';
 
+/**
+ * Punto de enfoque de una foto o video (en %, 0–100): qué parte queda a la vista cuando la imagen se recorta.
+ * Opcional: sin `focal` la web usa el centro (50 % 50 %), igual que siempre. La web lo aplica con `object-position`.
+ */
+export interface Focal { x: number; y: number }
+
 export interface WebTheme {
   /** Color de fondo de la web. */
   bg: string;
@@ -36,7 +42,11 @@ export interface WebTheme {
   accent: string;
   titleFont: TitleFont;
   buttonShape: ButtonShape;
-  background: { kind: BackgroundKind; url: string; /** 0–80: cuánto se oscurece la imagen/video para que el texto se lea. */ dim: number };
+  background: {
+    kind: BackgroundKind; url: string; /** 0–80: cuánto se oscurece la imagen/video para que el texto se lea. */ dim: number;
+    /** Centro de la foto o el video de fondo (opcional). */
+    focal?: Focal;
+  };
 }
 
 // ─── Marca ────────────────────────────────────────────────────────────────────
@@ -65,6 +75,8 @@ export interface Artist {
   time: string;
   instagram: string;
   photo: string;
+  /** Centro de la foto (opcional). */
+  focal?: Focal;
   featured: boolean;
   hidden: boolean;
 }
@@ -166,6 +178,18 @@ const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fa
 const color = (v: unknown, fallback: string) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : fallback);
 const id = (v: unknown, i: number, p: string) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : `${p}${i + 1}`);
 
+/** Punto de enfoque: x e y entre 0 y 100 (redondeados). Cualquier otra cosa = sin enfoque (el centro de siempre). */
+export function sanitizeFocal(v: unknown): Focal | undefined {
+  if (!isObj(v)) return undefined;
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(100, Math.round(x))) : null);
+  const x = n(v.x), y = n(v.y);
+  return x === null || y === null ? undefined : { x, y };
+}
+/** `object-position` para un punto de enfoque (vacío = el centro, el valor por defecto del navegador). */
+export const focalPosition = (f: Focal | undefined) => (f ? `${f.x}% ${f.y}%` : undefined);
+/** Agrega `focal` a un objeto solo si es válido: sin enfoque el contenido queda idéntico al de antes. */
+const withFocal = <T extends object>(o: T, raw: unknown): T => { const f = sanitizeFocal(raw); return f ? { ...o, focal: f } : o; };
+
 /** Solo links https (fotos/videos subidos a nuestra carpeta o páginas externas). Nada de javascript:, data:, http:. */
 export function safeUrl(v: unknown): string {
   if (typeof v !== 'string' || v.length > 600) return '';
@@ -190,7 +214,7 @@ function sanitizeTheme(v: unknown, base: WebTheme): WebTheme {
     accent: color(t.accent, base.accent),
     titleFont: TITLE_FONTS.some((f) => f.id === t.titleFont) ? (t.titleFont as TitleFont) : base.titleFont,
     buttonShape: (['pill', 'rounded', 'square'] as const).includes(t.buttonShape as ButtonShape) ? (t.buttonShape as ButtonShape) : base.buttonShape,
-    background: { kind: kind !== 'color' && !url ? 'color' : kind, url, dim },
+    background: withFocal({ kind: kind !== 'color' && !url ? 'color' : kind, url, dim }, 'focal' in bgIn ? bgIn.focal : base.background.focal),
   };
 }
 
@@ -232,10 +256,10 @@ export function sanitizeEvent(v: unknown, legacyLineup = false): WebEvent {
     genres: Array.isArray(e.genres) ? e.genres.filter((g): g is string => typeof g === 'string' && !!g.trim()).slice(0, 12).map((g) => g.trim().slice(0, 40)) : d.genres,
     marquee: bool(e.marquee, d.marquee),
     lineup: Array.isArray(e.lineup)
-      ? e.lineup.filter(isObj).slice(0, 40).map((a, i) => ({
+      ? e.lineup.filter(isObj).slice(0, 40).map((a, i) => withFocal({
           id: id(a.id, i, 'a'), name: str(a.name, '', 80), role: str(a.role, '', 120), time: str(a.time, '', 40),
           instagram: cleanInstagram(a.instagram), photo: safeUrl(a.photo), featured: bool(a.featured, false), hidden: bool(a.hidden, false),
-        })).filter((a) => a.name)
+        } as Artist, a.focal)).filter((a) => a.name)
       : d.lineup,
     sections: ordered,
     gallery: Array.isArray(e.gallery)
@@ -286,3 +310,27 @@ export function themeVars(t: WebTheme): Record<string, string> {
     '--web-title-font': `var(--font-title-${t.titleFont})`,
   };
 }
+
+// ─── Vista previa del editor: protocolo panel ↔ web (postMessage, mismo origen) ─────────────────────────────────
+/**
+ * La web abierta como `/?fecha=<id>&editor=1` dentro del iframe del panel (y solo así: ver isEditorPreview en webLook.ts).
+ * Siempre `postMessage(msg, location.origin)` y, al recibir, se valida `e.origin === location.origin` y la ventana de origen.
+ *
+ * Web → panel:
+ *  - `{ type: 'mc-web-preview-ready' }`: ya escucha; el panel responde con `mc-web-preview`.
+ *  - `{ type: 'mc-web-select', target }`: tocaron una sección o un texto; el panel abre esa sección y enfoca el campo.
+ *  - `{ type: 'mc-web-edit', target, value }`: editaron un texto ahí mismo (doble clic, solo en la compu; texto plano).
+ *  - `{ type: 'mc-web-undo', redo }`: Ctrl/Cmd+Z (o Ctrl+Shift+Z) con el foco adentro de la vista previa.
+ * Panel → web:
+ *  - `{ type: 'mc-web-preview', marca, fecha }`: lo que se está editando (la web lo sanea igual que lo publicado).
+ *  - `{ type: 'mc-web-focus', target }`: el panel enfocó un campo o abrió una sección; la web va hasta ahí y lo resalta.
+ *
+ * `target` es una sección (`'lineup'`, `'vip'`…), un campo (`'texts.tagline'`, `'texts.vipTitle'`) o un elemento de una
+ * lista (`'lineup.<id>'`). Lo de la marca empieza con `marca.` (`'marca.logo'`, `'marca.ageNote'`); `'generos'` es la cinta.
+ * En la web, cada cosa editable lleva `data-edit="<target>"`: las pone src/components/web/editorBridge.ts, que solo se baja
+ * en la vista previa del editor (la portada de la gente no carga nada de esto).
+ */
+export type EditTarget = string;
+export const EDIT_TARGET = /^[a-zA-Z]+(\.[\w-]{1,40})?$/;
+/** Un target válido (para lo que llega por postMessage). */
+export const isEditTarget = (v: unknown): v is EditTarget => typeof v === 'string' && v.length <= 60 && EDIT_TARGET.test(v);
