@@ -1,4 +1,4 @@
--- PENDIENTE (no aplicada en Supabase). Rol invitado: interruptores más específicos (pedido del dueño, 23/11/2026).
+-- APLICADA en Supabase (versión 20261123191620).
 -- Requiere 20261123184020_invitado.sql.
 --
 -- Los 4 bloques (ventas, ingreso, barra, compradores) siguen siendo el interruptor principal. Cada bloque suma

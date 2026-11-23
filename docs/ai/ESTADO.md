@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-23 (pedido del dueño): interruptores del invitado más específicos. `20261123191620_invitado_detalles`: columna
+  `guest_access.details` (ventas_plata, ingreso_hora, ingreso_puertas, barra_plata/pagos/productos/detalle, comp_nombre/dni/mail/tel),
+  `private.guest_access_of`, `owner_guest_set_access` (solo dueños, auditado), `guest_view`/`guest_buyers` solo envían lo prendido
+  (sin plata no hay montos; compradores sin datos personales salvo los prendidos; búsqueda solo en campos visibles). No había invitados
+  cargados. Volver atrás: funciones anteriores en `20261123184020_invitado.sql` (la columna queda).
 - 2026-11-23 (pedido del dueño): rol **invitado** (solo mira una fecha). `20261123183813_invitado_rol` (enum) y `20261123184020_invitado`:
   tabla `guest_access` (interruptores ventas/ingreso/barra/compradores por persona y fecha, sin acceso directo), `guest_view`,
   `guest_buyers`, `owner_guest_list`, `owner_guest_set_scopes` (solo dueños, auditado `invitado.permisos`); el invitado queda excluido
