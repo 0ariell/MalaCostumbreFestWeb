@@ -6,7 +6,7 @@
  */
 import { realEventId } from '@/config/supabase';
 import {
-  DEFAULT_BRAND, DEFAULT_THEME, effectiveTheme, inkOn, sanitizeBrand, sanitizeEvent, themeVars,
+  DEFAULT_BRAND, DEFAULT_THEME, effectiveTheme, focalPosition, inkOn, sanitizeBrand, sanitizeEvent, themeVars,
   type WebEvent, type WebTheme,
 } from '@/lib/domain/webContent';
 import { canPlayVideo, type ChapterStep, type DesktopBlock, type WebLook } from './webLook';
@@ -127,6 +127,9 @@ function applyBackdrop(t: WebTheme) {
       el.append(img);
     }
   }
+  // Punto de enfoque elegido en el editor (sin él, el centro de siempre).
+  const media = el.firstElementChild as HTMLElement | null;
+  if (media) media.style.objectPosition = focalPosition(bg.focal) ?? '';
   body.classList.add('web-has-bg');
 }
 

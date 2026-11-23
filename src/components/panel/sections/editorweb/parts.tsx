@@ -1,29 +1,7 @@
 /** Piezas chicas del editor de la web: bloques plegables, subir fotos/videos, flechas y colores. */
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { webContent } from '@/lib/data/supabase/webContent';
-
-/** Bloque del editor: título que se toca para abrir o cerrar, con un resumen corto cuando está cerrado. */
-export function Group({ title, summary, icon, open, onToggle, children }: { title: string; summary?: ReactNode; icon: IconName; open: boolean; onToggle: () => void; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="ew-group" data-open={open || undefined}>
-      <h2 className="m-0">
-        <button type="button" className="ew-group-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-          <Icon name={icon} size={20} className="ew-group-icon" />
-          <span className="min-w-0 flex-1">
-            <span className="ew-group-title">{title}</span>
-            {summary && !open && <span className="ew-group-summary">{summary}</span>}
-          </span>
-          <Icon name="chevron" size={18} className="ew-group-chevron" />
-        </button>
-      </h2>
-      <div id={id} className={`disclosure-motion ${open ? 'is-open' : ''}`} inert={!open || undefined}>
-        <div className="min-h-0 overflow-hidden"><div className="ew-group-body">{children}</div></div>
-      </div>
-    </section>
-  );
-}
 
 /** Subir / Bajar / Quitar de un elemento de una lista. */
 export function RowTools({ name, index, count, onMove, onRemove }: { name: string; index: number; count: number; onMove: (to: number) => void; onRemove?: () => void }) {
@@ -101,17 +79,25 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
   );
 }
 
-/** Campo de texto del editor con su límite (el mismo que acepta la web). */
-export function TextField({ label, value, onChange, max, hint, multiline, placeholder, prefix }: {
+/**
+ * Campo de texto del editor con su límite (el mismo que acepta la web).
+ * `target`: qué es en la vista previa (la web lo resalta al enfocarlo y, al tocarlo allá, se enfoca acá).
+ * `aside`: a la derecha del rótulo (ej. "Por defecto").
+ */
+export function TextField({ label, value, onChange, max, hint, multiline, placeholder, prefix, target, aside }: {
   label: string; value: string; onChange: (v: string) => void; max: number; hint?: ReactNode; multiline?: boolean; placeholder?: string; prefix?: string;
+  target?: string; aside?: ReactNode;
 }) {
   const id = useId();
   const near = value.length > max * 0.85;
   return (
-    <div className="ew-field">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="ew-field" data-target={target}>
+      <div className="flex min-h-6 items-center justify-between gap-3">
         <label htmlFor={id} className="ew-label">{label}</label>
-        {near && <span className="ew-count num" aria-live="polite">{value.length}/{max}</span>}
+        <span className="flex shrink-0 items-center gap-2">
+          {near && <span className="ew-count num" aria-live="polite">{value.length}/{max}</span>}
+          {aside}
+        </span>
       </div>
       {multiline
         ? <textarea id={id} className="input ew-textarea" value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />

@@ -15,7 +15,8 @@ test.describe('web pública', () => {
     expect(log.filter((l) => l.startsWith('OPTIONS'))).toHaveLength(0);
     // Un pedido para el catálogo y uno chiquito para la lista de fechas (selector de noche).
     expect(log.filter((l) => l.includes('/rest/v1/events') && l.includes('ticket_types('))).toHaveLength(1);
-    expect(log.filter((l) => l.includes('/rest/v1/events'))).toHaveLength(2);
+    // La lista de fechas se pide apenas después de mostrar la compra: se espera a que llegue (sin carrera).
+    await expect.poll(() => log.filter((l) => l.includes('/rest/v1/events')).length).toBe(2);
     expect(errors).toEqual([]);
   });
 
