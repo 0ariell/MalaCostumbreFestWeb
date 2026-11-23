@@ -4,6 +4,7 @@ import { dateTime, money } from '@/lib/domain/money';
 import { TicketQR } from '@/components/ui/QR';
 import { Pill, PillLink, Plate, WebPage } from './ui';
 import { MyBenefits } from './MyBenefits';
+import { DeleteMyAccount } from './DeleteMyAccount';
 import { api } from '@/lib/data';
 import { Icon } from '@/components/ui/Icon';
 import { MemberHeader, MemberEmptyState } from './MemberUI';
@@ -154,6 +155,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
       <div><h2 className="flyer text-[32px]">Tus datos</h2><p className="mt-2 text-sm text-muted">La información de tu cuenta.</p></div>
       <dl className="member-profile divide-y divide-line">{[['Nombre y apellido', user.name], ['Mail', user.email], ['DNI', user.dni || 'No informado']].map(([label, value]) => <div key={label} className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-5"><dt className="text-muted">{label}</dt><dd className="break-words font-semibold [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
       <div className="member-access flex flex-col items-start gap-4"><h3 className="text-base font-semibold">Acceso a tu cuenta</h3><div className="flex flex-wrap gap-3"><PillLink href="/login?recuperar=1" size="head" tone="outline">Recuperar contraseña</PillLink><Pill size="head" tone="outline" onClick={async () => { await api.logout(); location.href = '/'; }}>Cerrar sesión</Pill></div></div>
+      <DeleteMyAccount userId={user.id} email={user.email} />
     </section>
     <QRPresentation ticket={selected && selectedSecret ? selected : undefined} secret={selectedSecret} event={db.event} remaining={selected ? groupOf(selected).filter((t) => t.status === 'valida').length : 0} onClose={() => setPresentation(null)} />
   </WebPage>;

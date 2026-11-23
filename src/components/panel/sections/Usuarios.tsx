@@ -13,6 +13,8 @@ import { ConfirmButton } from '../ConfirmButton';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { guests } from '@/lib/data/supabase/guests';
+import { accounts } from '@/lib/data/supabase/accounts';
+import { DeleteAccount } from '../DeleteAccount';
 import { detailBlocked, detailsOf, GUEST_DETAIL_INFO, GUEST_SCOPE_INFO, GUEST_SCOPES, isGuestDetail, toggleAccess, type GuestAccess, type GuestDetail, type GuestScope, type GuestState } from '@/lib/domain/guest';
 
 const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'invitado'];
@@ -329,6 +331,7 @@ function Member({ profileId, self, organizers, picked = false, onPick, guest, gu
   const [open, setOpen] = useState(false);
   const [leadBusy, setLeadBusy] = useState(false);
   const [accessBusy, setAccessBusy] = useState(false);
+  const [removeBusy, setRemoveBusy] = useState(false);
   const { confirm, dialog } = useConfirm();
   const ended = db.event.status === 'finalizado';
   async function setAccess(v: boolean) {
@@ -338,7 +341,20 @@ function Member({ profileId, self, organizers, picked = false, onPick, guest, gu
     setAccessBusy(false);
     report(r, v ? `${p.name} tiene acceso de nuevo` : `${p.name} ya no tiene acceso`);
   }
+  /** "Quitar del equipo": borra su rol en esta fecha (distinto de "Quitar acceso", que lo apaga y se puede devolver). */
+  async function removeFromTeam() {
+    if (!await confirm({
+      title: `¿Quitar a ${p.name} del equipo?`,
+      text: <>Se borra su rol en esta fecha{promoter ? ' y su código de venta' : ''}. Conserva su cuenta y sus otras fechas. Si tiene ventas, escaneos o cobros acá, no se puede: usá &quot;Quitar acceso&quot;. Para sumarlo de nuevo, invitalo otra vez.</>,
+      ok: 'Quitar del equipo', danger: true,
+    })) return;
+    setRemoveBusy(true);
+    const r = await accounts.removeFromTeam(p.id);
+    setRemoveBusy(false);
+    report(r, `${p.name} ya no está en el equipo de esta fecha`);
+  }
   const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
+  const hasSettings = !!promoter || !self;
 
   return (
     <li className={`border-b border-line py-3 last:border-0 ${active ? '' : 'opacity-60'} ${picked ? 'bg-chrome/5' : ''}`}>
@@ -366,15 +382,16 @@ function Member({ profileId, self, organizers, picked = false, onPick, guest, gu
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {promoter && <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Cerrar' : 'Ajustes'}</Button>}
+          {hasSettings && <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={`ajustes-${p.id}`}>{open ? 'Cerrar' : 'Ajustes'}</Button>}
           <Switch checked={active} busy={accessBusy} disabled={self || (!active && ended)} onChange={(v) => void setAccess(v)}
             label={self ? `Acceso de ${p.name} (vos: no te lo podés quitar)` : !active && ended ? `Acceso de ${p.name} (evento finalizado: no se devuelven accesos)` : `Acceso de ${p.name}`} on="Con acceso" off="Sin acceso" />
         </div>
       </div>
       {invitado && <GuestScopes userId={p.id} name={p.name} active={invitado.active} access={guest} ready={guestReady} onSaved={onGuestSaved} />}
       {dialog}
-      {open && promoter && (
-        <div className="mt-3 grid gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3 sm:grid-cols-2">
+      {open && hasSettings && (
+        <div id={`ajustes-${p.id}`} className="mt-3 flex flex-col gap-3 rounded-[var(--radius-ctl)] bg-surface-2 p-3">
+        {promoter && <div className="grid gap-3 sm:grid-cols-2">
           {rrpp && organizers.length > 0 && (
             <Field label="Responde a">
               <select className="input" value={rrpp.parentId ?? ''} onChange={async (e) => report(await api.setRoleParent(p.id, e.target.value || null), 'Listo')}>
@@ -386,6 +403,16 @@ function Member({ profileId, self, organizers, picked = false, onPick, guest, gu
           <div className="flex flex-col justify-end gap-2">
             {link && <p className="truncate text-[13px] text-muted">Link de venta: <span className="code text-ink">{link.replace(/^https?:\/\//, '')}</span></p>}
           </div>
+        </div>}
+        {!self && (
+          <div className={`flex flex-wrap items-start gap-x-6 gap-y-3 ${promoter ? 'border-t border-line pt-3' : ''}`}>
+            <div className="flex flex-col items-start gap-1">
+              <Button size="sm" variant="danger" loading={removeBusy} onClick={() => void removeFromTeam()}>Quitar del equipo</Button>
+              <p className="max-w-sm text-[13px] leading-snug text-muted">Solo en esta fecha. Conserva su cuenta.</p>
+            </div>
+            <DeleteAccount userId={p.id} name={p.name} email={p.email} />
+          </div>
+        )}
         </div>
       )}
     </li>

@@ -44,8 +44,8 @@ begin
   insert into r(paso, ok) values ('bloquear y desbloquear DNI', n = 1);
   insert into event_invitations (event_id, email, name, role) values (ev, 'prueba.publica@example.com', 'Prueba', 'rrpp') returning id into inv;
   insert into r(paso, ok) values ('invitar a alguien sin cuenta (queda pendiente)', (select accepted_at is null from event_invitations where id = inv));
-  delete from event_invitations where id = inv; get diagnostics n = row_count;
-  insert into r(paso, ok) values ('cancelar invitación', n = 1);
+  perform owner_cancel_invitation(inv);  -- ya no hay DELETE directo: pasa por la función auditada
+  insert into r(paso, ok) values ('cancelar invitación', not exists (select 1 from event_invitations where id = inv));
   update event_roles set active = false where user_id = '00000000-0000-0000-0000-000000000006' and event_id = ev; get diagnostics n = row_count;
   update event_roles set active = true where user_id = '00000000-0000-0000-0000-000000000006' and event_id = ev;
   insert into r(paso, ok) values ('quitar y devolver acceso', n = 1);
