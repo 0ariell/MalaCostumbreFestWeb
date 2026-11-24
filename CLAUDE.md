@@ -47,3 +47,12 @@ destructivo, explicá qué cambia, el riesgo y cómo se vuelve atrás, en palabr
 Después de cada fase actualizá `docs/ai/ESTADO.md`: progreso, IDs de Orca activos, pruebas y resultados,
 decisiones, bloqueos y próximo paso concreto. Que una sesión nueva pueda seguir sin reinvestigar.
 Mantenelo corto (menos de ~150 líneas): resumí las misiones terminadas en `docs/ai/HISTORIAL.md`.
+
+## Recordatorios para el dueño (avisale vos, sin que te lo pida)
+Cada vez que el dueño te pida otra tarea (aunque sea chica, como arreglar una imagen), al terminarla o al empezar
+recordale en una línea los pendientes de esta lista que sigan abiertos. Sacá un ítem solo cuando esté hecho o él lo descarte.
+- **Borrar una fecha terminada aunque tenga ventas** (pedido 24/11/2026, ej. Sucht 20/11). Hoy `owner_delete_event` se niega si
+  hay ventas/cobros. El dueño quiere poder borrarla "con autorización de borrar también las ventas". Antes de hacerlo:
+  proponerle el diseño (confirmación reforzada, solo fechas terminadas, qué pasa con pagos de Mercado Pago, comprobantes,
+  reembolsos pendientes —Sucht tiene 15 compras sin devolver— y la obligación de guardar registros de cobros), y cambiar la
+  regla de `AGENTS.md` ("se niega si hay ventas") solo con su OK explícito.
