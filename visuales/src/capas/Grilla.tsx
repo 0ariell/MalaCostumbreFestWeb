@@ -1,7 +1,7 @@
 // Piso de club: grilla cromada en perspectiva que avanza una línea por beat (32 por loop: cierra exacto).
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {bombo, fogonazo, golpeMitad, useBeat} from '../lib/ritmo';
+import {useEnergia} from '../lib/ritmo';
 import {COLOR} from '../lib/marca';
 
 export const Grilla: React.FC<{
@@ -14,15 +14,16 @@ export const Grilla: React.FC<{
 	opacidad?: number;
 }> = ({horizonte, columnas = 14, profundidad = 1, opacidad = 1}) => {
 	const {width: W, height: H} = useVideoConfig();
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const yH = H * horizonte;
 	const alto = H - yH;
-	const k = bombo(b, 5);
-	const brillo = opacidad * (0.45 + 0.35 * k + 0.6 * fogonazo(b) + 0.3 * golpeMitad(b));
+	const k = E.bombo(5);
+	const brillo = opacidad * (0.45 + 0.35 * k + 0.6 * E.fogonazo + 0.3 * E.mitad);
 	const grosor = Math.max(1.5, Math.min(W, H) / 900);
 
 	// Líneas horizontales: z = n + (1 - fase); y = horizonte + alto * profundidad / z
-	const fase = b % 1;
+	const fase = E.suave ? (b / 2) % 1 : b % 1; // suave: una línea cada 2 beats
 	const horizontales: {y: number; o: number}[] = [];
 	for (let n = 0; n < 40; n++) {
 		const z = n + 1 - fase + 0.0001;

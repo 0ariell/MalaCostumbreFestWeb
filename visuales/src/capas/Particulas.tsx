@@ -4,7 +4,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
 import {azar} from '../lib/azar';
 import {COLOR} from '../lib/marca';
-import {bombo, dembow, useBeat, useVuelta} from '../lib/ritmo';
+import {useVuelta, useEnergia} from '../lib/ritmo';
 import {caminoEstrella} from './Estrella';
 
 export const Particulas: React.FC<{cantidad?: number; semilla?: number; tam?: number}> = ({
@@ -13,7 +13,8 @@ export const Particulas: React.FC<{cantidad?: number; semilla?: number; tam?: nu
 	tam = 1,
 }) => {
 	const {width: W, height: H} = useVideoConfig();
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const t = useVuelta();
 	const menor = Math.min(W, H);
 
@@ -35,8 +36,8 @@ export const Particulas: React.FC<{cantidad?: number; semilla?: number; tam?: nu
 		});
 	}, [cantidad, semilla]);
 
-	const k = bombo(b, 5);
-	const d = dembow(b, 8);
+	const k = E.bombo(5);
+	const d = E.dembow(8);
 
 	return (
 		<AbsoluteFill style={{mixBlendMode: 'screen'}}>

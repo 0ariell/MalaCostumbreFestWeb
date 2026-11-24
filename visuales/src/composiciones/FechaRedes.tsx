@@ -11,7 +11,7 @@ import {Logo} from '../capas/Logo';
 import {Camara, Flash, LuzCentral, Onda, Vineta} from '../capas/Luces';
 import {Particulas} from '../capas/Particulas';
 import {COLOR, vozDeFlyer, FUENTE} from '../lib/marca';
-import {desde, suave, useBeat, ventana} from '../lib/ritmo';
+import {EstiloDelVideo, desde, respiracion, suave, useBeat} from '../lib/ritmo';
 
 export type PropsFecha = {
 	bpm: number;
@@ -26,9 +26,10 @@ export type PropsFecha = {
 	/** La entrada: nombre y detalle. */
 	entrada: string;
 	entradaDetalle: string;
-	/** Llamado a la acción y link. */
+	/** Texto que guía hacia el link. */
 	llamado: string;
-	link: string;
+	/** Dejar libre la zona del sticker de enlace de Instagram (historias), con una flecha que la señala. */
+	zonaSticker: boolean;
 	cinta: string[];
 };
 
@@ -40,43 +41,46 @@ type Diagrama = {
 	hora: {y: number; tam: number};
 	placa: {y: number; tam: number};
 	llamado: {y: number; tam: number};
-	link: {y: number; tam: number};
+	/** Zona libre para el sticker de enlace: centro y alto en fracción del alto, ancho en px. */
+	sticker: {y: number; alto: number; ancho: number};
 	cinta: {y: number; tam: number};
 	horizonte: number;
 };
 
 // Posiciones en fracción del alto; tamaños en px (ancho 1080).
+// Historia: Instagram tapa ~250 px arriba (perfil) y ~340 px abajo (responder): lo importante va entre 0,13 y 0,82.
 const DIAGRAMA: Record<PropsFecha['formato'], Diagrama> = {
 	historia: {
-		logo: {y: 0.19, ancho: 860},
-		colab: {y: 0.36, tam: 140},
-		dia: {y: 0.445, tam: 100},
-		fecha: {y: 0.528, tam: 280},
-		hora: {y: 0.612, tam: 52},
-		placa: {y: 0.697, tam: 72},
-		llamado: {y: 0.785, tam: 52},
-		link: {y: 0.83, tam: 50},
-		cinta: {y: 0.935, tam: 64},
+		logo: {y: 0.215, ancho: 680},
+		colab: {y: 0.357, tam: 112},
+		dia: {y: 0.42, tam: 78},
+		fecha: {y: 0.487, tam: 205},
+		hora: {y: 0.553, tam: 44},
+		placa: {y: 0.618, tam: 60},
+		llamado: {y: 0.69, tam: 66},
+		sticker: {y: 0.782, alto: 0.072, ancho: 780},
+		cinta: {y: 0.958, tam: 54},
 		horizonte: 0.74,
 	},
 	posteo: {
-		logo: {y: 0.148, ancho: 660},
-		colab: {y: 0.335, tam: 110},
-		dia: {y: 0.42, tam: 80},
-		fecha: {y: 0.51, tam: 220},
-		hora: {y: 0.6, tam: 44},
-		placa: {y: 0.69, tam: 60},
-		llamado: {y: 0.79, tam: 42},
-		link: {y: 0.84, tam: 44},
+		logo: {y: 0.155, ancho: 640},
+		colab: {y: 0.335, tam: 108},
+		dia: {y: 0.415, tam: 78},
+		fecha: {y: 0.505, tam: 210},
+		hora: {y: 0.595, tam: 44},
+		placa: {y: 0.685, tam: 58},
+		llamado: {y: 0.8, tam: 58},
+		sticker: {y: 0, alto: 0, ancho: 0},
 		cinta: {y: 0.955, tam: 52},
 		horizonte: 0.7,
 	},
 };
 
+// Estilo suave: los haces barren lento (cada 2 compases) y siempre a media luz, sin prenderse de golpe.
 const ABANICOS: Abanico[] = [
-	{x: 0.5, y: 1.03, haces: 7, angulo: 0, barrido: 26, periodo: 8, apertura: 9, abre: 4, color: COLOR.violeta, grosor: [0.004, 0.06], activo: () => 0.7},
-	{x: -0.04, y: 0.62, haces: 3, angulo: 70, barrido: 22, periodo: 4, apertura: 7, color: COLOR.cromo, activo: (b) => 0.7 * (ventana(b, 8, 16) + ventana(b, 24, 32))},
-	{x: 1.04, y: 0.62, haces: 3, angulo: -70, barrido: 22, periodo: 4, apertura: 7, fase: 0.5, color: COLOR.cromo, activo: (b) => 0.7 * (ventana(b, 8, 16) + ventana(b, 24, 32))},
+	{x: 0.5, y: 1.03, haces: 7, angulo: 0, barrido: 20, periodo: 16, apertura: 9, abre: 3, color: COLOR.violeta, grosor: [0.004, 0.06], activo: () => 0.6},
+	{x: -0.04, y: 0.62, haces: 3, angulo: 70, barrido: 16, periodo: 8, apertura: 7, color: COLOR.cromo, activo: () => 0.4},
+	{x: 1.04, y: 0.62, haces: 3, angulo: -70, barrido: 16, periodo: 8, apertura: 7, fase: 0.5, color: COLOR.cromo, activo: () => 0.4},
 ];
 
 const textoCromo = (tam: number, acento = false): React.CSSProperties => ({
@@ -97,7 +101,7 @@ const textoCromo = (tam: number, acento = false): React.CSSProperties => ({
 /** Brillo que cruza una placa cada 8 beats (en el 6), como el barrido del logo. */
 const BrilloPlaca: React.FC = () => {
 	const b = useBeat();
-	const p = desde(b, 6, 8) / 1.2;
+	const p = desde(b, 6, 8) / 2.4; // barrido lento
 	if (p > 1) return null;
 	const x = suave(p) * 160 - 30;
 	return (
@@ -113,6 +117,31 @@ const BrilloPlaca: React.FC = () => {
 	);
 };
 
+/** Flecha que señala el sticker, con un vaivén lento (una vez por compás). */
+const Flecha: React.FC<{tam: number}> = ({tam}) => {
+	const b = useBeat();
+	return (
+		<svg width={tam * 1.4} height={tam} viewBox="-14 -10 28 20" style={{translate: `0 ${respiracion(b, 4) * tam * 0.18}px`, overflow: 'visible', filter: 'drop-shadow(0 0 8px rgba(139,92,246,0.9))'}}>
+			<path d="M-11,-6 L0,5 L11,-6" fill="none" stroke={COLOR.cromo} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+};
+
+/** Zona del sticker de enlace: queda oscura y limpia (nada de láseres ni partículas encima) para que el sticker se lea. */
+const ZonaSticker: React.FC<{y: number; alto: number; ancho: number}> = ({y, alto, ancho}) => (
+	<div
+		style={{
+			position: 'absolute',
+			left: '50%',
+			top: y,
+			width: ancho * 1.5,
+			height: alto * 2.2,
+			translate: '-50% -50%',
+			background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0) 100%)',
+		}}
+	/>
+);
+
 export const FechaRedes: React.FC<PropsFecha> = (props) => {
 	const {width: W, height: H} = useVideoConfig();
 	const D = DIAGRAMA[props.formato];
@@ -120,6 +149,7 @@ export const FechaRedes: React.FC<PropsFecha> = (props) => {
 	const cx = W / 2;
 
 	return (
+		<EstiloDelVideo.Provider value="suave">
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
 			<Camara>
 				<Interactive.Div name="Fondo" style={{position: 'absolute', inset: 0}}>
@@ -148,7 +178,7 @@ export const FechaRedes: React.FC<PropsFecha> = (props) => {
 							left: 0,
 							right: 0,
 							top: H * (D.colab.y - 0.06),
-							height: H * (D.link.y - D.colab.y + 0.12),
+							height: H * (D.llamado.y - D.colab.y + 0.12),
 							background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%)',
 						}}
 					/>
@@ -189,27 +219,23 @@ export const FechaRedes: React.FC<PropsFecha> = (props) => {
 						</div>
 					</Aparece>
 					<Aparece entra={8} sale={fin} x={cx} y={H * D.llamado.y}>
-						<div style={{...vozDeFlyer, fontSize: D.llamado.tam, color: '#fff', letterSpacing: '0.03em'}}>{props.llamado}</div>
-					</Aparece>
-					<Aparece entra={8.5} sale={fin} x={cx} y={H * D.link.y} late={0.025}>
-						<div
-							style={{
-								position: 'relative',
-								background: `linear-gradient(180deg, #efeaff 0%, ${COLOR.cromo} 55%, #b9a8f5 100%)`,
-								borderRadius: 999,
-								padding: `${D.link.tam * 0.32}px ${D.link.tam * 0.6}px`,
-								boxShadow: `0 0 ${D.link.tam * 0.9}px rgba(139,92,246,0.8)`,
-								overflow: 'hidden',
-							}}
-						>
-							<div style={{fontFamily: FUENTE, fontStretch: '72%', fontWeight: 800, fontSize: D.link.tam, color: '#120a1f', lineHeight: 1}}>{props.link}</div>
-							<BrilloPlaca />
+						<div style={{...vozDeFlyer, fontSize: D.llamado.tam, color: '#fff', letterSpacing: '0.03em', filter: 'drop-shadow(0 0 14px rgba(139,92,246,0.8))'}}>
+							{props.llamado}
 						</div>
 					</Aparece>
+					{props.zonaSticker ? (
+						<>
+							<Aparece entra={8.5} sale={fin} x={cx} y={H * (D.llamado.y + (D.sticker.y - D.sticker.alto / 2 - D.llamado.y) * 0.52)}>
+								<Flecha tam={D.llamado.tam * 0.85} />
+							</Aparece>
+							<ZonaSticker y={H * D.sticker.y} alto={H * D.sticker.alto} ancho={D.sticker.ancho} />
+						</>
+					) : null}
 				</Interactive.Div>
 			</Camara>
 			<Flash centro={`50% ${D.logo.y * 100}%`} forma="80% 40%" />
 			<Vineta fuerza={0.6} />
 		</AbsoluteFill>
+		</EstiloDelVideo.Provider>
 	);
 };

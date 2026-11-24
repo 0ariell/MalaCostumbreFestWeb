@@ -15,6 +15,10 @@ const FPS = 30;
 const duracionPorBpm: CalculateMetadataFunction<PropsMarca> = ({props}) => ({
 	durationInFrames: cuadrosDelLoop(props.bpm, FPS),
 });
+/** Marquesina: dos fases de 32 beats (≈ 40 s). */
+const duracionMarquesina: CalculateMetadataFunction<PropsMarca> = ({props}) => ({
+	durationInFrames: 2 * cuadrosDelLoop(props.bpm, FPS),
+});
 const duracionFecha: CalculateMetadataFunction<PropsFecha> = ({props}) => ({
 	durationInFrames: cuadrosDelLoop(props.bpm, FPS),
 });
@@ -40,11 +44,11 @@ export const RemotionRoot: React.FC = () => {
 			<Composition
 				id="MarcaMarquesina"
 				component={MarcaMarquesina}
-				durationInFrames={606}
+				durationInFrames={1212}
 				fps={30}
 				width={3840}
 				height={512}
-				calculateMetadata={duracionPorBpm}
+				calculateMetadata={duracionMarquesina}
 				defaultProps={{
 					bpm: 95,
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
@@ -70,8 +74,8 @@ export const RemotionRoot: React.FC = () => {
 					horaYLugar: 'Desde las 23 h · Vinicius',
 					entrada: 'Free VIP · Entrada gratis',
 					entradaDetalle: 'Ingreso toda la noche',
-					llamado: 'Sacala en',
-					link: 'malacostumbrefest.com.ar/fecha/27-11',
+					llamado: 'Sacala acá',
+					zonaSticker: true,
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>
@@ -92,8 +96,8 @@ export const RemotionRoot: React.FC = () => {
 					horaYLugar: 'Desde las 23 h · Vinicius',
 					entrada: 'Free VIP · Entrada gratis',
 					entradaDetalle: 'Ingreso toda la noche',
-					llamado: 'Sacala en',
-					link: 'malacostumbrefest.com.ar/fecha/27-11',
+					llamado: 'Link en la bio',
+					zonaSticker: false,
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>

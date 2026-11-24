@@ -2,7 +2,7 @@
 // Los láseres y los flashes "iluminan" el humo (sube su brillo en los golpes).
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {bombo, fogonazo, golpeMitad, estrobo, useBeat, useVuelta} from '../lib/ritmo';
+import {useVuelta, useEnergia} from '../lib/ritmo';
 import {HUMO} from '../lib/marca';
 
 type Capa = {
@@ -30,10 +30,10 @@ export const Humo: React.FC<{
 	centro?: {x: number; y: number};
 }> = ({intensidad = 1, centroOscuro = 0.6, centro = {x: 0.5, y: 0.45}}) => {
 	const {width, height} = useVideoConfig();
-	const b = useBeat();
+	const E = useEnergia();
 	const t = useVuelta();
 	const lado = Math.max(width, height);
-	const luz = 1 + 0.25 * bombo(b, 3) + 1.6 * fogonazo(b) + 0.9 * golpeMitad(b) + 0.8 * estrobo(b);
+	const luz = 1 + 0.25 * E.bombo(3) + 1.6 * E.fogonazo + 0.9 * E.mitad + 0.8 * E.estrobo;
 
 	return (
 		// Fondo negro propio: el oscurecido con "multiply" necesita algo debajo (sobre transparente pintaría blanco).

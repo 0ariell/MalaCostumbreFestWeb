@@ -2,7 +2,7 @@
 // (en % de su propio ancho), así cierra sin medir el texto.
 import React from 'react';
 import {COLOR, vozDeFlyer} from '../lib/marca';
-import {bombo, estrobo, fogonazo, golpeMitad, useBeat, useVuelta} from '../lib/ritmo';
+import {useVuelta, useEnergia} from '../lib/ritmo';
 import {Estrella} from './Estrella';
 
 const COPIAS = 4;
@@ -24,12 +24,13 @@ export const Cinta: React.FC<{
 	/** Esfumar los extremos (fracción del ancho) para que la letra no se corte en seco. */
 	esfumar?: number;
 }> = ({palabras, tam, estilo, vueltas, y, giro = 0, ancho, x = 0, opacidad = 1, esfumar = 0}) => {
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const t = useVuelta();
 	const corrimiento = (((t * vueltas) % 1) + 1) % 1; // 0…1 de una repetición
 	const alto = tam * 1.32;
-	const flash = Math.min(1, fogonazo(b) + golpeMitad(b) * 0.6 + estrobo(b) * 0.5);
-	const k = bombo(b, 5);
+	const flash = Math.min(1, E.fogonazo + E.mitad * 0.6 + E.estrobo * 0.5);
+	const k = E.bombo(5);
 
 	const colorLetra = estilo === 'cromo' ? '#05020a' : estilo === 'luz' ? '#fff' : 'transparent';
 	const colorEstrella = estilo === 'cromo' ? COLOR.violeta : estilo === 'luz' ? COLOR.violeta : COLOR.cromo;

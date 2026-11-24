@@ -2,7 +2,7 @@
 // y todos salen juntos antes del fogonazo del loop.
 import React from 'react';
 import {COLOR, vozDeFlyer} from '../lib/marca';
-import {bombo, suave, useBeat} from '../lib/ritmo';
+import {suave, useEnergia} from '../lib/ritmo';
 
 export type Renglon = {texto: string; entra: number; tam: number; acento?: boolean};
 
@@ -20,8 +20,9 @@ export const Frase: React.FC<{
 	/** Radio horizontal (px) de la sombra que la separa del fondo. 0 = sin sombra. */
 	sombra?: number;
 }> = ({renglones, sale, x, y, alinear = 'center', interlinea = 0.96, direccion = 'columna', sombra = 0}) => {
-	const b = useBeat();
-	const k = bombo(b, 5);
+	const E = useEnergia();
+	const b = E.b;
+	const k = E.bombo(5);
 	// La frase vive dentro del loop (entra después del beat 0 y sale antes del 32): alcanza con comparar.
 	const salida = b >= sale ? suave((b - sale) / 0.9) : 0;
 	const presencia = suave((b - renglones[0].entra) / 0.6) * (1 - salida);

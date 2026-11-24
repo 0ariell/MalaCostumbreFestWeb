@@ -3,19 +3,7 @@
 import React from 'react';
 import {Img} from 'remotion';
 import {COLOR, LOGO} from '../lib/marca';
-import {
-	BEATS_POR_LOOP,
-	ESCENA,
-	bombo,
-	dembow,
-	desde,
-	entradaLogo,
-	fogonazo,
-	golpe,
-	golpeMitad,
-	suave,
-	useBeat,
-} from '../lib/ritmo';
+import {BEATS_POR_LOOP, ESCENA, desde, suave, useEnergia} from '../lib/ritmo';
 import {caminoEstrella} from './Estrella';
 
 export const Logo: React.FC<{
@@ -26,15 +14,18 @@ export const Logo: React.FC<{
 	y: number;
 	/** Escala extra (para mover/achicar el logo según la escena). */
 	escala?: number;
-}> = ({ancho, x, y, escala = 1}) => {
-	const b = useBeat();
+	/** Retraso (beats) del barrido y del destello: con varios logos, arma una ola que pasa de izquierda a derecha. */
+	retraso?: number;
+}> = ({ancho, x, y, escala = 1, retraso = 0}) => {
+	const E = useEnergia();
+	const b = E.b;
 	const alto = (ancho * LOGO.alto) / LOGO.ancho;
 	const u = ancho / 1000; // unidad relativa al tamaño del logo
 
-	const k = bombo(b, 4.5);
-	const fog = fogonazo(b);
-	const mitad = golpeMitad(b);
-	const entrada = entradaLogo(b); // 1 = desenfocado y grande, 0 = en foco
+	const k = E.bombo(4.5);
+	const fog = E.fogonazo;
+	const mitad = E.mitad;
+	const entrada = E.entrada; // 1 = desenfocado y grande, 0 = en foco
 
 	// Respiración: bombo + entrada
 	const esc = escala * (1 + 0.035 * k + 0.16 * entrada * entrada + 0.04 * mitad);
@@ -42,18 +33,19 @@ export const Logo: React.FC<{
 	const brillo = 1 + 0.25 * k + 1.6 * entrada + 0.5 * mitad;
 
 	// Aberración RGB: chica en el dembow, grande en los golpes del loop
-	const split = u * (3 * dembow(b, 10) + 2.5 * k + 30 * fog + 18 * mitad);
+	const split = E.suave ? 0 : u * (3 * E.dembow(10) + 2.5 * k + 30 * fog + 18 * mitad);
 
 	// Barrido cromado: avanza de izquierda a derecha durante ESCENA.barrido.largo beats
-	const {pos, periodo, largo} = ESCENA.barrido;
-	const pasada = desde(b, pos, periodo) / largo;
+	const {pos, periodo} = ESCENA.barrido;
+	const largo = E.suave ? 2.6 : ESCENA.barrido.largo; // en el estilo suave, un barrido lento
+	const pasada = desde(b, pos + retraso, periodo) / largo;
 	const barrido = pasada <= 1 ? suave(pasada) : -1;
 	// También pasa uno al enfocar el logo, justo después del fogonazo
-	const pasadaEntrada = desde(b, 0.6, BEATS_POR_LOOP) / 1.6;
+	const pasadaEntrada = desde(b, 0.6 + retraso, BEATS_POR_LOOP) / 1.6;
 	const barridoEntrada = pasadaEntrada <= 1 ? suave(pasadaEntrada) : -1;
 
 	// Destello de la estrella: grande en el fogonazo y la mitad, mediano cada 4 beats (en el 2)
-	const destello = Math.max(fog, mitad * 0.9, 0.7 * golpe(b, 2, 4, 2.6), 0.45 * golpe(b, 0.6, BEATS_POR_LOOP, 1.2));
+	const destello = Math.max(fog, mitad * 0.9, 0.7 * E.golpe(2 + retraso, 4, 2.6), 0.45 * E.golpe(0.6 + retraso, BEATS_POR_LOOP, 1.2));
 	const halo = 0.35 + 0.45 * k + 0.6 * fog + 0.4 * mitad;
 
 	const caja: React.CSSProperties = {position: 'absolute', left: 0, top: 0, width: ancho, height: alto};

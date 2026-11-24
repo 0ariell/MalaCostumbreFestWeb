@@ -1,7 +1,7 @@
 // Envoltorio de entrada "en el beat": entra en `entra` (de abajo, desenfocado → en foco, con un golpe de escala)
 // y sale en `sale`, antes del fogonazo del loop. Todo dentro del loop (0 < entra < sale < 32).
 import React from 'react';
-import {bombo, suave, useBeat} from '../lib/ritmo';
+import {suave, useEnergia} from '../lib/ritmo';
 
 export const Aparece: React.FC<{
 	entra: number;
@@ -15,13 +15,17 @@ export const Aparece: React.FC<{
 	late?: number;
 	children: React.ReactNode;
 }> = ({entra, sale, x, y, viaje = 60, late = 0, children}) => {
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const d = b - entra;
 	if (d < 0) return null;
-	const salida = b >= sale ? suave((b - sale) / 0.8) : 0;
+	// Sin desenfoque en el contenedor: Chrome pierde el relleno de las letras con degradé (background-clip: text)
+	// si un ancestro tiene filter, y quedaban grises. Entra con fundido + desplazamiento.
+	// Estilo suave: entra y sale más lento y sin golpe de escala
+	const salida = b >= sale ? suave((b - sale) / (E.suave ? 1.4 : 0.8)) : 0;
 	if (salida >= 1) return null;
-	const p = suave(d / 0.5);
-	const golpe = Math.exp(-d * 5);
+	const p = suave(d / (E.suave ? 1.3 : 0.5));
+	const golpe = E.suave ? 0 : Math.exp(-d * 5);
 	return (
 		<div
 			style={{
@@ -29,9 +33,8 @@ export const Aparece: React.FC<{
 				left: x,
 				top: y,
 				translate: `-50% calc(-50% + ${(1 - p) * viaje - salida * viaje * 0.6}px)`,
-				scale: String(1 + 0.08 * golpe + late * bombo(b, 5)),
+				scale: String(1 + 0.08 * golpe + late * E.bombo(5)),
 				opacity: p * (1 - salida),
-				filter: (1 - p) + salida > 0.02 ? `blur(${(1 - p) * 14 + salida * 18}px)` : undefined,
 				display: 'flex',
 				flexDirection: 'column',
 				alignItems: 'center',

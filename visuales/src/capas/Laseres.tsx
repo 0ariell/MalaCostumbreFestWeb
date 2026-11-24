@@ -2,7 +2,7 @@
 // que divide al loop (4, 8 o 16), así el movimiento cierra.
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {bombo, dembow, estrobo, fogonazo, useBeat} from '../lib/ritmo';
+import {useEnergia} from '../lib/ritmo';
 
 export type Abanico = {
 	/** Origen en fracción del ancho/alto (puede estar fuera de cuadro). */
@@ -28,10 +28,11 @@ export type Abanico = {
 
 export const Laseres: React.FC<{abanicos: Abanico[]; intensidad?: number}> = ({abanicos, intensidad = 1}) => {
 	const {width: W, height: H} = useVideoConfig();
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const largo = Math.hypot(W, H) * 1.1;
 	const menor = Math.min(W, H);
-	const pulso = 0.6 + 0.25 * bombo(b, 6) + 0.25 * dembow(b, 9) + 0.4 * estrobo(b) + 0.6 * fogonazo(b);
+	const pulso = 0.6 + 0.25 * E.bombo(6) + 0.25 * E.dembow(9) + 0.4 * E.estrobo + 0.6 * E.fogonazo;
 
 	const haces: React.ReactNode[] = [];
 	const defs: React.ReactNode[] = [];

@@ -2,14 +2,14 @@
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
 import {COLOR} from '../lib/marca';
-import {BEATS_POR_LOOP, bombo, desde, estrobo, fogonazo, golpe, golpeMitad, useBeat} from '../lib/ritmo';
+import {BEATS_POR_LOOP, desde, useEnergia} from '../lib/ritmo';
 
 /** Fogonazo del loop + golpe de mitad + ráfagas de estrobo, medidos (nunca blanco pleno sostenido). */
 export const Flash: React.FC<{centro?: string; forma?: string}> = ({centro = '50% 42%', forma = '70% 60%'}) => {
-	const b = useBeat();
-	const f = fogonazo(b);
-	const m = golpeMitad(b);
-	const e = estrobo(b);
+	const E = useEnergia();
+	const f = E.fogonazo;
+	const m = E.mitad;
+	const e = E.estrobo;
 	const o = Math.min(0.75, 0.62 * f + 0.38 * m + 0.3 * e);
 	if (o < 0.01) return null;
 	// Estallido: centro blanco que cae a violeta (no un velo gris parejo), más un velo leve en toda la pantalla
@@ -29,8 +29,10 @@ export const Flash: React.FC<{centro?: string; forma?: string}> = ({centro = '50
 
 /** Anillo de luz que se expande desde el logo en los golpes grandes. */
 export const Onda: React.FC<{x: number; y: number; radio: number}> = ({x, y, radio}) => {
-	const b = useBeat();
+	const E = useEnergia();
+	const b = E.b;
 	const {width: W, height: H} = useVideoConfig();
+	if (E.suave) return null; // en el estilo suave no hay anillos de golpe
 	const ondas = [
 		{d: desde(b, 0, BEATS_POR_LOOP), fuerza: 1},
 		{d: desde(b, 16, BEATS_POR_LOOP), fuerza: 0.8},
@@ -57,8 +59,8 @@ export const Onda: React.FC<{x: number; y: number; radio: number}> = ({x, y, rad
 
 /** Luz cenital violeta que respira con el bombo (da profundidad detrás del logo). */
 export const LuzCentral: React.FC<{x: number; y: number; rx: number; ry: number}> = ({x, y, rx, ry}) => {
-	const b = useBeat();
-	const o = 0.22 + 0.18 * bombo(b, 3) + 0.4 * fogonazo(b) + 0.25 * golpeMitad(b);
+	const E = useEnergia();
+	const o = 0.22 + 0.18 * E.bombo(3) + 0.4 * E.fogonazo + 0.25 * E.mitad;
 	return (
 		<AbsoluteFill
 			style={{
@@ -78,8 +80,8 @@ export const Vineta: React.FC<{fuerza?: number}> = ({fuerza = 0.75}) => (
 
 /** "Golpe de cámara": un empujón chico en cada compás y uno grande en el fogonazo. */
 export const Camara: React.FC<{children: React.ReactNode}> = ({children}) => {
-	const b = useBeat();
-	const esc = 1 + 0.012 * golpe(b, 0, 4, 4) + 0.004 * bombo(b, 6) + 0.035 * fogonazo(b) + 0.015 * golpeMitad(b);
+	const E = useEnergia();
+	const esc = 1 + 0.012 * E.golpe(0, 4, 4) + 0.004 * E.bombo(6) + 0.035 * E.fogonazo + 0.015 * E.mitad;
 	return <AbsoluteFill style={{scale: String(esc)}}>{children}</AbsoluteFill>;
 };
 
