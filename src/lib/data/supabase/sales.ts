@@ -76,6 +76,11 @@ export const sales = {
     const r = await rest('PATCH', `promoter_goals?id=eq.${id}`, { active, updated_at: new Date().toISOString() });
     return r.ok ? ok(undefined) : r;
   },
+  /** Borrar un objetivo que nadie ganó todavía. Si ya lo ganaron, el servidor se niega (se pausa). */
+  async deleteGoal(id: string): Promise<Result> {
+    const r = await rpc('owner_delete_goal', { p_goal: id });
+    return r.ok ? ok(undefined) : r;
+  },
   /** Registrar un pago hecho a una pública (liquidación). */
   async payPromoter(promoterId: string, amount: number, note?: string): Promise<Result> {
     if (!(amount > 0)) return fail('El monto tiene que ser mayor a 0.');

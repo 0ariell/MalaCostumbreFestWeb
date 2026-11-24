@@ -25,13 +25,18 @@ begin
   insert into r(paso, ok) values ('cambiar precio y cupo de tanda', n = 1);
   update ticket_types set description = 'desc', max_per_order = 8 where id = tt; get diagnostics n = row_count;
   insert into r(paso, ok) values ('editar tipo de entrada', n = 1);
+  -- Borrar va por función (DESIGN.md "CRUD + archivar"): el DELETE directo ya no borra nada.
   delete from batches where id = b2; get diagnostics n = row_count;
-  insert into r(paso, ok) values ('borrar tanda sin ventas', n = 1);
+  insert into r(paso, ok) values ('sin DELETE directo de tandas', n = 0);
+  perform public.owner_delete_batch(b2);
+  insert into r(paso, ok) values ('borrar tanda sin ventas', not exists (select 1 from batches where id = b2));
   insert into bar_products (event_id, name, category, price) values (ev, 'Prueba Fernet', 'tragos', 6000) returning id into pr;
   update bar_products set price = 6500, active = false where id = pr; get diagnostics n = row_count;
   insert into r(paso, ok) values ('carta: crear y editar producto', n = 1);
   delete from bar_products where id = pr; get diagnostics n = row_count;
-  insert into r(paso, ok) values ('carta: borrar producto', n = 1);
+  insert into r(paso, ok) values ('carta: sin DELETE directo', n = 0);
+  perform public.owner_delete_bar_product(pr);
+  insert into r(paso, ok) values ('carta: borrar producto', not exists (select 1 from bar_products where id = pr));
   insert into commission_rules (event_id, name, beneficiary, calc, tiers) values (ev, 'Prueba regla', 'rrpp', 'porcentaje', '[{"from":0,"value":10}]') returning id into ru;
   update commission_rules set tiers = '[{"from":0,"value":12}]' where id = ru;
   delete from commission_rules where id = ru; get diagnostics n = row_count;
@@ -44,8 +49,8 @@ begin
   insert into r(paso, ok) values ('bloquear y desbloquear DNI', n = 1);
   insert into event_invitations (event_id, email, name, role) values (ev, 'prueba.publica@example.com', 'Prueba', 'rrpp') returning id into inv;
   insert into r(paso, ok) values ('invitar a alguien sin cuenta (queda pendiente)', (select accepted_at is null from event_invitations where id = inv));
-  delete from event_invitations where id = inv; get diagnostics n = row_count;
-  insert into r(paso, ok) values ('cancelar invitación', n = 1);
+  perform owner_cancel_invitation(inv);  -- ya no hay DELETE directo: pasa por la función auditada
+  insert into r(paso, ok) values ('cancelar invitación', not exists (select 1 from event_invitations where id = inv));
   update event_roles set active = false where user_id = '00000000-0000-0000-0000-000000000006' and event_id = ev; get diagnostics n = row_count;
   update event_roles set active = true where user_id = '00000000-0000-0000-0000-000000000006' and event_id = ev;
   insert into r(paso, ok) values ('quitar y devolver acceso', n = 1);
@@ -55,12 +60,12 @@ begin
     update event_roles set active = false where event_id = ev and role = 'owner';
     insert into r(paso, ok) values ('nunca quedarse sin dueño', false);
   exception when check_violation then insert into r(paso, ok) values ('nunca quedarse sin dueño (bloqueado)', true); end;
-  delete from ticket_types where id = tt; get diagnostics n = row_count;
-  insert into r(paso, ok) values ('borrar tipo de entrada sin ventas', n = 1);
+  perform public.owner_delete_ticket_type(tt, 'Prueba General');
+  insert into r(paso, ok) values ('borrar tipo de entrada sin ventas', not exists (select 1 from ticket_types where id = tt));
   begin
-    delete from ticket_types where id = '70000000-0000-0000-0000-000000000001';
+    perform public.owner_delete_ticket_type('70000000-0000-0000-0000-000000000001', (select name from ticket_types where id = '70000000-0000-0000-0000-000000000001'));
     insert into r(paso, ok) values ('no borra entradas con ventas', false);
-  exception when foreign_key_violation then insert into r(paso, ok) values ('no borra entradas con ventas (bloqueado)', true); end;
+  exception when invalid_parameter_value then insert into r(paso, ok) values ('no borra entradas con ventas (bloqueado)', true); end;
   j := public.backup_export(ev);
   insert into r(paso, ok) values ('descargar copia de seguridad', j ? 'orders' and not (j ? 'ticket_secrets'));
   j := public.sync_markers(ev);

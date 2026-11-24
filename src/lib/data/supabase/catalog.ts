@@ -7,6 +7,7 @@
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { remoteStore } from './store';
+import { accounts } from './accounts';
 import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -257,9 +258,8 @@ export const catalog = {
     return ok({ applied: !!created.accepted_at || !!inv?.acceptedAt });
   },
 
-  async cancelInvitation(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'event_invitations', { id: `eq.${id}`, select: 'id' }));
-  },
+  /** "Cancelar invitación": por la función auditada (ya no hay DELETE directo sobre la tabla). */
+  cancelInvitation: (id: string): Promise<Result> => accounts.cancelInvitation(id),
 
   async resendInvitation(invitationId: string): Promise<Result<{ email: string; role?: string }>> {
     const token = await auth.accessToken();
@@ -317,7 +317,7 @@ export const catalog = {
   },
   async cancelInvitations(ids: string[]): Promise<Result> {
     if (!ids.length) return ok(undefined);
-    return done(await rest('DELETE', 'event_invitations', { id: inList(ids), select: 'id' }));
+    return accounts.cancelInvitations(ids);
   },
   async unblockDnis(dnis: string[]): Promise<Result> {
     const clean = dnis.map((d) => d.replace(/\D/g, '')).filter(Boolean);
@@ -325,15 +325,18 @@ export const catalog = {
     return done(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: inList(clean), select: 'dni' }));
   },
 
-  // --- Borrar lo cargado por error -------------------------------------------
-  async deleteTicketType(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'ticket_types', { id: `eq.${id}`, select: 'id' }));
+  // --- Borrar (DESIGN.md "CRUD + archivar") ------------------------------------
+  // Solo por funciones del servidor: exigen dueño, se niegan si hay ventas o historial (el mensaje dice qué hacer)
+  // y quedan en la auditoría. El DELETE directo por REST está cerrado.
+  /** Borra una entrada sin ventas con todas sus tandas. Hay que mandar el nombre que escribió el dueño. */
+  async deleteTicketType(id: string, confirmName: string): Promise<Result> {
+    return rpc('owner_delete_ticket_type', { p_type: id, p_confirm_name: confirmName });
   },
   async deleteBatch(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'batches', { id: `eq.${id}`, select: 'id' }));
+    return rpc('owner_delete_batch', { p_batch: id });
   },
   async deleteProduct(id: string): Promise<Result> {
-    return done(await rest('DELETE', 'bar_products', { id: `eq.${id}`, select: 'id' }));
+    return rpc('owner_delete_bar_product', { p_product: id });
   },
   // --- Respaldo ----------------------------------------------------------------
   async backupExport(): Promise<Result<unknown>> {

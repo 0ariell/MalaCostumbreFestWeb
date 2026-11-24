@@ -36,3 +36,12 @@ describe('describeAudit · pagos', () => {
     expect(describeAudit({ entity: 'orders', action: 'pago.sin_cupo', detail: JSON.stringify({ total: 5000, mp_payment_id: '9' }) }, empty)).toContain('hay que devolverlo');
   });
 });
+
+describe('describeAudit · borrados', () => {
+  const empty = { ticketTypes: [], batches: [], products: [], profiles: [] };
+  it('explica cada borrado desde el panel', () => {
+    expect(describeAudit({ entity: 'events', action: 'evento.borrar', detail: JSON.stringify({ nombre: 'Fecha vacía' }) }, empty)).toBe('Borró la fecha “Fecha vacía” para siempre (no tenía ventas)');
+    expect(describeAudit({ entity: 'ticket_types', action: 'entrada.borrar', detail: JSON.stringify({ nombre: 'VIP', tandas: 2 }) }, empty)).toBe('Borró la entrada “VIP” con 2 tandas');
+    expect(describeAudit({ entity: 'bar_products', action: 'barra.producto_borrado', detail: JSON.stringify({ nombre: 'Fernet' }) }, empty)).toBe('Borró “Fernet” de la carta');
+  });
+});

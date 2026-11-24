@@ -7,7 +7,13 @@ El estado de la misión vigente está en `docs/ai/ESTADO.md`.
 
 ## Reglas que no se rompen
 - Un trabajo visual no cambia reglas de negocio, permisos, cobros, autenticación ni datos reales.
-- SQL: migraciones en `supabase/pendientes/`, probar con `scripts/test-db.sh`, aplicar y mover a `supabase/migrations/`. Nada de DROP/DELETE/TRUNCATE.
+- SQL: migraciones en `supabase/pendientes/`, probar con `scripts/test-db.sh`, aplicar y mover a `supabase/migrations/`. Un agente nunca borra datos
+  por su cuenta: nada de DROP/DELETE/TRUNCATE sobre datos reales en migraciones, scripts ni consultas.
+- Borrar como acción del negocio (decisión del dueño, 23/11/2026): CRUD completo y "archivar" como función aparte. Un dueño
+  puede borrar desde el panel mediante una función del servidor (con `DELETE` adentro) que: exige dueño, pide confirmar
+  escribiendo el nombre en lo importante, queda auditada y **se niega si hay ventas, cobros o historial de plata**
+  (en ese caso ofrece archivar). Borrar un usuario borra su login y datos personales; sus compras quedan anónimas.
+
 - Nunca pedir que se peguen claves o contraseñas en el chat. No leer ni mostrar `.env` ni secretos.
 - Sin bibliotecas nuevas si el stack actual lo resuelve.
 - Sin autorización explícita del dueño: nada de push, merge, deploy, migraciones o cambios en producción

@@ -173,17 +173,15 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
       },
     ];
 
+    // Ya no hay DELETE directo: se cancela con la función auditada owner_cancel_invitation.
     let deleted = false;
+    let directDelete = false;
+    await page.route(/rpc\/owner_cancel_invitation$/, (r) => {
+      if (r.request().method() === 'POST') { expect(r.request().postDataJSON()).toEqual({ p_invitation: 'inv-del-456' }); deleted = true; }
+      return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, contentType: 'application/json', body: 'null' });
+    });
     await page.route(/rest\/v1\/event_invitations/, (r) => {
-      if (r.request().method() === 'DELETE') {
-        deleted = true;
-        return r.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          headers: cors,
-          body: JSON.stringify([{ id: 'inv-del-456' }]),
-        });
-      }
+      if (r.request().method() === 'DELETE') directDelete = true;
       return r.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -198,5 +196,6 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
 
     await expect.poll(() => deleted).toBe(true);
     await expect(page.getByText(/Invitación cancelada/i)).toBeVisible();
+    expect(directDelete).toBe(false);
   });
 });

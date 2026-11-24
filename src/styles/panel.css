@@ -548,3 +548,8 @@ body.panel-light .panel-shell {
 .fecha-switch.is-on > span { transform: translateX(16px); }
 .fecha-switch.is-asking { background: var(--color-bad); }
 .fecha-menu-sep { height: 1px; margin: 6px 8px; background: var(--color-line); }
+/* Borrar (DESIGN.md "CRUD + archivar"): al final, en rojo. Sin poder borrar, se ve apagado pero sigue legible y con foco. */
+.fecha-menu-list .fecha-menu-delete, .fecha-menu-list .fecha-menu-delete svg { color: var(--color-bad-ink); }
+.fecha-menu-list .fecha-menu-delete[aria-disabled="true"] { cursor: not-allowed; color: var(--color-muted); }
+.fecha-menu-list .fecha-menu-delete[aria-disabled="true"] svg { color: var(--color-faint); }
+.fecha-menu-list .fecha-menu-delete[aria-disabled="true"]:active, .fecha-menu-list .fecha-menu-delete[aria-disabled="true"]:hover { background: transparent; }

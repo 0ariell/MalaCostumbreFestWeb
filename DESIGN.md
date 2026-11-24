@@ -448,6 +448,20 @@ Cada dato o ajuste se EDITA en un solo lugar; en los demás, a lo sumo se muestr
 - Transferencias por confirmar: la lista vive en Ventas; Inicio solo avisa con un link.
 Crear (Nueva fecha, Nueva entrada) no cuenta como repetición: es elegir el valor inicial.
 
+## CRUD + archivar (23/11/2026)
+Cuatro verbos, cada uno con su peso visual:
+- **Borrar** = para siempre. En rojo (`danger`, `--color-bad-ink`, ícono `trash`), al final del menú y separado. Confirma con
+  `useConfirmDelete` (`src/components/ui/useConfirm.tsx`): en lo importante (una fecha, una entrada) hay que escribir el
+  nombre para habilitar "Borrar para siempre"; en lo chico (tanda, producto, beneficio, objetivo) alcanza el botón.
+  Solo dueños y solo sin ventas, cobros ni historial: si no se puede, la opción se ve apagada pero legible (`aria-disabled`,
+  sigue con foco) y la segunda línea dice por qué y qué hacer ("Tiene 35 vendidas: archivala"). El servidor vuelve a chequear.
+- **Archivar** = se saca de la vista y se recupera ("Ver archivadas"). Estilo neutro, sin rojo: es reversible.
+- **Anular** = deja sin efecto algo con plata (una venta, un link regalado) que queda en el historial.
+- **Quitar acceso** = desactiva a una persona; su historial queda.
+Dónde: ⋯ de cada fecha ("Borrar la fecha"), ⋯ de cada entrada ("Archivar" y "Borrar entrada"), hoja de la tanda
+("Borrar tanda", doble toque), fila de la carta ("Borrar", solo si nunca se vendió; si no, apagar "Disponible"),
+tarjeta del beneficio ("Borrar beneficio") y lista de objetivos (tacho al lado del interruptor).
+
 ## Editar la web (`/panel/editar-web`, 22/11/2026; v2 23/11/2026, solo dueños)
 Patrones y por qué: `docs/editor-web.md`. Estilos en `src/styles/editorweb.css`.
 - **Barra fija arriba:** "Qué editás" (Toda la marca o una fecha) con el estado en la misma línea (Guardando… / Cambios sin publicar: N / Igual que la web / Sin guardar: se reintenta solo), deshacer y rehacer, Celular / Computadora (en la compu), el "⋯" (Historial, Descartar cambios) y **Publicar**, la única acción principal. En el celular: [deshacer][Editar | Ver][Publicar] y el "⋯" al lado de "Qué editás".

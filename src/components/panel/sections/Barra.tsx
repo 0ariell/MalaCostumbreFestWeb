@@ -10,7 +10,7 @@ import { Card, CardTitle, Field, Stat, StatGrid, Switch, TableWrap, EmptyState }
 import { report } from '@/components/ui/toast';
 import { PageHeader } from './shared';
 import { useDraft } from '../useDraft';
-import { ConfirmButton } from '../ConfirmButton';
+import { useConfirmDelete } from '@/components/ui/useConfirm';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { BulkBar, runBulk, SelectBox, useSelection } from '../Bulk';
 
@@ -24,6 +24,12 @@ export default function Barra() {
   const units = new Map<string, number>();
   db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
   const sel = useSelection(db.products.map((p) => p.id));
+  const { confirmDelete, dialog } = useConfirmDelete();
+  /** Borrar un producto que nunca se vendió (el servidor lo vuelve a chequear en las ventas). Si no se puede, sugiere apagarlo. */
+  async function remove(p: BarProduct) {
+    if (!await confirmDelete({ what: 'el producto', detail: <><b className="text-ink">{p.name}</b> sale de la carta para siempre. Si una barra tiene una venta sin señal con este producto, no se va a poder cargar: si dudás, apagá “Disponible”.</> })) return;
+    report(await api.deleteProduct(p.id), `${p.name} borrado`);
+  }
   // La carta, por sección (Tragos, Promos, Combos, Botellas…) y por nombre: igual que en la barra.
   const order = BAR_CATEGORIES.map((c) => c.id);
   const rank = (c: string) => (order.indexOf(c) === -1 ? 99 : order.indexOf(c));
@@ -61,7 +67,7 @@ export default function Barra() {
         <CardTitle>Carta</CardTitle>
         <TableWrap>
           <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th><span className="block">Nos sale</span><span className="block text-[12px] font-normal text-faint">solo bebidas cerradas</span></th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
-          <tbody>{sortedProducts.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
+          <tbody>{sortedProducts.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} onDelete={() => void remove(p)} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
         </TableWrap>
       </Card>
       )}
@@ -71,11 +77,12 @@ export default function Barra() {
         <Button size="sm" variant="secondary" disabled={bulkBusy} onClick={() => bulk('contar')}>Contar</Button>
         <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => bulk('no_contar')}>No contar</Button>
       </BulkBar>
+      {dialog}
     </>
   );
 }
 
-function ProductRow({ p, sold, cost, onCost, pick }: { p: BarProduct; sold: number; cost?: number | null; onCost: () => Promise<void>; pick?: { on: boolean; toggle: () => void } }) {
+function ProductRow({ p, sold, cost, onCost, onDelete, pick }: { p: BarProduct; sold: number; cost?: number | null; onCost: () => Promise<void>; onDelete: () => void; pick?: { on: boolean; toggle: () => void } }) {
   const d = useDraft({ price: p.price });
   const price = d.draft.price;
   const [busy, setBusy] = useState(false);
@@ -110,7 +117,7 @@ function ProductRow({ p, sold, cost, onCost, pick }: { p: BarProduct; sold: numb
           </label>
         )}
       </span></td>
-      <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <ConfirmButton label="Borrar" confirm="¿Borrar? Si una barra tiene una venta sin señal con este producto, no se va a poder cargar." onConfirm={async () => report(await api.deleteProduct(p.id), `${p.name} borrado`)} />}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
+      <td className="text-right whitespace-nowrap">{!d.dirty && sold === 0 && <Button size="sm" variant="ghost" className="text-bad-ink" aria-label={`Borrar ${p.name}`} onClick={onDelete}>Borrar</Button>}{d.dirty && <Button size="sm" variant="primary" loading={busy} onClick={async () => { setBusy(true); const ok = report(await api.updateProduct(p.id, { price }), 'Precio actualizado'); setBusy(false); if (ok) d.saved(); }}>Guardar</Button>}</td>
     </tr>
   );
 }
