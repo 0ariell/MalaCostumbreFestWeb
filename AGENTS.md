@@ -45,6 +45,9 @@ Codex: si tu CLI no las carga como skills, leé su `SKILL.md` como archivo.
   - de emilkowalski/skills: `emil-design-eng`, `improve-animations` y `review-animations`;
   - `design-motion-principles` (kylezantos/design-motion-principles);
   - de mblode/agent-skills: `ui-animation` y `ui-design`. En `ui-animation` no está la parte que mide animaciones desde un video, porque usa scripts que no se copiaron.
+- Sumadas el 24/11/2026 (pedido del dueño, para visuales en video): las skills oficiales de Remotion (`remotion-dev/skills`,
+  instaladas con `npx skills add remotion-dev/skills`): `remotion-best-practices` (entrada), `remotion-create`, `remotion-markup`,
+  `remotion-render`, `remotion-studio`, etc. Solo texto y ejemplos. Los proyectos de video van aparte de la web (no en `src/`).
 
 ## Jerarquía y orquestación
 Dueño (decisiones críticas) → **Claude**, director (planifica, delega, audita) → **Codex**, líder técnico
