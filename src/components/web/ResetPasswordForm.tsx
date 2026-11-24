@@ -57,7 +57,7 @@ function ResetPasswordForm() {
           <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
             <div>
               <Flyer size="lg">{invite ? 'Bienvenido al equipo' : 'Contraseña nueva'}</Flyer>
-              <p className="mt-3 text-[16px] text-muted">{invite ? 'Elegí una contraseña para tu cuenta del equipo.' : 'Elegí una contraseña nueva para tu cuenta.'}</p>
+              <p className="mt-3 text-[16px] text-muted">{invite ? 'Elegí una contraseña para tu cuenta: con ella entrás al panel.' : 'Elegí una contraseña nueva para tu cuenta.'}</p>
             </div>
             {error && <p role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px]">{error}</p>}
             <Field

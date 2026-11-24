@@ -75,8 +75,8 @@ describe('correo de entradas', () => {
     expect(email.html).toContain('https://festival.org/login?next=%2Fpanel');
     expect(email.html).not.toContain('cid:');
   });
-  it('soporta todos los roles del equipo: puerta, barra y owner', () => {
-    for (const [role, label] of [['puerta', 'Puerta'], ['barra', 'Barra'], ['owner', 'Owner']] as const) {
+  it('soporta todos los roles del equipo: puerta, barra y dueño', () => {
+    for (const [role, label] of [['puerta', 'Puerta'], ['barra', 'Barra'], ['owner', 'Dueño']] as const) {
       const email = buildTicketEmail({
         ...message,
         kind: 'equipo',
@@ -87,6 +87,24 @@ describe('correo de entradas', () => {
       expect(email.text).toContain(label);
       expect(email.html).toContain(label);
     }
+  });
+  it('invitado (solo mira): no es "el equipo", dice qué va a ver, que es solo para mirar y que use este mismo mail', () => {
+    const email = buildTicketEmail({ ...message, kind: 'equipo', name: 'Carla', passes: [], invite: { role: 'invitado', has_account: false } }, config.siteUrl);
+    expect(email.subject).toBe('Te invitaron a ver los datos de Mala Costumbre');
+    expect(email.subject).not.toContain('equipo');
+    expect(email.text).toContain('solo para mirar');
+    expect(email.text).toContain('creá tu cuenta con este mismo mail (con otro mail no vas a ver nada)');
+    expect(email.text).toContain('avisale a quien te invitó');
+    expect(email.text).not.toContain('herramientas');
+    expect(email.text).toContain('Crear mi cuenta: https://festival.org/registro?next=%2Fpanel');
+    const has = buildTicketEmail({ ...message, kind: 'equipo', name: 'Carla', passes: [], invite: { role: 'invitado', has_account: true } }, config.siteUrl);
+    expect(has.text).toContain('Ver los datos: https://festival.org/login?next=%2Fpanel');
+    expect(has.html).toContain('Ver los datos');
+    expect(has.html).not.toContain('herramientas');
+  });
+  it('la fecha es la de la noche: una fiesta que arranca el sábado 01:15 es la del viernes', () => {
+    const email = buildTicketEmail({ ...message, kind: 'equipo', passes: [], invite: { role: 'invitado', has_account: true }, event: { ...message.event, starts_at: '2026-11-28T04:15:00Z' } }, config.siteUrl);
+    expect(email.text).toContain('viernes, 27 de noviembre');
   });
   it('worker entrega correo de equipo sin adjuntos de imagen QR', async () => {
     const teamMail: TicketMail = {

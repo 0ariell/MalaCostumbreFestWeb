@@ -462,6 +462,38 @@ Dónde: ⋯ de cada fecha ("Borrar la fecha"), ⋯ de cada entrada ("Archivar" y
 ("Borrar tanda", doble toque), fila de la carta ("Borrar", solo si nunca se vendió; si no, apagar "Disponible"),
 tarjeta del beneficio ("Borrar beneficio") y lista de objetivos (tacho al lado del interruptor).
 
+## Reglamento de UX/UI para personas de afuera (24/11/2026)
+Para quien no hizo el sistema: el rol **Invitado** (dueño del lugar, socio, sponsor), el que llega por un mail de invitación
+y cualquier pantalla que vea alguien de afuera. Se verifica mirando la pantalla con los ojos de esa persona, en 390 y 1440,
+oscuro y claro. Pantallas: `sections/Invitado.tsx`, el inicio y la cabecera de `PanelApp.tsx`, `Fechas.tsx`, `AuthForm.tsx`
+y la invitación de `enviar-mails/email.ts`.
+1. **Nada a la vista que no pueda usar.** Sin buscador de secciones, avisos en vivo, menús ni "Cambiar" si tiene una sola
+   fecha. Ningún link puede llevar a "No tenés acceso".
+2. **Dice qué es y qué no.** Arriba: qué fecha (nombre, día de la noche en palabras, lugar) y "Es solo para mirar: ves lo que
+   te habilitó quien te invitó". Ningún botón que parezca cambiar algo, salvo Actualizar.
+3. **Cada número con su rótulo y su unidad.** "318 de 400 en total", "96 unidades", "18 personas", "3% de los QR leídos".
+   Sin abreviaturas ("u."), sin "disponibles" cuando es el total.
+4. **Sin jerga interna.** Nada de "lecturas", "sin señal", "saldo de entradas", "cobrado por fuera", "equipo", "herramientas"
+   ni nombres de roles internos. Si un término del negocio hace falta ("pública"), se aclara una vez: "Por pública (quién vendió)".
+5. **La plata se explica.** Si un total incluye o descuenta algo, la línea de abajo lo dice ("Incluye $X cobrados fuera de la
+   web · Ya descuenta $Y devueltos"). Los medios de pago dicen qué parte del total son.
+6. **Vacío = un aviso por bloque, nunca ceros sueltos.** Antes de la noche, "Todavía no empezó el ingreso" en vez de 0, 0 % y
+   un gráfico vacío. Cada aviso dice por qué está vacío y cuándo se va a llenar.
+7. **Los errores dicen qué pasó y qué hacer**, según el caso: sin acceso (se borra lo que estaba a la vista y se ofrece
+   "Ver mis fechas"), sesión vencida ("Volver a ingresar"), sin conexión (reintenta solo cuando vuelve internet), otro error
+   (Reintentar). Nunca "Reintentar" para algo que no se arregla reintentando.
+8. **Nunca datos viejos de algo que ya no puede ver.** Si la base dice que no tiene acceso, la pantalla se vacía en el acto.
+   Si es solo la red, se mantiene lo último con la hora ("Estos son los datos de las 21:31").
+9. **Si cambian sus permisos, la pantalla se acomoda sola** (cada minuto y con Actualizar), también la lista de compradores.
+10. **El mail manda la persona al lugar correcto:** dice qué va a ver, que es solo para mirar, que use ese mismo mail y qué
+    hacer si al entrar no ve nada. Ingreso y registro desde una invitación repiten "el mail al que te llegó la invitación".
+11. **Mail equivocado o invitación cancelada:** la pantalla muestra con qué mail entró y ofrece "Ingresar con otro mail".
+12. **Fechas y horas en la voz de la noche:** el día es el de la noche (antes de las 8 es la noche anterior), también en el mail.
+13. **Datos personales con aviso:** donde se ven, una línea recuerda usarlos solo para lo que se pidió; solo se busca por lo
+    que se ve. El dueño, al lado de los interruptores, lee en una frase "Así lo ve Carla: …".
+14. **Teclado y lector de pantalla:** cada bloque es una sección con título; los gráficos tienen tabla oculta; los avisos de
+    estado usan `role="alert"`/`aria-live`; el placeholder es un ejemplo, no la etiqueta.
+
 ## Editar la web (`/panel/editar-web`, 22/11/2026; v2 23/11/2026, solo dueños)
 Patrones y por qué: `docs/editor-web.md`. Estilos en `src/styles/editorweb.css`.
 - **Barra fija arriba:** "Qué editás" (Toda la marca o una fecha) con el estado en la misma línea (Guardando… / Cambios sin publicar: N / Igual que la web / Sin guardar: se reintenta solo), deshacer y rehacer, Celular / Computadora (en la compu), el "⋯" (Historial, Descartar cambios) y **Publicar**, la única acción principal. En el celular: [deshacer][Editar | Ver][Publicar] y el "⋯" al lado de "Qué editás".

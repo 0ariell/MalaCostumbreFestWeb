@@ -144,10 +144,13 @@ function AuthForm({ mode }: { mode: Mode }) {
     );
 
   const staff = params?.get('next')?.startsWith('/panel') || params?.get('next')?.startsWith('/staff');
-  const title = view === 'recover' ? 'Recuperar contraseña' : mode === 'login' ? (staff ? 'Ingresá con tu cuenta del equipo' : 'Ingresar') : 'Crear tu cuenta';
+  // Desde una invitación (equipo o invitado que solo mira): lo que importa es usar el mismo mail al que llegó.
+  const title = view === 'recover' ? 'Recuperar contraseña' : mode === 'login' ? (staff ? 'Ingresá al panel' : 'Ingresar') : 'Crear tu cuenta';
   const subtitle = view === 'recover'
     ? 'Escribí el mail de tu cuenta y te mandamos un link para crear una contraseña nueva.'
-    : mode === 'login' ? 'Con el mail y la contraseña de tu cuenta.' : 'Tus datos quedan guardados: comprar después te lleva un minuto. La entrada sale a tu nombre y se controla con tu DNI.';
+    : mode === 'login' ? (staff ? 'Con el mail al que te llegó la invitación y tu contraseña.' : 'Con el mail y la contraseña de tu cuenta.')
+    : staff ? 'Usá el mismo mail al que te llegó la invitación: así el panel se abre solo. Te pedimos tus datos como a cualquier cuenta.'
+    : 'Tus datos quedan guardados: comprar después te lleva un minuto. La entrada sale a tu nombre y se controla con tu DNI.';
 
   return (
     <Shell>
@@ -180,7 +183,7 @@ function AuthForm({ mode }: { mode: Mode }) {
             </div>
           </>
         )}
-        <Field label="Mail" hint={registering ? 'Ahí te llegan las entradas.' : undefined} error={errorOf('email')} errorId="auth-email-err">
+        <Field label="Mail" hint={registering ? (staff ? 'El mismo al que te llegó la invitación.' : 'Ahí te llegan las entradas.') : undefined} error={errorOf('email')} errorId="auth-email-err">
           <input {...a11y('email')} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={f.email} onChange={(e) => set('email', e.target.value)} />
         </Field>
         {registering && (

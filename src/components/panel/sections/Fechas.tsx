@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { activeEventId, chooseEvent, markEventChosen, realEventId, sandboxEventId, slugOf } from '@/config/supabase';
 import { navigate } from '../router';
+import { isGuestOnly } from '../nav';
 import { useSession } from '@/lib/data';
 import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -22,7 +23,7 @@ const FALLBACK = '/brand/mala-costumbre-ttf-board-800.webp';
 
 /** "¿Qué fecha?": una tarjeta por fecha y "Nueva fecha" para los dueños. Al elegir, todo el panel pasa a esa fecha. */
 export default function Fechas() {
-  const { roles } = useSession();
+  const { roles, can } = useSession();
   // Lo último que se vio se dibuja al instante; la lista fresca llega enseguida (es la misma consulta que lanzó el panel).
   const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
   const [error, setError] = useState('');
@@ -35,6 +36,8 @@ export default function Fechas() {
   };
   useEffect(() => { void load(); }, []);
 
+  // Invitado (solo mira, en todas sus fechas): las palabras del equipo (trabajar, transferencias, puerta…) no le dicen nada.
+  const guest = list?.length ? list.every((e) => e.roles.every((r) => r === 'invitado')) : isGuestOnly(can);
   const owner = roles.includes('owner') || !!list?.some((e) => e.roles.includes('owner'));
   const upcoming = (list ?? []).filter((e) => !isPast(e));
   const past = (list ?? []).filter((e) => isPast(e)).reverse();
@@ -65,7 +68,8 @@ export default function Fechas() {
       <header className="fechas-head">
         <h1 className="title-page">¿Qué fecha?</h1>
         <p className="mt-2 max-w-[56ch] text-[16px] text-pretty text-muted">
-          Elegí la fiesta con la que vas a trabajar. Ventas, entradas, transferencias, puerta y barra muestran solo lo de esa fecha.
+          {guest ? 'Elegí qué fecha querés mirar. En cada una ves solo lo que te habilitaron.'
+            : 'Elegí la fiesta con la que vas a trabajar. Ventas, entradas, transferencias, puerta y barra muestran solo lo de esa fecha.'}
         </p>
         {sandboxEventId && <p className="mt-3 text-[14px] text-warn-ink">Estás en el entorno de pruebas: salí de la prueba para cambiar de fecha.</p>}
       </header>
@@ -99,7 +103,7 @@ export default function Fechas() {
               </li>
             )}
           </ul>
-          {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.</p>}
+          {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">{guest ? 'No tenés fechas próximas para mirar. Si te invitaron a una, pedile a quien te invitó que lo revise.' : 'No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.'}</p>}
           {owner && (list ?? []).filter((e) => e.revenue != null).length > 1 && <Compare list={(list ?? []).filter((e) => e.revenue != null)} />}
           {past.length > 0 && (
             <details className="fechas-past">

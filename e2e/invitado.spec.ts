@@ -78,7 +78,9 @@ test('invitado sin nada prendido: estado vacío y ningún menú del equipo', asy
   await asGuest(page, context, { scopes: [] });
   await page.goto('/panel');
   await expect(page.getByRole('heading', { name: 'Lo que podés ver' })).toBeVisible();
-  await expect(page.getByText('Todavía no te dieron acceso a ningún dato de esta fecha.')).toBeVisible();
+  await expect(page.getByText('Todavía no te habilitaron ningún dato de esta fecha')).toBeVisible();
+  // Nada que no pueda usar: ni buscador de secciones.
+  await expect(page.getByRole('button', { name: 'Buscar sección' })).toHaveCount(0);
   await expect(page.getByText('Pedíselo a quien te invitó.', { exact: false })).toBeVisible();
   for (const name of ['Todas las ventas', 'Accesos del equipo', 'Compradores', 'Precios y entradas', 'Control de ingreso', 'Cobrar en barra']) await expect(page.getByRole('link', { name })).toHaveCount(0);
   // Pide solo su vista: ni compras, ni entradas, ni marcadores de sincronización.
@@ -159,7 +161,7 @@ test('invitado con compradores sin DNI: no hay columna DNI y el buscador no lo o
   await expect(list).not.toContainText('40123456');
   await expect(list).not.toContainText('@example.com');
   await expect(list.getByRole('link')).toHaveCount(0);
-  await expect(page.getByRole('searchbox')).toHaveAttribute('placeholder', 'Nombre o código de compra');
+  await expect(page.getByText('Por nombre o código de compra.', { exact: false })).toBeVisible();
   await shot(page, 'invitado-compradores-sin-dni');
 });
 
@@ -169,7 +171,7 @@ test('invitado con compradores sin ningún dato personal: cada compra por su có
   const list = page.getByRole('list', { name: 'Compradores' });
   await expect(list.getByRole('listitem').first()).toContainText('Compra MC-10421');
   await expect(list).not.toContainText('Lucía');
-  await expect(page.getByRole('searchbox')).toHaveAttribute('placeholder', 'Código de compra');
+  await expect(page.getByText('Por código de compra.', { exact: true })).toBeVisible();
   await expect(page.getByText('Datos personales: usalos solo')).toHaveCount(0);
 });
 
@@ -259,6 +261,9 @@ test('el dueño prende bloques y detalles: anidados, deshabilitados sin el princ
   await expect.poll(() => set.length).toBe(8);
   expect(set[7]).toEqual({ p_event: EVENT, p_user: guest.id, p_scopes: ['ventas', 'ingreso', 'barra', 'compradores'], p_details: ['ingreso_hora', 'comp_dni'] });
   await expect(det('DNI', 'Compradores')).toHaveAttribute('aria-checked', 'true');
+  // "Así lo ve": el dueño lee en una frase qué ve el invitado.
+  await expect(page.getByText(/Así lo ve Carla:/)).toBeVisible();
+  await expect(page.getByText(/los compradores con DNI/)).toBeVisible();
   await list.scrollIntoViewIfNeeded();
   await shot(page, 'dueno-interruptores');
 
@@ -275,4 +280,55 @@ test('el dueño prende bloques y detalles: anidados, deshabilitados sin el princ
   await page.getByRole('button', { name: 'Dar acceso' }).click();
   await expect.poll(() => invites.length).toBe(1);
   expect(invites[0]).toMatchObject({ event_id: EVENT, email: 'nueva-socia@example.com', role: 'invitado', parent_id: null });
+});
+
+test('invitado: si le sacan el acceso con la pantalla abierta, se borran los datos y se explica qué hacer', async ({ page, context }) => {
+  let calls = 0;
+  await login(context, 'invitado');
+  await install(page, { persona: 'invitado', latency: 20 });
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.route(/rest\/v1\/rpc\/guest_view$/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*' } });
+    return calls++ === 0 ? ok(r, { event: EV, scopes: ['ventas'], details: [], ventas: sinPlata(VENTAS) })
+      : r.fulfill({ status: 403, contentType: 'application/json', headers: cors, body: JSON.stringify({ code: '42501', message: 'No tenés acceso a esta fecha.' }) });
+  });
+  await page.goto('/panel');
+  await expect(page.locator('#g-ventas')).toBeVisible();
+  await page.getByRole('button', { name: 'Actualizar' }).click();
+  await expect(page.getByText('No tenés acceso a esta fecha', { exact: true })).toBeVisible();
+  await expect(page.locator('#g-ventas')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ver mis fechas' })).toHaveAttribute('href', '/panel/fechas');
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+});
+
+test('invitado sin señal: lo dice y ofrece reintentar', async ({ page, context }) => {
+  await asGuest(page, context, { scopes: ['ventas'] });
+  await page.route(/rest\/v1\/rpc\/guest_view$/, (r) => r.abort('internetdisconnected'));
+  await page.goto('/panel');
+  await expect(page.getByText('Sin conexión', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+});
+
+test('invitado antes de la noche: un aviso por bloque, sin ceros ni gráficos vacíos', async ({ page, context }) => {
+  await asGuest(page, context, { scopes: ['ventas', 'ingreso', 'barra'], details: ['ventas_plata', 'ingreso_hora', 'barra_plata', 'barra_productos'],
+    ventas: { recaudado: 0, por_fuera: 0, devuelto: 0, compras: 0, vendidas: 0, cupo: 400, ultima: null, por_dia: [], por_tipo: [], por_publica: [] },
+    ingreso: { vendidas: 0, adentro: 0, capacidad: 400, entraron: 0, ultimos_15: 0, primera: null, ultima: null, por_hora: [] },
+    barra: { total: 0, ventas: 0, anuladas: 0, por_producto: [] } });
+  await page.goto('/panel');
+  await expect(page.getByText('Todavía no hay ventas', { exact: true })).toBeVisible();
+  await expect(page.getByText('Todavía no empezó el ingreso')).toBeVisible();
+  await expect(page.getByText('Todavía no se vendió nada en la barra', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ingresos por hora')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Por tipo de entrada' })).toHaveCount(0);
+  await expect(page.getByText('de 400 en total')).toBeVisible();
+});
+
+test('un mail sin acceso al panel ve con qué mail entró y qué hacer', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await install(page, { persona: 'cliente', latency: 20 });
+  await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
+  await page.goto('/panel');
+  await expect(page.getByRole('heading', { name: 'Este mail no tiene acceso al panel' })).toBeVisible();
+  await expect(page.getByText('lucia@example.com')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ingresar con otro mail' })).toBeVisible();
 });

@@ -77,6 +77,40 @@ export function detailBlocked(state: GuestState, detail: GuestDetail): string | 
   return null;
 }
 
+/** "a, b y c" */
+const joinList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+/** "a, b ni c" (después de un "No ve") */
+const joinNi = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ni ${xs[xs.length - 1]}`);
+
+/**
+ * "Así lo ve": lo que un invitado ve con estos interruptores, en una o dos frases (para el dueño, arriba de los interruptores).
+ * `sees` va después de "Así lo ve Carla: " (en minúscula); `hidden` es una frase aparte ("No ve la barra ni los compradores.").
+ * Usa la misma regla que la base: un detalle cuenta solo con su bloque prendido, y "Cómo se pagó" solo con la plata.
+ */
+export function guestSummary(state: GuestState): { sees: string; hidden: string } {
+  const on = (d: GuestDetail) => state.details.includes(d) && state.scopes.includes(GUEST_DETAIL_INFO[d].scope)
+    && (!GUEST_DETAIL_INFO[d].needs || state.details.includes(GUEST_DETAIL_INFO[d].needs!));
+  const parts: string[] = [];
+  if (state.scopes.includes('ventas')) parts.push(on('ventas_plata') ? 'las ventas con la plata' : 'las ventas en cantidades (sin plata)');
+  if (state.scopes.includes('ingreso')) {
+    const extra = [on('ingreso_hora') && 'por hora', on('ingreso_puertas') && 'por puerta'].filter(Boolean) as string[];
+    parts.push(extra.length ? `el ingreso, también ${joinList(extra)}` : 'el total del ingreso');
+  }
+  if (state.scopes.includes('barra')) {
+    const extra = [on('barra_pagos') && 'cómo se pagó', on('barra_productos') && 'lo más vendido', on('barra_detalle') && 'por barra y por hora'].filter(Boolean) as string[];
+    parts.push(`la barra ${on('barra_plata') ? 'con la plata' : 'en cantidades (sin plata)'}${extra.length ? `, ${joinList(extra)}` : ''}`);
+  }
+  if (state.scopes.includes('compradores')) {
+    const personal = (['comp_nombre', 'comp_dni', 'comp_mail', 'comp_tel'] as const).filter(on).map((d) => GUEST_DETAIL_INFO[d].label.toLowerCase().replace('dni', 'DNI'));
+    parts.push(personal.length ? `los compradores con ${joinList(personal)}` : 'los compradores sin datos personales (solo el código de cada compra)');
+  }
+  const off = GUEST_SCOPES.filter((sc) => !state.scopes.includes(sc)).map((sc) => ({ ventas: 'las ventas', ingreso: 'el ingreso', barra: 'la barra', compradores: 'los compradores' })[sc]);
+  return {
+    sees: parts.length ? `${joinList(parts)}.` : 'nada todavía (le aparece "Pedíselo a quien te invitó").',
+    hidden: parts.length && off.length ? `No ve ${joinNi(off)}.` : '',
+  };
+}
+
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
 const s = (v: unknown) => (v == null ? '' : String(v));
 const scopesOf = (v: unknown): GuestScope[] => (Array.isArray(v) ? GUEST_SCOPES.filter((x) => v.includes(x)) : []);
