@@ -71,6 +71,15 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-24 (pedido del dueño: CRUD + archivar aparte). Aplicadas por el dueño desde el SQL Editor (el conector pedía una
+  confirmación que no llegaba): `20261124000100_borrar_como_accion` (owner_delete_event/ticket_type/batch/bar_product/benefit/goal:
+  solo dueños, auditadas, se niegan con ventas/cobros/historial; políticas de DELETE directo de tandas, carta y tipos en `using(false)`;
+  `my_events` suma deletable/delete_block) y `20261124000200_borrar_cuentas` (owner_remove_team_member, owner_cancel_invitation,
+  owner_account_deletable, anonymize_and_detach_user solo service role, cuenta "Cuenta eliminada" 00000000-…-dead bloqueada,
+  guarda del último dueño). Edge Function `borrar-cuenta` v1 (dueño o la propia persona; anonimiza y borra el login).
+  Revisión de seguridad independiente (Opus): 1 alto (usaba nombre/DNI del perfil como llave) y 2 medios, arreglados y probados.
+  Volver atrás: las funciones nuevas no las usa nada más; las políticas vuelven con `alter policy ... using (private.is_owner(event_id))`
+  (ver la versión original en `20261013135713`); `trg_profile_invitations` anterior en `20261014011402`. Lo borrado no vuelve.
 - 2026-11-23 (pedido del dueño): interruptores del invitado más específicos. `20261123191620_invitado_detalles`: columna
   `guest_access.details` (ventas_plata, ingreso_hora, ingreso_puertas, barra_plata/pagos/productos/detalle, comp_nombre/dni/mail/tel),
   `private.guest_access_of`, `owner_guest_set_access` (solo dueños, auditado), `guest_view`/`guest_buyers` solo envían lo prendido

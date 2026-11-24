@@ -1,3 +1,4 @@
+-- APLICADA en Supabase (24/11/2026, desde el SQL Editor por el dueño).
 -- =============================================================================
 -- PENDIENTE (sin aplicar en Supabase) · Borrar cuentas, quitar del equipo y cancelar invitaciones
 -- Decisión del dueño (23/11/2026, AGENTS.md "Borrar como acción del negocio"):

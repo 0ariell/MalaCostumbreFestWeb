@@ -1,4 +1,4 @@
--- PENDIENTE (no aplicada en Supabase). Borrar como acción del negocio (decisión del dueño, 23/11/2026; AGENTS.md).
+-- APLICADA en Supabase (24/11/2026, desde el SQL Editor por el dueño). Borrar como acción del negocio (decisión del dueño, 23/11/2026; AGENTS.md).
 -- CRUD completo y "archivar" aparte: un dueño borra desde el panel por funciones del servidor que
 --   * exigen dueño de esa fecha,
 --   * se niegan si hay ventas, cobros o historial de plata (el mensaje dice por qué y qué hacer: archivar, desactivar, apagar),

@@ -77,3 +77,7 @@ verify_jwt = false
 
 [functions.mp-reporte]
 verify_jwt = false
+
+# Verifica la sesión por su cuenta (/auth/v1/user) y solo actúa sobre la propia cuenta o, si es dueño, sobre otra.
+[functions.borrar-cuenta]
+verify_jwt = false
