@@ -92,7 +92,7 @@ const ROLE_LABELS: Record<string, string> = {
   organizador: 'Organizador',
   puerta: 'Puerta',
   barra: 'Barra',
-  owner: 'Owner',
+  owner: 'Dueño',
   invitado: 'Invitado',
 };
 export const roleName = (r?: string) => (r && ROLE_LABELS[r]) || r || 'Equipo';
@@ -113,6 +113,11 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
 
   const hasAccount = !!mail.invite?.has_account;
   const role = roleName(mail.invite?.role);
+  // Invitado: alguien de afuera (dueño del lugar, socio, sponsor) que solo mira datos de UNA fecha. No es "el equipo"
+  // ni tiene "herramientas": se le dice qué va a ver, que es solo para mirar y que use este mismo mail.
+  const guest = team && mail.invite?.role === 'invitado';
+  const guestWhat = 'Vas a ver solo los datos de esta fecha que el dueño te habilite (ventas, ingreso, barra o compradores). Es solo para mirar: no podés vender, cobrar ni cambiar nada.';
+  const guestEmpty = 'Si al entrar no ves ningún dato, es porque todavía no te lo habilitaron: avisale a quien te invitó.';
   const o = mail.kind === 'compra' ? mail.order : undefined;
   const hasMesa = mail.passes.some((p) => p.kind === 'mesa');
   const hasVip = mail.passes.some((p) => p.vip);
@@ -128,7 +133,11 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: 'Guardalo en tu celular para tenerlo a mano en la puerta.' },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
     recordatorio: { subject: `Recordatorio: ${mail.reminder?.title ?? mail.event.name}`, title: mail.reminder?.title ?? 'Recordatorio del evento', intro: 'Este aviso fue programado desde el centro de operación.' },
-    equipo: {
+    equipo: guest ? {
+      subject: `Te invitaron a ver los datos de ${mail.event.name}`,
+      title: 'Te invitaron a mirar.',
+      intro: hasAccount ? 'Ya podés ver los datos de esta fecha de Mala Costumbre.' : 'Te invitaron a ver los datos de esta fecha de Mala Costumbre.',
+    } : {
       subject: hasAccount ? 'Ya tenés acceso al equipo de Mala Costumbre' : 'Te sumaron al equipo de Mala Costumbre',
       title: hasAccount ? 'Ya tenés acceso.' : 'Te sumaron al equipo.',
       intro: hasAccount
@@ -137,7 +146,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     },
   };
   const { subject, title, intro } = variants[mail.kind as keyof typeof variants];
-  const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(mail.event.starts_at));
+  // "La noche": antes de las 8 de la mañana es la noche anterior (como en la web: la fiesta del vie 27 que arranca el sáb 01:15).
+  const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(mail.event.starts_at).getTime() - 8 * 3600e3));
   const instruction = 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
   const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
@@ -163,14 +173,17 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const actionUrl = hasAccount
     ? `${origin}/login?next=%2Fpanel`
     : `${origin}/registro?next=%2Fpanel`;
-  const actionLabel = hasAccount ? 'Ingresar al panel' : 'Crear mi cuenta';
+  const actionLabel = hasAccount ? (guest ? 'Ver los datos' : 'Ingresar al panel') : 'Crear mi cuenta';
 
   const firstName = mail.name?.trim().split(/\s+/)[0];
   const teamHtml = team ? mailPaper(`
     <p class="mail-paper-text" style="margin:0 0 12px;font-family:${MAIL_FONT};font-size:16px;line-height:24px;font-weight:700;color:#15111c;">${escape(firstName ? `Hola, ${firstName}.` : '¡Hola!')}</p>
-    ${mailParagraph(hasAccount
+    ${mailParagraph(guest
+      ? (hasAccount ? `Entrá con tu mail y tu contraseña de siempre. ${guestWhat}` : `Para entrar, creá tu cuenta con este mismo mail (con otro mail no vas a ver nada). ${guestWhat}`)
+      : hasAccount
       ? `Ya podés entrar al panel con tu mail y tu contraseña de siempre. Vas a ver las herramientas de ${role}.`
       : 'Para entrar, creá tu cuenta con este mismo mail. Apenas la confirmes, el panel se abre solo con las herramientas de tu rol.', true)}
+    ${guest ? mailParagraph(guestEmpty, true, true) : ''}
     <div style="padding:8px 0 20px;">
       ${mailButton(actionUrl, actionLabel)}
     </div>
@@ -187,9 +200,12 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     '',
     intro,
     '',
-    hasAccount
+    guest
+      ? (hasAccount ? `Entrá con tu mail y tu contraseña de siempre. ${guestWhat}` : `Para entrar, creá tu cuenta con este mismo mail (con otro mail no vas a ver nada). ${guestWhat}`)
+      : hasAccount
       ? `Ya podés entrar al panel con tu mail y tu contraseña de siempre.`
       : 'Para entrar, creá tu cuenta con este mismo mail. Apenas la confirmes, el panel se abre solo con las herramientas de tu rol.',
+    ...(guest ? ['', guestEmpty] : []),
     '',
     `${actionLabel}: ${actionUrl}`,
     '',
@@ -198,7 +214,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
 
   const reminderDetail = reminder ? (mail.reminder?.detail?.trim() || 'Revisá esta tarea antes del evento.') : '';
   const preheader = team
-    ? (hasAccount ? `Acceso activado como ${role} en Mala Costumbre.` : `Te sumaron al equipo como ${role}. Creá tu cuenta para ingresar.`)
+    ? (guest ? (hasAccount ? 'Ya podés ver los datos de esta fecha. Es solo para mirar.' : 'Creá tu cuenta con este mismo mail para ver los datos de esta fecha.')
+      : hasAccount ? `Acceso activado como ${role} en Mala Costumbre.` : `Te sumaron al equipo como ${role}. Creá tu cuenta para ingresar.`)
     : reminder ? reminderDetail : test ? intro : 'Tu QR y tu DNI físico: todo lo que necesitás en la puerta.';
   const footer = team
     ? 'Nunca te vamos a pedir tu contraseña por mail ni por mensaje.'

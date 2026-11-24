@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { can, homeFor, ROLE_LABEL, ROLE_PERMISSIONS } from './permissions';
 import {
   detailBlocked, detailsOf, GUEST_DETAIL_INFO, GUEST_DETAILS, GUEST_SCOPES, isGuestDetail, isGuestScope,
-  parseGuestBuyers, parseGuestList, parseGuestState, parseGuestView, toggleAccess, toggleScope,
+  guestSummary, parseGuestBuyers, parseGuestList, parseGuestState, parseGuestView, toggleAccess, toggleScope,
 } from './guest';
 
 describe('rol invitado: permisos', () => {
@@ -112,5 +112,26 @@ describe('lectura de lo que devuelve la base', () => {
     expect(l[0]).toMatchObject({ userId: 'u', active: true, scopes: ['ventas', 'barra'], details: ['ventas_plata', 'barra_plata'] });
     expect(parseGuestList([{ user_id: 'u', scopes: ['ventas'] }])[0].details).toEqual([]);
     expect(parseGuestState({ scopes: ['compradores'], details: ['comp_dni'] })).toEqual({ scopes: ['compradores'], details: ['comp_dni'] });
+  });
+});
+
+describe('"Así lo ve" (resumen para el dueño)', () => {
+  it('sin nada prendido dice que no ve nada', () => {
+    expect(guestSummary({ scopes: [], details: [] })).toEqual({ sees: 'nada todavía (le aparece "Pedíselo a quien te invitó").', hidden: '' });
+  });
+  it('nombra lo que ve con sus detalles y lo que no ve', () => {
+    const r = guestSummary({ scopes: ['ventas', 'compradores'], details: ['ventas_plata', 'comp_nombre', 'comp_dni'] });
+    expect(r.sees).toBe('las ventas con la plata y los compradores con nombre y DNI.');
+    expect(r.hidden).toBe('No ve el ingreso ni la barra.');
+  });
+  it('sin plata lo dice, y compradores sin datos personales también', () => {
+    const r = guestSummary({ scopes: ['ventas', 'ingreso', 'barra', 'compradores'], details: ['ingreso_hora', 'barra_productos'] });
+    expect(r.sees).toBe('las ventas en cantidades (sin plata), el ingreso, también por hora, la barra en cantidades (sin plata), lo más vendido y los compradores sin datos personales (solo el código de cada compra).');
+    expect(r.hidden).toBe('');
+  });
+  it('usa la misma regla que la base: un detalle sin su bloque no cuenta, ni cómo se pagó sin la plata', () => {
+    const r = guestSummary({ scopes: ['barra'], details: ['ventas_plata', 'barra_pagos'] });
+    expect(r.sees).toBe('la barra en cantidades (sin plata).');
+    expect(r.hidden).toBe('No ve las ventas, el ingreso ni los compradores.');
   });
 });

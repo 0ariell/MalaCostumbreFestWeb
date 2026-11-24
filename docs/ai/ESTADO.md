@@ -71,6 +71,11 @@ Ajustes de Orca → Agentes → Codex → Argumentos: cambiar `--dangerously-byp
 el director lanza cada Codex con su propia terminal con sandbox. Historia de la configuración: `HISTORIAL.md`, misión 4.
 
 ## Cambios en producción
+- 2026-11-24 (pedido del dueño: revisión UX/UI del invitado). Reglamento "UX/UI para personas de afuera" en DESIGN.md; pantalla
+  del invitado con estados claros (sin acceso, sesión vencida, sin señal, fecha sin datos), sin menús que no puede usar, textos con
+  rótulo y unidad, "Así lo ve" del lado del dueño, pantalla de "mail sin acceso". `enviar-mails` v22: mail propio para invitados,
+  rol "Dueño", día de la noche en todos los mails. Solo interfaz y textos. Volver atrás: revertir el PR (y la versión 21 de la función).
+  Pendientes propuestos (SQL): personas adentro vs entradas usadas; separar gratis/regaladas de "vendidas" en `guest_view`.
 - 2026-11-24 (pedido del dueño: CRUD + archivar aparte). Aplicadas por el dueño desde el SQL Editor (el conector pedía una
   confirmación que no llegaba): `20261124000100_borrar_como_accion` (owner_delete_event/ticket_type/batch/bar_product/benefit/goal:
   solo dueños, auditadas, se niegan con ventas/cobros/historial; políticas de DELETE directo de tandas, carta y tipos en `using(false)`;

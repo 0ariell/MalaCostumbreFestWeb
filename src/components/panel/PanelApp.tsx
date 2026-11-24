@@ -157,15 +157,22 @@ function NuevaFechaGate({ View }: { View: ComponentType }) {
 function NoAccess({ section }: { section: string }) {
   const session = useSession();
   const user = session.user;
+  // Lo más común: se registró con otro mail que el de la invitación, o le cancelaron la invitación.
   return (
     <div className="flex min-h-dvh items-center justify-center px-4">
       <Card className="max-w-sm p-6 text-center">
         <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
-        <h1 className="mb-2 text-xl font-bold">Panel del equipo</h1>
-        <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel. Si sos del equipo, pedile a un dueño que te invite con este mail.' : 'Ingresá con el mail con el que te invitaron.')}</p>
+        <h1 className="mb-2 text-xl font-bold">{user ? 'Este mail no tiene acceso al panel' : 'Panel de Mala Costumbre'}</h1>
+        {session.error ? <p className="mb-5 text-sm text-muted">{session.error}</p>
+          : user ? (
+            <div className="mb-5 flex flex-col gap-2 text-sm text-muted">
+              <p>Entraste como <b className="break-all text-ink">{user.email}</b>.</p>
+              <p>Si te invitaron, ingresá con el mismo mail al que te llegó la invitación. Si es este, pedile a quien te invitó que te la mande de nuevo: puede que la hayan cancelado.</p>
+            </div>
+          ) : <p className="mb-5 text-sm text-muted">Ingresá con el mail al que te llegó la invitación.</p>}
         <div className="flex flex-col gap-2">
-          <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
-          <LinkButton href="/" variant="ghost">Volver a la web</LinkButton>
+          <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otro mail' : 'Ingresar'}</LinkButton>
+          <LinkButton href={user ? '/mi-cuenta' : '/'} variant="ghost">{user ? 'Ir a mi cuenta' : 'Volver a la web'}</LinkButton>
         </div>
       </Card>
     </div>
@@ -193,16 +200,26 @@ function PanelShell({ section }: { section: string }) {
   // Mientras se decide la fecha (ver más abajo) el panel no se dibuja: la selección se ubica cuando aparece.
   const [deciding, setDeciding] = useState(() => !sandboxEventId && !hasChosenEvent());
   const tabsRef = useSlidingSelection<HTMLElement>(`${section}:${allowed}:${session.ready}:${deciding}`);
+  // Solo invitado: no tiene secciones para buscar ni fechas para cambiar si lo invitaron a una sola.
+  const guestOnly = session.ready && isGuestOnly(session.can);
+  const [dateCount, setDateCount] = useState<number | null>(() => events.cached()?.length ?? null);
+  useEffect(() => {
+    if (!guestOnly) return;
+    let gone = false;
+    void events.mine().then((r) => { if (!gone && r.ok) setDateCount(r.value.length); });
+    return () => { gone = true; };
+  }, [guestOnly]);
+  const canSwitch = !guestOnly || dateCount == null || dateCount > 1;
 
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !document.querySelector('dialog[open]')) {
+      if (!guestOnly && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !document.querySelector('dialog[open]')) {
         e.preventDefault(); setSearch(true);
       }
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, []);
+  }, [guestOnly]);
 
   useEffect(() => {
     document.documentElement.classList.add('has-bottom-nav');
@@ -213,8 +230,6 @@ function PanelShell({ section }: { section: string }) {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
-    const label = NAV.find((n) => n.section === section)?.label ?? 'Panel';
-    document.title = `${label} · Panel · Mala Costumbre`;
     if (first.current) { first.current = false; return; }
     const focusContent = () => {
       if (!document.querySelector('.panel-shell dialog[open]')) mainRef.current?.focus({ preventScroll: true });
@@ -225,6 +240,11 @@ function PanelShell({ section }: { section: string }) {
     if (!openDialogs.length) focusContent();
     return () => openDialogs.forEach((d) => d.removeEventListener('close', focusContent));
   }, [section]);
+
+  useEffect(() => {
+    const label = guestOnly && section === '' ? 'Lo que podés ver' : NAV.find((n) => n.section === section)?.label ?? 'Panel';
+    document.title = `${label} · Panel · Mala Costumbre`;
+  }, [section, guestOnly]);
 
   // Varias fechas: al entrar (todavía no eligió en este celular) se pregunta con qué fecha trabajar, antes de dibujar
   // el panel (así no aparece primero una fecha y después la pregunta). Los dueños siempre ven la pantalla (ahí también
@@ -256,20 +276,7 @@ function PanelShell({ section }: { section: string }) {
       </div>
     );
 
-  if (!user || !canOpenPanel(session.can))
-    return (
-      <div className="flex min-h-dvh items-center justify-center px-4">
-        <Card className="max-w-sm p-6 text-center">
-          <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
-          <h1 className="mb-2 text-xl font-bold">Panel del equipo</h1>
-          <p className="mb-5 text-sm text-muted">{session.error || (user ? 'Tu usuario no tiene acceso al panel. Si sos del equipo, pedile a un dueño que te invite con este mail.' : 'Ingresá con el mail con el que te invitaron.')}</p>
-          <div className="flex flex-col gap-2">
-            <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otra cuenta' : 'Ingresar'}</LinkButton>
-            <LinkButton href="/" variant="ghost">Volver a la web</LinkButton>
-          </div>
-        </Card>
-      </div>
-    );
+  if (!user || !canOpenPanel(session.can)) return <NoAccess section={section} />;
 
   // Lo que la fecha no maneja (barra o puerta del lugar) no aparece ni se puede abrir.
   const allowedItems = NAV.filter((n) => visibleFor(n, session.can, roles) && featureOk(n, features));
@@ -288,6 +295,20 @@ function PanelShell({ section }: { section: string }) {
   const eventStatus = EVENT_STATUS[event.status] ?? 'Borrador';
   const logout = async () => { if (user && !(await leaveSafely(user.id, confirm))) return; await api.logout(); location.href = '/login'; };
 
+  // La fecha abierta. "Cambiar" solo si hay otra fecha a la que ir (un invitado a una sola fecha no lo ve).
+  const eventCard = (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="truncate text-sm font-semibold">{load.ready ? event.name : '\u00a0'}</p>
+      </div>
+      <p className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted"><span className="truncate">{load.ready ? `${shortDate(event.date)} · ${event.venue}` : 'Cargando la fecha…'}</span>{canSwitch && <span className="panel-event-switch">Cambiar<Icon name="chevron" size={13} /></span>}</p>
+      <p className={`mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold ${event.status === 'en_venta' ? 'text-ok-ink' : event.status === 'pausada' || event.status === 'agotado' ? 'text-warn-ink' : 'text-muted'}`}>
+        <span className={`size-2 shrink-0 rounded-full ${event.status === 'en_venta' ? 'bg-ok' : event.status === 'pausada' || event.status === 'agotado' ? 'bg-warn' : 'bg-faint'}`} aria-hidden />{eventStatus}
+      </p>
+    </>
+  );
+  const mobileEvent = <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">Mala Costumbre</span>}</span>;
+
   return (
     <div className="panel-shell min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
     <a
@@ -300,15 +321,9 @@ function PanelShell({ section }: { section: string }) {
       <aside className="panel-sidebar hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="px-5 py-5">
           <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />Mala Costumbre</a>
-          <a href="/panel/fechas" className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3" aria-label={`Fecha abierta: ${event.name}, ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
-            <div className="flex items-center justify-between gap-3">
-              <p className="truncate text-sm font-semibold">{load.ready ? event.name : '\u00a0'}</p>
-            </div>
-            <p className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted"><span className="truncate">{load.ready ? `${shortDate(event.date)} · ${event.venue}` : 'Cargando la fecha…'}</span><span className="panel-event-switch">Cambiar<Icon name="chevron" size={13} /></span></p>
-            <p className={`mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold ${event.status === 'en_venta' ? 'text-ok-ink' : event.status === 'pausada' || event.status === 'agotado' ? 'text-warn-ink' : 'text-muted'}`}>
-              <span className={`size-2 shrink-0 rounded-full ${event.status === 'en_venta' ? 'bg-ok' : event.status === 'pausada' || event.status === 'agotado' ? 'bg-warn' : 'bg-faint'}`} aria-hidden />{eventStatus}
-            </p>
-          </a>
+          {canSwitch
+            ? <a href="/panel/fechas" className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3" aria-label={`Fecha abierta: ${event.name}, ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>{eventCard}</a>
+            : <div className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">{eventCard}</div>}
         </div>
         <nav aria-label="Panel" className="flex-1 px-3 pb-4">
           <RoleMenus groups={groups} section={section} />
@@ -325,8 +340,8 @@ function PanelShell({ section }: { section: string }) {
 
       <div className="min-w-0">
         <div className="panel-workbar hidden lg:flex">
-          <div className="panel-breadcrumb"><span>Panel del equipo</span><Icon name="chevron" size={14} /><strong>{current?.label ?? 'Panel'}</strong></div>
-          <button type="button" className="panel-search-trigger" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}><Icon name="search" size={17} /><span>Buscar sección</span><kbd aria-hidden>Ctrl K</kbd></button>
+          <div className="panel-breadcrumb"><span>{guest ? 'Panel' : 'Panel del equipo'}</span><Icon name="chevron" size={14} /><strong>{guest && section === '' ? 'Lo que podés ver' : current?.label ?? 'Panel'}</strong></div>
+          {!guest && <button type="button" className="panel-search-trigger" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}><Icon name="search" size={17} /><span>Buscar sección</span><kbd aria-hidden>Ctrl K</kbd></button>}
           {/* El invitado no recibe avisos en vivo (la base no se los da): su pantalla se actualiza sola cada minuto. */}
           {!guest && <LiveBadge />}
           <a href="/" className="panel-web-link">Ver la web <Icon name="chevron" size={14} /></a>
@@ -334,12 +349,11 @@ function PanelShell({ section }: { section: string }) {
         {/* Celular: barra superior mínima */}
         <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
           <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
-          <a href="/panel/fechas" className="panel-mobile-event" aria-label={`Fecha abierta: ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>
-            <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">Mala Costumbre</span>}</span>
-            <Icon name="chevron" size={14} className="shrink-0 rotate-90" />
-          </a>
+          {canSwitch
+            ? <a href="/panel/fechas" className="panel-mobile-event" aria-label={`Fecha abierta: ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>{mobileEvent}<Icon name="chevron" size={14} className="shrink-0 rotate-90" /></a>
+            : <span className="panel-mobile-event">{mobileEvent}</span>}
           {!guest && <LiveBadge compact />}
-          <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>
+          {!guest && <button type="button" className="panel-icon-button" aria-label="Buscar sección" onClick={() => setSearch(true)}><Icon name="search" size={20} /></button>}
           <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
         </header>
 
@@ -377,7 +391,7 @@ function PanelShell({ section }: { section: string }) {
       </nav>
 
       <MoreSheet open={more} onClose={() => setMore(false)} groups={groups} section={section} name={user.name} role={roleLabel} onLogout={logout} />
-      <PanelSearch open={search} onClose={() => setSearch(false)} items={findable} currentSection={section} />
+      {!guest && <PanelSearch open={search} onClose={() => setSearch(false)} items={findable} currentSection={section} />}
       {dialog}
       <Toaster />
     </div>

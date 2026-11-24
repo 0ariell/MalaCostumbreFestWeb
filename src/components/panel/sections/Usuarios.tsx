@@ -15,7 +15,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { guests } from '@/lib/data/supabase/guests';
 import { accounts } from '@/lib/data/supabase/accounts';
 import { DeleteAccount } from '../DeleteAccount';
-import { detailBlocked, detailsOf, GUEST_DETAIL_INFO, GUEST_SCOPE_INFO, GUEST_SCOPES, isGuestDetail, toggleAccess, type GuestAccess, type GuestDetail, type GuestScope, type GuestState } from '@/lib/domain/guest';
+import { detailBlocked, detailsOf, guestSummary, GUEST_DETAIL_INFO, GUEST_SCOPE_INFO, GUEST_SCOPES, isGuestDetail, toggleAccess, type GuestAccess, type GuestDetail, type GuestScope, type GuestState } from '@/lib/domain/guest';
 
 const STAFF: Role[] = ['owner', 'organizador', 'rrpp', 'puerta', 'barra', 'invitado'];
 /** Qué hace cada rol, en una línea (para elegir sin dudar). */
@@ -453,10 +453,14 @@ function GuestScopes({ userId, name, active, access, ready, onSaved }: { userId:
     else if (access) setState({ scopes: access.scopes, details: access.details });
   }
   const locked = !ready || !active;
+  const summary = guestSummary(state);
   return (
     <div className="mt-3 rounded-[var(--radius-ctl)] bg-surface-2 px-3 py-2 sm:px-4">
       <p className="pt-1 text-[14px] font-semibold">Qué puede ver de esta fecha</p>
-      {!active && <p className="text-[13px] text-muted">Sin acceso: no ve nada. Si se lo devolvés, arranca con todo apagado.</p>}
+      {!active ? <p className="text-[13px] text-muted">Sin acceso: no ve nada. Si se lo devolvés, arranca con todo apagado.</p>
+        : ready && <p className="mt-1 mb-1 rounded-[var(--radius-ctl)] bg-surface px-3 py-2 text-[13px] leading-snug text-muted" aria-live="polite">
+            <span className="font-semibold text-ink">Así lo ve {name.split(/\s+/)[0]}:</span> {summary.sees}{summary.hidden ? ` ${summary.hidden}` : ''}
+          </p>}
       <ul aria-label={`Qué puede ver ${name}`}>
         {GUEST_SCOPES.map((scope) => {
           const info = GUEST_SCOPE_INFO[scope];
