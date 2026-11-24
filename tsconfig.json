@@ -7,7 +7,8 @@
   "exclude": [
     "dist",
     "node_modules",
-    "supabase/functions"
+    "supabase/functions",
+    "visuales"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",
