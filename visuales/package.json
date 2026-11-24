@@ -1,0 +1,27 @@
+{
+  "name": "mala-costumbre-visuales",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Visuales en video para las pantallas de Mala Costumbre by TTF (Remotion)",
+  "scripts": {
+    "studio": "remotion studio",
+    "borrador": "node scripts/borrador.mjs",
+    "render:cuadrada": "remotion render MarcaCuadrada out/marca-cuadrada.mp4",
+    "render:marquesina": "remotion render MarcaMarquesina out/marca-marquesina.mp4",
+    "render:historia": "remotion render FechaHistoria out/fecha-27-11-historia.mp4",
+    "render:posteo": "remotion render FechaPosteo out/fecha-27-11-posteo.mp4",
+    "celular": "bash scripts/celular.sh",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.546",
+    "@remotion/fonts": "4.0.546",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.546"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

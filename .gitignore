@@ -17,3 +17,10 @@ e2e/_*.spec.ts
 .impeccable/config.local.json
 .impeccable/review/
 .wrangler/
+
+# Visuales en video (Remotion): dependencias, renders y videos no van al repo
+visuales/node_modules/
+visuales/out/
+visuales/**/*.mp4
+visuales/**/*.mov
+visuales/**/*.webm

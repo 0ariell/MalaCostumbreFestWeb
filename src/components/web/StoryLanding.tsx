@@ -580,7 +580,8 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
           </ul>
         </section>
       )}
-      {mesas.length > 0 && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
+      {/* El plano es el de Sucht: solo se muestra en esa sede (en otra fecha, como Vinicius, no corresponde). */}
+      {mesas.length > 0 && isSucht(tk.db.event.venue) && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
       </ScrollPane>
     </>
   );
