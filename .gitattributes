@@ -1,0 +1,2 @@
+visuales/entregas/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+visuales/public/audio/*.mp3 filter=lfs diff=lfs merge=lfs -text
