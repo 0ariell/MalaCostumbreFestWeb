@@ -56,9 +56,9 @@ type Diagrama = {
 // Historia: Instagram tapa ~250 px arriba (perfil) y ~340 px abajo (responder): lo importante va entre 0,13 y 0,82.
 const DIAGRAMA: Record<PropsFecha['formato'], Diagrama> = {
 	historia: {
-			logo: {y: 0.185, ancho: 580},
-			colab: {y: 0.268, tam: 92},
-			dj: {y: 0.368, ancho: 350},
+			logo: {y: 0.165, ancho: 580},
+			colab: {y: 0.278, tam: 92},
+			dj: {y: 0.373, ancho: 350},
 			dia: {y: 0.458, tam: 68},
 			fecha: {y: 0.52, tam: 180},
 			hora: {y: 0.571, tam: 42},
@@ -69,9 +69,9 @@ const DIAGRAMA: Record<PropsFecha['formato'], Diagrama> = {
 			horizonte: 0.74,
 		},
 		posteo: {
-			logo: {y: 0.115, ancho: 500},
-			colab: {y: 0.228, tam: 84},
-			dj: {y: 0.35, ancho: 330},
+			logo: {y: 0.097, ancho: 500},
+			colab: {y: 0.236, tam: 84},
+			dj: {y: 0.353, ancho: 330},
 			dia: {y: 0.47, tam: 62},
 			fecha: {y: 0.55, tam: 170},
 			hora: {y: 0.617, tam: 40},
