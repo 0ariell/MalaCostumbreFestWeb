@@ -208,7 +208,7 @@ function CheckoutForm() {
     <Plate className="overflow-hidden">
       <div className="px-5 pt-5 pb-4">
         <p className="display text-[12px]">Mala Costumbre</p>
-        <p className="flyer mt-1 text-[30px]">Vie 20.11 Sucht</p>
+        <p className="flyer mt-1 text-[30px]">{flyerDate(db.event.date)} {db.event.venue}</p>
       </div>
       <Perforation />
       <ul className="px-5 pt-3">
