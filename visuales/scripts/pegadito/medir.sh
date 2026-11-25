@@ -17,6 +17,6 @@ for FPS in 60 30; do
 			--props="{\"conAudio\":false,\"ancho\":$W,\"alto\":$H,\"fps\":$FPS}" --gl=swangle --concurrency="$CONC" \
 			--codec=h264 --crf=16 --pixel-format=yuv420p --log=error
 		t1=$(date +%s.%N)
-		python3 -c "d=$t1-$t0; c=$b-$a+1; print(f'$n fps=$FPS {W}x{H}: {c} cuadros en {d:.1f} s = {d/c:.3f} s/cuadro'.replace('{W}','$W').replace('{H}','$H'))"
+		python3 -c "import sys; d=$t1-$t0; c=$b-$a+1; print(sys.argv[1], round(d,1), 's para', c, 'cuadros =', round(d/c,3), 's/cuadro')" "$n fps=$FPS ${W}x${H}:"
 	done
 done

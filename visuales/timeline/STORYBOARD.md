@@ -67,3 +67,9 @@ hasta confirmarlo a oído. La letra completa no va al repo.
 - (a) Logo de la intro: E01–E03 (fragmentos → logo armado con halo y reflejo).
 - (b) Transición y beat: E04→E05 (cuadros 700–830 a 60 fps): zoom a la estrella, grieta en el "¡ey!", rendija, estallido.
 - (c) PEGADITO A LA PARED: E08 (los 5 planos).
+- Retoques del 25/11 tras mirar cuadros: los fragmentos del logo se ven como constelación (antes casi negros en LED);
+  PIERDEN atraviesa la cámara antes de que aparezca SE RESPETAN (se pisaban); "LA" y "PARED" pegan cada una en su
+  sílaba; estribillo más luminoso; el plano E abre el ángulo para que "A LA PARED" se lea.
+- Sincronía verificada en el preview 0–20 s: la imagen estalla en el cuadro 821 (13,683 s) y el golpe del audio
+  aparece entre 13,69 y 13,70 s (dentro de un cuadro, contando el retardo propio del AAC).
+- Revisar cuadros: `bash scripts/pegadito/cuadros.sh out/pegadito/x "13.6667 13.6833" 960 540 60`.
