@@ -1,5 +1,6 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
 const rpcUrl = `${supabaseUrl}/rest/v1/rpc/sandbox_current?apikey=${supabaseKey}`;
 ---
@@ -7,18 +8,22 @@ const rpcUrl = `${supabaseUrl}/rest/v1/rpc/sandbox_current?apikey=${supabaseKey}
   <div class="px-5 pt-16">
     <div class="board-frame mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-14 text-center">
       <h1 class="flyer text-[clamp(44px,12vw,80px)]">Fiesta<br />de prueba</h1>
-      <p id="prueba-estado" role="status" class="text-muted">Entrando a la fiesta de prueba…</p>
+      <div id="prueba-cargando"><LoadingState label="Entrando a la fiesta de prueba…" /></div>
+      <p id="prueba-estado" role="status" class="text-muted" hidden></p>
       <a id="prueba-volver" href="/" hidden class="inline-flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black hover:bg-chrome">Ir a la fiesta real</a>
     </div>
   </div>
   <script is:inline define:vars={{ rpcUrl }}>
     (async function () {
       var estado = document.getElementById('prueba-estado');
+      var cargando = document.getElementById('prueba-cargando');
       var volver = document.getElementById('prueba-volver');
       try {
         var r = await fetch(rpcUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         var id = r.ok ? await r.json() : null;
         if (!id) {
+          cargando.hidden = true;
+          estado.hidden = false;
           estado.textContent = 'Todavía no hay una fiesta de prueba. Un dueño la crea desde Panel → Entorno de pruebas.';
           volver.hidden = false;
           return;
@@ -29,6 +34,8 @@ const rpcUrl = `${supabaseUrl}/rest/v1/rpc/sandbox_current?apikey=${supabaseKey}
         sessionStorage.clear();
         location.replace(new URLSearchParams(location.search).get('a') === 'panel' ? '/panel/pruebas' : '/');
       } catch (e) {
+        cargando.hidden = true;
+        estado.hidden = false;
         estado.textContent = 'No pudimos entrar a la fiesta de prueba. Revisá la conexión y recargá.';
         volver.hidden = false;
       }

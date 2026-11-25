@@ -13,6 +13,7 @@ import { EVENT_CONTENT } from '@/config/event';
 import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { LoadingGlyph, LoadingState } from '@/components/ui/LoadingState';
 import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
 import { isResumable, PendingPurchase } from './PendingPurchase';
 
@@ -34,11 +35,11 @@ function CheckoutApp() {
 }
 
 /** Esqueleto con la forma final (sin saltos ni "No elegiste entradas" mientras carga: plan 13 · A.1.1). */
-function CheckoutSkeleton() {
+export function CheckoutSkeleton() {
   return (
     <WebPage wide>
-      <SkeletonGroup>
-        <Skeleton className="h-6 max-w-md rounded-full" />
+      <SkeletonGroup label="Cargando tu compra…">
+        <LoadingState label="Cargando tu compra…" detail="Revisando las entradas y el total actual." />
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
           <Skeleton className="h-[560px] rounded-[18px]" />
           <Skeleton className="hidden h-72 rounded-[18px] lg:block" />
@@ -417,7 +418,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
       <PillLink href="/mi-cuenta" className="w-full">Ir a mis entradas</PillLink>
     </>);
   return frame(1, <div className="flex flex-col items-center gap-4" aria-busy="true">
-    <span className="size-9 animate-spin rounded-full border-[3px] border-chrome border-t-transparent" aria-hidden />
+    <LoadingGlyph className="size-12" />
     <Flyer size="md">Confirmando tu pago</Flyer>
     <p role="status" className="text-muted">Estamos esperando la confirmación de Mercado Pago. No cierres esta pantalla ni vuelvas a pagar.</p>
   </div>);

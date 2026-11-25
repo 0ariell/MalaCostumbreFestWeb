@@ -1,4 +1,5 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PanelApp from '@/components/panel/PanelApp';
 import { NAV } from '@/components/panel/nav';
@@ -12,5 +13,5 @@ const { label } = Astro.props;
 <BaseLayout title={`${label} · Panel`} noindex bodyClass="panel" manifest="/panel.webmanifest">
   <!-- Tema guardado aplicado antes de pintar (sin destello blanco en modo oscuro). -->
   <script is:inline>try{if(localStorage.getItem('mc-panel-theme')==='light'){document.body.classList.add('panel-light');document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#f8f9fc');}}catch(e){}</script>
-  <PanelApp client:only="react" section={section} />
+  <PanelApp client:only="react" section={section}><LoadingState slot="fallback" fullPage label="Abriendo tu panel…" /></PanelApp>
 </BaseLayout>

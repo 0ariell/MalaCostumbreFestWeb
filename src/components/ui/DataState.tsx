@@ -6,14 +6,14 @@ import { recordError } from '@/lib/errorLog';
  * error → qué pasó + Reintentar en pantalla. Nunca se mezclan con "0" o "vacío" mientras carga.
  */
 
-/** Bloque gris con pulso. La forma la da `className` (alto, ancho, radio). */
+/** Reserva el lugar del contenido; el brillo suave se apaga al reducir movimiento. */
 export function Skeleton({ className = '', strong = false }: { className?: string; strong?: boolean }) {
-  return <div aria-hidden className={`animate-pulse rounded-[var(--radius-ctl)] ${strong ? 'bg-surface-3' : 'bg-surface-2'} ${className}`} />;
+  return <div aria-hidden className={`ui-skeleton rounded-[var(--radius-ctl)] ${strong ? 'bg-surface-3' : 'bg-surface-2'} ${className}`} />;
 }
 
 /** Contenedor de esqueletos: avisa a lectores de pantalla que está cargando. */
-export function SkeletonGroup({ label = 'Cargando', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
-  return <div role="status" aria-busy="true" aria-label={label} className={className}>{children}</div>;
+export function SkeletonGroup({ label = 'Cargando información…', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
+  return <div role="status" aria-busy="true" aria-label={label} className={className}><span className="sr-only">{label}</span>{children}</div>;
 }
 
 /** Error que bloquea: queda en pantalla con Reintentar (nunca un aviso que se va solo). */

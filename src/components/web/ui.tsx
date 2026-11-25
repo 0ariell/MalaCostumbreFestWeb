@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { LoadingGlyph } from '@/components/ui/LoadingState';
 
 /**
  * Piezas de la web pública ("El board", DESIGN.md). Toda pantalla pública se arma con esto:
@@ -10,7 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 /** Título de flyer: Archivo angosto y pesado. `as` define el nivel; el tamaño lo da `size`. */
 export function Flyer({ as: Tag = 'h1', size = 'lg', className = '', children, id }: { as?: 'h1' | 'h2' | 'h3' | 'p' | 'span'; size?: 'xl' | 'lg' | 'md' | 'sm'; className?: string; children: ReactNode; id?: string }) {
   const sz = { xl: 'text-[clamp(48px,14vw,88px)]', lg: 'text-[clamp(40px,11vw,64px)]', md: 'text-[clamp(30px,8vw,40px)]', sm: 'text-[24px]' }[size];
-  return <Tag id={id} className={`flyer ${sz} ${className}`}>{children}</Tag>;
+  return <Tag id={id} data-reveal="" className={`flyer ${sz} ${className}`}>{children}</Tag>;
 }
 
 // Forma de los botones: `--web-btn-radius` ("Editar la web": píldora, redondeado o recto). Sin tema, píldora como siempre.
@@ -27,14 +28,14 @@ export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize 
 
 export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={pillClass(tone, size, className)}>
-      {loading && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+    <button data-reveal="" {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={pillClass(tone, size, className)}>
+      {loading && <LoadingGlyph className="loading-glyph-button" />}
       {children}
     </button>
   );
 }
 export function PillLink({ tone, size, className = '', children, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; children: ReactNode } & AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a {...rest} className={pillClass(tone, size, className)}>{children}</a>;
+  return <a data-reveal="" {...rest} className={pillClass(tone, size, className)}>{children}</a>;
 }
 
 /** Placa blanca: el objeto importante de la pantalla. */
@@ -48,14 +49,28 @@ export function Plate({ className = '', children, as: Tag = 'div' }: { className
  */
 export function ChapterRail({ items, current, label, onSelect }: { items: string[]; current: number; label: string; onSelect?: (index: number) => void }) {
   const pct = items.length > 1 ? (current / (items.length - 1)) * 100 : 100;
+  // Con capítulos tocables: una sola cápsula de vidrio y la marca cromada se desliza al capítulo actual.
+  if (onSelect) return (
+    <nav data-reveal="" aria-label={label} className="w-full">
+      <ol className="relative grid rounded-full bg-white/[.06] p-1 ring-1 ring-white/12 shadow-[inset_0_1px_0_rgb(255_255_255/.1),0_12px_30px_-16px_var(--color-violet)] backdrop-blur-md" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-chrome shadow-[0_0_22px_-4px_var(--color-chrome)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `calc((100% - 8px) / ${items.length})`, transform: `translateX(${current * 100}%)` }} />
+        {items.map((it, i) => (
+          <li key={it} className="relative min-w-0">
+            <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined}
+              className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-extrabold tracking-[.08em] whitespace-nowrap uppercase transition-colors duration-200 ${i === current ? 'text-black' : 'text-white/70 hover:text-white'}`}>
+              <span className={`num text-[10px] ${i === current ? 'text-black/55' : 'text-white/35'}`}>{String(i + 1).padStart(2, '0')}</span>{it}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
   return (
-    <nav aria-label={label} className="w-full">
+    <nav data-reveal="" aria-label={label} className="w-full">
       <ol className="flex items-center justify-between gap-2">
         {items.map((it, i) => {
           return <li key={it} aria-current={!onSelect && i === current ? 'step' : undefined} className="min-w-0 text-[13px] whitespace-nowrap">
-            {onSelect ? <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined}
-              className={`min-h-11 cursor-pointer rounded-full border px-3 font-semibold transition-[background-color,border-color,color,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] ${i === current ? 'border-chrome bg-chrome text-black' : 'border-line-strong text-white/80 hover:border-white hover:text-white'}`}>{it}</button>
-              : <span className={i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}>{it}</span>}
+            {<span className={i === current ? 'font-bold text-white' : i < current ? 'font-semibold text-white/80' : 'font-semibold text-white/60'}>{it}</span>}
           </li>;
         })}
       </ol><div className="relative mt-2 h-[2px] rounded-full bg-white/15" aria-hidden>
@@ -104,7 +119,7 @@ export function WebPage({ children, wide = false, className = '' }: { children: 
 
 /** Momento clave (compra lista, beneficio, 404): contenido centrado dentro del marco del board. */
 export function Moment({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`board-frame mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-12 text-center sm:px-10 ${className}`}>{children}</div>;
+  return <div data-reveal-list="" className={`board-frame mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-12 text-center sm:px-10 ${className}`}>{children}</div>;
 }
 
 /** Lista con desplazamiento propio dentro de un capítulo, con un botón para bajar cuando queda más abajo. */

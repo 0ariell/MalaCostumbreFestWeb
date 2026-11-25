@@ -5,6 +5,7 @@ import { door } from '@/lib/door/door';
 import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { money, time } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { Scanner } from './Scanner';
 import { HoldButton, useFullscreen, useWakeLock } from './appMode';
 import { InstallApp, useAppInstall } from './InstallApp';
@@ -74,7 +75,7 @@ export default function ScannerApp() {
   async function scan(raw: string) { if (busy || shown) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
   async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
 
-  if (!session.ready) return <div className="fixed inset-0 bg-black" />;
+  if (!session.ready) return <LoadingState fullPage label="Abriendo el escáner…" detail="Comprobando tu acceso a la puerta." />;
   if (!session.user || !session.can('door.scan'))
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">

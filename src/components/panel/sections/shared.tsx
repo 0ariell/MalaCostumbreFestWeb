@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useDB, useSession } from '@/lib/data';
 import { teamOf } from '@/lib/domain/reports';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 /** Explicación de una línea de cada sección (la define PanelApp). Se muestra una sola vez, bajo el título. */
 export const SectionHelp = createContext<string | undefined>(undefined);
@@ -39,10 +40,10 @@ export function useScope(mode: 'default' | 'own' | 'team' = 'default'): { all: b
 export const nameOf = (db: { profiles: { id: string; name: string }[] }, id?: string) => db.profiles.find((p) => p.id === id)?.name ?? '—';
 
 /** Esqueleto con la forma de una sección: título, tarjetas y lista (nunca "vacío" mientras carga). */
-export function SectionSkeleton() {
+export function SectionSkeleton({ label = 'Cargando esta sección…' }: { label?: string }) {
   return (
     <SkeletonGroup>
-      <Skeleton className="mb-6 h-8 w-56" />
+      <LoadingState label={label} className="mb-4" />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-[var(--radius-box)]" />)}</div>
       <div className="flex flex-col gap-2">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
     </SkeletonGroup>

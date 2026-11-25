@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import PrizesScreen from '@/components/web/PrizesScreen';
 ---
 <WebLayout title="Premios">
-  <PrizesScreen client:only="react" />
+  <PrizesScreen client:only="react"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Buscando tus premios…" /></PrizesScreen>
 </WebLayout>

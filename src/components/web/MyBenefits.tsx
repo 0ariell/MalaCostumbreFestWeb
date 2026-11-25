@@ -4,6 +4,8 @@ import { Pill, PillLink } from './ui';
 import { report } from '@/components/ui/toast';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { MemberEmptyState } from './MemberUI';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 
 
 const ICONS: Record<MyBenefit['kind'], IconName> = { entrada: 'ticket', saldo: 'wallet', producto: 'glass', descuento: 'percent' };
@@ -57,7 +59,7 @@ export function MyBenefits({ cards = false, summary = false }: { cards?: boolean
     <section aria-labelledby="beneficios">
       {cards ? <h2 id="beneficios" className="sr-only">Tus premios</h2> : <h2 id="beneficios" className="flyer scroll-mt-20 text-[30px]">Te regalaron</h2>}
       {error && <div role="alert" className="mb-5 web-card p-5"><p className="text-[15px] text-muted">{error}</p><Pill size="sm" tone="outline" className="mt-3" onClick={() => { void load(); }}>Reintentar</Pill></div>}
-      {items === null && !error && <div role="status" aria-label="Cargando premios" className="grid gap-5 sm:grid-cols-2"><div className="h-80 animate-pulse rounded-[24px] bg-surface-2" /><div className="h-80 animate-pulse rounded-[24px] bg-surface-2" /></div>}
+      {items === null && !error && <><LoadingState label="Buscando tus premios…" /><SkeletonGroup label="Cargando tus premios…" className="grid gap-5 sm:grid-cols-2"><Skeleton className="h-80 rounded-[24px]" /><Skeleton className="h-80 rounded-[24px]" /></SkeletonGroup></>}
       {items?.length === 0 && <MemberEmptyState level={3} title="Todavía no tenés premios" icon="star" action={<PillLink href="/" size="head" tone="outline">Volver al inicio</PillLink>}>¿Recibiste un link? Abrilo para reclamar tu premio y verlo acá.</MemberEmptyState>}
       {!!items?.length && <>
         {cards && <p className="mb-4 text-[14px] text-muted">{available ? `${available} ${available === 1 ? 'premio listo' : 'premios listos'} para canjear` : 'Tus premios canjeados y anteriores'}</p>}

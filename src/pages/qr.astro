@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import EmailQR from '@/components/web/EmailQR';
 ---
 <WebLayout title="QR de tu entrada" noindex>
-  <EmailQR client:only="react" />
+  <EmailQR client:only="react"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Preparando tu QR…" /></EmailQR>
 </WebLayout>

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, Empty, Stat, StatGrid } from '@/components/ui/primitives';
 import { PageHeader } from './shared';
 import { useLiveRefresh } from '@/lib/realtime/changes';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 
@@ -52,7 +53,7 @@ export default function Bandeja() {
         <Stat label="Mensajes" value={emails.length} />
         <Stat label="Sin leer" value={unread} tone={unread ? 'warn' : 'ok'} />
       </StatGrid>
-      {loading ? <Card className="mt-5"><p className="text-sm text-muted">Cargando la bandeja…</p></Card> : (
+      {loading && !emails.length ? <LoadingState label="Cargando la bandeja…" detail="Buscando los mensajes recibidos." className="mt-5" /> : (
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.5fr)]">
           <Card className="p-0">
             <div className="border-b border-line px-5 py-4"><CardTitle right={<span>{emails.length} total</span>}>Recibidos</CardTitle></div>

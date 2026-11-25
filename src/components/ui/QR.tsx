@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { staticToken } from '@/lib/domain/qr';
+import { LoadingState } from './LoadingState';
 
 /**
  * QR de la entrada: el mismo QR fijo que llega por mail (MC1.<id>.S.<firma>), así nadie se confunde
@@ -23,13 +24,13 @@ export function TicketQR({ ticketId, secret, size = 180 }: { ticketId: string; s
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div
+      {svg ? <div
         className="rounded-[var(--radius-box)] bg-white p-2.5 [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
         style={{ width: size, height: size }}
         aria-label="Código QR de la entrada"
         role="img"
         dangerouslySetInnerHTML={{ __html: svg }}
-      />
+      /> : <div style={{ width: size, height: size }} className="rounded-[var(--radius-box)] bg-white p-3"><LoadingState label="Preparando QR…" className="loading-on-paper h-full items-center text-center" /></div>}
       <span className="sr-only" data-qr-token={token} />
     </div>
   );

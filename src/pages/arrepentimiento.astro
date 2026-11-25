@@ -1,4 +1,5 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import RegretForm from '@/components/web/RegretForm';
 ---
@@ -14,6 +15,6 @@ import RegretForm from '@/components/web/RegretForm';
       </dl>
       <p class="mt-6 text-[14px]">Disposición 954/2025 de la Secretaría de Industria y Comercio y art. 34 de la Ley 24.240 de Defensa del Consumidor. Texto en revisión legal.</p>
     </article>
-    <div class="min-h-[420px]"><RegretForm client:only="react" /></div>
+    <div class="min-h-[420px]"><RegretForm client:only="react"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Preparando tu solicitud…" /></RegretForm></div>
   </div>
 </WebLayout>

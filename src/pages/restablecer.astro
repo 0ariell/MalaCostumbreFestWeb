@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import ResetPasswordForm from '@/components/web/ResetPasswordForm';
 ---
 <WebLayout title="Crear nueva contraseña" noindex>
-  <div class="min-h-[460px]"><ResetPasswordForm client:only="react" /></div>
+  <div class="min-h-[460px]"><ResetPasswordForm client:only="react"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Preparando el formulario…" /></ResetPasswordForm></div>
 </WebLayout>

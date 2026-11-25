@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DB, Profile, Ticket } from '@/lib/domain/types';
 import { dateTime, money } from '@/lib/domain/money';
 import { TicketQR } from '@/components/ui/QR';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { Pill, PillLink, Plate, WebPage } from './ui';
 import { MyBenefits } from './MyBenefits';
 import { DeleteMyAccount } from './DeleteMyAccount';
@@ -81,7 +82,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
             {!remaining ? <div className="grid min-h-40 w-full place-items-center rounded-[14px] bg-black/[.04] text-center"><div><p className="flyer text-[30px]">Ya entraste</p><p className="muted mt-2 text-sm">{usedAt && dateTime(usedAt)}</p></div></div>
               : secret ? <><TicketQR ticketId={lead.id} secret={secret} size={240} /><Pill size="head" tone="dark" onClick={() => setPresentation(lead.id)}><Icon name="scan" size={18} />Mostrar QR</Pill><p className="muted text-center text-sm">Subí el brillo y mostralo en la puerta.</p></>
               : qrError ? <div role="alert" className="flex min-h-60 flex-col items-center justify-center gap-4 text-center"><p className="muted text-sm">No pudimos cargar este QR.</p><Pill size="sm" tone="dark" onClick={onRetryQR}>Reintentar QR</Pill></div>
-              : <div role="status" className="muted grid min-h-60 place-items-center text-sm">Cargando QR…</div>}
+              : <LoadingState label="Preparando tu QR…" className="loading-on-paper min-h-60 items-center text-center" />}
           </div>
           <div aria-hidden="true" className="relative border-t-2 border-dashed border-black/15"><span className="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-black" /><span className="absolute -top-2.5 -right-2.5 size-5 rounded-full bg-black" /></div>
           <div className="flex flex-col gap-3 p-5">

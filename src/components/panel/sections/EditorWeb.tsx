@@ -32,6 +32,7 @@ import { DeviceSwitch, Preview, type Device, type PreviewApi } from './editorweb
 import { NODES, nodeOf, scopeOf, searchSettings, TEXT_FIELDS, type NodeId } from './editorweb/targets';
 import { sanitizeFor, useWebDoc, type SaveState } from './editorweb/useWebDoc';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
+import { LoadingGlyph } from '@/components/ui/LoadingState';
 import '@/styles/entradas.css';
 import '@/styles/editorweb.css';
 
@@ -431,7 +432,7 @@ function SaveStatus({ save, count, error, retry }: { save: SaveState; count: num
   const [tone, text] = save === 'pending' || save === 'saving' ? ['busy', 'Guardando…'] as const
     : count ? ['warn', `Cambios sin publicar: ${count}`] as const
     : ['ok', 'Igual que la web'] as const;
-  return <span className="ew-status" data-tone={tone} role="status" aria-live="polite"><i aria-hidden />{text}</span>;
+  return <span className="ew-status" data-tone={tone} role="status" aria-live="polite">{tone === 'busy' ? <LoadingGlyph className="loading-glyph-button" /> : <i aria-hidden />}{text}</span>;
 }
 
 function HistoryModal({ open, onClose, versions, onRestore }: { open: boolean; onClose: () => void; versions: WebVersion[]; onRestore: (v: WebVersion) => void }) {

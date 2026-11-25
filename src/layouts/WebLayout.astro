@@ -18,11 +18,11 @@ const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
     </div>
   </div>}
   <header class="web-topbar sticky top-0 z-50 border-b border-line pt-[env(safe-area-inset-top,0px)]">
-    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+    <div data-reveal-list class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
       <a href="/" data-web-home class="display flex min-h-11 items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
-        <span data-web-brand class="flex items-center gap-2"><Star size={20} class="text-chrome" /><span class="hidden sm:inline">Mala Costumbre</span></span>
+        <span data-web-brand class="flex items-center gap-2"><Star size={20} class="text-chrome drop-shadow-[0_0_8px_var(--color-violet)]" /><span class="flyer text-[17px] leading-none tracking-[.04em]">Mala Costumbre</span></span>
       </a>
-      <nav class="flex items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react" /></nav>
+      <nav class="flex items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink></nav>
     </div>
   </header>
   <main id="contenido">

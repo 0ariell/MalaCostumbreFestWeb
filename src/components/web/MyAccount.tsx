@@ -6,6 +6,7 @@ import { Flyer, Moment, Pill, PillLink, WebPage } from './ui';
 import { report, Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { sales } from '@/lib/data/supabase/sales';
 import { AccountDashboard } from './AccountDashboard';
 
@@ -200,11 +201,11 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
 }
 
 /** Esqueleto con la forma de la entrada (talón con QR + datos): sin saltos al cargar. */
-function AccountSkeleton() {
+export function AccountSkeleton() {
   return (
     <WebPage wide>
       <SkeletonGroup label="Cargando tus entradas" className="flex flex-col gap-10">
-        <Skeleton className="h-14 w-72" />
+        <LoadingState label="Buscando tus entradas…" detail="Reuniendo tus compras y los códigos QR." />
         <Skeleton className="h-[520px] w-full max-w-[380px] rounded-[18px]" />
       </SkeletonGroup>
     </WebPage>

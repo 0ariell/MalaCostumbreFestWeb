@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { push, type PushState } from '@/lib/data/supabase/push';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, ToggleRow } from '@/components/ui/primitives';
@@ -35,7 +36,7 @@ export default function Avisos() {
     <>
       <PageHeader title="Avisos al celular" />
       <Card className="max-w-2xl">
-        {!copy ? <div className="h-24 animate-pulse rounded-[var(--radius-ctl)] bg-surface-2" aria-busy="true" aria-label="Revisando este celular" /> : (
+        {!copy ? <LoadingState label="Revisando este celular…" detail="Comprobando el estado de los avisos." /> : (
           <>
             <div className="flex items-start gap-3">
               <span className={`mt-1 grid size-10 shrink-0 place-items-center rounded-full ${state === 'activo' ? 'bg-ok/15 text-ok-ink' : 'bg-surface-2 text-muted'}`} aria-hidden><Icon name={state === 'activo' ? 'check' : 'alert'} size={20} /></span>

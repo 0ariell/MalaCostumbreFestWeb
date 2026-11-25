@@ -10,6 +10,7 @@
  */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { isEditTarget, type WebBrand, type WebEvent } from '@/lib/domain/webContent';
 
 export type Device = 'phone' | 'desktop';
@@ -100,10 +101,11 @@ export function Preview({ eventId, marca, fecha, device, fitHeight, onSelect, on
   return (
     <div className="ew-preview">
       <div className="ew-preview-bar">
-        <span className="ew-preview-note" role="status">{ready ? <><i className="ew-live" aria-hidden />En vivo: así quedaría con tus cambios</> : 'La web como está ahora'}</span>
+        <span className="ew-preview-note" role="status">{ready ? <><i className="ew-live" aria-hidden />En vivo: así quedaría con tus cambios</> : 'Cargando la vista previa…'}</span>
         <span className="ew-preview-tip"><Icon name="edit" size={15} />Tocá algo de la web para editarlo</span>
       </div>
-      <div ref={stage} className="ew-stage" data-device={device} data-fit={fitHeight || undefined}>
+      <div ref={stage} className="ew-stage relative" data-device={device} data-fit={fitHeight || undefined} aria-busy={!ready}>
+        {!ready && <LoadingState label="Abriendo la vista previa…" className="pointer-events-none absolute inset-0 z-10 items-center bg-bg text-center" />}
         <div className="ew-screen" data-device={device} style={{ width: size.w * scale, height: size.h * scale }}>
           <iframe ref={frame} key={eventId} src={previewSrc(eventId)} title="Vista previa de la web"
             style={{ width: size.w, height: size.h, transform: `scale(${scale})` }} onLoad={() => send()} />

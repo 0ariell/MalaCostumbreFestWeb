@@ -10,6 +10,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { canOpenPanel, featureOk, href, isGuestOnly, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
@@ -270,10 +271,7 @@ function PanelShell({ section }: { section: string }) {
 
   if (!session.ready || (deciding && user))
     return (
-      <div className="mx-auto max-w-[1180px] px-4 pt-20 sm:px-8 lg:pt-10" role="status">
-        <span className="sr-only">Verificando tu acceso…</span>
-        <SectionSkeleton />
-      </div>
+      <LoadingState fullPage label="Abriendo tu panel…" detail="Comprobando tu acceso y las fechas disponibles." />
     );
 
   if (!user || !canOpenPanel(session.can)) return <NoAccess section={section} />;
@@ -363,7 +361,7 @@ function PanelShell({ section }: { section: string }) {
             {/* Regla de los cuatro estados (plan 13 · A.2): sin datos todavía → esqueleto, nunca "0" ni "vacío". */}
             {!View ? <Card><p className="text-muted">No tenés acceso a esta sección.</p></Card>
               : !load.ready ? (load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />)
-              : <ErrorBoundary area={`panel/${section || 'inicio'}`} resetKey={section}><Suspense fallback={<SectionSkeleton />}><View key={section} /></Suspense></ErrorBoundary>}
+              : <ErrorBoundary area={`panel/${section || 'inicio'}`} resetKey={section}><Suspense fallback={<SectionSkeleton label={`Abriendo ${current?.label.toLowerCase() ?? 'esta sección'}…`} />}><View key={section} /></Suspense></ErrorBoundary>}
             </div>
           </SectionHelp.Provider>
         </main>

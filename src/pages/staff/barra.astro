@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BarApp from '@/components/staff/BarApp';
 ---
 <BaseLayout title="Barra" bodyClass="staff" noindex manifest="/staff/barra.webmanifest">
-  <BarApp client:only="react" />
+  <BarApp client:only="react"><LoadingState slot="fallback" fullPage label="Abriendo la barra…" /></BarApp>
 </BaseLayout>

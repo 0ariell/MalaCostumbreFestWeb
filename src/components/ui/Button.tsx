@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import { LoadingGlyph } from './LoadingState';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
@@ -31,7 +32,7 @@ type Common = { variant?: Variant; size?: Size; children: ReactNode; className?:
 export function Button({ variant, size, className = '', loading, children, disabled, ...rest }: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, size, className)}>
-      {loading && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+      {loading && <LoadingGlyph className="loading-glyph-button" />}
       {children}
     </button>
   );

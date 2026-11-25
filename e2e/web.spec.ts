@@ -5,6 +5,15 @@ import { install } from './mock';
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
 test.describe('web pública', () => {
+  test('la pantalla de espera no revela la noche en las etiquetas de la pestaña', async ({ page }) => {
+    await install(page, { latency: 20, settings: { site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } });
+    await page.goto('/');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Mala Costumbre by TTF. Muy pronto.');
+    await expect(page).toHaveTitle('Mala Costumbre');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Mala Costumbre');
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'Mala Costumbre by TTF. Muy pronto.');
+  });
+
   test('la portada carga el catálogo con un solo pedido y sin errores', async ({ page }) => {
     const log: string[] = [];
     const errors: string[] = [];
@@ -79,6 +88,7 @@ test.describe('web pública', () => {
       await install(page, { persona: 'cliente', latency: 20 });
       await page.goto(path);
       await page.waitForLoadState('networkidle');
+      if (path === '/') await expect(page.locator('main h1:visible')).toBeVisible();
       await page.addScriptTag({ path: AXE });
       const violations = await page.evaluate(async () => {
         const r = await (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] });

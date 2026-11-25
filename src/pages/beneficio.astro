@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import BenefitClaim from '@/components/web/BenefitClaim';
 ---
 <WebLayout title="Tu beneficio" noindex>
-  <div class="min-h-[480px]"><BenefitClaim client:only="react" /></div>
+  <div class="min-h-[480px]"><BenefitClaim client:only="react"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Buscando tu beneficio…" /></BenefitClaim></div>
 </WebLayout>

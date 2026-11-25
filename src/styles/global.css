@@ -108,6 +108,33 @@
 }
 
 @layer components {
+  /* Une la carga de la web y las herramientas sin cambiar su tema ni ocultar lo que ya está disponible. */
+  .loading-glyph { display: block; width: 32px; height: 32px; flex-shrink: 0; color: var(--color-chrome); }
+  .loading-glyph-button { width: 20px; height: 20px; color: currentColor; }
+  .loading-glyph-orbit { transform-origin: 16px 16px; animation: loading-orbit 1.2s linear infinite; }
+  .loading-state { display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); padding-block: var(--space-5); }
+  .loading-state-message { display: flex; align-items: center; gap: var(--space-3); color: var(--color-ink); font-size: 16px; font-weight: 600; }
+  .loading-state-detail { max-width: 38ch; color: var(--color-muted); font-size: 14px; line-height: 1.6; }
+  .loading-state-page { min-height: calc(100svh - var(--top-marquee) - 56px); align-items: center; padding: var(--space-7) var(--space-5); text-align: center; }
+  .loading-state-page .loading-state-message { justify-content: center; }
+  .loading-state-logo { display: block; width: min(280px, 76vw); height: auto; margin-bottom: var(--space-5); }
+  .loading-state-brand { position: relative; isolation: isolate; align-items: center; text-align: center; }
+  :is(body.panel, body.staff) .loading-state-page { min-height: 100svh; }
+  .loading-state-page .loading-state-message { animation: loading-arrive 300ms var(--ease-out) 100ms backwards; }
+  .loading-state-page .loading-state-detail { animation: loading-arrive 300ms var(--ease-out) 160ms backwards; }
+  .loading-state-page .loading-state-logo { animation: loading-logo-arrive 420ms var(--ease-out) backwards; }
+  .loading-state-continuation :is(.loading-state-logo, .loading-state-message, .loading-state-detail) { animation: none; }
+  .loading-state-brand::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 60% 35%, color-mix(in srgb, var(--color-violet-deep) 28%, transparent), transparent 60%); }
+  .loading-on-paper { color: #0b0812; }
+  .loading-on-paper .loading-state-message { color: inherit; }
+  .loading-on-paper .loading-glyph { color: var(--color-violet-deep); }
+  .ui-skeleton { position: relative; overflow: hidden; }
+  .ui-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-chrome) 12%, transparent) 50%, transparent 80%); transform: translateX(-100%); animation: loading-shimmer 1.8s ease-in-out infinite; }
+  @keyframes loading-orbit { to { transform: rotate(360deg); } }
+  @keyframes loading-shimmer { to { transform: translateX(100%); } }
+  @keyframes loading-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes loading-logo-arrive { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
   /* Voz de la fiesta: Archivo expandido, como el "COSTUMBRE" del logo */
   .display { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; line-height: 0.95; }
   /* Datos que se leen carácter por carácter: códigos y DNI */
@@ -234,6 +261,52 @@
   /* Portada en capítulos: el carril se desliza sin barra visible */
   .story-track { scrollbar-width: none; scroll-behavior: smooth; }
   .story-track::-webkit-scrollbar { display: none; }
+
+  /* Nebulosas de luz: capas de color difusas, sin imágenes ni textura que se pixele al ampliar. */
+  .flyer-atmosphere { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--color-chrome); background: var(--color-bg); }
+  .flyer-atmosphere::before,
+  .flyer-atmosphere::after { content: ""; position: absolute; inset: -12%; }
+  .flyer-atmosphere::before {
+    background:
+      radial-gradient(ellipse 42% 32% at 14% 65%, color-mix(in srgb, var(--color-violet-deep) 68%, transparent), transparent 78%),
+      radial-gradient(ellipse 38% 46% at 82% 27%, color-mix(in srgb, var(--color-violet-deep) 58%, transparent), transparent 80%),
+      radial-gradient(ellipse 48% 26% at 52% 72%, color-mix(in srgb, var(--color-violet) 18%, transparent), transparent 78%);
+    filter: blur(clamp(32px, 5vw, 80px));
+  }
+  .flyer-atmosphere::after {
+    background:
+      radial-gradient(ellipse 40% 14% at 36% 48%, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent 80%),
+      radial-gradient(ellipse 22% 32% at 68% 60%, color-mix(in srgb, var(--color-violet) 12%, transparent), transparent 82%),
+      radial-gradient(ellipse 30% 16% at 78% 24%, color-mix(in srgb, var(--color-lilac) 7%, transparent), transparent 80%);
+    transform: rotate(-16deg);
+    filter: blur(clamp(24px, 3vw, 48px));
+  }
+  .flyer-stars { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
+  .flyer-chapters {
+    padding-bottom: var(--space-3);
+  }
+  .vip-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-right: var(--space-4); }
+  .vip-spark { width: 48px; height: 48px; flex-shrink: 0; color: var(--color-chrome); }
+  .vip-ticket {
+    border-color: color-mix(in srgb, var(--color-chrome) 42%, transparent);
+    background:
+      radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--color-chrome) 13%, transparent), transparent 55%),
+      linear-gradient(125deg, color-mix(in srgb, var(--color-violet-deep) 52%, transparent), transparent 65%),
+      var(--color-surface);
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--color-bg) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-chrome) 22%, transparent);
+    transition: border-color 160ms ease, transform 160ms var(--ease-out);
+  }
+  .vip-ticket.is-chosen { background: var(--color-chrome); border-color: var(--color-chrome); }
+  .vip-ticket.is-off { background: var(--color-surface); border-color: var(--color-line); box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .vip-ticket:not(.is-off, .is-chosen):hover { border-color: var(--color-chrome); transform: translateY(-2px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vip-ticket:not(.is-off, .is-chosen):hover { transform: none; }
+  }
+  @media (min-width: 1024px) {
+    .flyer-stars { opacity: .45; }
+  }
 
 }
 
@@ -373,6 +446,12 @@
 .web-backdrop::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg) var(--web-dim, 40%), transparent); }
 body.web-has-bg > :is(main, footer, [data-web-marquee]) { position: relative; }
 body.web-has-bg .web-surface { background-color: transparent; }
+/* Una sola nebulosa hasta el borde superior: cabecera, capítulos y contenido comparten fondo. */
+/* El grupo vive en body: aislar main o el carrusel impide que el logo se mezcle con la nebulosa. */
+body.web-has-nebula { isolation: isolate; }
+body.web-has-nebula > :is(main, footer, [data-web-marquee]) { position: relative; }
+body.web-has-nebula .web-surface { background-color: transparent; }
+body.web-has-nebula .web-topbar { background: transparent; border-bottom-color: transparent; }
 /* Fondo claro ("Editar la web"): la web está pensada sobre negro, así que lo oscuro fijo pasa a tonos del fondo. */
 body.web[data-tone="light"] .smoke { background: var(--color-bg); }
 body.web[data-tone="light"] .logo-blend { mix-blend-mode: multiply; filter: invert(1) hue-rotate(180deg); }
@@ -383,6 +462,9 @@ body.web[data-tone="light"] :is(.account-enter, .night-pill) { color: var(--colo
 body.web[data-tone="light"] .account[open] > .account-enter { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
 /* Con fondo de imagen o video, el humo no lo tapa. */
 body.web-has-bg .smoke { display: none; }
+body.web-has-bg .flyer-atmosphere,
+body.web[data-tone="light"] .flyer-atmosphere { display: none; }
+body.web[data-tone="light"] .vip-ticket:not(.is-chosen) { background: var(--color-surface); }
 .genre-marquee { animation: genres 32s linear infinite; }
 @keyframes genres { to { transform: translateX(-50%); } }
 .ticket-list { scrollbar-width: none; overscroll-behavior: contain; }
@@ -403,7 +485,11 @@ body.web-has-bg .smoke { display: none; }
 .account[open] > .account-avatar { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--color-chrome), 0 6px 22px rgb(167 128 255 / .45); }
 .account-enter {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; list-style: none;
-  border: 1px solid rgb(255 255 255 / .35); color: #fff; font-size: 14px; font-weight: 700;
+  min-height: 32px; padding: 0 10px; gap: 4px;
+  border: 1px solid rgb(255 255 255 / .18); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .03));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 24px -12px color-mix(in srgb, var(--color-violet) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out);
 }
 .account-enter:active { scale: .96; }
@@ -603,14 +689,18 @@ body.web .pay-row.is-on { border-color: var(--color-chrome); box-shadow: 0 0 0 1
 }
 
 /* Aparecer al llegar (src/lib/reveal.ts): entra corto y suave; en una lista, cada ítem un poquito después. */
-.reveal-on [data-reveal]:not([data-in]), .reveal-on [data-reveal-list]:not([data-in]) > * { opacity: 0; transform: translateY(18px) scale(.98); }
-.reveal-on [data-reveal][data-in], .reveal-on [data-reveal-list][data-in] > * { animation: reveal-in 560ms var(--ease-out) both; }
-.reveal-on [data-reveal-list][data-in] > :nth-child(2) { animation-delay: 70ms; }
-.reveal-on [data-reveal-list][data-in] > :nth-child(3) { animation-delay: 130ms; }
-.reveal-on [data-reveal-list][data-in] > :nth-child(4) { animation-delay: 180ms; }
-.reveal-on [data-reveal-list][data-in] > :nth-child(5) { animation-delay: 220ms; }
-.reveal-on [data-reveal-list][data-in] > :nth-child(n+6) { animation-delay: 250ms; }
-@keyframes reveal-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.reveal-on [data-reveal]:not([data-in]), .reveal-on [data-reveal-list]:not([data-in]) > * { opacity: 0; transform: translateY(8px); }
+.reveal-on [data-reveal][data-in], .reveal-on [data-reveal-list][data-in] > :nth-child(-n+6) { animation: reveal-in 320ms var(--ease-out) backwards; }
+.reveal-on [data-reveal-list][data-in] > :nth-child(2) { animation-delay: 30ms; }
+.reveal-on [data-reveal-list][data-in] > :nth-child(3) { animation-delay: 60ms; }
+.reveal-on [data-reveal-list][data-in] > :nth-child(4) { animation-delay: 90ms; }
+.reveal-on [data-reveal-list][data-in] > :nth-child(5) { animation-delay: 120ms; }
+.reveal-on [data-reveal-list][data-in] > :nth-child(6) { animation-delay: 150ms; }
+.reveal-on [data-reveal-kind="logo"][data-in] { animation-name: reveal-logo; animation-duration: 420ms; }
+.reveal-on [data-reveal-static], .reveal-on [data-reveal-static] > *, .reveal-on [data-reveal]:focus-within { animation: none !important; opacity: 1 !important; transform: none !important; }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes reveal-logo { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal-on [data-reveal], .reveal-on [data-reveal-list] > * { opacity: 1; transform: none; animation: none; } }
 
 /* Avisos (toast) de toda la app: suben desde abajo; se van tocándolos. */
 .ui-toast { transition: opacity 400ms ease, transform 400ms ease; }

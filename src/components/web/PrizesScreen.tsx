@@ -5,6 +5,7 @@ import { MemberHeader, MemberEmptyState } from './MemberUI';
 import { Icon } from '@/components/ui/Icon';
 import { Toaster } from '@/components/ui/toast';
 import { withBoundary } from '@/lib/monitoring';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 function PrizesScreen() {
   const { user, ready } = useSession();
@@ -14,7 +15,7 @@ function PrizesScreen() {
       <MemberHeader title="Premios" subtitle="Tus regalos para esta noche." action={user && <PillLink href="/mi-cuenta" size="head" tone="outline">Mis entradas<Icon name="chevron" size={16} /></PillLink>} />
 
       {!ready ? (
-        <div role="status" className="grid min-h-72 place-items-center web-card web-card-xl text-muted">Cargando tus premios…</div>
+        <LoadingState label="Buscando tus premios…" detail="Consultando los regalos de tu cuenta." className="min-h-72 items-center text-center" />
       ) : user ? (
         <MyBenefits key={user.id} cards />
       ) : (

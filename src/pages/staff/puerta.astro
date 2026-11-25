@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DoorApp from '@/components/staff/DoorApp';
 ---
 <BaseLayout title="Puerta" bodyClass="staff" noindex manifest="/staff/puerta.webmanifest">
-  <DoorApp client:only="react" />
+  <DoorApp client:only="react"><LoadingState slot="fallback" fullPage label="Abriendo la puerta…" /></DoorApp>
 </BaseLayout>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { STATIC_TOKEN } from '../../../supabase/functions/enviar-mails/email';
 import { Flyer, Moment, Pill, Plate, WebPage } from './ui';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 /** Solo renderiza el token firmado del fragmento: no consulta datos personales ni requiere sesión. */
 export default function EmailQR() {
@@ -24,7 +25,7 @@ export default function EmailQR() {
     <Flyer size="lg">Tu QR para entrar</Flyer>
     {state.error ? <p role="alert" className="text-muted">{state.error}</p> : <>
       <Plate className="mx-auto w-full max-w-[360px] p-4">
-        {state.url ? <img src={state.url} alt="QR de tu entrada para mostrar en la puerta" width={720} height={720} className="block h-auto w-full" /> : <p role="status" className="py-24 text-center">Preparando QR…</p>}
+        {state.url ? <img src={state.url} alt="QR de tu entrada para mostrar en la puerta" width={720} height={720} className="block h-auto w-full" /> : <LoadingState label="Preparando tu QR…" className="loading-on-paper aspect-square items-center text-center" />}
       </Plate>
       <p className="text-[17px] text-muted">Mostrá este QR y tu DNI físico en la puerta. No necesitás una cuenta. Subí el brillo de la pantalla.</p>
       {state.url && <Pill onClick={() => { const a = Object.assign(document.createElement('a'), { href: state.url, download: 'mala-costumbre-entrada.png' }); a.click(); }} className="w-full">Guardar QR en el celular</Pill>}
