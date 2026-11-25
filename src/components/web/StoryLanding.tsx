@@ -183,7 +183,9 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
 
   // Capítulos en el orden que publicó el dueño (portada y entradas siempre primero). Ver chapterPlan en webLookFull.
   const hasVip = vip.length > 0 && sectionOn(w.ev, 'vip');
-  const plan = w.layout ? w.layout.chapters(hasVip) : defaultChapters(hasVip);
+  // Si la fecha no tiene entradas comunes (todo lo que se vende es VIP), el capítulo "Entradas" estaría vacío: no se muestra.
+  const onlyVip = load.ready && common.length === 0 && hasVip;
+  const plan = (w.layout ? w.layout.chapters(hasVip) : defaultChapters(hasVip)).filter((c) => !(onlyVip && c.key === 'entradas'));
   const vipAt = plan.findIndex((c) => c.key === 'vip');
   const artists = w.ev.lineup.filter((a) => !a.hidden);
   const faqOn = sectionOn(w.ev, 'preguntas') && w.brand.faq.some((f) => !f.hidden);
@@ -290,6 +292,8 @@ function DesktopLanding({ tk, w, common, vip, presale, nights, withNight, faqOn 
   const ev = tk.db.event;
   const [category, setCategory] = useState<'general' | 'vip'>('general');
   const vipOn = vip.length > 0 && sectionOn(w.ev, 'vip');
+  // Sin entradas comunes (todo es VIP): se muestra solo el VIP, sin el selector General / VIP.
+  const onlyVip = tk.load.ready && common.length === 0 && vipOn;
   const tagline = w.ev.texts.tagline;
   const age = w.brand.ageNote;
   return (
@@ -312,10 +316,10 @@ function DesktopLanding({ tk, w, common, vip, presale, nights, withNight, faqOn 
           {faqOn && <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>}
         </div>
         <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden web-card web-card-xl web-card-glass p-6 xl:p-8">
-          {vipOn && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
+          {vipOn && !onlyVip && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
             {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : w.ev.texts.vipTitle || 'Mesas y VIP'}</button>)}
           </div>}
-          {category === 'vip' && vipOn ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={presale} />}
+          {(onlyVip || category === 'vip') && vipOn ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={presale} />}
         </div>
       </div>
       {withNight && <NightStrip tk={tk} w={w} />}

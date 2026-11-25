@@ -24,3 +24,10 @@ visuales/out/
 visuales/**/*.mp4
 visuales/**/*.mov
 visuales/**/*.webm
+# "Pegadito a la pared": el audio (tema comercial) y la letra completa no van al repo
+visuales/public/audio/
+visuales/timeline/letra.txt
+visuales/timeline/letra.web.txt
+visuales/timeline/letra.json
+visuales/timeline/letra.borrador.json
+visuales/timeline/.cache/

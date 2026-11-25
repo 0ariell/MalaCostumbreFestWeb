@@ -8,6 +8,11 @@ import {MarcaMarquesina} from './composiciones/MarcaMarquesina';
 import type {PropsMarca} from './composiciones/props';
 import {FechaRedes, type PropsFecha} from './composiciones/FechaRedes';
 import {cuadrosDelLoop} from './lib/ritmo';
+import {Bench3D} from './pegadito/bench/Bench3D';
+import {BenchGLSL} from './pegadito/bench/BenchGLSL';
+import {Bench2D} from './pegadito/bench/Bench2D';
+import {Pegadito, duracionPegadito, type PropsPegadito} from './pegadito/Pegadito';
+import {SALIDA} from './pegadito/config';
 
 const FPS = 30;
 
@@ -101,6 +106,23 @@ export const RemotionRoot: React.FC = () => {
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>
+		</Folder>
+		<Folder name="Pegadito">
+			<Composition
+				id="Pegadito"
+				component={Pegadito}
+				durationInFrames={duracionPegadito(SALIDA.fps)}
+				fps={SALIDA.fps}
+				width={SALIDA.ancho}
+				height={SALIDA.alto}
+				defaultProps={{ancho: SALIDA.ancho, alto: SALIDA.alto, fps: SALIDA.fps, conAudio: true} satisfies PropsPegadito}
+				calculateMetadata={({props}) => ({width: props.ancho, height: props.alto, fps: props.fps, durationInFrames: duracionPegadito(props.fps)})}
+			/>
+		</Folder>
+		<Folder name="Pegadito-pruebas">
+			<Composition id="Bench3D" component={Bench3D} durationInFrames={600} fps={60} width={1920} height={1080} />
+			<Composition id="BenchGLSL" component={BenchGLSL} durationInFrames={600} fps={60} width={1920} height={1080} />
+			<Composition id="Bench2D" component={Bench2D} durationInFrames={600} fps={60} width={1920} height={1080} />
 		</Folder>
 		</>
 	);

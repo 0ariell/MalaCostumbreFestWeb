@@ -1,0 +1,1052 @@
+{
+ "nota": "Frases cortas para pantalla, con tiempos de la letra alineada (scripts/letra/alinear.py). Confianza: alta = alineador y Whisper coinciden. Corregibles a mano.",
+ "frases": {
+  "malas_costumbres": {
+   "pantalla": "MALAS COSTUMBRES",
+   "veces": [
+    {
+     "inicio": 4.98,
+     "fin": 6.18,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 4.98,
+       "fin": 5.28
+      },
+      {
+       "inicio": 5.38,
+       "fin": 6.18
+      }
+     ]
+    }
+   ]
+  },
+  "no_se_pierden": {
+   "pantalla": "NO SE PIERDEN",
+   "veces": [
+    {
+     "inicio": 6.44,
+     "fin": 7.84,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 6.44,
+       "fin": 6.48
+      },
+      {
+       "inicio": 6.6,
+       "fin": 6.68
+      },
+      {
+       "inicio": 6.82,
+       "fin": 7.84
+      }
+     ]
+    }
+   ]
+  },
+  "se_respetan": {
+   "pantalla": "SE RESPETAN",
+   "veces": [
+    {
+     "inicio": 8.6,
+     "fin": 9.97,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 8.6,
+       "fin": 8.72
+      },
+      {
+       "inicio": 8.84,
+       "fin": 9.97
+      }
+     ]
+    }
+   ]
+  },
+  "super_oscuro": {
+   "pantalla": "SÚPER OSCURO",
+   "veces": [
+    {
+     "inicio": 15.34,
+     "fin": 16.69,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 15.34,
+       "fin": 15.72
+      },
+      {
+       "inicio": 15.78,
+       "fin": 16.69
+      }
+     ]
+    }
+   ]
+  },
+  "no_se_ve": {
+   "pantalla": "NO SE VE",
+   "veces": [
+    {
+     "inicio": 33.9,
+     "fin": 35.78,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 33.9,
+       "fin": 34.08
+      },
+      {
+       "inicio": 35.08,
+       "fin": 35.16
+      },
+      {
+       "inicio": 35.38,
+       "fin": 35.78
+      }
+     ]
+    },
+    {
+     "inicio": 35.62,
+     "fin": 36.59,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 35.62,
+       "fin": 35.68
+      },
+      {
+       "inicio": 35.84,
+       "fin": 35.92
+      },
+      {
+       "inicio": 36.12,
+       "fin": 36.59
+      }
+     ]
+    },
+    {
+     "inicio": 127.92,
+     "fin": 129.31,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 127.92,
+       "fin": 127.98
+      },
+      {
+       "inicio": 128.32,
+       "fin": 128.4
+      },
+      {
+       "inicio": 128.84,
+       "fin": 129.31
+      }
+     ]
+    },
+    {
+     "inicio": 138.84,
+     "fin": 139.28,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 138.84,
+       "fin": 138.92
+      },
+      {
+       "inicio": 139.04,
+       "fin": 139.16
+      },
+      {
+       "inicio": 139.22,
+       "fin": 139.28
+      }
+     ]
+    },
+    {
+     "inicio": 150.18,
+     "fin": 150.58,
+     "confianza": "baja",
+     "palabras": [
+      {
+       "inicio": 150.18,
+       "fin": 150.26
+      },
+      {
+       "inicio": 150.38,
+       "fin": 150.44
+      },
+      {
+       "inicio": 150.56,
+       "fin": 150.58
+      }
+     ]
+    },
+    {
+     "inicio": 196.02,
+     "fin": 197.47,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 196.02,
+       "fin": 196.06
+      },
+      {
+       "inicio": 196.1,
+       "fin": 196.16
+      },
+      {
+       "inicio": 197.0,
+       "fin": 197.47
+      }
+     ]
+    },
+    {
+     "inicio": 202.86,
+     "fin": 203.89,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 202.86,
+       "fin": 202.94
+      },
+      {
+       "inicio": 203.12,
+       "fin": 203.2
+      },
+      {
+       "inicio": 203.42,
+       "fin": 203.89
+      }
+     ]
+    },
+    {
+     "inicio": 218.62,
+     "fin": 218.78,
+     "confianza": "baja",
+     "palabras": [
+      {
+       "inicio": 218.62,
+       "fin": 218.64
+      },
+      {
+       "inicio": 218.68,
+       "fin": 218.7
+      },
+      {
+       "inicio": 218.74,
+       "fin": 218.78
+      }
+     ]
+    }
+   ]
+  },
+  "pegaito": {
+   "pantalla": "PEGADITO A LA PARED",
+   "veces": [
+    {
+     "inicio": 46.66,
+     "fin": 48.38,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 46.66,
+       "fin": 47.22
+      },
+      {
+       "inicio": 47.3,
+       "fin": 47.3
+      },
+      {
+       "inicio": 47.4,
+       "fin": 47.46
+      },
+      {
+       "inicio": 47.58,
+       "fin": 48.38
+      }
+     ]
+    },
+    {
+     "inicio": 49.6,
+     "fin": 51.34,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 49.6,
+       "fin": 50.18
+      },
+      {
+       "inicio": 50.24,
+       "fin": 50.24
+      },
+      {
+       "inicio": 50.34,
+       "fin": 50.4
+      },
+      {
+       "inicio": 50.54,
+       "fin": 51.34
+      }
+     ]
+    },
+    {
+     "inicio": 79.24,
+     "fin": 80.96,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 79.24,
+       "fin": 79.84
+      },
+      {
+       "inicio": 79.9,
+       "fin": 79.9
+      },
+      {
+       "inicio": 80.0,
+       "fin": 80.04
+      },
+      {
+       "inicio": 80.16,
+       "fin": 80.96
+      }
+     ]
+    },
+    {
+     "inicio": 159.24,
+     "fin": 160.96,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 159.24,
+       "fin": 159.84
+      },
+      {
+       "inicio": 159.9,
+       "fin": 159.9
+      },
+      {
+       "inicio": 160.0,
+       "fin": 160.06
+      },
+      {
+       "inicio": 160.16,
+       "fin": 160.96
+      }
+     ]
+    },
+    {
+     "inicio": 227.38,
+     "fin": 229.1,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 227.38,
+       "fin": 227.98
+      },
+      {
+       "inicio": 228.04,
+       "fin": 228.04
+      },
+      {
+       "inicio": 228.12,
+       "fin": 228.18
+      },
+      {
+       "inicio": 228.3,
+       "fin": 229.1
+      }
+     ]
+    },
+    {
+     "inicio": 245.16,
+     "fin": 246.9,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 245.16,
+       "fin": 245.76
+      },
+      {
+       "inicio": 245.82,
+       "fin": 245.82
+      },
+      {
+       "inicio": 245.92,
+       "fin": 245.98
+      },
+      {
+       "inicio": 246.1,
+       "fin": 246.9
+      }
+     ]
+    }
+   ]
+  },
+  "la_pared": {
+   "pantalla": "LA PARED",
+   "veces": [
+    {
+     "inicio": 25.38,
+     "fin": 26.96,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 25.38,
+       "fin": 25.46
+      },
+      {
+       "inicio": 25.54,
+       "fin": 25.82
+      },
+      {
+       "inicio": 25.96,
+       "fin": 26.02
+      },
+      {
+       "inicio": 26.16,
+       "fin": 26.96
+      }
+     ]
+    },
+    {
+     "inicio": 37.94,
+     "fin": 39.04,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 37.94,
+       "fin": 38.06
+      },
+      {
+       "inicio": 38.16,
+       "fin": 38.38
+      },
+      {
+       "inicio": 38.52,
+       "fin": 38.58
+      },
+      {
+       "inicio": 38.72,
+       "fin": 39.04
+      }
+     ]
+    },
+    {
+     "inicio": 40.9,
+     "fin": 42.46,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 40.9,
+       "fin": 41.0
+      },
+      {
+       "inicio": 41.1,
+       "fin": 41.34
+      },
+      {
+       "inicio": 41.48,
+       "fin": 41.54
+      },
+      {
+       "inicio": 41.66,
+       "fin": 42.46
+      }
+     ]
+    },
+    {
+     "inicio": 55.7,
+     "fin": 56.82,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 55.7,
+       "fin": 55.82
+      },
+      {
+       "inicio": 55.9,
+       "fin": 56.14
+      },
+      {
+       "inicio": 56.28,
+       "fin": 56.36
+      },
+      {
+       "inicio": 56.5,
+       "fin": 56.82
+      }
+     ]
+    },
+    {
+     "inicio": 70.56,
+     "fin": 71.66,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 70.56,
+       "fin": 70.66
+      },
+      {
+       "inicio": 70.74,
+       "fin": 70.98
+      },
+      {
+       "inicio": 71.14,
+       "fin": 71.2
+      },
+      {
+       "inicio": 71.32,
+       "fin": 71.66
+      }
+     ]
+    },
+    {
+     "inicio": 73.5,
+     "fin": 76.68,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 73.5,
+       "fin": 73.6
+      },
+      {
+       "inicio": 73.7,
+       "fin": 73.94
+      },
+      {
+       "inicio": 74.06,
+       "fin": 74.12
+      },
+      {
+       "inicio": 76.26,
+       "fin": 76.68
+      }
+     ]
+    },
+    {
+     "inicio": 150.52,
+     "fin": 151.66,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 150.52,
+       "fin": 150.64
+      },
+      {
+       "inicio": 150.76,
+       "fin": 151.0
+      },
+      {
+       "inicio": 151.1,
+       "fin": 151.18
+      },
+      {
+       "inicio": 151.32,
+       "fin": 151.66
+      }
+     ]
+    },
+    {
+     "inicio": 153.5,
+     "fin": 155.04,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 153.5,
+       "fin": 153.62
+      },
+      {
+       "inicio": 153.7,
+       "fin": 153.94
+      },
+      {
+       "inicio": 154.04,
+       "fin": 154.12
+      },
+      {
+       "inicio": 154.24,
+       "fin": 155.04
+      }
+     ]
+    },
+    {
+     "inicio": 218.68,
+     "fin": 219.72,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 218.68,
+       "fin": 218.76
+      },
+      {
+       "inicio": 218.88,
+       "fin": 219.12
+      },
+      {
+       "inicio": 219.26,
+       "fin": 219.32
+      },
+      {
+       "inicio": 219.46,
+       "fin": 219.72
+      }
+     ]
+    },
+    {
+     "inicio": 221.64,
+     "fin": 225.18,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 221.64,
+       "fin": 221.74
+      },
+      {
+       "inicio": 221.84,
+       "fin": 222.06
+      },
+      {
+       "inicio": 224.38,
+       "fin": 224.44
+      },
+      {
+       "inicio": 224.74,
+       "fin": 225.18
+      }
+     ]
+    },
+    {
+     "inicio": 236.44,
+     "fin": 237.56,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 236.44,
+       "fin": 236.54
+      },
+      {
+       "inicio": 236.66,
+       "fin": 236.9
+      },
+      {
+       "inicio": 237.04,
+       "fin": 237.1
+      },
+      {
+       "inicio": 237.24,
+       "fin": 237.56
+      }
+     ]
+    },
+    {
+     "inicio": 239.42,
+     "fin": 240.96,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 239.42,
+       "fin": 239.58
+      },
+      {
+       "inicio": 239.62,
+       "fin": 239.84
+      },
+      {
+       "inicio": 239.98,
+       "fin": 240.02
+      },
+      {
+       "inicio": 240.16,
+       "fin": 240.96
+      }
+     ]
+    }
+   ]
+  },
+  "en_lo_oscuro": {
+   "pantalla": "EN LO OSCURO",
+   "veces": [
+    {
+     "inicio": 39.1,
+     "fin": 40.37,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 39.1,
+       "fin": 39.14
+      },
+      {
+       "inicio": 39.28,
+       "fin": 39.36
+      },
+      {
+       "inicio": 39.46,
+       "fin": 40.37
+      }
+     ]
+    },
+    {
+     "inicio": 56.88,
+     "fin": 58.15,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 56.88,
+       "fin": 56.92
+      },
+      {
+       "inicio": 57.04,
+       "fin": 57.14
+      },
+      {
+       "inicio": 57.24,
+       "fin": 58.15
+      }
+     ]
+    },
+    {
+     "inicio": 71.7,
+     "fin": 73.68,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 71.7,
+       "fin": 71.76
+      },
+      {
+       "inicio": 71.88,
+       "fin": 71.98
+      },
+      {
+       "inicio": 73.22,
+       "fin": 73.68
+      }
+     ]
+    },
+    {
+     "inicio": 151.72,
+     "fin": 152.99,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 151.72,
+       "fin": 151.76
+      },
+      {
+       "inicio": 151.9,
+       "fin": 151.98
+      },
+      {
+       "inicio": 152.08,
+       "fin": 152.99
+      }
+     ]
+    },
+    {
+     "inicio": 219.76,
+     "fin": 221.11,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 219.76,
+       "fin": 219.88
+      },
+      {
+       "inicio": 220.02,
+       "fin": 220.12
+      },
+      {
+       "inicio": 220.2,
+       "fin": 221.11
+      }
+     ]
+    },
+    {
+     "inicio": 237.62,
+     "fin": 238.91,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 237.62,
+       "fin": 237.66
+      },
+      {
+       "inicio": 237.8,
+       "fin": 237.88
+      },
+      {
+       "inicio": 238.0,
+       "fin": 238.91
+      }
+     ]
+    }
+   ]
+  },
+  "te_subo": {
+   "pantalla": "SI TE CAÉS YO TE SUBO",
+   "veces": [
+    {
+     "inicio": 44.44,
+     "fin": 46.27,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 44.44,
+       "fin": 44.5
+      },
+      {
+       "inicio": 44.64,
+       "fin": 44.7
+      },
+      {
+       "inicio": 44.84,
+       "fin": 45.06
+      },
+      {
+       "inicio": 45.16,
+       "fin": 45.24
+      },
+      {
+       "inicio": 45.38,
+       "fin": 45.46
+      },
+      {
+       "inicio": 45.58,
+       "fin": 46.27
+      }
+     ]
+    },
+    {
+     "inicio": 77.02,
+     "fin": 79.68,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 77.02,
+       "fin": 77.08
+      },
+      {
+       "inicio": 77.2,
+       "fin": 77.28
+      },
+      {
+       "inicio": 77.42,
+       "fin": 77.62
+      },
+      {
+       "inicio": 77.74,
+       "fin": 77.82
+      },
+      {
+       "inicio": 77.94,
+       "fin": 78.02
+      },
+      {
+       "inicio": 79.36,
+       "fin": 79.68
+      }
+     ]
+    },
+    {
+     "inicio": 157.02,
+     "fin": 158.83,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 157.02,
+       "fin": 157.08
+      },
+      {
+       "inicio": 157.22,
+       "fin": 157.28
+      },
+      {
+       "inicio": 157.42,
+       "fin": 157.58
+      },
+      {
+       "inicio": 157.74,
+       "fin": 157.82
+      },
+      {
+       "inicio": 157.94,
+       "fin": 158.02
+      },
+      {
+       "inicio": 158.14,
+       "fin": 158.83
+      }
+     ]
+    },
+    {
+     "inicio": 225.18,
+     "fin": 226.97,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 225.18,
+       "fin": 225.22
+      },
+      {
+       "inicio": 225.34,
+       "fin": 225.42
+      },
+      {
+       "inicio": 225.54,
+       "fin": 225.78
+      },
+      {
+       "inicio": 225.88,
+       "fin": 225.94
+      },
+      {
+       "inicio": 226.08,
+       "fin": 226.16
+      },
+      {
+       "inicio": 226.28,
+       "fin": 226.97
+      }
+     ]
+    },
+    {
+     "inicio": 242.94,
+     "fin": 245.58,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 242.94,
+       "fin": 243.02
+      },
+      {
+       "inicio": 243.14,
+       "fin": 243.2
+      },
+      {
+       "inicio": 243.34,
+       "fin": 243.54
+      },
+      {
+       "inicio": 243.66,
+       "fin": 243.74
+      },
+      {
+       "inicio": 243.86,
+       "fin": 243.94
+      },
+      {
+       "inicio": 244.98,
+       "fin": 245.58
+      }
+     ]
+    }
+   ]
+  },
+  "bellaqueo": {
+   "pantalla": "BELLAQUEO",
+   "veces": [
+    {
+     "inicio": 114.68,
+     "fin": 116.06,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 114.68,
+       "fin": 114.74
+      },
+      {
+       "inicio": 114.82,
+       "fin": 116.06
+      }
+     ]
+    }
+   ]
+  },
+  "escondido": {
+   "pantalla": "ESCONDIDO",
+   "veces": [
+    {
+     "inicio": 163.34,
+     "fin": 164.96,
+     "confianza": "alta",
+     "palabras": [
+      {
+       "inicio": 163.34,
+       "fin": 163.4
+      },
+      {
+       "inicio": 163.48,
+       "fin": 163.68
+      },
+      {
+       "inicio": 163.72,
+       "fin": 164.96
+      }
+     ]
+    }
+   ]
+  },
+  "asi_se_hace": {
+   "pantalla": "ASÍ ES QUE SE HACE",
+   "veces": [
+    {
+     "inicio": 233.26,
+     "fin": 234.08,
+     "confianza": "baja",
+     "palabras": [
+      {
+       "inicio": 233.26,
+       "fin": 233.44
+      },
+      {
+       "inicio": 233.56,
+       "fin": 233.58
+      },
+      {
+       "inicio": 233.62,
+       "fin": 233.66
+      },
+      {
+       "inicio": 233.76,
+       "fin": 233.84
+      },
+      {
+       "inicio": 233.98,
+       "fin": 234.08
+      }
+     ]
+    },
+    {
+     "inicio": 234.5,
+     "fin": 236.65,
+     "confianza": "media",
+     "palabras": [
+      {
+       "inicio": 234.5,
+       "fin": 234.66
+      },
+      {
+       "inicio": 234.7,
+       "fin": 234.76
+      },
+      {
+       "inicio": 234.8,
+       "fin": 234.88
+      },
+      {
+       "inicio": 235.52,
+       "fin": 235.64
+      },
+      {
+       "inicio": 235.96,
+       "fin": 236.65
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
