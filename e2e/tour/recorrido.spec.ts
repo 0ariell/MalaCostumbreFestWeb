@@ -14,7 +14,7 @@ for (const vp of VP) {
     await page.setViewportSize({ width: vp.w, height: vp.h });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
-    await page.goto('/'); await page.waitForTimeout(1500);
+    await page.goto('/'); await page.locator('main h1:visible').waitFor();
     // En la compu la historia no se muestra (va la portada de dos columnas): una captura alcanza.
     const n = vp.n === 'd' ? 1 : await page.locator('.story-track > *').count();
     for (let i = 0; i < n; i++) {

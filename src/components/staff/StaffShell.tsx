@@ -10,6 +10,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { leaveSafely } from '@/lib/door/logout';
 import { ErrorBoundary } from '@/lib/monitoring';
 import { Icon } from '@/components/ui/Icon';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { InstallApp, useAppInstall } from './InstallApp';
 
 export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-left text-[15px] text-ink hover:bg-surface-3';
@@ -34,13 +35,7 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, []);
   if (!session.ready)
-    return (
-      <div className="flex min-h-dvh flex-col gap-4 p-4" role="status" aria-busy="true">
-        <span className="sr-only">Verificando tu acceso…</span>
-        <div className="h-12 w-40 animate-pulse rounded-[var(--radius-ctl)] bg-surface-2" />
-        <div className="flex-1 animate-pulse rounded-[var(--radius-box)] bg-surface-2" />
-      </div>
-    );
+    return <LoadingState fullPage label={`Abriendo ${title.toLowerCase()}…`} detail="Comprobando tu acceso del equipo." />;
   if (!session.user || !session.can(perm))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">

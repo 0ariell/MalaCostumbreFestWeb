@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/data';
 import { benefits, describeBenefit, type BenefitPreview } from '@/lib/data/supabase/benefits';
 import { Flyer, Moment, Pill, PillLink, WebPage } from './ui';
-import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { withBoundary } from '@/lib/monitoring';
 
 /**
@@ -11,7 +11,7 @@ import { withBoundary } from '@/lib/monitoring';
  */
 function BenefitClaim() {
   const { user, ready } = useSession();
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null | undefined>(undefined);
   const [p, setP] = useState<BenefitPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,8 +31,8 @@ function BenefitClaim() {
     if (r.ok) setDone(true); else setError(r.error);
   }
 
+  if (token === undefined || (token && !p && !error)) return <WebPage><LoadingState label="Buscando tu beneficio…" detail="Comprobando el enlace que abriste." className="min-h-72 items-center text-center" /></WebPage>;
   if (!token) return <WebPage><Moment><Flyer size="md">Link incompleto</Flyer><p className="text-muted">Abrí el link completo que te mandamos.</p></Moment></WebPage>;
-  if (!p && !error) return <WebPage><SkeletonGroup><Skeleton className="mx-auto h-80 max-w-lg rounded-[18px]" /></SkeletonGroup></WebPage>;
   const next = `/beneficio?c=${token}`;
   return (
     <WebPage><Moment>
@@ -45,7 +45,7 @@ function BenefitClaim() {
           <PillLink href="/premios" className="w-full">Ir a canjearlo</PillLink>
         </>
       ) : p?.state === 'disponible' ? (
-        !ready ? null : user ? (
+        !ready ? <LoadingState label="Comprobando tu cuenta…" /> : user ? (
           <Pill loading={busy} onClick={claim} className="w-full">Reclamar mi beneficio</Pill>
         ) : (
           <>

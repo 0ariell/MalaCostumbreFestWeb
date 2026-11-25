@@ -5,6 +5,7 @@ import { bar, perkDiscount, type BarClient, type BarMe, type BarMethod, type Bar
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { EmptyState, StatusPill } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
@@ -236,7 +237,7 @@ export default function BarApp() {
     >
       {!shift ? (
         !ready ? (
-          <div role="status" aria-busy="true" className="mx-auto flex max-w-md flex-col gap-4 pt-4"><span className="sr-only">Buscando tu caja…</span><div className="h-9 w-48 animate-pulse rounded-[var(--radius-ctl)] bg-surface-2" /><div className="h-40 animate-pulse rounded-[var(--radius-box)] bg-surface-2" /></div>
+          <LoadingState label="Buscando tu caja…" detail="Consultando si tenés una caja abierta." className="mx-auto max-w-md" />
         ) : (
           <>
             {review > 0 && <ReviewBanner count={review} />}

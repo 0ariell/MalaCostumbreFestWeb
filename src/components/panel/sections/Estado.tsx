@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MailStatus } from '@/lib/data/supabase/mail';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from './shared';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { recordError } from '@/lib/errorLog';
 import { shortDate } from '@/lib/data/supabase/events';
 
@@ -61,7 +62,7 @@ function MailCard() {
   useEffect(() => { void load(); }, [load]);
   return <Card as="section">
     <CardTitle>Mails de entradas</CardTitle>
-    {loading && <p role="status" className="text-sm text-muted">Consultando envíos…</p>}
+    {loading && <LoadingState label="Consultando envíos…" />}
     {error ? <p role="alert" className="text-sm text-bad">{error}</p> : state && <div aria-live="polite" className="flex flex-col gap-2 text-sm">
       <p>{state.configured ? 'Envío conectado.' : 'Envío pendiente de configurar. Las entradas quedan guardadas para mandarlas cuando se conecte.'}</p>
       <p className="num">{state.sent} aceptados por el proveedor · {state.pending} pendientes · {state.failed} con error</p>

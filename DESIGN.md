@@ -303,6 +303,41 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
 
 **Verificación:** el recorrido `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` saca todas las pantallas públicas en celular y compu.
 
+### Web: ambiente de pista (25/11/2026)
+**Cargas y movimiento (25/11/2026):** `LoadingState` comparte el destello de la marca y mensajes según la tarea.
+La portada conserva el logo completo y suma dos segundos después de recibir los datos, una sola vez por visita;
+los errores y el editor no esperan. La pantalla de carga tiene una entrada breve propia, seguida por las entradas del
+contenido. Panel, staff, QR, compra, beneficios, formularios e islas antes de hidratar usan estados de carga con texto;
+los esqueletos reservan el espacio y las acciones usan el indicador común. Las actualizaciones conservan los datos.
+En la web, logo, títulos, navegación, botones y listas aparecen una vez al llegar a pantalla con opacidad y transform,
+sin blur animado ni capas promovidas permanentemente. Los cambios de DOM se preparan juntos antes de pintar,
+para que ningún título aparezca y vuelva a ocultarse. La espera continúa sin repetir su entrada al hidratar.
+Se limita la cantidad
+de entradas simultáneas y las listas escalonan como máximo seis elementos. Al terminar, la animación no retiene un
+transform que cree capas o encierre controles fijos. El teclado muestra sus controles de inmediato; reducir movimiento
+desactiva las entradas y los indicadores animados. La vista previa del editor permanece quieta para editar sin saltos.
+
+**Plano de Vinicius:** el JPG original entregado por el dueño, con las mesas numeradas 1–7, se abre desde
+«Mapa de mesas» al comienzo de VIP y desde «Mapa de Vinicius» en La noche. El diálogo permite ampliar el plano
+y volver a ajustarlo al ancho, mantiene Cerrar visible y admite Escape. La imagen conserva sus proporciones;
+los estados de disponibilidad siguen en la lista de mesas. El plano de Sucht sigue asociado a su propia sede.
+
+Pedido del dueño: acercar Fecha y VIP a la energía del flyer de Vinicius. Dirección corregida por el dueño: sin haces,
+líneas ni cuadrícula. Dentro de la portada, nebulosas violetas hechas con gradientes elípticos superpuestos y desenfoque
+se funden con el negro entre los capítulos, con pocos destellos cromados. No usa imágenes de fondo ni texturas ampliadas.
+La nebulosa es una sola capa fija desde el borde superior; cabecera y navegación de capítulos quedan transparentes
+para que no haya cortes entre Fecha, VIP y La noche ni al llegar arriba.
+La capa de fondo queda en z-index negativo dentro de body aislado, por debajo de todos los contenidos.
+El logo usa el original full entregado por el dueño (`Logotipo MALA COSTUMBRE cromado púrpura.png`, 1705×922),
+conservado completo en `public/brand/logo-alfa.png` y servido en WebP con transparencia. Se muestra sin máscaras,
+inversión ni modo de mezcla: el alfa real integra sus bordes con la nebulosa. Las dimensiones originales reservan
+su espacio desde la carga; no se recortan sus puntas ni el brillo.
+Usa los tokens cromo, violeta, violeta profundo y lila, sin animaciones en bucle. Se oculta con un fondo personalizado o tema claro,
+y no se superpone al video de portada. VIP amplía título y precios en Archivo angosto y conserva las acciones blancas;
+las opciones usan una superficie violeta profunda y la selección sigue en cromo sólido. El panel y staff conservan su estilo.
+El título y las descripciones de la portada siguen la noche seleccionada, con el mismo formato que el Worker. El HTML
+estático queda sin una fecha fija y la pantalla de espera mantiene sus etiquetas sin fecha ni lugar.
+
 ### Web: misma terminación que el panel (20/11/2026)
 Pedido del dueño: aplicar el sistema del panel a la web de venta **sin cambiar disposición ni la voz de la fiesta**. Criterio de las
 skills `impeccable` (polish), `emil-design-eng` y `web-design-guidelines`. Solo estilo, en `global.css` y `Pill` (`web/ui.tsx`):

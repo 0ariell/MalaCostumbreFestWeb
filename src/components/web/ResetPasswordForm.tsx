@@ -4,6 +4,7 @@ import { MIN_PASSWORD, passwordIssue } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
 import { Flyer, Pill, PillLink, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 /** Nueva contraseña desde el link del mail (recuperación o invitación al equipo). */
 function ResetPasswordForm() {
@@ -38,6 +39,7 @@ function ResetPasswordForm() {
   }
 
   const invite = link?.type === 'invite';
+  if (link === undefined) return <WebPage><LoadingState label="Revisando el enlace…" className="min-h-64 items-center text-center" /></WebPage>;
   return (
     <WebPage>
       <section className="mx-auto w-full max-w-[460px]">

@@ -37,10 +37,15 @@ test('la portada tiene el selector de noche y cada noche muestra lo suyo', async
   const picker = page.getByRole('navigation', { name: 'Elegí la noche' }).filter({ visible: true });
   await expect(picker.getByRole('link')).toHaveCount(2);
   await expect(picker.getByRole('link', { name: /Sucht/ })).toHaveAttribute('aria-current', 'true');
+  await expect(page).toHaveTitle(/Mala Costumbre · .* · Sucht$/);
   await shot(page, `web-fechas-20-${page.viewportSize()!.width}`);
   await picker.getByRole('link', { name: /Vinicius/ }).click();
   await expect(page).toHaveURL(new RegExp(`fecha=${E27}`));
   await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+  await expect(page).toHaveTitle(/Mala Costumbre · .* · Vinicius$/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /en Vinicius\./);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /en Vinicius\./);
   await expect(page.getByRole('navigation', { name: 'Elegí la noche' }).filter({ visible: true }).getByRole('link', { name: /Vinicius/ })).toHaveAttribute('aria-current', 'true');
   expect(await page.evaluate(() => sessionStorage.getItem('mc-fecha-web'))).toBe(E27);
   await shot(page, `web-fechas-27-${page.viewportSize()!.width}`);

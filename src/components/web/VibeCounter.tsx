@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { Pill } from './ui';
 
 /**
  * Contador público "¿cornudos o infieles?" (plan 14 · §5): solo totales, nunca quién.
@@ -15,14 +17,17 @@ async function fetchCounts(): Promise<{ cornudo: number; infiel: number } | null
 
 export default function VibeCounter() {
   const [v, setV] = useState<{ cornudo: number; infiel: number } | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let stop = false;
-    const tick = async () => { const r = await fetchCounts(); if (!stop && r) setV(r); };
+    const tick = async () => { const r = await fetchCounts(); if (stop) return; if (r) { setV(r); setError(false); } else setError(true); };
     void tick();
     const id = setInterval(tick, 60_000);
     return () => { stop = true; clearInterval(id); };
-  }, []);
-  return <VibeBars v={v} />;
+  }, [retry]);
+  if (!v && !error) return <LoadingState label="Consultando los votos…" className="min-h-[150px]" />;
+  return <>{v && <VibeBars v={v} />}{error && <div role="alert" className="mt-3"><p className="text-muted">{v ? 'No pudimos actualizar los votos.' : 'No pudimos cargar los votos.'}</p><Pill size="head" tone="outline" className="mt-3" onClick={() => { setError(false); setRetry((n) => n + 1); }}>Reintentar</Pill></div>}</>;
 }
 
 /** Barras del contador de /cornudos. */

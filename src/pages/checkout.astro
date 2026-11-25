@@ -1,7 +1,7 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
-import CheckoutApp from '@/components/web/CheckoutApp';
+import CheckoutApp, { CheckoutSkeleton } from '@/components/web/CheckoutApp';
 ---
 <WebLayout title="Comprar entradas" noindex>
-  <div class="min-h-[640px]"><CheckoutApp client:only="react" /></div>
+  <div class="min-h-[640px]"><CheckoutApp client:only="react"><CheckoutSkeleton slot="fallback" /></CheckoutApp></div>
 </WebLayout>

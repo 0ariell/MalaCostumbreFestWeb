@@ -20,6 +20,16 @@ const TABLES: { key: string; n: string; x: number; y: number; w: number; h: numb
 export const MAP_TABLES = TABLES.map((t) => t.key);
 export const tableKey = (name: string) => name.trim().toUpperCase();
 
+/** Plano original de Vinicius, entregado por la organización; los estados están en la lista de mesas. */
+export function ViniciusMap() {
+  return (
+    <figure>
+      <img src="/brand/mapa-vinicius.jpg" alt="Plano de Vinicius: mesas 1 a 5 a la izquierda, mesas 6 y 7 junto a la pista, cabina DJ arriba de la pista, escenario a la derecha, barras y baños en los extremos." width="757" height="1600" loading="lazy" decoding="async" className="block h-auto w-full" />
+      <figcaption className="mt-3 text-[14px] text-muted">La disponibilidad de cada mesa figura en la lista de mesas.</figcaption>
+    </figure>
+  );
+}
+
 const WALLS = [
   'M60 250 H972 V1366 H60 Z',
   'M66 256 H246 V548 H176', 'M66 548 H118',

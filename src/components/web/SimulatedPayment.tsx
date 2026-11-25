@@ -4,6 +4,7 @@ import { auth } from '@/lib/data/auth';
 import { sandbox } from '@/lib/data/supabase/sandbox';
 import { money } from '@/lib/domain/money';
 import { Flyer, Pill, PillLink, WebPage } from './ui';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 interface OrderView { total: number; code: string; status: string; items: { name: string; qty: number }[] }
 const back = (id: string, estado: 'aprobado' | 'rechazado' | 'pendiente') => `/checkout?orden=${encodeURIComponent(id)}&estado=${estado}`;
@@ -42,6 +43,7 @@ export default function SimulatedPayment() {
       <p className="text-sm font-bold tracking-[.12em] text-warn-ink uppercase">Mercado Pago simulado</p>
       <Flyer size="md" className="mt-2">Pagá de mentira</Flyer>
       <p className="mt-3 text-muted">Estás en la fiesta de prueba: acá nadie paga de verdad. Elegí qué querés que conteste Mercado Pago.</p>
+      {!order && !error && <LoadingState label="Buscando la compra de prueba…" />}
       {order && (
         <div className="mt-6 web-card p-5">
           <p className="text-sm text-muted">Compra <span className="num">#{order.code}</span></p>

@@ -1,8 +1,9 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import WebLayout from '@/layouts/WebLayout.astro';
 import AuthForm from '@/components/web/AuthForm';
 ---
 <WebLayout title="Ingresar" noindex>
   <!-- Alto reservado: el pie no salta cuando aparece el formulario (plan 13 · A.8.8). -->
-  <div class="min-h-[600px]"><AuthForm client:only="react" mode="login" /></div>
+  <div class="min-h-[600px]"><AuthForm client:only="react" mode="login"><LoadingState slot="fallback" className="mx-auto min-h-64 max-w-5xl px-5 py-12" label="Preparando tu ingreso…" /></AuthForm></div>
 </WebLayout>

@@ -12,6 +12,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report, toast } from '@/components/ui/toast';
 import { Icon } from '@/components/ui/Icon';
 import { benefitLink } from '@/lib/data/supabase/benefits';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { PageHeader } from './shared';
 import { useConfirmDelete } from '@/components/ui/useConfirm';
@@ -203,7 +204,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
       <div className="grid gap-6 rounded-[var(--radius-box)] border border-line bg-surface p-4 sm:p-5 lg:grid-cols-2">
         <div>
           <h3 className="text-[15px] font-semibold">Objetivos cargados</h3>
-          {goals === null ? <p className="mt-2 text-sm text-muted">Cargando…</p> : !goals.length ? <p className="mt-2 text-sm text-muted">Ninguno todavía.</p> : (
+          {goals === null ? <LoadingState label="Cargando objetivos…" /> : !goals.length ? <p className="mt-2 text-sm text-muted">Ninguno todavía.</p> : (
             <div className="mt-1">
               {goals.map((g) => (
                 <ListRow key={g.id}>

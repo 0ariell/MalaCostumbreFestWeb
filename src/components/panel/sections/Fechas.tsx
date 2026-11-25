@@ -11,6 +11,7 @@ import { toast } from '@/components/ui/toast';
 import { recordError } from '@/lib/errorLog';
 import { STATUS as S } from '@/lib/domain/status';
 import { useConfirmDelete } from '@/components/ui/useConfirm';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 const STATUS: Record<MyEvent['status'], { label: string; tone: 'ok' | 'warn' | 'muted' }> = {
   en_venta: { label: S.en_venta.label, tone: 'ok' },
@@ -81,9 +82,9 @@ export default function Fechas() {
           <Button variant="secondary" onClick={load}>Reintentar</Button>
         </div>
       ) : !list ? (
-        <div className="fechas-grid" aria-busy="true" aria-label="Cargando fechas">
-          {[0, 1].map((i) => <div key={i} className="fecha-card fecha-skeleton" />)}
-        </div>
+        <><LoadingState label="Buscando tus fechas…" /><div className="fechas-grid" aria-busy="true" aria-label="Cargando fechas…">
+          {[0, 1].map((i) => <div key={i} aria-hidden="true" className="fecha-card fecha-skeleton ui-skeleton" />)}
+        </div></>
       ) : (
         <>
           <ul className="fechas-grid" role="list">

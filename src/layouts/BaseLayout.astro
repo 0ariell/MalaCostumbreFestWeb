@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { isSiteGateAllowedPath } from '@/lib/domain/siteGate';
 
@@ -14,13 +15,11 @@ interface Props {
   manifest?: string;
 }
 const { title, description: customDescription, noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
-// La fecha y el lugar solo van en la portada (ahí los reemplaza un Worker mientras la web está cerrada). El resto de las páginas
-// no los lleva: con la web cerrada, compartir /registro o /login no puede revelarlos.
+// El HTML estático no fija una fecha: el Worker prepara la vista previa al compartir y la portada
+// sincroniza las etiquetas con la noche que cargó. También sirve en desarrollo, sin el Worker.
 const home = title === 'Mala Costumbre';
-const description = customDescription ?? (home
-  ? 'Mala Costumbre by TTF · Viernes 20 de noviembre en Sucht. Reggaetón, perreo y bellakeo. Entradas online.'
-  : 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.');
-const fullTitle = home ? 'Mala Costumbre · 20/11 · Sucht' : `${title} · Mala Costumbre`;
+const description = customDescription ?? 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.';
+const fullTitle = home ? 'Mala Costumbre' : `${title} · Mala Costumbre`;
 const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg?v=2', Astro.site).toString();
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
 const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
@@ -62,11 +61,8 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
     {gateProtected && <main id="site-gate-check" class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-5 py-16">
       <div class="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
       <div class="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
-        <img src="/brand/logo-mala-costumbre.jpg" alt="Mala Costumbre" width="420" height="228" class="logo-blend w-full max-w-[320px]" />
-        <p data-gate-status class="mt-7 flex items-center gap-3 text-sm font-semibold tracking-[.12em] text-chrome uppercase">
-          <span class="size-2 animate-pulse rounded-full bg-chrome" aria-hidden="true"></span>
-          Comprobando acceso
-        </p>
+        <div data-gate-loading><LoadingState brand label="Comprobando acceso…" detail="Estamos verificando si esta página está disponible." /></div>
+        <p data-gate-status hidden class="mt-5 text-[16px] text-chrome"></p>
         <button data-gate-retry hidden type="button" class="mt-5 min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">Reintentar</button>
       </div>
     </main>}
@@ -109,7 +105,8 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
           }
           reveal();
         } catch {
-          if (status) status.textContent = 'No pudimos comprobar el acceso';
+          loader?.querySelector('[data-gate-loading]')?.remove();
+          if (status) { status.hidden = false; status.textContent = 'No pudimos comprobar el acceso. Revisá tu conexión y reintentá.'; }
           if (retry) {
             retry.hidden = false;
             retry.addEventListener('click', function () { location.reload(); }, { once: true });

@@ -57,11 +57,20 @@ export function pickPreviewEvent(list: PreviewEvent[], fecha: string | null): Pr
   return list[0];
 }
 
+/** Texto compartido por el Worker y la pestaña: siempre la noche de la fecha seleccionada. */
+export function eventMetadata(ev: Pick<PreviewEvent, 'starts_at' | 'venue'>): { title: string; description: string } {
+  const day = parts(ev.starts_at);
+  return {
+    title: `Mala Costumbre · ${dm(ev.starts_at, '/')} · ${ev.venue}`,
+    description: `Mala Costumbre by TTF · ${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}. Reggaetón, perreo y bellakeo. Entradas online.`,
+  };
+}
+
 /** Título, descripción e imagen de la vista previa con la fecha y el lugar de esa noche (y su portada, si tiene). */
 export function eventPreview(html: string, ev: PreviewEvent): string {
-  const day = parts(ev.starts_at);
-  const title = esc(`Mala Costumbre · ${dm(ev.starts_at, '/')} · ${ev.venue}`);
-  const description = esc(`Mala Costumbre by TTF · ${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}. Reggaetón, perreo y bellakeo. Entradas online.`);
+  const metadata = eventMetadata(ev);
+  const title = esc(metadata.title);
+  const description = esc(metadata.description);
   const cover = typeof ev.settings?.cover === 'string' && /^https:\/\//.test(ev.settings.cover) ? esc(ev.settings.cover) : null;
   let out = html
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)

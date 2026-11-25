@@ -1,7 +1,8 @@
 ---
+import { LoadingState } from '@/components/ui/LoadingState';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ScannerApp from '@/components/staff/ScannerApp';
 ---
 <BaseLayout title="Escáner" bodyClass="staff" noindex manifest="/staff/escaner.webmanifest">
-  <ScannerApp client:only="react" />
+  <ScannerApp client:only="react"><LoadingState slot="fallback" fullPage label="Abriendo el escáner…" /></ScannerApp>
 </BaseLayout>
