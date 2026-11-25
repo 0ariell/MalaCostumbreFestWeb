@@ -81,6 +81,9 @@ export const RemotionRoot: React.FC = () => {
 					entradaDetalle: 'Ingreso toda la noche',
 					llamado: 'Sacala acá',
 					zonaSticker: true,
+						djLogo: 'dj/rama-cozzi.png',
+						djEtiqueta: 'DJ Set',
+						djEstilo: 'Reggaeton old school',
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>
@@ -103,6 +106,9 @@ export const RemotionRoot: React.FC = () => {
 					entradaDetalle: 'Ingreso toda la noche',
 					llamado: 'Link en la bio',
 					zonaSticker: false,
+						djLogo: 'dj/rama-cozzi.png',
+						djEtiqueta: 'DJ Set',
+						djEstilo: 'Reggaeton old school',
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>

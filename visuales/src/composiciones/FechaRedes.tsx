@@ -1,7 +1,7 @@
 // Video para redes con los datos de la fecha (historia 1080×1920 y posteo 1080×1350).
 // Mismo fondo y logo que la marca; la información entra en el beat y queda a la vista casi todo el loop.
 import React from 'react';
-import {AbsoluteFill, Interactive, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Img, Interactive, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Aparece} from '../capas/Aparece';
 import {Cinta} from '../capas/Cinta';
 import {Grilla} from '../capas/Grilla';
@@ -30,12 +30,17 @@ export type PropsFecha = {
 	llamado: string;
 	/** Dejar libre la zona del sticker de enlace de Instagram (historias), con una flecha que la señala. */
 	zonaSticker: boolean;
+	/** DJ invitado: logo (PNG con transparencia en public/) y línea de estilo. */
+	djLogo?: string;
+	djEtiqueta?: string;
+	djEstilo?: string;
 	cinta: string[];
 };
 
 type Diagrama = {
 	logo: {y: number; ancho: number};
 	colab: {y: number; tam: number};
+	dj: {y: number; ancho: number};
 	dia: {y: number; tam: number};
 	fecha: {y: number; tam: number};
 	hora: {y: number; tam: number};
@@ -51,30 +56,32 @@ type Diagrama = {
 // Historia: Instagram tapa ~250 px arriba (perfil) y ~340 px abajo (responder): lo importante va entre 0,13 y 0,82.
 const DIAGRAMA: Record<PropsFecha['formato'], Diagrama> = {
 	historia: {
-		logo: {y: 0.215, ancho: 680},
-		colab: {y: 0.357, tam: 112},
-		dia: {y: 0.42, tam: 78},
-		fecha: {y: 0.487, tam: 205},
-		hora: {y: 0.553, tam: 44},
-		placa: {y: 0.618, tam: 60},
-		llamado: {y: 0.69, tam: 66},
-		sticker: {y: 0.782, alto: 0.072, ancho: 780},
-		cinta: {y: 0.958, tam: 54},
-		horizonte: 0.74,
-	},
-	posteo: {
-		logo: {y: 0.155, ancho: 640},
-		colab: {y: 0.335, tam: 108},
-		dia: {y: 0.415, tam: 78},
-		fecha: {y: 0.505, tam: 210},
-		hora: {y: 0.595, tam: 44},
-		placa: {y: 0.685, tam: 58},
-		llamado: {y: 0.8, tam: 58},
-		sticker: {y: 0, alto: 0, ancho: 0},
-		cinta: {y: 0.955, tam: 52},
-		horizonte: 0.7,
-	},
-};
+			logo: {y: 0.185, ancho: 580},
+			colab: {y: 0.268, tam: 92},
+			dj: {y: 0.368, ancho: 350},
+			dia: {y: 0.458, tam: 68},
+			fecha: {y: 0.52, tam: 180},
+			hora: {y: 0.571, tam: 42},
+			placa: {y: 0.625, tam: 54},
+			llamado: {y: 0.688, tam: 58},
+			sticker: {y: 0.778, alto: 0.07, ancho: 780},
+			cinta: {y: 0.958, tam: 54},
+			horizonte: 0.74,
+		},
+		posteo: {
+			logo: {y: 0.115, ancho: 500},
+			colab: {y: 0.228, tam: 84},
+			dj: {y: 0.35, ancho: 330},
+			dia: {y: 0.47, tam: 62},
+			fecha: {y: 0.55, tam: 170},
+			hora: {y: 0.617, tam: 40},
+			placa: {y: 0.69, tam: 52},
+			llamado: {y: 0.805, tam: 52},
+			sticker: {y: 0, alto: 0, ancho: 0},
+			cinta: {y: 0.955, tam: 52},
+			horizonte: 0.7,
+		},
+	};
 
 // Estilo suave: los haces barren lento (cada 2 compases) y siempre a media luz, sin prenderse de golpe.
 const ABANICOS: Abanico[] = [
@@ -142,6 +149,29 @@ const ZonaSticker: React.FC<{y: number; alto: number; ancho: number}> = ({y, alt
 	/>
 );
 
+const BloqueDJ: React.FC<{D: Diagrama; props: PropsFecha; cx: number; H: number; fin: number}> = ({D, props, cx, H, fin}) => {
+	const frame = useCurrentFrame();
+	const {fps} = useVideoConfig();
+	const resp = 1 + Math.sin((frame / fps) * 1.4) * 0.018;
+	const alto = D.dj.ancho * (362 / 812);
+	return (
+		<Aparece entra={3} sale={fin} x={cx} y={H * D.dj.y} viaje={60}>
+			<div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2}}>
+				<div style={{fontFamily: FUENTE, fontStretch: '75%', fontWeight: 700, fontSize: 30, letterSpacing: '0.32em', color: COLOR.cromo, textTransform: 'uppercase'}}>
+					{props.djEtiqueta ?? 'DJ Set'}
+				</div>
+				<Img
+					src={staticFile(props.djLogo!)}
+					style={{width: D.dj.ancho, height: alto, transform: `scale(${resp})`, filter: 'drop-shadow(0 0 22px rgba(236,72,153,0.55)) drop-shadow(0 0 40px rgba(139,92,246,0.45))'}}
+				/>
+				{props.djEstilo ? (
+					<div style={{fontFamily: FUENTE, fontStretch: '75%', fontWeight: 700, fontSize: 28, letterSpacing: '0.14em', color: '#fff', textTransform: 'uppercase'}}>{props.djEstilo}</div>
+				) : null}
+			</div>
+		</Aparece>
+	);
+};
+
 export const FechaRedes: React.FC<PropsFecha> = (props) => {
 	const {width: W, height: H} = useVideoConfig();
 	const D = DIAGRAMA[props.formato];
@@ -185,6 +215,7 @@ export const FechaRedes: React.FC<PropsFecha> = (props) => {
 					<Aparece entra={2} sale={fin} x={cx} y={H * D.colab.y}>
 						<div style={textoCromo(D.colab.tam)}>{props.colaboracion}</div>
 					</Aparece>
+					{props.djLogo ? <BloqueDJ D={D} props={props} cx={cx} H={H} fin={fin} /> : null}
 					<Aparece entra={3.5} sale={fin} x={cx} y={H * D.dia.y}>
 						<div style={{...textoCromo(D.dia.tam), letterSpacing: '0.04em'}}>{props.dia}</div>
 					</Aparece>
