@@ -4,11 +4,10 @@ export const SALIDA = {
 	/** Provisorio: 1920×1080. La pantalla LED real puede ser otra proporción: todo se compone en % del ancho/alto. */
 	ancho: 1920,
 	alto: 1080,
-	/** 30 fps es la recomendación para el render final en esta máquina (ver timeline/RENDER.md). 60 es posible con más tiempo/GPU. */
-	fps: 30,
+	/** 60 fps provisorio (pedido). Para el render final ver timeline/RENDER.md (medición 60 vs 30). */
+	fps: 60,
 } as const;
 
-/** Duración del audio en segundos (sale de timeline/audio.json; acá queda fija para no leer el json en el registro). */
-export const DURACION_AUDIO_S = 294.87;
+// La duración NO va acá: sale de timeline/audio.json (lib/audio.ts → DURACION = 294,823 s).
 
 export type PropsSalida = {ancho: number; alto: number; fps: number};

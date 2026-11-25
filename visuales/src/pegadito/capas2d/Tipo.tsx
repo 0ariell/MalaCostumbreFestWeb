@@ -52,13 +52,15 @@ export const TextoCromo: React.FC<{
 	interlineado?: number;
 	style?: React.CSSProperties;
 	variante?: 'cromo' | 'violeta' | 'blanco' | 'negro';
-}> = ({texto, tam, corte = 'flyer', capas = 10, dx = 0, dy = 1.2, luz = 1, reflejo = -1, canto = PALETA.acento, aberracion = 0, interlineado = 0.86, style, variante = 'cromo'}) => {
+	/** Grosor del contorno de la variante 'negro' (fracción del tamaño). */
+	trazo?: number;
+}> = ({trazo = 1 / 140, texto, tam, corte = 'flyer', capas = 10, dx = 0, dy = 1.2, luz = 1, reflejo = -1, canto = PALETA.acento, aberracion = 0, interlineado = 0.86, style, variante = 'cromo'}) => {
 	const base: React.CSSProperties = {...CORTE[corte], fontSize: tam, lineHeight: interlineado, whiteSpace: 'pre', textTransform: 'uppercase', letterSpacing: '-0.01em'};
 	const cara =
 		variante === 'blanco'
 			? {color: PALETA.blanco}
 			: variante === 'negro'
-				? {color: '#07040d', WebkitTextStroke: `${Math.max(1, tam / 140)}px ${PALETA.cromo}`}
+				? {color: '#07040d', WebkitTextStroke: `${Math.max(1, tam * trazo)}px ${PALETA.cromo}`}
 				: {
 						backgroundImage: variante === 'violeta' ? DEGRADE_CROMO(PALETA.cromo, PALETA.acento, '#1a0b3a', PALETA.cromo) : DEGRADE_CROMO(),
 						WebkitBackgroundClip: 'text',

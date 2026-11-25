@@ -14,10 +14,21 @@ def ruido(esc):
 v = sum(a * ruido(e) for a, e in [(0.35, 256), (0.25, 64), (0.18, 16), (0.12, 4), (0.10, 1)])
 v = (v - v.min()) / (v.max() - v.min())
 # juntas de bloques (hormigón premoldeado) y manchas
-for y in range(0, H, 256): v[max(0, y - 2):y + 2, :] *= 0.62
-for x in range(0, W, 512): v[:, max(0, x - 2):x + 2] *= 0.62
+# bloques trabados (como una pared de bloques revocada a medias): juntas finas, hiladas corridas medio bloque
+for fila, y in enumerate(range(0, H, 256)):
+    v[max(0, y - 1):y + 2, :] *= 0.55
+    for x in range((fila % 2) * 256, W + 512, 512):
+        v[y:y + 256, max(0, x - 1):min(W, x + 2)] *= 0.55
 manchas = ruido(128) ** 3
-v = np.clip(v * (0.75 + 0.5 * manchas), 0, 1)
+grano = rng.random((H, W))
+v = np.clip(v * (0.7 + 0.6 * manchas) + 0.10 * (grano - 0.5), 0, 1)
+# rayones y grietas finas
+for _ in range(60):
+    x0, y0 = rng.integers(0, W), rng.integers(0, H)
+    a = rng.uniform(0, np.pi); largo = rng.integers(20, 160)
+    for k in range(largo):
+        x = int(x0 + k * np.cos(a)) % W; y = int(y0 + k * np.sin(a) + 3 * np.sin(k / 7)) % H
+        v[y, x] *= 0.5
 v = 0.12 + 0.75 * v
 Image.fromarray((v * 255).astype(np.uint8), 'L').save(os.path.join(RAIZ, 'public', 'texturas', 'revoque.png'), optimize=True)
 print('ok revoque.png')
