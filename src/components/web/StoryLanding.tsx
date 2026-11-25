@@ -485,7 +485,8 @@ function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w: WebLoo
 }
 
 /** Vendida: se agotó en la web o el dueño la marcó como vendida por fuera. */
-const isSoldOut = (l: Line) => !!l.t.soldOutside || (!l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0));
+// Una mesa cuya tanda ya cerró (regalada y todavía sin canjear) también figura vendida: nadie más la puede comprar.
+const isSoldOut = (l: Line) => !!l.t.soldOutside || (!l.b && l.all.length > 0 && l.all.every((b) => available(b) <= 0 || (l.t.kind === 'mesa' && !!b.closesAt && new Date(b.closesAt) <= new Date())));
 
 const vipNoteOf = (vip: Line[], w: WebLook) => {
   const v = vipSummary(vip);
