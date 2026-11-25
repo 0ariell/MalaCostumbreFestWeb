@@ -346,7 +346,7 @@ function TableGroup({ types, ctx }: { types: TicketType[]; ctx: Ctx }) {
       <header className="tt-card-head">
         <div className="min-w-0 flex-1">
           <h2 id="tt-mesas" className="tt-card-title">Mesas</h2>
-          <p className="num mt-0.5 text-[14px] text-muted">{sold} de {types.length} vendidas · cada una es única</p>
+          <p className="num mt-0.5 text-[14px] text-muted">{sold} de {types.length} vendidas</p>
         </div>
       </header>
       <div className="tt-tables">{types.map((t) => <TableRow key={t.id} type={t} ctx={ctx} />)}</div>
@@ -361,7 +361,7 @@ function TableRow({ type, ctx }: { type: TicketType; ctx: Ctx }) {
   const state = typeState(db, type);
   const chip = stateChip(state, db, true);
   const picked = ctx.sel.has(type.id);
-  const meta = [`${type.peoplePerUnit} personas`, type.detail, b && unitCredit(type, b) > 0 && `${money(unitCredit(type, b))} de consumo`].filter(Boolean).join(' · ');
+  const meta = [b && b.quota > 1 ? `${b.quota} mesas (${b.sold} vendidas)` : '', `${type.peoplePerUnit} personas`, b && b.quota > 1 && `Máx. ${type.maxPerOrder} por persona`, type.detail, b && unitCredit(type, b) > 0 && `${money(unitCredit(type, b))} de consumo`].filter(Boolean).join(' · ');
   return (
     <section aria-label={type.name} className="tt-table" data-picked={picked || undefined}>
       {ctx.selecting && <SelectBox checked={picked} onChange={() => ctx.sel.toggle(type.id)} label={`Seleccionar ${type.name}`} />}

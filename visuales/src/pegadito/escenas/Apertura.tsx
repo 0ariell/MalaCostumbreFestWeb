@@ -53,6 +53,9 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 		const k = Math.pow(clamp01((t - FIN_VOZ_INTRO) / (DROP - FIN_VOZ_INTRO)), 2);
 		zoom = mezcla(1, 5.5, k); // acercamiento extremo a la estrella del logo
 		aplastar = 0.55 * k;
+	} else if (!pre) {
+		// gancho: la cámara se acerca despacio a la pared hasta el corte a la presentación (y respira con el kick)
+		zoom = mezcla(1, 1.3, suave((t - (DROP + 3)) / 6)) * (1 + 0.012 * kick);
 	}
 	const [shx, shy] = sacudon(t, pre ? 6 * ey : W * 0.006 * kick + W * 0.03 * flash);
 
@@ -60,8 +63,8 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 	const anchoLogo = W * 0.56;
 	const armado = t < 2.2 ? 0 : t < ARMADO ? 0.1 * entra(t, 2.2, 4.4) : mezcla(0.1, 1, entra(t, ARMADO, ARMADO + 0.95));
 	const roturaLogo = (t > GOLPE_SECO ? 0.07 * entra(t, GOLPE_SECO, GOLPE_SECO + 0.12) : 0) + (pre ? 0 : 1.4 * entra(t, DROP, DROP + 0.6));
-	const luzLogo = t < ARMADO ? 0.45 : mezcla(0.5, 1.05, entra(t, ARMADO, ARMADO + 1.1)) * (1 - 0.93 * apagon) + 1.6 * ey;
-	const zLogo = t < ARMADO ? -W * 0.9 : 0;
+	const luzLogo = t < ARMADO ? 0.9 * entra(t, 2.2, 3.4) : mezcla(0.5, 1.05, entra(t, ARMADO, ARMADO + 1.1)) * (1 - 0.93 * apagon) + 0.55 * ey;
+	const zLogo = t < ARMADO ? -W * 0.35 : 0;
 	// la estrella del logo en pantalla (para que el zoom vaya justo ahí)
 	const altoLogo = (anchoLogo * LOGO.alto) / LOGO.ancho;
 	const estrellaY = H / 2 + (LOGO.estrella.y - 0.5) * altoLogo;
@@ -84,7 +87,7 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 	return (
 		<AbsoluteFill style={{backgroundColor: PALETA.negro, overflow: 'hidden'}}>
 			<Distorsion id="apertura" escala={W * 0.012 * graves * (0.4 + kick)} t={t}>
-				<AbsoluteFill style={{perspective: W * 0.75, transformOrigin: `50% ${estrellaY}px`, transform: `translate(${shx}px, ${shy}px) scale(${zoom}, ${zoom * (1 - aplastar)})`}}>
+				<AbsoluteFill style={{perspective: W * 0.75, transformOrigin: `50% ${pre ? estrellaY : H * 0.56}px`, transform: `translate(${shx}px, ${shy}px) scale(${zoom}, ${zoom * (1 - aplastar)})`}}>
 					<div style={{position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `translate3d(${-camX}px, ${-camY}px, ${-camZ}px)`}}>
 						{/* línea de luz inicial */}
 						{t < 4.2 ? (
@@ -97,7 +100,7 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 						{t > 2.2 && t < DROP + 0.55 ? (
 							<En z={zLogo} opacidad={(t < 2.6 ? (t - 2.2) / 0.4 : 1) * (1 - clamp01((t - DROP - 0.3) / 0.25))}>
 								<LogoRoto ancho={anchoLogo} armado={armado} rotura={roturaLogo} luz={luzLogo} t={t}
-									halo={t > ARMADO ? (0.85 * entra(t, ARMADO + 0.3, ARMADO + 1.4) + 0.8 * ey) * (1 - apagon * 0.8) : 0}
+									halo={t > ARMADO ? 0.85 * entra(t, ARMADO + 0.3, ARMADO + 1.4) * (1 - clamp01((t - FIN_VOZ_INTRO) / 0.7)) : 0}
 									reflejo={mezcla(-0.3, 1.3, clamp01((t - (ARMADO + 0.9)) / 1.1))} />
 							</En>
 						) : null}
@@ -120,8 +123,8 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 						) : null}
 
 						{/* NO SE PIERDEN: cada palabra se clava en su tiempo; se van con "se respetan" */}
-						{t > pP[0].inicio - 0.05 && t < RESPETAN.inicio + 0.5 ? (
-							<En z={mezcla(0, W * 0.9, cae(t, RESPETAN.inicio - 0.1, RESPETAN.inicio + 0.4))} desenfoque={20 * cae(t, RESPETAN.inicio, RESPETAN.inicio + 0.4)}>
+						{t > pP[0].inicio - 0.05 && t < RESPETAN.inicio + 0.1 ? (
+							<En z={mezcla(0, W * 0.9, cae(t, RESPETAN.inicio - 0.3, RESPETAN.inicio + 0.05))} desenfoque={24 * cae(t, RESPETAN.inicio - 0.25, RESPETAN.inicio + 0.05)} opacidad={1 - clamp01((t - RESPETAN.inicio) / 0.06)}>
 								<div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: H * 0.01}}>
 									<div style={{display: 'flex', gap: W * 0.03}}>
 										{['NO', 'SE'].map((w, i) => (
@@ -146,15 +149,22 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 						{!pre ? (
 							<>
 								<En z={-W * 0.32}>
-									<Pared2D ancho={W * 2.2} alto={H * 2.2} luz={0.45 + 1.0 * kick + 0.6 * flash} desde="centro" />
+									<Pared2D ancho={W * 2.2} alto={H * 2.2} luz={0.18 + 0.75 * kick + 0.6 * flash} desde="centro" />
 								</En>
+								{/* marca en el drop: MCF gigante en contorno sobre la pared, la prende cada kick; se va cuando llega SÚPER */}
+								{t < pO[0].inicio ? (
+									<En z={zPared + 2} sx={1 + 0.04 * kick} opacidad={(1 - clamp01((t - (pO[0].inicio - 0.3)) / 0.25)) * clamp01((t - DROP) / 0.05)}>
+										<TextoCromo texto="MCF" corte="ancha" tam={tamParaAncho('MCF', 'ancha', W * 0.95 * comp)} capas={0} variante="negro" trazo={1 / 60}
+											style={{filter: `brightness(${(0.45 + 0.8 * kick + flash).toFixed(3)}) drop-shadow(0 0 ${(W * 0.012).toFixed(0)}px ${PALETA.acento})`}} />
+									</En>
+								) : null}
 								{t > pO[0].inicio - 0.25 ? (
-									<En y={-H * 0.3} z={mezcla(W * 0.7, zPared, golpeO(pO[0]))} s={1 + 0.05 * post(pO[0])}>
+									<En y={-H * 0.3} z={mezcla(W * 0.42, zPared, golpeO(pO[0]))} s={1 + 0.05 * post(pO[0])} desenfoque={14 * (1 - golpeO(pO[0]))} opacidad={clamp01((t - pO[0].inicio + 0.25) / 0.08)}>
 										<TextoCromo texto="SÚPER" corte="ancha" tam={tamSuper} capas={Math.round(mezcla(16, 5, clamp01((t - pO[0].inicio) / 0.15)))} dy={1.0} variante="violeta" />
 									</En>
 								) : null}
 								{t > pO[1].inicio - 0.25 ? (
-									<En y={H * 0.12} z={mezcla(W * 0.7, zPared, golpeO(pO[1]))} sx={1 + 0.06 * post(pO[1])} sy={1 - 0.08 * post(pO[1]) - 0.05 * kick}>
+									<En y={H * 0.12} z={mezcla(W * 0.42, zPared, golpeO(pO[1]))} desenfoque={14 * (1 - golpeO(pO[1]))} opacidad={clamp01((t - pO[1].inicio + 0.25) / 0.08)} sx={1 + 0.06 * post(pO[1])} sy={1 - 0.08 * post(pO[1]) - 0.05 * kick}>
 										<TextoCromo texto="OSCURO" corte="ancha" tam={tamOscuro} capas={Math.round(mezcla(18, 6, clamp01((t - pO[1].inicio) / 0.15)))} dy={1.1}
 											reflejo={((t - pO[1].inicio) % 2.2) / 1.2} aberracion={W * 0.006 * kick} />
 									</En>

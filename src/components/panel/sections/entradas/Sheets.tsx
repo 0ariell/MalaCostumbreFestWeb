@@ -221,7 +221,7 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
       const r = await api.updateBatch(batches[0]!.id, { name: current.trim() });
       if (!report(r, '')) { setBusy(false); return; }
     }
-    const res = await api.createBatch(type.id, { name, description: x.description.trim(), price: x.price, quota: table ? 1 : x.quota, serviceFee: x.free ? 0 : x.serviceFee, free: x.free, ...(x.free && x.maxPerDni ? { maxPerDni: x.maxPerDni } : {}) });
+    const res = await api.createBatch(type.id, { name, description: x.description.trim(), price: x.price, quota: x.quota, serviceFee: x.free ? 0 : x.serviceFee, free: x.free, ...(x.free && x.maxPerDni ? { maxPerDni: x.maxPerDni } : {}) });
     let ok = report(res, count ? `${name} agregada a ${type.name}` : `${type.name} ya tiene precio`);
     // La tanda nueva se crea con lo básico; consumo y hora límite se guardan enseguida, en la misma tanda.
     const extra: Partial<Batch> = {};
@@ -250,9 +250,9 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
           <Field label="Precio" hint={isNew && lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
             <PriceInput id={`bp-${batch?.id ?? 'new'}`} label={`Precio de ${x.name || type.name}`} free={x.free} price={x.price} onPrice={(price) => d.set({ price })} onFree={(free) => d.set({ free, ...(free && isNew ? { maxPerDni: 1 } : {}) })} />
           </Field>
-          {!table && <Field label="Cupo" hint={minQuota > 1 ? `Mínimo ${minQuota}: lo ya vendido o reservado.` : 'Cuántas se venden en esta tanda.'}>
+          <Field label={table ? 'Cuántas mesas hay' : 'Cupo'} hint={table && minQuota <= 1 ? 'Varias iguales con el mismo nombre. El máximo por persona se cambia en Editar entrada.' : minQuota > 1 ? `Mínimo ${minQuota}: lo ya vendido o reservado.` : 'Cuántas se venden en esta tanda.'}>
             <Stepper id={`bq-${batch?.id ?? 'new'}`} label="cupo" min={minQuota} value={x.quota} onChange={(quota) => d.set({ quota })} />
-          </Field>}
+          </Field>
         </div>
         <Field label="Descripción en la web (opcional)" clear={x.description ? () => d.set({ description: '' }) : undefined}><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} placeholder="Ej. Ingreso hasta las 02:30" /></Field>
 
@@ -320,14 +320,14 @@ const START = {
 
 export function NewEntrySheet({ onDone }: { onDone: () => void }) {
   const [preset, setPreset] = useState<Preset | null>(null);
-  const [f, setF] = useState({ ...START.general, entryUntil: '02:30', freeQuota: 100, tablePrice: 0 });
+  const [f, setF] = useState({ ...START.general, entryUntil: '02:30', freeQuota: 100, tablePrice: 0, tableQty: 1 });
   const [rows, setRows] = useState<Row[]>(rowsFor('general'));
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const touched = preset !== null;
   function pick(p: Preset) {
     setPreset(p);
-    setF({ ...START[p], entryUntil: '02:30', freeQuota: 100, tablePrice: 0 });
+    setF({ ...START[p], entryUntil: '02:30', freeQuota: 100, tablePrice: 0, tableQty: 1 });
     setRows(rowsFor(p));
   }
   const request = () => { if (touched && !asking) setAsking(true); else onDone(); };
@@ -348,7 +348,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
     if (!name) { report({ ok: false, error: isTable ? 'Ponele el nombre de la mesa (ej. GASOLINA).' : 'El nombre de la entrada es obligatorio.' }, ''); return; }
     if (isTable && f.people < 2) { report({ ok: false, error: 'Una mesa debe tener al menos 2 personas.' }, ''); return; }
     if (isFree && f.entryUntil && !HHMM.test(f.entryUntil)) { report({ ok: false, error: 'La hora límite va como 02:30.' }, ''); return; }
-    const list = isTable ? [{ name, price: f.tablePrice, quota: 1, free: false }]
+    const list = isTable ? [{ name, price: f.tablePrice, quota: f.tableQty, free: false }]
       : isFree ? [{ name, price: 0, quota: f.freeQuota, free: true }]
       : rows.map((r, i) => ({ name: rows.length === 1 ? name : (r.name.trim() || `Tanda ${i + 1}`), price: r.price, quota: r.quota, free: false }));
     for (const r of list) {
@@ -414,6 +414,8 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
 
           {isTable && <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Personas"><Stepper id="nt-people" label="personas" min={2} max={100} value={f.people} onChange={(people) => setF({ ...f, people })} /></Field>
+            <Field label="Cuántas mesas hay" hint="Si son varias iguales, ponelas juntas con el mismo nombre."><Stepper id="nt-qty" label="mesas" min={1} max={200} value={f.tableQty} onChange={(tableQty) => setF({ ...f, tableQty, max: Math.min(f.max, tableQty) })} /></Field>
+            {f.tableQty > 1 && <Field label="Máximo por persona" hint="Cuántas de estas mesas puede sacar cada persona."><Stepper id="nt-max-table" label="máximo por persona" min={1} max={f.tableQty} value={f.max} onChange={(max) => setF({ ...f, max })} /></Field>}
             <Field label="Precio de la mesa"><MoneyInput id="nt-price" aria-label="Precio de la mesa" className="input num" value={f.tablePrice || ''} placeholder="200.000" onChange={(e) => setF({ ...f, tablePrice: Number(e.target.value) })} /></Field>
             <Field label="Consumo incluido" hint="Saldo para la barra, para toda la mesa." className="sm:col-span-2"><MoneyInput id="nt-credit" className="input num" value={f.credit} onChange={(e) => setF({ ...f, credit: Number(e.target.value) })} /></Field>
           </div>}

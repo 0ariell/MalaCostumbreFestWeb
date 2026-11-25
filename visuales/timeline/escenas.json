@@ -1,0 +1,398 @@
+{
+ "nota": "Generado por scripts/pegadito/escenas.py. Tiempos en segundos del mp3 (cuadro = round(s * fps)).",
+ "bpm": 108.0,
+ "compas_s": 2.222222,
+ "duracion_s": 294.823,
+ "escenas": [
+  {
+   "id": "E01",
+   "inicio_s": 0,
+   "fin_s": 4.98,
+   "seccion": "intro",
+   "intensidad": 1,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "¿QUÉ?"
+   ],
+   "estado": "hecha",
+   "intencion": "Oscuridad absoluta. Una línea de luz y fragmentos del logo a la deriva, apenas tocados por la luz.",
+   "camara": "Quieta, avanza muy lento en Z.",
+   "tipografia": "Archivo ancha 900, extrusión corta, cromo.",
+   "materiales_luz": "Negro total, una sola línea cromo/violeta, grano."
+  },
+  {
+   "id": "E02",
+   "inicio_s": 4.98,
+   "fin_s": 8.6,
+   "seccion": "intro",
+   "intensidad": 2,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "MALAS COSTUMBRES",
+    "NO SE PIERDEN"
+   ],
+   "estado": "hecha",
+   "intencion": "Las palabras atraviesan la cámara (perspectiva + desenfoque al pasar). NO / SE / PIERDEN se clavan en su sílaba.",
+   "camara": "Paneo lateral lento.",
+   "tipografia": "Flyer angosta 800 (voz de flyer) vs ancha 900; extrusión de 14 capas.",
+   "materiales_luz": "Cromo violáceo pintado con degradados, reflejo que barre, aberración en PIERDEN."
+  },
+  {
+   "id": "E03",
+   "inicio_s": 8.6,
+   "fin_s": 11.47,
+   "seccion": "intro",
+   "intensidad": 3,
+   "tecnica": "2.5D CSS (clip-path)",
+   "palabras": [
+    "SE RESPETAN",
+    "logo"
+   ],
+   "estado": "hecha",
+   "intencion": "Momento protagonista del logo: los fragmentos se arman, halo y un reflejo cruza el cromo.",
+   "camara": "Fija, centrada.",
+   "tipografia": "SE RESPETAN blanco ancho, firme.",
+   "materiales_luz": "Logo real recortado (sin recolorear), halo pre-desenfocado."
+  },
+  {
+   "id": "E04",
+   "inicio_s": 11.47,
+   "fin_s": 13.679,
+   "seccion": "tension",
+   "intensidad": 1,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "¡EY! (sin texto)"
+   ],
+   "estado": "hecha",
+   "intencion": "Tensión: la cámara se mete en la estrella del logo, el \"¡ey!\" (12,61) lo agrieta, todo se comprime a una rendija de luz (13,17) y estalla en el beat exacto (13,679).",
+   "camara": "Acercamiento extremo (x5,5) con aplastamiento vertical.",
+   "tipografia": "Sin texto.",
+   "materiales_luz": "Apagón progresivo, ranura negra, un solo destello en el drop."
+  },
+  {
+   "id": "E05",
+   "inicio_s": 13.679,
+   "fin_s": 22.568,
+   "seccion": "gancho_oscuro",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "MCF",
+    "SÚPER OSCURO"
+   ],
+   "estado": "hecha",
+   "intencion": "El logo estalla hacia la cámara; MCF en neón sobre la pared; SÚPER y OSCURO llegan desde la cámara y pegan contra la pared (OSCURO más ancho que la pantalla).",
+   "camara": "Sacudón en cada kick, acercamiento lento hasta el corte.",
+   "tipografia": "Ancha 900, OSCURO comprimido contra los bordes.",
+   "materiales_luz": "Pared de revoque con foco violeta que crece con los kicks, distorsión por graves."
+  },
+  {
+   "id": "E06",
+   "inicio_s": 22.568,
+   "fin_s": 31.457,
+   "seccion": "presentacion",
+   "intensidad": 3,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "LA PARED (25,38)",
+    "resto pendiente"
+   ],
+   "estado": "pendiente",
+   "intencion": "Presentación: una marquesina tipográfica en el piso en perspectiva (cinta que corre hacia el fondo) y el primer LA PARED estampado de costado.",
+   "camara": "Cámara baja, casi a ras del piso, avanza.",
+   "tipografia": "Industrial condensada en cinta repetida.",
+   "materiales_luz": "Piso negro brillante con reflejo pintado, zócalo de luz."
+  },
+  {
+   "id": "E07",
+   "inicio_s": 31.457,
+   "fin_s": 38.123,
+   "seccion": "pre_estribillo_1",
+   "intensidad": 3,
+   "tecnica": "2.5D CSS + máscara",
+   "palabras": [
+    "NO SE VE (33,90 / 35,62)"
+   ],
+   "estado": "pendiente",
+   "intencion": "NO SE VE: la palabra existe solo donde la barre una linterna (máscara radial); el resto es negro.",
+   "camara": "Fija; la luz es la que se mueve.",
+   "tipografia": "Distressed (máscara de revoque sobre la letra).",
+   "materiales_luz": "Una linterna violeta, negro total alrededor."
+  },
+  {
+   "id": "E08",
+   "inicio_s": 38.123,
+   "fin_s": 51.457,
+   "seccion": "estribillo_1",
+   "intensidad": 5,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "LA PARED",
+    "EN LO OSCURO",
+    "SI TE CAÉS YO TE SUBO",
+    "PEGADITO A LA PARED"
+   ],
+   "estado": "hecha",
+   "intencion": "Motivo central: cada palabra se estampa contra la pared en su sílaba. Pared rasante derecha → apagón → látigo a la izquierda → palabras que suben → de frente con grietas → cámara pegada a la pared con la frase repetida.",
+   "camara": "5 planos con corte en la palabra; paneo látigo con desenfoque direccional.",
+   "tipografia": "Flyer y ancha, cromo/violeta/blanco/contorno.",
+   "materiales_luz": "Revoque, foco donde pega la palabra, sombra de contacto, grietas."
+  },
+  {
+   "id": "E09",
+   "inicio_s": 51.457,
+   "fin_s": 69.234,
+   "seccion": "verso_1",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS + canvas (partículas)",
+   "palabras": [
+    "LA PARED (55,70)",
+    "EN LO OSCURO (56,88)",
+    "resto pendiente"
+   ],
+   "estado": "pendiente",
+   "intencion": "Verso de Tego: brutalismo editorial. Grilla tipográfica gigante que se reacomoda en cada snare; láseres finos cortan la pantalla en los kicks.",
+   "camara": "Dolly lateral constante, cortes en compás.",
+   "tipografia": "Condensada apilada + itálica falsa (skew).",
+   "materiales_luz": "Láseres violeta, humo, grano."
+  },
+  {
+   "id": "E10",
+   "inicio_s": 69.234,
+   "fin_s": 80.346,
+   "seccion": "estribillo_1b",
+   "intensidad": 5,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "LA PARED",
+    "EN LO OSCURO",
+    "SI TE CAÉS YO TE SUBO",
+    "PEGADITO A LA PARED"
+   ],
+   "estado": "hecha (variante de E08, sin 2.ª vez de PEGADITO)",
+   "intencion": "Variante del estribillo con los tiempos de esta vuelta.",
+   "camara": "Igual a E08.",
+   "tipografia": "Igual a E08.",
+   "materiales_luz": "Igual a E08."
+  },
+  {
+   "id": "E11",
+   "inicio_s": 80.346,
+   "fin_s": 98.123,
+   "seccion": "verso_2",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS + canvas",
+   "palabras": [
+    "pendiente"
+   ],
+   "estado": "pendiente",
+   "intencion": "Verso de Plan B (1/3): jaula de láseres y humo; fragmentos del logo orbitan en cromo.",
+   "camara": "Órbita lenta alrededor del centro.",
+   "tipografia": "Extended 125 % en contorno.",
+   "materiales_luz": "Humo (texturas humo-a/b), láseres, cromo."
+  },
+  {
+   "id": "E12",
+   "inicio_s": 98.123,
+   "fin_s": 113.679,
+   "seccion": "verso_2",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "MALA COSTUMBRE (marca)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Verso de Plan B (2/3): pasillo de paredes con MALA COSTUMBRE repetido en marquesinas que corren a contramano.",
+   "camara": "Travelling hacia adelante por el pasillo.",
+   "tipografia": "Voz de flyer repetida.",
+   "materiales_luz": "Revoque y zócalos de luz."
+  },
+  {
+   "id": "E13",
+   "inicio_s": 113.679,
+   "fin_s": 129.234,
+   "seccion": "verso_2",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS + SVG feDisplacementMap",
+   "palabras": [
+    "BELLAQUEO (114,68)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Verso de Plan B (3/3): BELLAQUEO itálica ancha deformada por los graves (desplazamiento SVG), solo en los golpes reales.",
+   "camara": "Movimiento de cámara en mano (sacudón suave).",
+   "tipografia": "Itálica ancha 900.",
+   "materiales_luz": "Cromo, aberración cromática."
+  },
+  {
+   "id": "E14",
+   "inicio_s": 129.234,
+   "fin_s": 149.234,
+   "seccion": "puente_1",
+   "intensidad": 2,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "NO SE VE (127,92 / 138,84)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Baja: casi negro, una sola línea de luz que respira con el bajo; NO SE VE aparece y se va. Pausa para el público.",
+   "camara": "Quieta.",
+   "tipografia": "Ancha fina en contorno.",
+   "materiales_luz": "Mínima luz."
+  },
+  {
+   "id": "E15",
+   "inicio_s": 149.234,
+   "fin_s": 162.568,
+   "seccion": "estribillo_2",
+   "intensidad": 5,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "LA PARED",
+    "EN LO OSCURO",
+    "SI TE CAÉS YO TE SUBO",
+    "PEGADITO A LA PARED"
+   ],
+   "estado": "hecha (variante de E08)",
+   "intencion": "Estribillo 2.",
+   "camara": "Igual a E08.",
+   "tipografia": "Igual a E08.",
+   "materiales_luz": "Igual a E08."
+  },
+  {
+   "id": "E16",
+   "inicio_s": 162.568,
+   "fin_s": 180.346,
+   "seccion": "verso_3",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "ESCONDIDO (163,34)",
+    "resto pendiente"
+   ],
+   "estado": "pendiente",
+   "intencion": "ESCONDIDO: la palabra detrás de persianas/listones en parallax; se ve entre las rendijas.",
+   "camara": "Paneo lateral con parallax de 3 planos.",
+   "tipografia": "Condensada 800.",
+   "materiales_luz": "Listones negros, contraluz violeta."
+  },
+  {
+   "id": "E17",
+   "inicio_s": 180.346,
+   "fin_s": 195.901,
+   "seccion": "verso_3",
+   "intensidad": 4,
+   "tecnica": "2.5D CSS + glitch",
+   "palabras": [
+    "logo"
+   ],
+   "estado": "pendiente",
+   "intencion": "El logo vuelve en cromo y se rompe en bandas (glitch con criterio, solo en snares fuertes).",
+   "camara": "Zoom de golpe en cada compás.",
+   "tipografia": "Sin texto o MCF.",
+   "materiales_luz": "Cromo, aberración, bandas desplazadas."
+  },
+  {
+   "id": "E18",
+   "inicio_s": 195.901,
+   "fin_s": 218.123,
+   "seccion": "puente_2",
+   "intensidad": 2,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "NO SE VE (196,02 / 202,86)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Segunda baja: el logo reflejado en un piso mojado, ondas suaves; NO SE VE grande pero apagado.",
+   "camara": "Picado lento.",
+   "tipografia": "Ancha en contorno.",
+   "materiales_luz": "Reflejo pintado y máscara."
+  },
+  {
+   "id": "E19",
+   "inicio_s": 218.123,
+   "fin_s": 231.457,
+   "seccion": "estribillo_3",
+   "intensidad": 5,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "LA PARED",
+    "EN LO OSCURO",
+    "SI TE CAÉS YO TE SUBO",
+    "PEGADITO A LA PARED"
+   ],
+   "estado": "hecha (variante de E08)",
+   "intencion": "Estribillo 3.",
+   "camara": "Igual a E08.",
+   "tipografia": "Igual a E08.",
+   "materiales_luz": "Igual a E08."
+  },
+  {
+   "id": "E20",
+   "inicio_s": 231.457,
+   "fin_s": 235.901,
+   "seccion": "break_asi",
+   "intensidad": 3,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "ASÍ (234,50, confianza media)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Break: ASÍ repetido en cuadros congelados y rampa de velocidad; destellos limitados a 3 por segundo.",
+   "camara": "Congelados + rampa.",
+   "tipografia": "Flyer angosta repetida.",
+   "materiales_luz": "Blanco sobre negro."
+  },
+  {
+   "id": "E21",
+   "inicio_s": 235.901,
+   "fin_s": 247.012,
+   "seccion": "estribillo_4",
+   "intensidad": 5,
+   "tecnica": "2.5D CSS + SVG",
+   "palabras": [
+    "LA PARED",
+    "EN LO OSCURO",
+    "SI TE CAÉS YO TE SUBO",
+    "PEGADITO A LA PARED"
+   ],
+   "estado": "hecha (variante de E08)",
+   "intencion": "Estribillo final, el más fuerte.",
+   "camara": "Igual a E08.",
+   "tipografia": "Igual a E08.",
+   "materiales_luz": "Igual a E08."
+  },
+  {
+   "id": "E22",
+   "inicio_s": 247.012,
+   "fin_s": 260.346,
+   "seccion": "outro",
+   "intensidad": 3,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "MALA COSTUMBRE FEST"
+   ],
+   "estado": "pendiente",
+   "intencion": "Outro instrumental: las paredes se pliegan hacia atrás y queda el logo en cromo con la tipografía de la marca.",
+   "camara": "Grúa hacia atrás.",
+   "tipografia": "Voz de flyer.",
+   "materiales_luz": "Cromo, halo."
+  },
+  {
+   "id": "E23",
+   "inicio_s": 260.346,
+   "fin_s": 294.823,
+   "seccion": "outro",
+   "intensidad": 2,
+   "tecnica": "2.5D CSS",
+   "palabras": [
+    "logo (instrumental: no se usa el \"a la pared\" dudoso)"
+   ],
+   "estado": "pendiente",
+   "intencion": "Cierre: logo protagonista que respira con el kick, se apaga en la última nota a negro absoluto.",
+   "camara": "Fija.",
+   "tipografia": "Sin texto.",
+   "materiales_luz": "Logo real, halo, fundido a negro."
+  }
+ ]
+}

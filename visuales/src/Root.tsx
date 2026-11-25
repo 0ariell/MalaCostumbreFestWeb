@@ -76,11 +76,14 @@ export const RemotionRoot: React.FC = () => {
 					colaboracion: 'X Vinicius',
 					dia: 'Viernes',
 					fecha: '27/11',
-					horaYLugar: 'Desde las 23 h · Vinicius',
+					horaYLugar: 'Desde la 1:15 h · Vinicius',
 					entrada: 'Free VIP · Entrada gratis',
 					entradaDetalle: 'Ingreso toda la noche',
 					llamado: 'Sacala acá',
 					zonaSticker: true,
+						djLogo: 'dj/rama-cozzi.png',
+						djEtiqueta: 'DJ Set',
+						djEstilo: 'Reggaeton old school',
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>
@@ -98,11 +101,14 @@ export const RemotionRoot: React.FC = () => {
 					colaboracion: 'X Vinicius',
 					dia: 'Viernes',
 					fecha: '27/11',
-					horaYLugar: 'Desde las 23 h · Vinicius',
+					horaYLugar: 'Desde la 1:15 h · Vinicius',
 					entrada: 'Free VIP · Entrada gratis',
 					entradaDetalle: 'Ingreso toda la noche',
 					llamado: 'Link en la bio',
 					zonaSticker: false,
+						djLogo: 'dj/rama-cozzi.png',
+						djEtiqueta: 'DJ Set',
+						djEstilo: 'Reggaeton old school',
 					cinta: ['REGGAETON', 'PERREO', 'BELLAKEO'],
 				}}
 			/>

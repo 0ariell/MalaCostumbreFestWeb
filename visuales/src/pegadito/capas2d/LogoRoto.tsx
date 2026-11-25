@@ -52,7 +52,7 @@ export const LogoRoto: React.FC<{
 				const ry = lejos * (azar(i, 5) - 0.5) * 300 + r * (azar(i, 13) - 0.5) * 200;
 				const rz = lejos * (azar(i, 6) - 0.5) * 200 + r * (azar(i, 14) - 0.5) * 120;
 				// los fragmentos sueltos solo dejan ver sus bordes (más oscuros); armados, la imagen completa
-				const brillo = luz * (0.25 + 0.75 * e) * (1 + 1.2 * Math.min(1, r));
+				const brillo = luz * (1.9 - 0.9 * e) * (1 + 1.2 * Math.min(1, r));
 				return (
 					<Img
 						key={i}
