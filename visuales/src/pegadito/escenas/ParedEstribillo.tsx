@@ -10,7 +10,7 @@
 //  E · 2ª vez → la cámara se pega a la pared: perspectiva extrema y la frase repetida en contorno corriendo por la pared.
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
-import {TextoCromo, tamParaAncho, type Corte} from '../capas2d/Tipo';
+import {TextoCromo, anchoTexto, tamParaAncho, type Corte} from '../capas2d/Tipo';
 import {Pared2D} from '../capas2d/Pared2D';
 import {Vineta, sacudon} from '../capas2d/Efectos';
 import {Grano} from '../capas2d/Acabado';
@@ -98,7 +98,7 @@ export const ParedEstribillo: React.FC<{desde: number; vez?: VezEstribillo}> = (
 	let imp = 0;
 	for (const i of grandes) if (t >= i) imp = Math.max(imp, Math.exp(-(t - i) / 0.16));
 	const apagado = plano === 'A' ? clamp01((t - osc.palabras[osc.palabras.length - 1].inicio) / 0.1) : 0;
-	const luz = (1 - 0.9 * apagado) * (0.42 + 0.4 * kick + 0.7 * imp);
+	const luz = (1 - 0.9 * apagado) * (0.55 + 0.45 * kick + 0.7 * imp);
 	const [shx, shy] = sacudon(t, W * (0.01 * imp + 0.0025 * kick));
 	const P = W * 0.7;
 
@@ -118,7 +118,19 @@ export const ParedEstribillo: React.FC<{desde: number; vez?: VezEstribillo}> = (
 				transformOrigin: der ? '0 50%' : '100% 50%', transformStyle: 'preserve-3d',
 				transform: `rotateY(${s * 70}deg) translateX(${s * (-pre - avance)}px)`}}>
 				<Pared2D ancho={Lw} alto={Hw} luz={luz} desde="foco" focoX={der ? (xPal - W * 0.3) / Lw : 1 - (xPal - W * 0.3) / Lw} focoY={0.5} semilla={der ? 1 : 2}>
-					<Estampa t={t} impacto={ult(palabra)} texto="LA PARED" ancho={W * 1.7} x={der ? xPal : Lw - xPal} y={Hw * (der ? 0.4 : 0.5)} lejos={W * 0.5} variante={der ? 'cromo' : 'violeta'} luz={1 - 0.8 * apagado} />
+					{/* "LA" y "PARED" pegan cada una en su sílaba (las dos últimas palabras de la frase) */}
+					{(() => {
+						const tam = tamParaAncho('LA PARED', 'flyer', W * 1.7);
+						const wLa = anchoTexto('LA', 'flyer', tam), wPa = anchoTexto('PARED', 'flyer', tam);
+						const x0 = der ? xPal : Lw - xPal, y0 = Hw * (der ? 0.4 : 0.5);
+						const pl = palabra.palabras;
+						return (
+							<>
+								<Estampa t={t} impacto={pl[pl.length - 2].inicio} texto="LA" ancho={wLa} x={x0 - W * 0.85 + wLa / 2} y={y0} lejos={W * 0.5} variante={der ? 'cromo' : 'violeta'} luz={1 - 0.8 * apagado} />
+								<Estampa t={t} impacto={ult(palabra)} texto="PARED" ancho={wPa} x={x0 + W * 0.85 - wPa / 2} y={y0} lejos={W * 0.5} variante={der ? 'cromo' : 'violeta'} luz={1 - 0.8 * apagado} />
+							</>
+						);
+					})()}
 					{der ? (
 						<Estampa t={t} impacto={osc.palabras[osc.palabras.length - 1].inicio} texto="EN LO OSCURO" corte="ancha" variante="negro" ancho={W * 1.9} x={xPal + W * 0.35} y={Hw * 0.83} lejos={W * 0.4} viaje={0.18} />
 					) : null}
@@ -166,7 +178,7 @@ export const ParedEstribillo: React.FC<{desde: number; vez?: VezEstribillo}> = (
 		const Lw = W * 6, Hw = H * 1.4, pre = W * 0.3;
 		const corre = ((t - cE) * W * 0.9) % (W * 2.6);
 		const filas = [0.14, 0.38, 0.62, 0.86];
-		const ang = mezcla(62, 76, entra(t, cE, cE + 0.6));
+		const ang = mezcla(48, 62, entra(t, cE, cE + 0.6));
 		mundo = (
 			<div style={{position: 'absolute', left: W * 0.5 - W * 0.58, top: H / 2 - Hw / 2, width: Lw, height: Hw, transformOrigin: '0 50%', transformStyle: 'preserve-3d', transform: `rotateY(${ang}deg) translateX(${-pre}px)`}}>
 				<Pared2D ancho={Lw} alto={Hw} luz={luz + 0.15} desde="foco" focoX={0.2} focoY={0.5} semilla={5}>
@@ -178,7 +190,7 @@ export const ParedEstribillo: React.FC<{desde: number; vez?: VezEstribillo}> = (
 					{pg2 ? (
 						<>
 							<Estampa t={t} impacto={pg2.palabras[0].inicio} texto="PEGADITO" ancho={W * 2.0} x={pre + W * 1.15} y={Hw * 0.34} lejos={W * 0.5} variante="blanco" />
-							<Estampa t={t} impacto={ult(pg2)} texto="A LA PARED" corte="ancha" ancho={W * 2.0} x={pre + W * 1.75} y={Hw * 0.8} lejos={W * 0.5} />
+							<Estampa t={t} impacto={ult(pg2)} texto="A LA PARED" corte="ancha" ancho={W * 1.7} x={pre + W * 1.05} y={Hw * 0.8} lejos={W * 0.5} variante="violeta" />
 						</>
 					) : null}
 				</Pared2D>

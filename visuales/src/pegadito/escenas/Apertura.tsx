@@ -63,8 +63,8 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 	const anchoLogo = W * 0.56;
 	const armado = t < 2.2 ? 0 : t < ARMADO ? 0.1 * entra(t, 2.2, 4.4) : mezcla(0.1, 1, entra(t, ARMADO, ARMADO + 0.95));
 	const roturaLogo = (t > GOLPE_SECO ? 0.07 * entra(t, GOLPE_SECO, GOLPE_SECO + 0.12) : 0) + (pre ? 0 : 1.4 * entra(t, DROP, DROP + 0.6));
-	const luzLogo = t < ARMADO ? 0.45 : mezcla(0.5, 1.05, entra(t, ARMADO, ARMADO + 1.1)) * (1 - 0.93 * apagon) + 0.55 * ey;
-	const zLogo = t < ARMADO ? -W * 0.9 : 0;
+	const luzLogo = t < ARMADO ? 0.9 * entra(t, 2.2, 3.4) : mezcla(0.5, 1.05, entra(t, ARMADO, ARMADO + 1.1)) * (1 - 0.93 * apagon) + 0.55 * ey;
+	const zLogo = t < ARMADO ? -W * 0.35 : 0;
 	// la estrella del logo en pantalla (para que el zoom vaya justo ahí)
 	const altoLogo = (anchoLogo * LOGO.alto) / LOGO.ancho;
 	const estrellaY = H / 2 + (LOGO.estrella.y - 0.5) * altoLogo;
@@ -123,8 +123,8 @@ export const Apertura: React.FC<{desde?: number}> = ({desde = 0}) => {
 						) : null}
 
 						{/* NO SE PIERDEN: cada palabra se clava en su tiempo; se van con "se respetan" */}
-						{t > pP[0].inicio - 0.05 && t < RESPETAN.inicio + 0.5 ? (
-							<En z={mezcla(0, W * 0.9, cae(t, RESPETAN.inicio - 0.1, RESPETAN.inicio + 0.4))} desenfoque={20 * cae(t, RESPETAN.inicio, RESPETAN.inicio + 0.4)}>
+						{t > pP[0].inicio - 0.05 && t < RESPETAN.inicio + 0.1 ? (
+							<En z={mezcla(0, W * 0.9, cae(t, RESPETAN.inicio - 0.3, RESPETAN.inicio + 0.05))} desenfoque={24 * cae(t, RESPETAN.inicio - 0.25, RESPETAN.inicio + 0.05)} opacidad={1 - clamp01((t - RESPETAN.inicio) / 0.06)}>
 								<div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: H * 0.01}}>
 									<div style={{display: 'flex', gap: W * 0.03}}>
 										{['NO', 'SE'].map((w, i) => (
