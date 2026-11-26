@@ -2,7 +2,7 @@
 import WebLayout from '@/layouts/WebLayout.astro';
 import StoryLanding from '@/components/web/StoryLanding';
 import { LoadingState } from '@/components/ui/LoadingState';
-import { EVENT_CONTENT as E } from '@/config/event';
+import { SITE_SEED as E } from '@/config/siteIdentity';
 import { catalogUrl } from '@/lib/data/supabase/store';
 import { realEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 const catalog = catalogUrl(realEventId);
@@ -10,7 +10,7 @@ const defaultId = realEventId;
 // Lo publicado en "Editar la web" (rpc/web_public por GET: sin consulta previa del navegador), junto con el catálogo.
 const webPublic = `${supabaseUrl}/rest/v1/rpc/web_public?${new URLSearchParams({ p_event: realEventId, apikey: supabaseKey })}`;
 ---
-<WebLayout title="Mala Costumbre" marquee>
+<WebLayout title="Entradas" home marquee>
   <!-- El catálogo se pide apenas llega el HTML (sin esperar el código de la página): plan 13 · A.8.4. -->
   <!-- Varias fechas: se pide el catálogo de la fecha que va a mostrar la pestaña (link ?fecha=, la que venía mirando o la próxima). -->
   <!-- También lo publicado en "Editar la web" (salvo en la vista previa del editor): así la portada decide al instante. -->
@@ -22,7 +22,7 @@ const webPublic = `${supabaseUrl}/rest/v1/rpc/web_public?${new URLSearchParams({
 
   <!-- Preguntas de siempre (base vacía). Con algo publicado en "Editar la web" se ocultan y StoryLanding arma las suyas,
        con el orden y las preguntas de la marca. -->
-  <section hidden data-public-when-open data-web-faq id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
+  {E.faq.length > 0 && <section hidden data-public-when-open data-web-faq id="preguntas" class="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
     <h2 class="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (
@@ -37,5 +37,5 @@ const webPublic = `${supabaseUrl}/rest/v1/rpc/web_public?${new URLSearchParams({
         </details>
       ))}
     </div>
-  </section>
+  </section>}
 </WebLayout>

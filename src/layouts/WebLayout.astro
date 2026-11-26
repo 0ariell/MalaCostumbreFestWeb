@@ -3,13 +3,16 @@ import BaseLayout from './BaseLayout.astro';
 import AccountLink from '@/components/web/AccountLink';
 import Star from '@/components/ui/Star.astro';
 import { DEFAULT_GENRES_KEY } from '@/components/web/webLook';
+import { SITE_SEED } from '@/config/siteIdentity';
 
-interface Props { title: string; description?: string; noindex?: boolean; marquee?: boolean }
+interface Props { title: string; description?: string; noindex?: boolean; marquee?: boolean; home?: boolean }
 const props = Astro.props;
-const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
+const { identity } = SITE_SEED;
+const marqueeGenres = SITE_SEED.genres;
+const withMarquee = props.marquee && marqueeGenres.length > 0;
 ---
-<BaseLayout {...props} bodyClass={props.marquee ? 'web has-top-marquee' : 'web'}>
-  {props.marquee && <div data-web-marquee data-genres={DEFAULT_GENRES_KEY} class="flex h-9 items-center overflow-hidden border-y border-line bg-chrome text-black">
+<BaseLayout {...props} bodyClass={['web', withMarquee ? 'has-top-marquee' : '', identity.name ? '' : 'web-neutral'].join(' ')}>
+  {props.marquee && <div hidden={!withMarquee} data-web-marquee data-genres={DEFAULT_GENRES_KEY} class="flex h-9 items-center overflow-hidden border-y border-line bg-chrome text-black">
     <p data-web-marquee-sr class="sr-only">{marqueeGenres.join(', ')}</p>
     <div data-web-marquee-track aria-hidden="true" class="genre-marquee flyer flex w-max text-[26px]">
       {Array.from({ length: 8 }, () => <span class="flex shrink-0 items-center gap-4 pr-4">
@@ -17,21 +20,21 @@ const marqueeGenres = ['Reggaeton', 'Perreo', 'Bellakeo'];
       </span>)}
     </div>
   </div>}
-  <header class="web-topbar sticky top-0 z-50 border-b border-line pt-[env(safe-area-inset-top,0px)]">
+  <header data-web-header class="web-topbar sticky top-0 z-50 border-b border-line pt-[env(safe-area-inset-top,0px)]">
     <div data-reveal-list class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-      <a href="/" data-web-home class="display flex min-h-11 items-center gap-2 text-[13px] whitespace-nowrap" aria-label="Mala Costumbre, inicio">
-        <span data-web-brand class="flex items-center gap-2"><Star size={20} class="text-chrome drop-shadow-[0_0_8px_var(--color-violet)]" /><span class="flyer text-[17px] leading-none tracking-[.04em]">Mala Costumbre</span></span>
+      <a href="/" data-web-home hidden={!identity.name && !identity.showMark} class="display flex min-h-11 min-w-0 items-center gap-2 text-[13px]" aria-label={identity.name ? `${identity.name}, inicio` : 'Inicio'}>
+        <span data-web-brand class="flex min-w-0 items-center gap-2"><span hidden={!identity.showMark} data-web-mark><Star size={20} class="shrink-0 text-chrome drop-shadow-[0_0_8px_var(--color-violet)]" /></span><span hidden={!identity.name} data-web-name class="flyer truncate text-[17px] leading-none tracking-[.04em]">{identity.name}</span></span>
       </a>
-      <nav class="flex items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink></nav>
+      <nav class="ml-auto flex shrink-0 items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink></nav>
     </div>
   </header>
   <main id="contenido">
     <slot />
   </main>
   <!-- Edad y legales. El link al botón de arrepentimiento se sacó a pedido del dueño (20/11/2026, avisado del riesgo legal); /arrepentimiento sigue andando. -->
-  <footer class="mt-20 border-t border-line">
+  <footer data-web-footer-surface class="mt-20 border-t border-line">
     <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-6 pb-28 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-8">
-      <p data-web-age>Mayores de 18, con DNI físico.</p>
+      <div><p data-web-footer hidden={!identity.footer} class="whitespace-pre-line">{identity.footer}</p><p hidden={!SITE_SEED.ageNote} data-web-age>{SITE_SEED.ageNote && `${SITE_SEED.ageNote}.`}</p></div>
       <nav class="flex flex-wrap gap-x-5" aria-label="Legales">
         <a href="/terminos" class="inline-flex min-h-11 items-center hover:text-ink">Términos</a>
         <a href="/privacidad" class="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>

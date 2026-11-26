@@ -4,6 +4,7 @@
  * La web pública lee lo publicado con webPublic (sin sesión). Lo que vuelve SIEMPRE pasa por sanitizeBrand/sanitizeEvent.
  */
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
+import { SITE_CACHE_SCOPE } from '@/config/siteIdentity';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { shrink } from './events';
@@ -35,7 +36,7 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Resu
   } catch { return fail('No hay conexión. Probá de nuevo.'); }
 }
 
-const WEB_CACHE = 'mc_web_publicado';
+const WEB_CACHE = `${SITE_CACHE_SCOPE}mc_web_publicado`;
 
 export const webContent = {
   async get(scope: WebScope): Promise<Result<WebEditorState>> {

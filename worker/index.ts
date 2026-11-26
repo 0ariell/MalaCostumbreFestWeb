@@ -1,4 +1,4 @@
-import { eventPreview, isGateActiveRaw, neutralizePreview, pickPreviewEvent, type PreviewEvent } from '../src/lib/domain/gatePreview';
+import { brandedPreview, eventPreview, isGateActiveRaw, neutralizePreview, pickPreviewEvent, type MetadataBrand, type PreviewEvent } from '../src/lib/domain/gatePreview';
 
 /**
  * Portada: la vista previa que se arma al compartir el link (WhatsApp, Instagram, Google).
@@ -42,22 +42,51 @@ async function upcoming(env: Env): Promise<PreviewEvent[]> {
   return list.filter((e) => (e.settings as Record<string, unknown> | null)?.web_hidden !== true);
 }
 
+async function publishedIdentity(env: Env) {
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/web_public`, {
+    headers: { apikey: env.SUPABASE_KEY }, signal: AbortSignal.timeout(1500),
+    cf: { cacheTtl: 60, cacheEverything: true },
+  } as RequestInit);
+  if (!response.ok) return undefined;
+  const pub = await response.json() as { marca?: { identity?: Partial<MetadataBrand> } };
+  return pub?.marca?.identity;
+}
+
+function pageIdentity(html: string, identity: Partial<MetadataBrand> | undefined, origin: string): MetadataBrand | undefined {
+  const content = html.match(/<meta\s+name="site-identity"\s+content="([^"]*)"/)?.[1];
+  let seed: Partial<MetadataBrand> = {};
+  if (content) try { seed = JSON.parse(decodeURIComponent(content)); } catch { /* usa lo publicado */ }
+  if (!content && !identity) return undefined;
+  const val = (key: keyof MetadataBrand, limit: number) =>
+    typeof identity?.[key] === 'string' ? identity[key]!.slice(0, limit) : seed[key] || '';
+  const image = val('shareImage', 600);
+  let shareImage = '';
+  if (image && !image.startsWith('//')) {
+    try {
+      const parsed = new URL(image, origin);
+      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) shareImage = parsed.href;
+    } catch { /* sin imagen de red */ }
+  }
+  return { name: val('name', 80), description: val('description', 300), shareImage };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const asset = await env.ASSETS.fetch(request);
     try {
       const type = asset.headers.get('content-type') || '';
       if (request.method !== 'GET' || !asset.ok || !type.includes('text/html')) return asset;
-      const list = await upcoming(env).catch(() => []);
+      const htmlBody = asset.clone().text();
+      const [list, published, source] = await Promise.all([upcoming(env).catch(() => []), publishedIdentity(env).catch(() => undefined), htmlBody]);
+      const brand = pageIdentity(source, published, new URL(request.url).origin);
       const ev = pickPreviewEvent(list, new URL(request.url).searchParams.get('fecha'));
       // La pantalla de espera es de cada fecha: manda la de la fecha que se comparte (sin fecha, la principal).
       const gate = ev ? isGateActiveRaw(ev.settings ?? null) : await gateIsActive(env);
       let html: string;
-      if (gate) html = neutralizePreview(await asset.text());
-      else {
-        if (!ev) return asset;
-        html = eventPreview(await asset.text(), ev);
-      }
+      if (gate) html = neutralizePreview(source, brand);
+      else if (ev) html = eventPreview(source, ev, brand);
+      else if (brand && published) html = brandedPreview(source, brand);
+      else return asset;
       const headers = new Headers(asset.headers);
       headers.delete('content-length');
       headers.delete('etag');

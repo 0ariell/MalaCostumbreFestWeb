@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingGlyph } from '@/components/ui/LoadingState';
 
@@ -15,20 +15,22 @@ export function Flyer({ as: Tag = 'h1', size = 'lg', className = '', children, i
 }
 
 // Forma de los botones: `--web-btn-radius` ("Editar la web": píldora, redondeado o recto). Sin tema, píldora como siempre.
-type PillTone = 'solid' | 'outline' | 'chrome' | 'dark';
-const pillBase = 'inline-flex items-center justify-center gap-2 rounded-[var(--web-btn-radius,9999px)] font-bold whitespace-nowrap cursor-pointer select-none transition-[background-color,color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100';
+type PillTone = 'solid' | 'outline' | 'chrome' | 'dark' | 'quiet';
+const pillBase = 'web-action inline-flex max-w-full items-center justify-center gap-2 text-center font-bold leading-tight';
 const pillTone: Record<PillTone, string> = {
-  solid: 'bg-white text-black hover:bg-chrome disabled:bg-transparent disabled:text-muted disabled:ring-1 disabled:ring-line-strong',
-  outline: 'text-ink ring-1 ring-white/40 hover:ring-white hover:bg-white/5 disabled:text-muted disabled:ring-line',
-  chrome: 'bg-chrome text-black hover:bg-white',
-  dark: 'bg-black text-white hover:bg-[#1b1424]',
+  solid: 'bg-white text-black hover:bg-chrome hover:text-on-chrome',
+  outline: 'text-ink ring-1 ring-current/55 hover:ring-current hover:bg-ink/5',
+  chrome: 'bg-chrome text-on-chrome hover:brightness-95',
+  dark: 'bg-[#0b0812] text-[#fff] hover:bg-[#1b1424]',
+  quiet: 'text-muted hover:bg-ink/5 hover:text-ink',
 };
-const pillSize = { lg: 'h-14 px-7 text-[17px] [font-stretch:105%]', md: 'h-12 px-5 text-[16px]', sm: 'h-10 px-4 text-[15px]', head: 'h-11 px-4 text-[14px]' };
-export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') => `${pillBase} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
+const pillSize = { lg: 'min-h-14 px-7 py-2 text-[17px] [font-stretch:105%]', md: 'min-h-12 px-5 py-2 text-base', sm: 'min-h-11 px-4 py-1.5 text-[15px]', head: 'min-h-11 px-3 py-1.5 text-sm', icon: 'size-11 shrink-0 rounded-full' };
+export const pillClass = (tone: PillTone = 'solid', size: keyof typeof pillSize = 'lg', extra = '') =>
+  `${pillBase} ${size === 'icon' ? '' : 'rounded-[var(--web-btn-radius,9999px)]'} ${pillTone[tone]} ${pillSize[size]} ${extra}`;
 
-export function Pill({ tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Pill({ type = 'button', tone, size, className = '', loading, children, disabled, ...rest }: { tone?: PillTone; size?: keyof typeof pillSize; loading?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button data-reveal="" {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={pillClass(tone, size, className)}>
+    <button data-reveal="" {...rest} type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={pillClass(tone, size, className)}>
       {loading && <LoadingGlyph className="loading-glyph-button" />}
       {children}
     </button>
@@ -52,13 +54,13 @@ export function ChapterRail({ items, current, label, onSelect }: { items: string
   // Con capítulos tocables: una sola cápsula de vidrio y la marca cromada se desliza al capítulo actual.
   if (onSelect) return (
     <nav data-reveal="" aria-label={label} className="w-full">
-      <ol className="relative grid rounded-full bg-white/[.06] p-1 ring-1 ring-white/12 shadow-[inset_0_1px_0_rgb(255_255_255/.1),0_12px_30px_-16px_var(--color-violet)] backdrop-blur-md" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-chrome shadow-[0_0_22px_-4px_var(--color-chrome)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `calc((100% - 8px) / ${items.length})`, transform: `translateX(${current * 100}%)` }} />
+      <ol className="chapter-controls relative grid rounded-full bg-ink/[.06] p-1 ring-1 ring-line-strong backdrop-blur-md before:absolute before:inset-y-1 before:left-1 before:w-[var(--chapter-width)] before:translate-x-[var(--chapter-offset)] before:rounded-full before:bg-chrome before:transition-transform before:duration-300 motion-reduce:before:transition-none"
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, '--chapter-width': `calc((100% - 8px) / ${items.length})`, '--chapter-offset': `${current * 100}%` } as CSSProperties}>
         {items.map((it, i) => (
           <li key={it} className="relative min-w-0">
             <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined}
-              className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-extrabold tracking-[.08em] whitespace-nowrap uppercase transition-colors duration-200 ${i === current ? 'text-black' : 'text-white/70 hover:text-white'}`}>
-              <span className={`num text-[10px] ${i === current ? 'text-black/55' : 'text-white/35'}`}>{String(i + 1).padStart(2, '0')}</span>{it}
+              className={`web-action flex min-h-11 w-full items-center justify-center rounded-full px-1 text-[12px] leading-tight font-bold ${i === current ? 'text-on-chrome' : 'text-ink'}`}>
+              {it}
             </button>
           </li>
         ))}
@@ -84,7 +86,7 @@ export function ChapterRail({ items, current, label, onSelect }: { items: string
 export function ChoiceRow({ checked, onClick, title, hint, badge }: { checked: boolean; onClick: () => void; title: string; hint?: string; badge?: ReactNode }) {
   return (
     <button type="button" role="radio" aria-checked={checked} onClick={onClick}
-      className="flex min-h-16 w-full cursor-pointer items-center gap-4 py-3 text-left">
+      className="web-action flex min-h-16 w-full items-center gap-4 py-3 text-left">
       <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ring-2 ${checked ? 'ring-chrome' : 'ring-white/35'}`}>
         <span className={`size-3 rounded-full transition-transform ${checked ? 'scale-100 bg-chrome' : 'scale-0'}`} />
       </span>
@@ -139,7 +141,7 @@ export function ScrollPane({ label, className = '', children }: { label: string;
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={list} role="region" aria-label={label} className={`ticket-list h-full min-h-0 overflow-y-auto ${className}`}>{children}</div>
-      <button type="button" aria-label={`Ver más ${label.toLowerCase()}`} aria-hidden={!canScroll || undefined} tabIndex={canScroll ? undefined : -1} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className={`absolute bottom-1 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-white bg-white text-black shadow-lg transition-opacity duration-300 hover:bg-chrome ${canScroll ? 'opacity-100' : 'pointer-events-none opacity-0'}`}><span className="block rotate-90"><Icon name="chevron" size={22} /></span></button>
+      <Pill size="icon" aria-label={`Ver más ${label.toLowerCase()}`} hidden={!canScroll} onClick={() => list.current?.scrollBy({ top: Math.max(120, list.current.clientHeight * 0.7), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className="absolute bottom-1 left-1/2 -translate-x-1/2 shadow-lg"><span className="block rotate-90"><Icon name="chevron" size={22} /></span></Pill>
     </div>
   );
 }

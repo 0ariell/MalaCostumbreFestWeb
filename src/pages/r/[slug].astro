@@ -10,7 +10,7 @@ export function getStaticPaths() {
 }
 const { slug } = Astro.params;
 ---
-<BaseLayout title="Mala Costumbre" demoBar={false}>
+<BaseLayout title="Entradas" home demoBar={false}>
   <p class="p-8 text-center text-muted">Entrando…</p>
   <script is:inline define:vars={{ slug }}>
     try { localStorage.setItem('mc-ref', JSON.stringify({ slug, at: Date.now() })); } catch (e) {}

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THEME, defaultEvent, sanitizeBrand, sanitizeEvent, themeWarnings } from '@/lib/domain/webContent';
+import { DEFAULT_THEME, SITE_BRAND, defaultEvent, sanitizeBrand, sanitizeEvent, themeWarnings } from '@/lib/domain/webContent';
 import { changedParts, joinList, move, newId, presetOf, PRESETS } from './model';
 
 describe('editor de la web', () => {
   it('"el de siempre" es el estilo por defecto y todos los temas se leen bien', () => {
-    expect(presetOf(DEFAULT_THEME)).toBe('mala');
+    expect(presetOf(SITE_BRAND.theme)).toBe('mala');
     for (const p of PRESETS) expect(themeWarnings({ ...p.theme, background: DEFAULT_THEME.background }), p.label).toEqual([]);
   });
 

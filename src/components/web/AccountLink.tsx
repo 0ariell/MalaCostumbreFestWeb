@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import { useDB, useLoadState, useSession } from '@/lib/data';
 import { isSiteGateActive } from '@/lib/domain/siteGate';
 import { Icon } from '@/components/ui/Icon';
@@ -8,8 +8,7 @@ const initialOf = (name?: string, email?: string) => ((name || email || '?').tri
 
 /**
  * Menú de cuenta de la web: como el cartel de la fiesta. Con sesión, el botón es un círculo con tu inicial;
- * sin sesión, "Acceder". Al abrir baja un panel negro con las opciones en letra de flyer, que caen una tras otra
- * (se ve igual en el celular: no depende del puntero).
+ * sin sesión, "Acceder". Las opciones viven en un desplegable compacto con filas táctiles.
  */
 export default function AccountLink() {
   const { user, can } = useSession();
@@ -44,38 +43,42 @@ export default function AccountLink() {
   const here = typeof location !== 'undefined' ? location.pathname : '';
 
   return (
-    <details ref={detailsRef} className="account group relative z-[70]">
+    <details ref={detailsRef} className="account group relative z-[70]" onBlur={(event) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
+    }}>
       {user ? (
-        <summary aria-label="Abrir menú de cuenta" className="account-avatar [&::-webkit-details-marker]:hidden">
+        <summary aria-label="Abrir menú de cuenta" className="account-avatar web-action [&::-webkit-details-marker]:hidden">
           <span aria-hidden="true">{initialOf(user.name, user.email)}</span>
         </summary>
       ) : (
-        <summary aria-label="Abrir menú de acceso" className="account-enter [&::-webkit-details-marker]:hidden">
-          <span>Acceder</span>
-          <svg viewBox="0 0 24 24" className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <summary className="account-enter web-action flex min-h-11 list-none items-center [&::-webkit-details-marker]:hidden">
+          <span className="account-enter-face">
+            Acceder
+            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
         </summary>
       )}
 
       <div className="account-menu">
         {user && (
-          <div className="account-who" style={{ '--i': 0 } as CSSProperties}>
+          <div className="account-who">
             <span aria-hidden="true" className="account-who-initial">{initialOf(user.name, user.email)}</span>
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold text-white">{user.name}</span>
-              <span className="block truncate text-[13px] text-muted">{user.email}</span>
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs text-muted">{user.email}</span>
             </span>
           </div>
         )}
 
         <nav aria-label="Cuenta" onClick={closeMenu}>
           <ul className="account-links">
-            {links.map((l, i) => (
-              <li key={l.href} style={{ '--i': i + 1 } as CSSProperties}>
+            {links.map((l) => (
+              <li key={l.href}>
                 <a href={l.href} aria-current={here === l.href ? 'page' : undefined} className="account-link">
                   <span>{l.label}</span>
-                  <Icon name="chevron" size={20} />
+                  <Icon name="chevron" size={16} />
                 </a>
               </li>
             ))}
@@ -85,7 +88,6 @@ export default function AccountLink() {
         {user && (
           <button
             type="button"
-            style={{ '--i': links.length + 1 } as CSSProperties}
             className="account-logout"
             onClick={async () => { closeMenu(); const { api } = await import('@/lib/data'); await api.logout(); location.href = '/'; }}
           >

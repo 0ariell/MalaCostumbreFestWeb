@@ -1,0 +1,86 @@
+.visual-page {
+  position: relative;
+  display: grid;
+  gap: clamp(16px, 3vw, 40px);
+  padding: clamp(16px, 3vw, 40px) clamp(12px, 3vw, 32px) 48px;
+  color: var(--web-ink, var(--ink));
+}
+.visual-section {
+  width: 100%;
+  max-width: 1440px;
+  justify-self: center;
+  padding: clamp(12px, 2vw, 28px);
+  scroll-margin-top: calc(64px + var(--top-marquee, 0px));
+  background-position: center;
+  background-size: cover;
+  overflow-wrap: anywhere;
+}
+.visual-grid { position: relative; display: grid; gap: 16px; align-items: start; }
+.visual-block {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: center;
+  width: 100%;
+  scroll-margin-top: calc(64px + var(--top-marquee, 0px));
+}
+.visual-block[data-free] { position: absolute; max-width: 100%; }
+.visual-block[data-preview-hidden] { opacity: .58; outline: 1px dashed currentColor; outline-offset: 4px; }
+.visual-block .visual-heading { font-size: inherit; line-height: var(--visual-heading-line, .97); text-wrap: balance; }
+.visual-block:is([data-kind="heading"], [data-kind="date"]) { font-size: clamp(36px, 7vw, 88px); }
+.visual-block[data-kind="logo"] img { display: inline-block; }
+.visual-block[data-kind="logo"][data-sized] img { max-width: 100% !important; }
+.visual-block[data-kind="logo"][data-height] :is(picture, img) { max-height: 100%; height: 100%; object-fit: contain; }
+.visual-block[data-kind="countdown"] > div { display: inline-flex; max-width: 100%; }
+.visual-block[data-kind="tickets"] { text-align: left; }
+.visual-sales { width: min(100%, 48rem); margin-inline: auto; }
+.visual-page .ticket-list { height: auto; overflow: visible; }
+.visual-notice {
+  padding: .75em 1.1em;
+  border: 1px solid currentColor;
+  border-radius: var(--web-btn-radius, 12px);
+}
+.visual-notice, .visual-copy { white-space: pre-wrap; }
+.visual-divider { border: 0; border-top: 1px solid currentColor; opacity: .35; }
+.visual-media { display: block; width: 100%; border-radius: inherit; background-color: var(--color-bg); }
+.visual-placeholder { padding: .65rem; border: 1px dashed currentColor; font-size: .875rem; }
+.visual-block > a { max-width: 100%; min-height: 44px; white-space: normal; }
+.visual-block[data-kind="button"][data-sized] > a { width: 100%; }
+.visual-block[data-kind="button"][data-height] > a { min-height: max(44px, 100%); }
+.visual-block[data-custom-text-size] > a { font-size: inherit; }
+.visual-block[data-custom-ink] > a[data-visual-tone="outline"] { color: inherit; }
+.visual-link { text-decoration: underline; text-underline-offset: .22em; }
+
+.visual-move, .visual-resize {
+  position: absolute; z-index: 40; display: grid; place-items: center;
+  color: #161021; background: #decfff; border: 2px solid #1a1027; border-radius: 8px;
+  width: 44px; height: 44px; opacity: 0; pointer-events: none; touch-action: none;
+}
+.visual-move { left: 0; top: 0; cursor: move; }
+.visual-resize { right: 0; bottom: 0; cursor: se-resize; }
+[data-web-inspect] .visual-block:is(:focus-within, [data-canvas-selected]) > :is(.visual-move, .visual-resize),
+[data-web-inspect] .visual-block > :is(.visual-move, .visual-resize):focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) {
+  [data-web-inspect] .visual-block:hover > :is(.visual-move, .visual-resize) { opacity: 1; pointer-events: auto; }
+}
+.visual-gesture {
+  position: fixed; z-index: 2147483002; pointer-events: none;
+  border: 2px solid #d9bfff; background: rgb(170 126 237 / .19); border-radius: 6px;
+}
+.visual-gesture > span {
+  position: absolute; top: 0; left: 0; padding: 3px 8px; white-space: nowrap; font: 600 12px system-ui;
+  background: #decfff; color: #161021;
+}
+.visual-run[data-visual-motion] {
+  animation-duration: var(--visual-duration, 400ms); animation-delay: var(--visual-delay, 0ms);
+  animation-fill-mode: backwards; animation-timing-function: var(--visual-easing, cubic-bezier(.2,.75,.25,1));
+}
+.visual-run[data-visual-motion="fade"] { animation-name: visual-fade; }
+.visual-run[data-visual-motion="rise"] { animation-name: visual-rise; }
+.visual-run[data-visual-motion="slide"] { animation-name: visual-slide; }
+.visual-run[data-visual-motion="zoom"] { animation-name: visual-zoom; }
+@keyframes visual-fade { from { opacity: 0; } }
+@keyframes visual-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes visual-slide { from { opacity: 0; translate: -22px 0; } }
+@keyframes visual-zoom { from { opacity: 0; scale: .92; } }
+@media (prefers-reduced-motion: reduce) { .visual-run[data-visual-motion] { animation: none; } }

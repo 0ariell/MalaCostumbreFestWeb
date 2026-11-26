@@ -2,20 +2,23 @@ import { Suspense, lazy, use, useCallback, useEffect, useLayoutEffect, useMemo, 
 import { createPortal } from 'react-dom';
 import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch } from '@/lib/domain/types';
+import type { WebHero } from '@/lib/domain/webContent';
+import type { SiteIdentity } from '@/config/siteIdentity';
+import type { LayoutBlock, WebLayout } from '@/lib/domain/webLayout';
 import { money } from '@/lib/domain/money';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { withBoundary } from '@/lib/monitoring';
 import { useTickets, type Line } from './useTickets';
 import { remoteStore } from '@/lib/data/supabase/store';
-import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane, pillClass } from './ui';
+import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
 import { VenueMap, ViniciusMap, tableKey, type MapTable } from './VenueMap';
 import { ViniciusTables } from './ViniciusTables';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
-import { eventMetadata, GATE_PREVIEW } from '@/lib/domain/gatePreview';
+import { eventMetadata, gateMetadata } from '@/lib/domain/gatePreview';
 import { activeEventId } from '@/config/supabase';
 import { BASE_AGE, BASE_TEXTS, baseLook, cachedPublished, defaultChapters, fetchPublished, isEditorPreview, isEmptyPub, loadFull, prefetchedNow, sectionOn, type ChapterStep, type Published, type WebLook } from './webLook';
 import { longDate } from '@/lib/data/supabase/events';
@@ -29,6 +32,8 @@ const LineupChapter = lazy(() => extras().then((m) => ({ default: m.LineupChapte
 const RichLineup = lazy(() => extras().then((m) => ({ default: m.RichLineup })));
 const PostSections = lazy(() => extras().then((m) => ({ default: m.PostSections })));
 const HeroMedia = lazy(() => extras().then((m) => ({ default: m.HeroMedia })));
+const FaqSection = lazy(() => extras().then((m) => ({ default: m.FaqSection })));
+const VisualPage = lazy(() => import('./VisualPage'));
 
 const isSucht = (venue: string) => /sucht/i.test(venue);
 const isVinicius = (venue: string) => /vinicius/i.test(venue);
@@ -44,7 +49,7 @@ function useWebLook(eventId: string) {
   // Si lo pedido por index.astro ya llegó vacío (y no hay copia con algo), se decide al instante: la web de siempre.
   const [state, setState] = useState(() => {
     const early = prefetchedNow(eventId);
-    return { look: baseLook(eventId), settled: !editor && !!early && isEmptyPub(early.d) && isEmptyPub(cachedPublished(eventId)) };
+    return { look: baseLook(eventId), settled: !editor && !!early && isEmptyPub(early.d) && isEmptyPub(cachedPublished(eventId)), inspect: editor };
   });
   useEffect(() => {
     let live = true;
@@ -52,15 +57,15 @@ function useWebLook(eventId: string) {
     let custom = false;
     const done = () => { if (live) setState((s) => (s.settled ? s : { ...s, settled: true })); };
     // Nada publicado: la web de siempre, sin bajar nada. Algo publicado: se sanea y se aplica (webLookFull).
-    const show = (pub: Published | null) => {
+    const show = (pub: Published | null, inspect = editor) => {
       const n = ++seq;
-      if (isEmptyPub(pub) && !custom) { setState((s) => (s.settled && !s.look.custom ? s : { look: baseLook(eventId), settled: true })); return; }
+      if (isEmptyPub(pub) && !custom) { setState((s) => (s.settled && !s.look.custom ? { ...s, inspect } : { look: baseLook(eventId), settled: true, inspect })); return; }
       custom = !isEmptyPub(pub);
       void loadFull().then((m) => {
         if (!live || n !== seq) return;
         const look = m.lookFrom(pub, eventId);
         m.applyLook(look);
-        setState({ look, settled: true });
+        setState({ look, settled: true, inspect });
       }).catch(done);
     };
     const settle = window.setTimeout(done, editor ? 1500 : 1200);
@@ -68,8 +73,8 @@ function useWebLook(eventId: string) {
     if (!isEmptyPub(cached)) show(cached);
     if (editor) {
       const onMessage = (e: MessageEvent) => {
-        if (e.origin !== location.origin || e.data?.type !== 'mc-web-preview') return;
-        show({ marca: e.data.marca ?? null, fecha: e.data.fecha ?? null });
+        if (e.origin !== location.origin || e.source !== window.parent || e.data?.type !== 'mc-web-preview') return;
+        show({ marca: e.data.marca ?? null, fecha: e.data.fecha ?? null }, e.data.inspect !== false);
       };
       window.addEventListener('message', onMessage);
       // Tocar para elegir, editar texto ahí mismo e ir a lo que enfoca el panel: en su propio archivo, solo acá.
@@ -115,7 +120,7 @@ function waitFirstPaint(editor: boolean) {
 }
 
 function StoryLanding() {
-  const tk = useTickets();
+  const tk = useTickets(EDITOR);
   const db = tk.db;
   const web = useWebLook(activeEventId);
   const gateUntil = siteGateDeadline(db.settings);
@@ -129,12 +134,13 @@ function StoryLanding() {
   const gateActive = !web.editor && isSiteGateActive(db.settings, now);
   useEffect(() => {
     if (!tk.load.ready) return;
-    const metadata = gateActive ? GATE_PREVIEW : eventMetadata({ starts_at: db.event.date, venue: db.event.venue });
+    const identity = web.look.brand.identity;
+    const metadata = gateActive ? gateMetadata(identity) : eventMetadata({ starts_at: db.event.date, venue: db.event.venue }, identity);
     document.title = metadata.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', metadata.title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', metadata.description);
-  }, [tk.load.ready, db.event.date, db.event.venue, gateActive]);
+  }, [tk.load.ready, db.event.date, db.event.venue, gateActive, web.look.brand.identity]);
   useEffect(() => {
     if (!tk.load.ready) return;
     // Las preguntas de siempre están en el HTML (index.astro); con algo publicado las arma React (PostSections).
@@ -148,26 +154,29 @@ function StoryLanding() {
     use(waitFirstPaint(web.editor));
     painted = true;
   }
-  if (!tk.load.ready) return <EntryLoading error={tk.load.error} />;
+  if (!tk.load.ready) return <EntryLoading error={tk.load.error} identity={web.look.brand.identity} />;
   // Entradas listas y lo publicado todavía en camino (poco común: se pide junto con el catálogo): la misma pantalla,
   // sin volver a pedir el logo (con la base vacía la portada no paga ni un byte más).
-  if (!web.settled && !tk.load.error) return <EntryLoading />;
+  if (!web.settled && !tk.load.error) return <EntryLoading identity={web.look.brand.identity} />;
   if (gateActive) return <WebGateScreen until={db.settings.siteGateUntil!} />;
-  return <LandingContent tk={tk} w={web.look} />;
+  const composition = web.look.ev.composition;
+  return composition?.enabled
+    ? <Suspense fallback={<EntryLoading identity={web.look.brand.identity} />}><ComposedLanding tk={tk} w={web.look} layout={composition} inspect={web.inspect} /></Suspense>
+    : <LandingContent tk={tk} w={web.look} />;
 }
 
-function EntryLoading({ error }: { error?: string }) {
+function EntryLoading({ error, identity }: { error?: string; identity: SiteIdentity }) {
   // El HTML ya animó esta misma espera: continuarla no debe volver a apagar el logo al hidratar.
-  if (!error) return <LoadingState fullPage brand className="loading-state-continuation" label="Cargando la fecha…" detail="Buscando las entradas disponibles." />;
+  if (!error) return <LoadingState fullPage brand identity={identity} className="loading-state-continuation" label="Cargando la fecha…" detail="Buscando las entradas disponibles." />;
   return (
     <main className="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden px-5 py-16">
       <div className="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true" />
       <div className="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
-        <img src="/brand/logo-alfa-620.webp" alt="Mala Costumbre" width="1705" height="922" className="w-full max-w-[320px]" />
+        {identity.loadingLogo && <img src={identity.loadingLogo} alt={identity.name} width="1705" height="922" className="w-full max-w-[320px] object-contain" />}
         {error ? (
           <>
             <p className="mt-6 text-[17px] text-chrome">No pudimos comprobar si la web está disponible.</p>
-            <button type="button" className={pillClass('outline', 'sm', 'mt-5')} onClick={() => location.reload()}>Reintentar</button>
+            <Pill tone="outline" size="sm" className="mt-5" onClick={() => location.reload()}>Reintentar</Pill>
           </>
         ) : null}
       </div>
@@ -256,7 +265,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
     <DesktopLanding tk={tk} w={w} common={common} vip={vip} presale={presale} nights={nights} withNight={desk.inLanding} faqOn={faqOn} />
     <section
       aria-roledescription="carrusel"
-      aria-label="Mala Costumbre, la fiesta en capítulos"
+      aria-label={w.brand.identity.name ? `${w.brand.identity.name}, la fiesta en capítulos` : 'La fiesta en capítulos'}
       className="web-surface relative h-[calc(100svh-56px-var(--top-marquee))] min-h-[620px] bg-bg lg:hidden"
       onKeyDown={(e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }}
     >
@@ -303,10 +312,60 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
 
 
 function SideArrow({ dir, hidden, onClick }: { dir: -1 | 1; hidden: boolean; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-label={dir < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined} className={`absolute top-1/2 z-30 grid h-20 w-5 -translate-y-1/2 cursor-pointer place-items-center text-white transition-opacity ${dir < 0 ? 'left-0' : 'right-0'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}><span className={dir < 0 ? 'rail-nudge-l' : 'rail-nudge-r'}><span className={`block ${dir < 0 ? 'rotate-180' : ''}`}><Icon name="chevron" size={22} /></span></span></button>;
+  return <button type="button" onClick={onClick} aria-label={dir < 0 ? 'Capítulo anterior' : 'Capítulo siguiente'} tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined} className={`web-action absolute top-1/2 z-30 flex size-11 -translate-y-1/2 items-center rounded-full text-ink focus-visible:outline-offset-[-2px] ${dir < 0 ? 'left-0 justify-start' : 'right-0 justify-end'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}><span className={dir < 0 ? 'rail-nudge-l' : 'rail-nudge-r'}><span className={`block ${dir < 0 ? 'rotate-180' : ''}`}><Icon name="chevron" size={22} /></span></span></button>;
 }
 
 type Tk = ReturnType<typeof useTickets>;
+
+function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layout: WebLayout; inspect: boolean }) {
+  const ev = tk.db.event;
+  const nights = usePublicEvents({ id: ev.id, date: ev.date }, tk.load.ready);
+  const artists = w.ev.lineup.filter((a) => !a.hidden);
+  const faq = w.brand.faq.filter((f) => !f.hidden);
+  useLayoutEffect(() => {
+    document.body.classList.add('web-has-nebula');
+    return () => document.body.classList.remove('web-has-nebula');
+  }, []);
+  function native(block: LayoutBlock, primary: boolean): ReactNode {
+    switch (block.kind) {
+      case 'logo': return <CoverLogo hero={w.ev.hero} identity={w.brand.identity} override={block.url} alt={block.alt} />;
+      case 'date': {
+        const H = primary ? 'h1' : 'h2';
+        return <><NightPicker list={nights} className="mb-3 justify-center" /><H className="flyer visual-heading">{flyerDate(ev.date)} · {ev.venue}</H></>;
+      }
+      case 'tagline': return w.ev.texts.tagline ? <p className="visual-copy">{w.ev.texts.tagline}</p> : null;
+      case 'tickets': return <ComposedSales tk={tk} w={w} />;
+      case 'countdown': return <>
+        {block.text && <p className="mb-2">{block.text}</p>}
+        <Countdown to={block.deadline ? `${block.deadline}:00-03:00` : ev.date} done={block.deadline ? 'Terminó la cuenta regresiva' : undefined} />
+      </>;
+      case 'details': return <NightStrip tk={tk} w={w} compact />;
+      case 'map': return isSucht(ev.venue) || isVinicius(ev.venue) ? <MapButton tk={tk} /> : null;
+      case 'lineup': return artists.length ? <Suspense fallback={null}><LineupChapter artists={artists} /></Suspense> : null;
+      case 'gallery': return w.ev.gallery.length ? <Suspense fallback={null}><GalleryChapter items={w.ev.gallery} /></Suspense> : null;
+      case 'faq': return faq.length ? <Suspense fallback={null}><FaqSection items={faq} embedded /></Suspense> : null;
+      case 'instagram': return w.brand.instagram ? <a className="visual-link" href={`https://www.instagram.com/${w.brand.instagram}/`}>@{w.brand.instagram}</a> : null;
+      case 'contact': return w.brand.contactEmail ? <a className="visual-link" href={`mailto:${w.brand.contactEmail}`}>{w.brand.contactEmail}</a> : null;
+      case 'age': return w.brand.ageNote ? <p>{w.brand.ageNote}</p> : null;
+      default: return null;
+    }
+  }
+  return <>{createPortal(<FlyerAtmosphere />, document.body)}<VisualPage layout={layout} inspect={inspect} renderNative={native} /><CartBar tk={tk} /></>;
+}
+
+function ComposedSales({ tk, w }: { tk: Tk; w: WebLook }) {
+  const [category, setCategory] = useState<'general' | 'vip'>('general');
+  const common = tk.lines.filter((l) => l.t.sector !== 'vip');
+  const vip = tk.lines.filter((l) => l.t.sector === 'vip');
+  const showVip = !!vip.length && (!common.length || category === 'vip');
+  return <div className="visual-sales web-card web-card-xl web-card-glass flex flex-col p-4 sm:p-6">
+    {common.length > 0 && vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-5 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
+      <Pill size="head" tone={!showVip ? 'chrome' : 'quiet'} aria-pressed={!showVip} onClick={() => setCategory('general')}>General</Pill>
+      <Pill size="head" tone={showVip ? 'chrome' : 'quiet'} aria-pressed={showVip} onClick={() => setCategory('vip')}>{w.ev.texts.vipTitle || 'VIP'}</Pill>
+    </div>}
+    {showVip ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={!tk.lines.length} />}
+  </div>;
+}
 
 /** Nebulosas de luz en CSS, sin texturas ampliadas, detrás de todos los capítulos. */
 function FlyerAtmosphere() {
@@ -328,25 +387,20 @@ function DesktopLanding({ tk, w, common, vip, presale, nights, withNight, faqOn 
   const tagline = w.ev.texts.tagline;
   const age = w.brand.ageNote;
   return (
-    <section aria-label="Fecha y entradas de Mala Costumbre" className="relative hidden overflow-hidden lg:block">
+    <section aria-label={w.brand.identity.name ? `Fecha y entradas de ${w.brand.identity.name}` : 'Fecha y entradas'} data-original-landing className="relative hidden overflow-hidden lg:block">
       {w.ev.heroVideo && <Suspense fallback={null}><HeroMedia video={w.ev.heroVideo} poster={coverOf(tk)} buttonClass="right-6 top-6" /></Suspense>}
       <div className="relative mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)] items-start gap-12 px-10 py-10 xl:gap-20 xl:px-16">
         <div className="flex min-w-0 flex-col pt-6">
           <NightPicker list={nights} className="mb-6" />
-          <picture data-reveal="" data-reveal-kind="logo">
-            <source type="image/webp" srcSet="/brand/logo-alfa-620.webp 620w, /brand/logo-alfa-840.webp 840w" sizes="(min-width:1280px) 600px, 50vw" />
-            {/* Los source eligen un solo archivo antes de cargar la imagen; también el fallback conserva el alfa. */}
-            <source type="image/png" srcSet="/brand/logo-alfa.png" />
-            <img alt="Mala Costumbre by TTF" width="1705" height="922" className="w-full max-w-[540px]" fetchPriority="high" />
-          </picture>
+          <CoverLogo hero={w.ev.hero} identity={w.brand.identity} />
           <h1 className="flyer mt-2 text-[clamp(64px,6.4vw,100px)]">{longDate(ev.date).split(' ')[0]} {flyerDate(ev.date).split(' ')[1]}<span className="mt-2 block text-chrome">{ev.venue}.</span></h1>
           {tagline && <p data-reveal="" className="mt-5 max-w-[26ch] text-[22px] leading-snug">{tagline === BASE_TEXTS.tagline ? <>La noche se nos hizo<br />mala costumbre…</> : tagline}</p>}
-          <div data-reveal="" className="mt-6 flex items-center gap-6"><Countdown to={ev.date} />{age && <span className="max-w-[15ch] text-sm text-muted">{age === BASE_AGE ? <>Mayores de 18.<br />QR y DNI físico.</> : age}</span>}</div>
+          {(!w.ev.hero?.hideCountdown || age) && <div data-reveal="" className="mt-6 flex items-center gap-6">{!w.ev.hero?.hideCountdown && <Countdown to={ev.date} />}{age && <span className="max-w-[15ch] text-sm text-muted">{age === BASE_AGE ? <>Mayores de 18.<br />QR y DNI físico.</> : age}</span>}</div>}
           {faqOn && <PillLink href="#preguntas" size="head" tone="outline" className="mt-6 self-start">Preguntas frecuentes</PillLink>}
         </div>
         <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden web-card web-card-xl web-card-glass p-6 xl:p-8">
           {vipOn && !onlyVip && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
-            {(['general', 'vip'] as const).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold ${category === c ? 'bg-chrome text-black' : 'text-white hover:bg-white/10'}`}>{c === 'general' ? 'General' : w.ev.texts.vipTitle || 'Mesas y VIP'}</button>)}
+            {(['general', 'vip'] as const).map((c) => <Pill key={c} size="head" tone={category === c ? 'chrome' : 'quiet'} aria-pressed={category === c} onClick={() => setCategory(c)}>{c === 'general' ? 'General' : w.ev.texts.vipTitle || 'Mesas y VIP'}</Pill>)}
           </div>}
           {(onlyVip || category === 'vip') && vipOn ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={presale} />}
         </div>
@@ -357,10 +411,10 @@ function DesktopLanding({ tk, w, common, vip, presale, nights, withNight, faqOn 
 }
 
 /** "La noche" en la compu: fecha, lugar e ingreso al pie de la portada. */
-function NightStrip({ tk, w }: { tk: Tk; w: WebLook }) {
+function NightStrip({ tk, w, compact = false }: { tk: Tk; w: WebLook; compact?: boolean }) {
   const ev = tk.db.event;
   return (
-    <div className="relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm">
+    <div className={compact ? 'grid gap-3 border-t border-line py-4 text-sm' : 'relative mx-auto grid max-w-[1400px] grid-cols-3 gap-10 border-t border-line px-16 py-8 text-sm'}>
       <p className="text-muted">Fecha<span className="mt-1 block font-semibold text-white">{dateLong(ev.date)}{customDoors(w) ? `, ${doorsPhrase(customDoors(w))}` : ''}</span></p>
       <p className="text-muted">Lugar<span className="mt-1 block font-semibold text-white">{ev.venue}{placeOf(ev.address, ' · ')}</span></p>
       {w.brand.ageNote && <p className="text-muted">Ingreso<span className="mt-1 block font-semibold text-white">{w.brand.ageNote}</span></p>}
@@ -370,6 +424,22 @@ function NightStrip({ tk, w }: { tk: Tk; w: WebLook }) {
 
 /** La portada de la fecha (Panel → Datos del evento), para el video de portada mientras carga (HeroMedia la sanea). */
 const coverOf = (tk: Tk) => tk.db.settings.cover;
+
+function CoverLogo({ hero, identity, mobile = false, override, alt }: { hero?: WebHero; identity: SiteIdentity; mobile?: boolean; override?: string; alt?: string }) {
+  const max = mobile ? { compact: 240, normal: 320, large: 375 } : { compact: 410, normal: 540, large: 650 };
+  const width = max[hero?.logoSize ?? 'normal'];
+  const logo = override || hero?.logo || identity.coverLogo;
+  if (!logo) return null;
+  const original = logo === '/brand/logo-alfa-840.webp';
+  return <picture data-hero-logo="" data-reveal="" data-reveal-kind="logo" className={mobile ? 'mt-7 block w-full shrink-0 px-2' : undefined}>
+    {original && <>
+      <source type="image/webp" srcSet="/brand/logo-alfa-620.webp 620w, /brand/logo-alfa-840.webp 840w" sizes={mobile ? `(max-width: ${width + 56}px) calc(100vw - 56px), ${width}px` : `(min-width:1280px) ${width}px, 50vw`} />
+      <source type="image/png" srcSet="/brand/logo-alfa.png" />
+    </>}
+    <img src={logo} alt={alt ?? identity.name} width="1705" height="922" style={{ maxWidth: width }}
+      className={`${mobile ? 'mx-auto ' : ''}w-full ${!original ? 'aspect-[1705/922] object-contain' : ''}`} fetchPriority="high" />
+  </picture>;
+}
 
 /** Lo que más apura, con datos reales: la tanda activa con pocos lugares o las tandas que ya se fueron. */
 function urgency(common: Line[], w: WebLook): string | null {
@@ -393,45 +463,46 @@ function Cover({ tk, w, common, vip, nights, next }: { tk: Tk; w: WebLook; commo
       <Icon name="chevron" size={18} />
     </Pill>
   );
+  const buyFirst = w.ev.hero?.mobileOrder === 'action-first';
+  const purchase = (
+    <div data-reveal-list="" className={`${buyFirst ? 'mt-1' : 'mt-auto'} flex w-full shrink-0 flex-col items-center gap-3 pt-4`}>
+      {from && !freeOpen ? (
+        <Plate className="flex w-full items-center justify-between gap-3 py-3 pr-3 pl-5">
+          <span className="min-w-0">
+            <span className="flyer block text-[clamp(34px,10vw,44px)] leading-none">{money(from)}</span>
+            <span className="mt-1 block text-[14px] leading-tight font-semibold">{credit ? `Incluye ${money(credit)} para la barra` : 'Entrada general'}</span>
+          </span>
+          <Pill tone="dark" size="md" onClick={next} className="shrink-0">Comprar<Icon name="chevron" size={16} /></Pill>
+        </Plate>
+      ) : buy}
+      {alert && <p className="flyer text-center text-[20px] text-chrome">{alert}</p>}
+    </div>
+  );
   return (
     <>
       {w.ev.heroVideo && <Suspense fallback={null}><HeroMedia video={w.ev.heroVideo} poster={coverOf(tk)} /></Suspense>}
       <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto pt-1 pb-5">
         <NightPicker list={nights} className="mb-3 w-full justify-center" />
         <h1 className="flyer mt-[clamp(0px,calc(100svh-780px),54px)] grid min-h-14 shrink-0 place-items-center text-center text-[clamp(38px,11.5vw,52px)] leading-none text-white">{flyerDate(ev.date)} · {ev.venue}</h1>
-        <picture data-reveal="" data-reveal-kind="logo" className="mt-7 block w-full shrink-0 px-2">
-          <source type="image/webp" srcSet="/brand/logo-alfa-620.webp 620w, /brand/logo-alfa-840.webp 840w" sizes="(max-width: 376px) calc(100vw - 56px), 320px" />
-          <source type="image/png" srcSet="/brand/logo-alfa.png" />
-          <img alt="Mala Costumbre by TTF" width="1705" height="922" className="mx-auto w-full max-w-[320px]" fetchPriority="high" />
-        </picture>
-        <div data-reveal-list="" className="mt-auto flex w-full shrink-0 flex-col items-center gap-3 pt-4">
-          {from && !freeOpen ? (
-            <Plate className="flex w-full items-center justify-between gap-3 py-3 pr-3 pl-5">
-              <span className="min-w-0">
-                <span className="flyer block text-[clamp(34px,10vw,44px)] leading-none">{money(from)}</span>
-                <span className="mt-1 block text-[14px] leading-tight font-semibold">{credit ? `Incluye ${money(credit)} para la barra` : 'Entrada general'}</span>
-              </span>
-              <Pill tone="dark" size="md" onClick={next} className="shrink-0">Comprar<Icon name="chevron" size={16} /></Pill>
-            </Plate>
-          ) : buy}
-          {alert && <p className="flyer text-center text-[20px] text-chrome">{alert}</p>}
-        </div>
-        <div data-reveal-list="" className="mt-auto flex shrink-0 flex-col items-center gap-3 pt-5">
+        {buyFirst && purchase}
+        <CoverLogo hero={w.ev.hero} identity={w.brand.identity} mobile />
+        {!buyFirst && purchase}
+        {(!w.ev.hero?.hideCountdown || w.ev.texts.tagline) && <div data-reveal-list="" className="mt-auto flex shrink-0 flex-col items-center gap-3 pt-5">
           {w.ev.texts.tagline && <p className="text-center text-[15px] text-chrome">{w.ev.texts.tagline}</p>}
-          <Countdown to={ev.date} />
-        </div>
+          {!w.ev.hero?.hideCountdown && <Countdown to={ev.date} />}
+        </div>}
       </div>
     </>
   );
 }
 
 /** Cuenta regresiva en una placa: días, horas, minutos. */
-function Countdown({ to }: { to: string }) {
+function Countdown({ to, done = 'La noche ya empezó' }: { to: string; done?: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);
   const ms = Math.max(0, new Date(to).getTime() - now);
   const parts: [number, string][] = [[Math.floor(ms / 864e5), 'días'], [Math.floor(ms / 36e5) % 24, 'horas'], [Math.floor(ms / 6e4) % 60, 'min']];
-  if (!ms) return <Plate className="flyer px-6 py-3 text-[34px]">La noche ya empezó</Plate>;
+  if (!ms) return <Plate className="flyer px-6 py-3 text-[34px]">{done}</Plate>;
   return (
     <Plate className="flex items-start gap-4 px-6 pt-3 pb-3" >
       <span role="timer" className="sr-only">Faltan {parts[0][0]} días, {parts[1][0]} horas y {parts[2][0]} minutos</span>
@@ -629,12 +700,12 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
 function Stepper({ l, max, change, light = false }: { l: Line; max: number; change: (id: string, d: number) => void; light?: boolean }) {
   const tone = light ? 'bg-white text-black' : 'bg-black text-white';
   return l.q === 0 ? (
-    <button type="button" disabled={max < 1} className={`h-11 cursor-pointer rounded-full px-5 text-[16px] font-bold disabled:opacity-30 ${tone}`} onClick={() => change(l.t.id, 1)} aria-label={`Agregar ${l.t.name}`}>Agregar</button>
+    <Pill tone={light ? 'solid' : 'dark'} size="sm" className="web-stepper" disabled={max < 1} onClick={() => change(l.t.id, 1)} aria-label={`Agregar ${l.t.name}`}>Agregar</Pill>
   ) : (
-    <span className={`flex h-11 items-center rounded-full ${tone}`}>
-      <button type="button" className="grid size-11 cursor-pointer place-items-center text-xl font-bold" onClick={() => change(l.t.id, -1)} aria-label={`Quitar ${l.t.name}`}>−</button>
+    <span className={`web-stepper flex h-11 items-center rounded-[var(--web-btn-radius,9999px)] ${tone}`}>
+      <button type="button" className="web-action web-step grid size-11 place-items-center rounded-[inherit] text-xl font-bold focus-visible:outline-offset-[-3px]" onClick={() => change(l.t.id, -1)} aria-label={`Quitar ${l.t.name}`}>−</button>
       <span className="num w-6 text-center text-[18px] font-bold" aria-live="polite">{l.q}</span>
-      <button type="button" className="grid size-11 cursor-pointer place-items-center text-xl font-bold disabled:opacity-30" disabled={l.q >= max} onClick={() => change(l.t.id, 1)} aria-label={`Agregar otra ${l.t.name}`}>+</button>
+      <button type="button" className="web-action web-step grid size-11 place-items-center rounded-[inherit] text-xl font-bold focus-visible:outline-offset-[-3px] disabled:opacity-30" disabled={l.q >= max} onClick={() => change(l.t.id, 1)} aria-label={`Agregar otra ${l.t.name}`}>+</button>
     </span>
   );
 }
@@ -738,7 +809,7 @@ function MapButton({ tk, label }: { tk: Tk; label?: string }) {
       {mounted && createPortal(<dialog ref={ref} aria-label={title} onClose={() => setZoom(false)} onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} className="m-auto w-[min(720px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto web-card web-card-xl p-5 text-white backdrop:bg-black/80">
         <div className="sticky -top-5 z-10 -mx-5 -mt-5 mb-3 flex items-center justify-between gap-3 bg-surface px-5 py-4">
           <Flyer as="h2" size="md">{title}</Flyer>
-          <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10"><Icon name="close" size={20} /></button>
+          <Pill size="icon" tone="outline" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa"><Icon name="close" size={20} /></Pill>
         </div>
         {vinicius ? <>
           <Pill tone="outline" size="head" aria-pressed={zoom} onClick={() => setZoom(!zoom)} className="mb-3">{zoom ? 'Ajustar a pantalla' : 'Ampliar plano'}</Pill>

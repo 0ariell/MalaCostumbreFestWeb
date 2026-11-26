@@ -80,9 +80,9 @@ function ResetPasswordForm() {
                   aria-invalid={touched && issue ? true : undefined}
                   aria-describedby={touched && issue ? 'rp-err' : undefined}
                 />
-                <button type="button" className="absolute top-1/2 right-1.5 h-11 -translate-y-1/2 cursor-pointer rounded-full px-3 text-sm font-semibold text-muted hover:text-white" aria-pressed={show} onClick={() => setShow(!show)}>
+                <Pill tone="quiet" size="head" className="absolute top-1/2 right-1.5 -translate-y-1/2" aria-controls="rp-password" aria-pressed={show} onClick={() => setShow(!show)}>
                   {show ? 'Ocultar' : 'Mostrar'}
-                </button>
+                </Pill>
               </span>
             </Field>
             <Pill type="submit" loading={busy} disabled={link === undefined} className="w-full">Guardar contraseña</Pill>

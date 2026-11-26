@@ -181,7 +181,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
           <div className="mx-auto -mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-            <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
+            <button type="button" onClick={onClose} className="ui-modal-close grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
           </div>
           {children}
         </div>

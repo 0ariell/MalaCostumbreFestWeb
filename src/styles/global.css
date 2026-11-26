@@ -451,6 +451,9 @@ body.web-has-bg .web-surface { background-color: transparent; }
 body.web-has-nebula { isolation: isolate; }
 body.web-has-nebula > :is(main, footer, [data-web-marquee]) { position: relative; }
 body.web-has-nebula .web-surface { background-color: transparent; }
+body.web-neutral { --color-chrome: #e9e9eb; --color-violet: #6c6c6f; --color-on-chrome: #111111; }
+body.web-neutral .flyer-atmosphere,
+body.web-neutral .smoke { display: none; }
 body.web-has-nebula .web-topbar { background: transparent; border-bottom-color: transparent; }
 /* Fondo claro ("Editar la web"): la web está pensada sobre negro, así que lo oscuro fijo pasa a tonos del fondo. */
 body.web[data-tone="light"] .smoke { background: var(--color-bg); }
@@ -458,8 +461,6 @@ body.web[data-tone="light"] .logo-blend { mix-blend-mode: multiply; filter: inve
 body.web[data-tone="light"] :is(.web-card, .web-card-glass, .sold-card, .web-dock) { background: color-mix(in srgb, #000 5%, var(--color-bg)); box-shadow: 0 10px 30px rgb(0 0 0 / .08); }
 body.web[data-tone="light"] :is(.bg-\[\#17111f\], .bg-\[\#100d16\]) { background-color: color-mix(in srgb, #000 5%, var(--color-bg)); }
 body.web[data-tone="light"] .night-pill-venue { color: var(--color-muted); }
-body.web[data-tone="light"] :is(.account-enter, .night-pill) { color: var(--color-ink); border-color: var(--color-line-strong); }
-body.web[data-tone="light"] .account[open] > .account-enter { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
 /* Con fondo de imagen o video, el humo no lo tapa. */
 body.web-has-bg .smoke { display: none; }
 body.web-has-bg .flyer-atmosphere,
@@ -473,59 +474,65 @@ body.web[data-tone="light"] .vip-ticket:not(.is-chosen) { background: var(--colo
 .disclosure-motion { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s var(--ease-out), opacity .2s ease; }
 .disclosure-motion.is-open { grid-template-rows: 1fr; opacity: 1; }
 
-/* Menú de cuenta (AccountLink): el cartel de la fiesta. Círculo con la inicial; el panel baja y las opciones caen
-   una tras otra (se ve en el celular). Todo se apaga con "reducir movimiento" (regla general de arriba). */
+/* Los controles de la web comparten respuesta táctil, foco y estados, incluso en temas claros. */
+@layer components {
+  .web-action { cursor: pointer; touch-action: manipulation; user-select: none; transition: background-color 160ms, color 160ms, box-shadow 160ms, scale 160ms var(--ease-out); }
+  .web-action:not(:disabled, [aria-disabled="true"]):active { scale: .97; }
+  .web-action:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+  .web-action:is(:disabled, [aria-disabled="true"]):not(.web-step) { background: transparent; color: var(--color-muted); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .web-action > svg { flex-shrink: 0; }
+}
+body.web :is(button, summary, a[href]):focus-visible { outline-color: #bca2ff; }
+body.web[data-tone="light"] :is(button, summary, a[href]):focus-visible { outline-color: #3b2280; }
+body.web :is(.plate, .member-pass, .member-prize):focus-visible,
+body.web :is(.plate, .member-pass, .member-prize) :focus-visible { outline-color: #3b2280; }
+.plate .web-action:disabled { color: rgb(11 8 18 / .68); box-shadow: inset 0 0 0 1px rgb(11 8 18 / .35); }
+body.web .ui-modal-close { width: 44px; height: 44px; }
+
+/* Luz difusa de la portada, sin filtrado ni cambios en el área táctil. */
+.chapter-controls { box-shadow: var(--tw-ring-shadow, 0 0 #0000), inset 0 1px 0 rgb(255 255 255 / .1), 0 12px 30px -16px var(--color-violet); }
+.chapter-controls::before { box-shadow: 0 0 22px -4px var(--color-chrome); }
+.web-stepper:not(:disabled) { box-shadow: 0 5px 16px -7px color-mix(in srgb, var(--color-violet) 60%, transparent); }
+
+/* Menú de cuenta compacto, con una zona táctil de 44 px por opción. */
 .account-avatar {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; cursor: pointer; list-style: none;
-  background: var(--color-chrome); color: #120a1f; font-stretch: 72%; font-weight: 800; font-size: 22px; line-height: 1;
-  box-shadow: 0 0 0 0 rgb(214 204 255 / .0), 0 6px 18px rgb(167 128 255 / .28);
-  transition: box-shadow 220ms var(--ease-out), scale 160ms var(--ease-out);
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; list-style: none;
+  background: var(--color-chrome); color: var(--color-on-chrome); font-weight: 800; font-size: 18px; line-height: 1;
 }
-.account-avatar:active { scale: .92; }
-.account[open] > .account-avatar { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--color-chrome), 0 6px 22px rgb(167 128 255 / .45); }
-.account-enter {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; list-style: none;
-  min-height: 32px; padding: 0 10px; gap: 4px;
-  border: 1px solid rgb(255 255 255 / .18); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .03));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 24px -12px color-mix(in srgb, var(--color-violet) 80%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out);
+.account[open] > .account-avatar { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-chrome); }
+.account-enter, .account-enter-face { border-radius: var(--web-btn-radius, 9999px); }
+.account-enter-face {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding-inline: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 45%, transparent);
+  color: var(--color-ink); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 10px -6px var(--color-violet);
 }
-.account-enter:active { scale: .96; }
-.account[open] > .account-enter { background: #fff; border-color: #fff; color: #000; }
-@media (hover: hover) and (pointer: fine) { .account-enter:hover { border-color: #fff; } }
+.account[open] > .account-enter .account-enter-face {
+  background: var(--color-chrome); color: var(--color-on-chrome); border-color: var(--color-chrome);
+  box-shadow: 0 3px 9px -6px var(--color-violet);
+}
+@media (hover: hover) and (pointer: fine) { .account-enter:hover .account-enter-face { border-color: currentColor; } }
 .account-menu {
-  position: absolute; top: calc(100% + 12px); right: 0; z-index: 80; width: min(22rem, calc(100vw - 1.5rem));
-  padding: 8px; border-radius: 26px; border: 1px solid var(--color-line-strong);
-  background: radial-gradient(420px 220px at 100% 0%, rgb(167 128 255 / .22), transparent 70%), #08060c;
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .95), inset 0 1px 0 rgb(255 255 255 / .06);
-  transform-origin: top right;
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 80; width: min(14rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px; border-radius: 16px; border: 1px solid var(--color-line-strong);
+  background: color-mix(in srgb, var(--color-bg) 94%, var(--color-ink)); color: var(--color-ink); box-shadow: 0 12px 26px rgb(0 0 0 / .35);
 }
-.account[open] > .account-menu { animation: account-menu-in 280ms var(--ease-out) both; }
-@keyframes account-menu-in { from { opacity: 0; transform: translateY(-10px) scale(.95); clip-path: inset(0 0 60% 0 round 26px); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 26px); } }
-.account-who { display: flex; align-items: center; gap: 12px; padding: 12px 12px 14px; border-bottom: 1px solid var(--color-line); }
-.account-who-initial { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; background: rgb(214 204 255 / .14); color: var(--color-chrome); font-stretch: 72%; font-weight: 800; font-size: 20px; }
-.account-links { display: flex; flex-direction: column; padding: 6px 0; }
-.account-link {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 14px; border-radius: 18px;
-  font-stretch: 62%; font-weight: 800; text-transform: uppercase; font-size: 34px; line-height: .9; letter-spacing: -.005em; color: #fff;
-  transition: background-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out);
+.account[open] > .account-menu { animation: web-reveal 160ms var(--ease-out) backwards; }
+.account-who { display: flex; align-items: center; gap: 8px; padding: 8px 8px 10px; border-bottom: 1px solid var(--color-line); }
+.account-who-initial { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: var(--color-chrome); color: var(--color-on-chrome); font-weight: 800; }
+.account-links { padding-block: 2px; }
+.account-link, .account-logout {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px;
+  border-radius: 10px; color: inherit; font-size: 14px; font-weight: 650; line-height: 1.25; text-align: left;
+  touch-action: manipulation; transition: background-color 160ms, color 160ms;
 }
-.account-link svg { color: var(--color-chrome); transition: translate 200ms var(--ease-out); }
-.account-link:active { scale: .97; background: rgb(214 204 255 / .10); }
-.account-link:active svg { translate: 4px 0; }
-.account-link[aria-current="page"] { background: var(--color-chrome); color: #0b0812; }
-.account-link[aria-current="page"] svg { color: #0b0812; }
-@media (hover: hover) and (pointer: fine) { .account-link:hover { background: rgb(214 204 255 / .08); } .account-link:hover svg { translate: 4px 0; } }
-.account-logout {
-  display: flex; width: 100%; align-items: center; min-height: 48px; padding: 0 14px; margin-top: 2px; border-top: 1px solid var(--color-line);
-  color: var(--color-muted); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; transition: color 160ms ease;
-}
-.account-logout:active { color: #fff; }
-/* Cascada: cada opción cae un poquito después de la anterior. */
-.account[open] :is(.account-who, .account-links > li, .account-logout) { animation: account-item-in 360ms var(--ease-out) both; animation-delay: calc(70ms + var(--i, 0) * 45ms); }
-@keyframes account-item-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.account-link svg { flex-shrink: 0; }
+.account-logout { color: var(--color-muted); cursor: pointer; }
+.account-link[aria-current="page"] { background: var(--color-chrome); color: var(--color-on-chrome); }
+.account-menu :is(a, button):focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .account-menu :is(a:not([aria-current]), button):hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); color: var(--color-ink); } }
 .content-appear { animation: content-appear .24s var(--ease-out) both; }
 .tick-in { animation: tick-in .38s var(--ease-out) both; }
 @keyframes tick-in { from { transform: translateY(32%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -633,7 +640,7 @@ body.web .input { transition: border-color 160ms ease; }
    para no pisar los botones que se ubican con `translate`. Las filas anchas se achican menos: 0,97 se notaría de más. */
 body.web button[class*="rounded-full"]:not([class*="transition"]),
 body.web a[class*="rounded-full"]:not([class*="transition"]) { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 160ms var(--ease-out); }
-body.web :is(button, a)[class*="rounded-full"]:not(:disabled, [aria-disabled="true"]):active { scale: .97; }
+body.web :is(button, a)[class*="rounded-full"]:not(.web-action, :disabled, [aria-disabled="true"]):active { scale: .97; }
 body.web button[class*="rounded-[14px]"]:not(:disabled):active { scale: .99; }
 
 /*
@@ -712,13 +719,14 @@ body.web .pay-row.is-on { border-color: var(--color-chrome); box-shadow: 0 0 0 1
   .night-picker { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
   .night-picker::-webkit-scrollbar { display: none; }
   .night-pill { display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 48px;
-    padding: 6px 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .28); color: #fff; line-height: 1.1;
+    padding: 6px 18px; border-radius: var(--web-btn-radius, 999px); border: 1px solid var(--color-line-strong); color: var(--color-ink); line-height: 1.1;
     transition: background-color .16s, border-color .16s, transform .12s; }
   .night-pill:active { transform: scale(.97); }
   .night-pill-date { font-stretch: 72%; font-weight: 800; text-transform: uppercase; font-size: 18px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
   .night-pill-venue { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .7); }
-  .night-pill[aria-current="true"] { background: var(--color-chrome); border-color: var(--color-chrome); color: #0b0812; }
-  .night-pill[aria-current="true"] .night-pill-venue { color: rgb(11 8 18 / .7); }
-  @media (hover: hover) and (pointer: fine) { .night-pill:not([aria-current="true"]):hover { border-color: rgb(255 255 255 / .6); background: rgb(255 255 255 / .06); } }
+  .night-pill[aria-current="true"] { background: var(--color-chrome); border-color: var(--color-chrome); color: var(--color-on-chrome); }
+  .night-pill[aria-current="true"] .night-pill-venue { color: inherit; }
+  .night-pill:focus-visible { outline-offset: -3px; }
+  @media (hover: hover) and (pointer: fine) { .night-pill:not([aria-current="true"]):hover { border-color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 8%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .night-pill { transition: none; } }
 }

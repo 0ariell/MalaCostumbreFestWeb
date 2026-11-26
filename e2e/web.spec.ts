@@ -79,8 +79,32 @@ test.describe('web pública', () => {
       [...document.querySelectorAll<HTMLElement>('button, a[href]')]
         .filter((el) => el.offsetParent && !el.closest('p, li, footer') && !el.matches('.sr-only') && el.getAttribute('href') !== '#contenido')
         .map((el) => ({ t: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: el.getBoundingClientRect().height }))
-        .filter((x) => x.h > 0 && x.h < 40));
+        .filter((x) => x.h > 0 && x.h < 44));
     expect(small).toEqual([]);
+  });
+
+  test('Acceder abre un menú compacto y usable con teclado', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await install(page, { latency: 20 });
+    await page.goto('/login');
+    const trigger = page.locator('summary').filter({ hasText: 'Acceder' });
+    await trigger.press('Enter');
+    const menu = page.locator('.account-menu');
+    const signIn = menu.getByRole('link', { name: 'Iniciar sesión' });
+    await expect(signIn).toBeVisible();
+    expect((await menu.boundingBox())!.width).toBeLessThan(240);
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await signIn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    await expect(signIn).toBeFocused();
+    await expect(signIn).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await page.mouse.click(8, 320);
+    await expect(menu).toBeHidden();
   });
 
   for (const path of ['/', '/login', '/registro', '/terminos', '/arrepentimiento', '/checkout']) {

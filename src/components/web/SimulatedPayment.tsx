@@ -62,7 +62,7 @@ export default function SimulatedPayment() {
         <div className="mt-6 flex flex-col gap-3">
           <Pill disabled={!order} loading={busy === 'ok'} onClick={() => pay(true)}>Aprobar pago</Pill>
           <Pill tone="outline" disabled={!order || !!busy} loading={busy === 'no'} onClick={() => pay(false)}>Rechazar pago</Pill>
-          <a href={orderId ? back(orderId, 'pendiente') : '/'} className="self-center py-3 text-sm text-muted underline underline-offset-4 hover:text-ink">Volver sin pagar</a>
+          <PillLink href={orderId ? back(orderId, 'pendiente') : '/'} tone="quiet" size="head" className="self-center">Volver sin pagar</PillLink>
         </div>
       )}
       {error && <p role="alert" className="mt-4 text-sm text-bad-ink">{error}</p>}

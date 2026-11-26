@@ -10,8 +10,9 @@ import type { Change } from './diff';
 import { joinList } from './model';
 import { NODES, nodeOf } from './targets';
 
-export function ChangesSheet({ open, onClose, changes, parts, scopeName, busy, onGo, onPublish }: {
+export function ChangesSheet({ open, onClose, changes, parts, scopeName, busy, warnings, onGo, onPublish }: {
   open: boolean; onClose: () => void; changes: Change[]; parts: string[]; scopeName: string; busy: boolean;
+  warnings: { target: string; text: string }[];
   onGo: (target: string) => void; onPublish: () => void;
 }) {
   useBackToClose(open, onClose);
@@ -37,7 +38,11 @@ export function ChangesSheet({ open, onClose, changes, parts, scopeName, busy, o
             })}
           </ul>
         : <p className="ew-hint">Es igual a lo que ya está publicado.</p>}
-      <p className="ew-hint">Si algo no te gusta, después podés volver a la versión anterior desde Historial.</p>
+      {warnings.length > 0 && <section className="ew-publish-warnings" aria-label="Recomendaciones antes de publicar">
+        <h3><Icon name="alert" size={17} /> Recomendaciones antes de publicar</h3>
+        <ul>{warnings.map((item) => <li key={`${item.target}:${item.text}`}><button type="button" className="ew-link" onClick={() => onGo(item.target)}>{item.text}</button></li>)}</ul>
+      </section>}
+      <p className="ew-hint">Podés recuperar una versión anterior desde Historial.</p>
       <div className="ew-sheet-actions">
         <Button variant="secondary" onClick={onClose}>Seguir editando</Button>
         <Button variant="primary" onClick={onPublish} loading={busy}>Publicar</Button>

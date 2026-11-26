@@ -1,3 +1,4 @@
+import { usePublicIdentity } from './publicIdentity';
 import { useEffect, useRef, useState } from 'react';
 import type { DB, Profile, Ticket } from '@/lib/domain/types';
 import { dateTime, money } from '@/lib/domain/money';
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTransfer, onSplit, onResend, mailBusy, deadlineText, untilText }: Props) {
+  const { name: brandName } = usePublicIdentity();
   const [tab, setTab] = useState<Tab>('entradas');
   const [presentation, setPresentation] = useState<string | null>(null);
   useEffect(() => {
@@ -73,7 +75,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
         <Plate className="member-pass w-full overflow-hidden">
           <div className="flex flex-col gap-4 px-5 pt-5">
             <div className="member-pass-band -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-              <span className="display text-[11px]">Mala Costumbre</span>
+              {brandName && <span className="display text-[11px]">{brandName}</span>}
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? 'Lista para entrar' : 'Usada'}</span>
             </div>
             <div><h3 className="flyer break-words text-[36px] leading-tight">{type?.name ?? 'Entrada'}</h3>{(batch?.name || type?.vip) && <p className="muted mt-1 text-xs">{[batch?.name !== type?.name ? batch?.name : '', type?.vip ? 'VIP' : ''].filter(Boolean).join(' · ')}</p>}<p className="muted mt-2 text-sm capitalize">{eventDate(db.event.date)} · {db.event.venue}</p></div>
@@ -163,6 +165,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
 }
 
 function QRPresentation({ ticket, secret, event, remaining, onClose }: { ticket?: Ticket; secret: string; event: DB['event']; remaining: number; onClose: () => void }) {
+  const { name: brandName } = usePublicIdentity();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -174,6 +177,6 @@ function QRPresentation({ ticket, secret, event, remaining, onClose }: { ticket?
     return () => { document.documentElement.style.overflow = overflow; };
   }, [ticket?.id]);
   return <dialog ref={dialog} aria-label="QR para ingresar" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-black/95 p-4 text-white backdrop:bg-black/80 sm:m-auto sm:h-auto sm:w-[420px] sm:rounded-[24px] sm:p-6">
-    {ticket && <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center gap-5"><div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">Mostralo en la puerta</p><Pill size="head" tone="outline" onClick={onClose}>Cerrar</Pill></div><Plate className="flex flex-col items-center gap-5 p-5 text-center"><p className="display text-xs">Mala Costumbre</p><TicketQR ticketId={ticket.id} secret={secret} size={240} /><div><p className="break-words font-bold">{ticket.holderName}</p><p className="muted mt-1 text-sm">{remaining} {remaining === 1 ? 'lugar disponible' : 'lugares disponibles'}</p></div></Plate><p className="text-center text-sm text-muted">{eventDate(event.date)} · {event.venue}<br />Acompañalo con tu DNI físico.</p></div>}
+    {ticket && <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center gap-5"><div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">Mostralo en la puerta</p><Pill size="head" tone="outline" onClick={onClose}>Cerrar</Pill></div><Plate className="flex flex-col items-center gap-5 p-5 text-center">{brandName && <p className="display text-xs">{brandName}</p>}<TicketQR ticketId={ticket.id} secret={secret} size={240} /><div><p className="break-words font-bold">{ticket.holderName}</p><p className="muted mt-1 text-sm">{remaining} {remaining === 1 ? 'lugar disponible' : 'lugares disponibles'}</p></div></Plate><p className="text-center text-sm text-muted">{eventDate(event.date)} · {event.venue}<br />Acompañalo con tu DNI físico.</p></div>}
   </dialog>;
 }

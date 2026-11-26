@@ -17,6 +17,44 @@ async function open(page: Page, content: unknown, path = '/') {
 }
 
 test.describe('web editable', () => {
+  test('identidad publicada editable en cabecera, metadatos, portada y pie', async ({ page }) => {
+    await open(page, { marca: { identity: { name: 'Estudio Horizonte', tagline: 'Una nueva fecha', description: 'Eventos de Horizonte',
+      showMark: false, coverLogo: '', favicon: '', footer: 'Producción Horizonte', headerCss: 'border-bottom-width: 6px;' } }, fecha: null });
+    await expect(page.locator('[data-web-name]')).toHaveText('Estudio Horizonte');
+    await expect(page.locator('[data-web-mark]')).toBeHidden();
+    await expect(page.locator('[data-hero-logo]')).toHaveCount(0);
+    await expect(page.locator('[data-web-footer]')).toHaveText('Producción Horizonte');
+    await expect(page.locator('[data-web-header]')).toHaveCSS('border-bottom-width', '6px');
+    await expect(page).toHaveTitle(/Estudio Horizonte/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Eventos de Horizonte/);
+  });
+
+  test('composición publicada: campaña por dispositivo, agenda y acceso a VIP', async ({ page }) => {
+    await open(page, { marca: null, fecha: { composition: { version: 1, enabled: true, sections: [
+      { id: 'hero', name: 'Portada', blocks: [
+        { id: 'title', kind: 'heading', text: 'Una noche distinta' },
+        { id: 'cta', kind: 'button', text: 'Reservá tu lugar', target: 'tickets' },
+        { id: 'story', kind: 'notice', text: 'Solo en celular', styles: { tablet: { visible: false } } },
+      ] },
+      { id: 'future', name: 'Campaña futura', starts: '2099-11-27T22:00', blocks: [{ id: 'futurecopy', kind: 'text', text: 'Futura promoción' }] },
+      { id: 'sales', name: 'Venta', blocks: [{ id: 'sale', kind: 'tickets' }] },
+    ] } } });
+    await expect(page.getByRole('heading', { name: 'Una noche distinta', level: 1 })).toBeVisible();
+    await expect(page.getByText('Solo en celular')).toBeVisible();
+    await expect(page.getByText('Futura promoción')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Reservá tu lugar' })).toHaveAttribute('href', '#entradas');
+    if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/composicion-publica-celular.png` });
+    await page.getByRole('link', { name: 'Reservá tu lugar' }).click();
+    await expect(page).toHaveURL(/#entradas$/);
+    await page.getByRole('group', { name: 'Tipo de entrada' }).getByRole('button', { name: 'Mesas y VIP' }).click();
+    await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Reservar LA MALA', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Pagar', exact: true })).toHaveAttribute('href', '/checkout');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.getByText('Solo en celular')).toHaveCount(0);
+    if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/composicion-publica-computadora.png` });
+  });
+
   test('con contenido publicado: textos, secciones, lineup, fotos, preguntas, estilo, logo, cinta y pie', async ({ page }) => {
     await open(page, { marca: MARCA, fecha: FECHA });
     await expect(page.getByText(FECHA.texts.tagline).filter({ visible: true })).toBeVisible();

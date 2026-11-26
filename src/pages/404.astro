@@ -1,12 +1,13 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
+import { PillLink } from '@/components/web/ui';
 ---
 <WebLayout title="No encontrado" noindex>
   <div class="px-5 pt-16">
     <div class="board-frame mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-14 text-center">
       <h1 class="flyer text-[clamp(48px,14vw,88px)]">Acá no<br />hay fiesta</h1>
       <p class="text-muted">Esta página no existe. Puede que el link esté mal escrito.</p>
-      <a href="/" class="inline-flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black hover:bg-chrome">Volver a la portada</a>
+      <PillLink href="/" className="w-full">Volver a la portada</PillLink>
     </div>
   </div>
   <script is:inline>

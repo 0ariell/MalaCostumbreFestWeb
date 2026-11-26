@@ -1,5 +1,6 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
+import { pillClass } from '@/components/web/ui';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
 const rpcUrl = `${supabaseUrl}/rest/v1/rpc/sandbox_current?apikey=${supabaseKey}`;
@@ -10,7 +11,7 @@ const rpcUrl = `${supabaseUrl}/rest/v1/rpc/sandbox_current?apikey=${supabaseKey}
       <h1 class="flyer text-[clamp(44px,12vw,80px)]">Fiesta<br />de prueba</h1>
       <div id="prueba-cargando"><LoadingState label="Entrando a la fiesta de prueba…" /></div>
       <p id="prueba-estado" role="status" class="text-muted" hidden></p>
-      <a id="prueba-volver" href="/" hidden class="inline-flex h-14 w-full items-center justify-center rounded-full bg-white text-[17px] font-bold text-black hover:bg-chrome">Ir a la fiesta real</a>
+      <a id="prueba-volver" href="/" hidden class={pillClass('solid', 'lg', 'w-full')}>Ir a la fiesta real</a>
     </div>
   </div>
   <script is:inline define:vars={{ rpcUrl }}>

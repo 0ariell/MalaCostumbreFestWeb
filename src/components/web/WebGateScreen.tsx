@@ -31,12 +31,6 @@ export default function WebGateScreen({ until }: { until: string }) {
 
   const units = parts(target, now);
   const seconds = units[3].value;
-  // Cerrada = secreta: ni la fecha ni el lugar de la fiesta, tampoco en la pestaña del navegador.
-  useEffect(() => {
-    const before = document.title;
-    document.title = 'Mala Costumbre';
-    return () => { document.title = before; };
-  }, []);
   // Los lectores de pantalla oyen el tiempo restante una vez por minuto, no cada segundo.
   const spoken = units.slice(0, 3).map((u) => `${u.value} ${u.label}`).join(', ');
   const minuteKey = Math.floor(now / 6e4);

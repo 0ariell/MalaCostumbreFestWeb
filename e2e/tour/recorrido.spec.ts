@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { install, login } from '../mock';
 import { realCatalog } from '../fixtures/catalog';
 // Recorrido visual (no es una prueba): capturas de todas las pantallas públicas, en celular y compu.
@@ -15,19 +15,26 @@ for (const vp of VP) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
     await page.goto('/'); await page.locator('main h1:visible').waitFor();
+    const access = page.locator('summary.account-enter');
+    await access.press('Enter');
+    await page.getByRole('link', { name: 'Iniciar sesión' }).waitFor();
+    await shot(page, `${vp.n}-acceder`, false);
+    await page.keyboard.press('Escape');
     // En la compu la historia no se muestra (va la portada de dos columnas): una captura alcanza.
     const n = vp.n === 'd' ? 1 : await page.locator('.story-track > *').count();
     for (let i = 0; i < n; i++) {
+      if (vp.n === 'm') {
+        const chapter = page.getByRole('navigation', { name: 'Capítulos' }).getByRole('button').nth(i);
+        await chapter.click();
+        await expect(chapter).toHaveAttribute('aria-current', 'step');
+      }
       if (i === 1) await page.getByRole('button', { name: /^Agregar/ }).first().click().catch(() => {});
       if (i === 2) await page.getByRole('button', { name: 'Reservar LA MALA' }).click().catch(() => {});
-      await page.waitForTimeout(300);
       await shot(page, `${vp.n}-home-${i}`, false);
-      if (vp.n === 'm') await page.mouse.click(vp.w * 0.85, vp.h * 0.2);
-      await page.waitForTimeout(800);
     }
     await shot(page, `${vp.n}-home-full`);
   });
-  for (const [name, url, who] of [['checkout-vacio', '/checkout', 'cliente'], ['cuenta', '/mi-cuenta', 'cliente'], ['login', '/login', ''], ['registro', '/registro', ''], ['restablecer', '/restablecer', ''], ['cornudos', '/cornudos', ''], ['arrepentimiento', '/arrepentimiento', ''], ['terminos', '/terminos', ''], ['privacidad', '/privacidad', ''], ['404', '/no-existe', '']] as const) {
+  for (const [name, url, who] of [['checkout-vacio', '/checkout', 'cliente'], ['cuenta', '/mi-cuenta', 'cliente'], ['premios', '/premios', 'cliente'], ['qr', '/qr#MC1.aaaaaaaa-0000-0000-0000-000000000001.S.aaaaaaaaaaaa', ''], ['login', '/login', ''], ['registro', '/registro', ''], ['restablecer', '/restablecer', ''], ['cornudos', '/cornudos', ''], ['arrepentimiento', '/arrepentimiento', ''], ['terminos', '/terminos', ''], ['privacidad', '/privacidad', ''], ['404', '/no-existe', '']] as const) {
     test(`${name}-${vp.n}`, async ({ page, context }) => {
       await page.setViewportSize({ width: vp.w, height: vp.h });
       if (who) await login(context, who as 'cliente');

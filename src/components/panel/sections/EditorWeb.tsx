@@ -9,7 +9,7 @@
  * - Celular: "Editar" muestra el esquema; "Ver" pone la web a pantalla completa y tocar algo abre sus ajustes en una hoja.
  * Todo se guarda solo como borrador; la web cambia recién al publicar. Contrato: src/lib/domain/webContent.ts.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/Button';
 import { EIcon as Icon } from './editorweb/icons';
@@ -20,15 +20,19 @@ import { activeEventId, realEventId } from '@/config/supabase';
 import { events, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { webContent, type WebVersion } from '@/lib/data/supabase/webContent';
 import { dateTime } from '@/lib/domain/money';
-import { effectiveTheme, sanitizeBrand, sanitizeEvent, type WebBrand, type WebEvent, type WebEventTexts } from '@/lib/domain/webContent';
+import { effectiveTheme, sanitizeBrand, sanitizeEvent, SITE_BRAND, type WebBrand, type WebEvent, type WebEventTexts } from '@/lib/domain/webContent';
+import { changeCanvasBlock, type WebLayout } from '@/lib/domain/webLayout';
 import { useBackToClose } from '@/lib/hooks/navigation';
 import { Menu } from './entradas/Menu';
 import { ChangesSheet } from './editorweb/ChangesSheet';
+import { documentFits, encodeWebBackup, MAX_BACKUP_BYTES, publicationWarnings, readWebBackup } from './editorweb/backup';
 import { describeChanges } from './editorweb/diff';
 import { changedParts } from './editorweb/model';
+import { LayoutInspector } from './editorweb/LayoutInspector';
+import type { UpdateLayout } from './editorweb/LayoutOutline';
 import { BrandNode, EventNode } from './editorweb/Nodes';
-import { BrandOutline, EventOutline } from './editorweb/Outline';
-import { DeviceSwitch, Preview, type Device, type PreviewApi } from './editorweb/Preview';
+import { BrandOutline, EventOutline, OutlineSelection } from './editorweb/Outline';
+import { DeviceSwitch, Preview, type Device, type PreviewApi, type PreviewVersion } from './editorweb/Preview';
 import { NODES, nodeOf, scopeOf, searchSettings, TEXT_FIELDS, type NodeId } from './editorweb/targets';
 import { sanitizeFor, useWebDoc, type SaveState } from './editorweb/useWebDoc';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
@@ -62,6 +66,7 @@ export default function EditorWeb() {
   const [pending, setPending] = useState<string | null>(null);
   const [tab, setTab] = useState<'editar' | 'ver'>('editar');
   const [device, setDevice] = useState<Device>('phone');
+  const [brandPreview, setBrandPreview] = useState<string | null>(null);
 
   const loadEvents = async () => {
     setError(null);
@@ -88,10 +93,10 @@ export default function EditorWeb() {
   if (!sorted || !scope) return <><PageHeader title="Editar la web" /><SectionSkeleton /></>;
 
   // La vista previa muestra una fecha: la que se edita, o en "Toda la marca" la abierta (o la primera de la lista).
-  const previewId = scope !== 'marca' ? scope : (sorted.find((e) => e.id === activeEventId) ?? sorted[0])?.id ?? realEventId;
+  const previewId = scope !== 'marca' ? scope : (sorted.find((e) => e.id === brandPreview) ?? sorted.find((e) => e.id === activeEventId) ?? sorted[0])?.id ?? realEventId;
   const previewEvent = sorted.find((e) => e.id === previewId);
-  const select = (
-    <select id="ew-scope" className="input" value={scope} onChange={(e) => choose(e.target.value)}>
+  const select = (change: (scope: string) => void) => (
+    <select id="ew-scope" className="input" value={scope} onChange={(e) => change(e.target.value)}>
       <option value="marca">Toda la marca (todas las fechas)</option>
       <optgroup label="Una fecha">
         {sorted.map((e) => <option key={e.id} value={e.id}>{eventLabel(e)}{isPast(e) ? ' (terminada)' : ''}</option>)}
@@ -99,29 +104,40 @@ export default function EditorWeb() {
     </select>
   );
   const scopeName = scope === 'marca' ? 'todas las fechas' : previewEvent ? shortDate(previewEvent.date) : 'esta fecha';
+  const previewPicker = scope === 'marca' && sorted.length > 1 ? (
+    <label className="ew-preview-picker"><span>Fecha de la vista previa</span>
+      <select className="input" value={previewId} onChange={(e) => setBrandPreview(e.target.value)}>
+        {sorted.map((e) => <option value={e.id} key={e.id}>{eventLabel(e)}</option>)}
+      </select>
+    </label>
+  ) : null;
   return (
     <div className="ew" data-tab={tab}>
       <PageHeader title="Editar la web" />
       <ScopeEditor key={scope} scope={scope} legacy={scope !== 'marca' && isLegacy(scope)} previewId={previewId} scopeName={scopeName}
         previewName={previewEvent ? shortDate(previewEvent.date) : 'la fecha'} cover={previewEvent?.cover ?? null}
         select={select} tab={tab} onTab={setTab} device={device} onDevice={setDevice}
-        pending={pending} onPendingDone={() => setPending(null)} onSwitch={(s, t) => choose(s, t)} />
+        pending={pending} onPendingDone={() => setPending(null)} onSwitch={(s, t) => choose(s, t)} previewPicker={previewPicker} />
     </div>
   );
 }
 
 interface ScopeProps {
-  scope: string; legacy: boolean; previewId: string; scopeName: string; previewName: string; cover: string | null; select: ReactNode;
+  scope: string; legacy: boolean; previewId: string; scopeName: string; previewName: string; cover: string | null; select: (change: (scope: string) => void) => ReactNode;
   tab: 'editar' | 'ver'; onTab: (t: 'editar' | 'ver') => void; device: Device; onDevice: (d: Device) => void;
-  pending: string | null; onPendingDone: () => void; onSwitch: (scope: string, target: string) => void;
+  pending: string | null; onPendingDone: () => void; onSwitch: (scope: string, target: string | null) => void;
+  previewPicker: ReactNode;
 }
 
-function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, select, tab, onTab, device, onDevice, pending, onPendingDone, onSwitch }: ScopeProps) {
+function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, select, tab, onTab, device, onDevice, pending, onPendingDone, onSwitch, previewPicker }: ScopeProps) {
   const w = useWebDoc(scope, legacy);
   const { confirm, dialog } = useConfirm();
   const wide = useWide();
-  const [other, setOther] = useState<WebBrand | WebEvent | null>(null);
-  const [busy, setBusy] = useState<'publish' | 'discard' | null>(null);
+  const [other, setOther] = useState<{ scope: string; doc: WebBrand | WebEvent; published: boolean } | null>(null);
+  const [previewReadError, setPreviewReadError] = useState(false);
+  const [previewRetry, retryPreview] = useState(0);
+  const [previewVersion, setPreviewVersion] = useState<PreviewVersion>('draft');
+  const [busy, setBusy] = useState<'review' | 'publish' | 'discard' | 'restore' | null>(null);
   const [history, setHistory] = useState(false);
   const [review, setReview] = useState(false);
   const [view, setView] = useState<NodeId | null>(null);
@@ -129,6 +145,8 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
   const [focus, setFocus] = useState<{ target: string; n: number } | null>(null);
   const preview = useRef<PreviewApi>(null);
   const pane = useRef<HTMLDivElement>(null);
+  const structure = useRef<HTMLDivElement>(null);
+  const importFile = useRef<HTMLInputElement>(null);
   const sheetBox = useRef<HTMLDivElement>(null);
   const isBrand = scope === 'marca';
   const full = !wide && tab === 'ver';
@@ -136,33 +154,47 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
   // La otra mitad de la vista previa: lo publicado (o lo de siempre) de la marca o de la fecha que se muestra.
   useEffect(() => {
     let alive = true;
+    setPreviewReadError(false);
     const otherScope = isBrand ? previewId : 'marca';
     void webContent.get(otherScope).then((r) => {
       if (!alive) return;
-      const content = r.ok ? (r.value.draft ?? r.value.published) : null;
-      setOther(isBrand ? sanitizeEvent(content, isLegacy(previewId)) : sanitizeBrand(content));
+      if (r.ok) setOther({ scope: otherScope, doc: isBrand ? sanitizeEvent(r.value.published, isLegacy(previewId)) : sanitizeBrand(r.value.published, SITE_BRAND), published: !!r.value.published });
+      else setPreviewReadError(true);
     });
     return () => { alive = false; };
-  }, [isBrand, previewId]);
+  }, [isBrand, previewId, previewRetry]);
 
   const ask = (title: string, text: string) => confirm({ title, text, ok: 'Quitar', danger: true });
   // Lo que se guarda y lo que ve la vista previa: siempre saneado (y el mismo objeto mientras no cambie nada).
   const saved = useMemo(() => (w.doc ? sanitizeFor(scope, w.doc, legacy) : null), [w.doc, scope, legacy]);
-  const marca = useMemo(() => (isBrand ? (saved as WebBrand | null) : (other as WebBrand | null)) ?? sanitizeBrand(null), [isBrand, saved, other]);
-  const fecha = useMemo(() => (isBrand ? (other as WebEvent | null) : (saved as WebEvent | null)) ?? sanitizeEvent(null, isLegacy(previewId)), [isBrand, saved, other, previewId]);
+  const complementState = other?.scope === (isBrand ? previewId : 'marca') ? other : null;
+  const complement = complementState?.doc ?? null;
+  const marca = useMemo(() => (isBrand ? saved as WebBrand | null : complement as WebBrand | null) ?? SITE_BRAND, [isBrand, saved, complement]);
+  const fecha = useMemo(() => (isBrand ? complement as WebEvent | null : saved as WebEvent | null) ?? sanitizeEvent(null, isLegacy(previewId)), [isBrand, saved, complement, previewId]);
+  const version = previewVersion === 'published' && complement && w.loaded ? 'published' : 'draft';
   const changes = useMemo(() => (saved && w.loaded ? describeChanges(isBrand ? 'marca' : 'fecha', saved, w.loaded.published) : []), [saved, w.loaded, isBrand]);
+
+  const switching = useRef(false);
+  const switchScope = useCallback(async (next: string, target: string | null) => {
+    if (next === scope || switching.current || busy) return;
+    switching.current = true;
+    if (!(await w.flush())) toast('Quedó una copia sin sincronizar en esta pestaña. Podés recuperarla al volver.', 'bad');
+    onSwitch(next, target);
+  }, [scope, busy, w.flush, onSwitch]);
 
   /** Ir a un ajuste: abre su sección (o la hoja, en el celular con la web a pantalla completa) y enfoca el campo. */
   const open = useCallback((target: string) => {
     const where = scopeOf(target);
-    if (where === 'marca' && !isBrand) return onSwitch('marca', target);
-    if (where === 'fecha' && isBrand) return onSwitch(previewId, target);
+    if (where === 'marca' && !isBrand) return void switchScope('marca', target);
+    if (where === 'fecha' && isBrand) return void switchScope(previewId, target);
     const node = nodeOf(target);
+    setPreviewVersion('draft');
+    if (!node) { setView(null); setSheet(null); if (full) onTab('editar'); return; }
     if (full) setSheet(node);
     else { setView(node); if (!wide && tab !== 'editar') onTab('editar'); }
     setFocus((f) => ({ target, n: (f?.n ?? 0) + 1 }));
     preview.current?.focus(target === 'secciones' ? 'portada' : target);
-  }, [isBrand, previewId, onSwitch, full, wide, tab, onTab]);
+  }, [isBrand, previewId, switchScope, full, wide, tab, onTab]);
 
   // Llegó de otro alcance ("Datos de la marca" desde una fecha): se abre apenas carga.
   useEffect(() => { if (pending && w.doc) { open(pending); onPendingDone(); } }, [pending, w.doc]);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -175,6 +207,8 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
       const root = (sheet && full ? sheetBox.current : pane.current) ?? document;
       const el = root.querySelector<HTMLElement>(`[data-target="${CSS.escape(focus.target)}"]`);
       if (!el) { root.querySelector<HTMLElement>('.ew-detail-title')?.focus({ preventScroll: false }); return; }
+      const group = el.closest('details');
+      if (group) group.open = true;
       el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       const field = el.matches('input,textarea,select') ? el : el.querySelector<HTMLElement>('input:not([type=file]):not([type=hidden]):not([type=radio]), textarea, select');
       field?.focus({ preventScroll: true });
@@ -205,26 +239,49 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
       open(target);
     } else if (head === 'marca' && isBrand && (field === 'ageNote' || field === 'instagram')) {
       w.update((d) => ({ ...(d as WebBrand), [field]: value.slice(0, 120) }), target);
+    } else if (head === 'bloque' && !isBrand) {
+      updateLayout((layout) => ({
+        ...layout, sections: layout.sections.map((s) => ({ ...s, blocks: s.blocks.map((b) =>
+          b.id === field && (b.kind === 'heading' || b.kind === 'text' || b.kind === 'notice')
+            ? { ...b, text: value.slice(0, b.kind === 'heading' ? 120 : 500) } : b) })),
+      }), `${target}.text`);
+      open(target);
     } else open(target);
   };
+  const replaceLayout = (composition: WebLayout) => w.update((d) => ({ ...(d as WebEvent), composition }));
+  const updateLayout: UpdateLayout = (change, key) => w.update((d) => {
+    const event = d as WebEvent;
+    if (!event.composition) return event;
+    const composition = change(event.composition);
+    return composition === event.composition ? event : { ...event, composition };
+  }, key);
 
   const scopeBlock = (status?: ReactNode, extra?: ReactNode) => (
     <div className="ew-scope">
       <div className="ew-scope-head"><label htmlFor="ew-scope" className="ew-scope-label">Qué editás</label>{status}</div>
-      <div className="ew-scope-row">{select}{extra}</div>
+      <div className="ew-scope-row">{select((next) => void switchScope(next, null))}{extra}</div>
     </div>
   );
   if (w.loadError) return <>{scopeBlock()}<div className="mt-4"><LoadError message={w.loadError} retry={() => void w.reload()} /></div></>;
   if (!w.doc || !w.loaded || !saved) return <>{scopeBlock()}<div className="mt-4"><SectionSkeleton /></div></>;
 
+  async function readyToPublish() {
+    if (!(await w.flush())) return false;
+    return (await w.checkRemote()) === 'ok';
+  }
   async function startPublish() {
-    if (!(await w.flush())) return toast('No se pudo guardar el borrador. Revisá la conexión: se reintenta solo.', 'bad');
-    const c = await w.checkRemote();
-    if (c) return toast(c.kind === 'published' ? 'Otra persona publicó mientras editabas. Revisá el aviso de arriba antes de publicar.' : 'Otra persona cambió este borrador. Revisá el aviso de arriba.', 'bad');
+    setBusy('review');
+    const ready = await readyToPublish();
+    setBusy(null);
+    if (!ready) return toast('No se pudo verificar el borrador. Revisá el aviso del editor antes de publicar.', 'bad');
     setReview(true);
   }
   async function publish() {
     setBusy('publish');
+    if (!(await readyToPublish())) {
+      setReview(false); setBusy(null);
+      return toast('El borrador necesita revisión antes de publicar.', 'bad');
+    }
     const r = await webContent.publish(scope);
     setBusy(null);
     if (report(r, 'Publicado: la web ya muestra los cambios.', 'editor web')) { setReview(false); await w.reload(); }
@@ -234,10 +291,12 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
     const ok = await confirm({ title: '¿Descartar los cambios?', text: 'El borrador vuelve a lo que está publicado. Lo que cambiaste y no publicaste se pierde.', ok: 'Descartar', danger: true });
     if (!ok) return;
     setBusy('discard');
+    if ((await w.checkRemote()) !== 'ok') { setBusy(null); return toast('El borrador necesita revisión antes de descartarlo.', 'bad'); }
     await w.cancelPending();
     const r = await webContent.discard(scope);
+    if (report(r, 'Listo: volviste a lo publicado.', 'editor web')) await w.reload(true);
+    w.resume();
     setBusy(null);
-    if (report(r, 'Listo: volviste a lo publicado.', 'editor web')) await w.reload();
   }
 
   async function restore(v: WebVersion) {
@@ -247,17 +306,45 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
       ok: 'Volver a esta',
     });
     if (!ok) return;
+    setBusy('restore');
+    if ((await w.checkRemote()) !== 'ok') { setBusy(null); return toast('El borrador necesita revisión antes de restaurar la versión.', 'bad'); }
     await w.cancelPending();
     const r = await webContent.restore(v.id);
-    if (!r.ok) return void report(r, '', 'editor web');
+    setBusy(null);
+    if (!r.ok) { w.resume(); return void report(r, '', 'editor web'); }
     w.replaceSaved(r.value);
+    w.resume();
     setHistory(false);
     toast('Quedó como borrador. Revisala en la vista previa y publicá.');
   }
 
+  function exportBackup() {
+    if (!saved) return;
+    const url = URL.createObjectURL(new Blob([encodeWebBackup(scope, saved)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `mala-costumbre-${isBrand ? 'marca' : 'fecha'}-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importBackup(file: File) {
+    if (file.size > MAX_BACKUP_BYTES) return toast('El respaldo supera 1 MB.', 'bad');
+    try {
+      const decoded = readWebBackup(scope, await file.text());
+      if (!decoded.ok) return toast(decoded.error, 'bad');
+      const next = sanitizeFor(scope, decoded.doc, legacy);
+      if (!documentFits(next)) return toast('El respaldo tiene demasiado contenido para una sola página.', 'bad');
+      const ok = await confirm({ title: '¿Importar este respaldo?', text: `Va a reemplazar el borrador de ${scopeName}. Podés deshacer el cambio antes de publicar. Las imágenes conservan sus enlaces.`, ok: 'Importar borrador' });
+      if (ok) { w.update(() => next); setPreviewVersion('draft'); toast('Respaldo importado al borrador.'); }
+    } catch { toast('No se pudo leer el archivo.', 'bad'); }
+  }
+
   const menu = [
     { key: 'historial', label: 'Historial', icon: 'history' as const, hint: w.loaded.versions.length ? `${w.loaded.versions.length} ${w.loaded.versions.length === 1 ? 'versión publicada' : 'versiones publicadas'}` : 'Todavía no se publicó nada', onSelect: () => setHistory(true) },
-    { key: 'descartar', label: 'Descartar cambios', icon: 'undo' as const, hint: 'Volver a lo publicado', danger: true, disabled: (!w.hasDraft && !changes.length) || busy !== null, onSelect: () => void discard() },
+    { key: 'exportar', label: 'Exportar respaldo', icon: 'download' as const, hint: 'Descargar este borrador como JSON', onSelect: exportBackup },
+    { key: 'importar', label: 'Importar respaldo', icon: 'swap' as const, hint: 'Cargar un JSON de marca o fecha', disabled: !!busy || !!w.conflict, onSelect: () => importFile.current?.click() },
+    { key: 'descartar', label: 'Descartar cambios', icon: 'undo' as const, hint: 'Volver a lo publicado', danger: true, disabled: (!w.hasDraft && !changes.length) || busy !== null || !!w.conflict, onSelect: () => void discard() },
   ];
   const canPublish = w.hasDraft || changes.length > 0 || w.save === 'pending' || w.save === 'saving';
   const undoBtns = (
@@ -266,16 +353,27 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
       <button type="button" className="ew-tool" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)" disabled={!w.canRedo} onClick={() => w.redo()}><Icon name="redo" size={19} /></button>
     </div>
   );
-  const publishBtn = <Button variant="primary" onClick={() => void startPublish()} loading={busy === 'publish'} disabled={!canPublish}>Publicar</Button>;
-  const status = <SaveStatus save={w.save} count={changes.length} error={w.saveError} retry={() => void w.flush()} />;
+  const publishBtn = <Button variant="primary" onClick={() => void startPublish()} loading={busy === 'publish' || busy === 'review'} disabled={!canPublish || !!w.conflict || !!busy || w.save === 'oversize'}>Publicar</Button>;
+  const status = w.conflict ? <span className="ew-status" data-tone="warn" role="status"><i aria-hidden />Hay cambios de otra sesión</span> : <SaveStatus save={w.save} count={changes.length} error={w.saveError} retry={() => void w.flush()} />;
 
   const detail = (node: NodeId, inSheet = false) => (
-    <NodeDetail node={node} inSheet={inSheet} onBack={() => { if (inSheet) setSheet(null); else setView(null); }}
+    <NodeDetail node={node} inSheet={inSheet} onBack={() => {
+      if (inSheet) { setSheet(null); return; }
+      const target = focus?.target;
+      setView(null);
+      requestAnimationFrame(() => {
+        const from = target ? structure.current?.querySelector<HTMLElement>(`[data-layout-select="${CSS.escape(target)}"]`) : null;
+        (from ?? structure.current?.querySelector<HTMLElement>(`[data-node="${node}"]`))?.focus();
+      });
+    }}
       onExpand={inSheet ? () => { setSheet(null); setView(node); onTab('editar'); } : undefined}
-      visible={isBrand ? undefined : (fecha.sections.find((s) => s.id === node)?.on ?? (node === 'generos' ? fecha.marquee : undefined))}
+      visible={isBrand ? undefined : node === 'generos' ? fecha.marquee : fecha.composition?.enabled ? undefined : fecha.sections.find((s) => s.id === node)?.on}
       onVisible={(on) => w.update((d) => node === 'generos' ? { ...(d as WebEvent), marquee: on } : { ...(d as WebEvent), sections: (d as WebEvent).sections.map((s) => (s.id === node ? { ...s, on } : s)) })}
       fixed={node === 'portada' || node === 'entradas'}>
-      {isBrand
+      {!isBrand && node === 'lienzo'
+        ? <LayoutInspector layout={(w.doc as WebEvent).composition} selection={focus?.target} device={device} onDevice={onDevice}
+            update={updateLayout} replace={replaceLayout} open={open} ask={ask} animate={(t) => preview.current?.animate(t)} />
+        : isBrand
         ? <BrandNode node={node} brand={w.doc as WebBrand} update={(fn, key) => w.update((d) => fn(d as WebBrand), key)} ask={ask} />
         : <EventNode node={node} ev={w.doc as WebEvent} brand={marca} cover={cover} ask={ask} go={open}
             openArtist={focus && focus.target.startsWith('lineup.') ? { id: focus.target.slice(7), n: focus.n } : null}
@@ -294,8 +392,15 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
                   {publishBtn}
                 </div>
               )}
-              <Preview ref={preview} eventId={previewId} marca={marca} fecha={fecha} device={full ? 'phone' : device} fitHeight={wide || full}
-                onSelect={open} onEdit={onEdit} onUndo={undoRedo} />
+              {previewPicker}
+              {previewReadError && <p className="ew-notice" role="status"><span>No pudimos leer el contenido publicado para comparar.</span><button type="button" className="ew-link" onClick={() => retryPreview((n) => n + 1)}>Reintentar</button></p>}
+              <Preview ref={preview} eventId={previewId}
+                marca={version === 'draft' ? marca : isBrand ? (w.loaded.hasPublished ? w.loaded.published as WebBrand : null) : complementState?.published ? marca : null}
+                fecha={version === 'draft' ? (!isBrand || complementState?.published ? fecha : null) : !isBrand ? (w.loaded.hasPublished ? w.loaded.published as WebEvent : null) : complementState?.published ? fecha : null}
+                device={full && !fecha.composition?.enabled ? 'phone' : device} fitHeight={wide || full}
+                version={version} canCompare={!!complement} onVersion={(next) => { setPreviewVersion(next); setSheet(null); }}
+                onSelect={open} onEdit={onEdit} onUndo={undoRedo}
+                onGeometry={(change) => { if (!isBrand) updateLayout((layout) => changeCanvasBlock(layout, change)); }} />
               {full && sheet && <div ref={sheetBox} className="ew-sheet" role="dialog" aria-label={`Ajustes: ${NODES[sheet].label}`}>{detail(sheet, true)}</div>}
               {full && !sheet && <button type="button" className="ew-fab" onClick={() => onTab('editar')}><Icon name="edit" size={18} />Volver a editar</button>}
             </div>
@@ -303,6 +408,11 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
 
   return (
     <>
+      <input ref={importFile} type="file" accept=".json,application/json" hidden onChange={(e) => {
+        const file = e.currentTarget.files?.[0];
+        e.currentTarget.value = '';
+        if (file) void importBackup(file);
+      }} />
       <div className="ew-toolbar">
         {/* En el celular el "⋯" va al lado de "Qué editás" (abajo no entra); en la compu, con las acciones. */}
         {scopeBlock(status, <span className="ew-menu-narrow"><Menu label="Más opciones del editor" items={menu} /></span>)}
@@ -322,25 +432,31 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
         </div>
       </div>
 
-      <div className="ew-layout" data-tab={tab}>
-        <div id="ew-pane-editar" role="tabpanel" aria-labelledby="ew-tab-editar" className="ew-pane ew-pane-edit" ref={pane}
-          onFocus={(e) => { const t = (e.target as Element).closest('[data-target]')?.getAttribute('data-target'); if (t) preview.current?.focus(t); }}>
-          <Notices w={w} />
-          {view
-            ? detail(view)
-            : <>
-                <SettingSearch onPick={open} />
-                {isBrand
-                  ? <BrandOutline brand={w.doc as WebBrand} open={open} eventName={previewName} goEvent={() => onSwitch(previewId, 'portada')} />
-                  : <EventOutline ev={w.doc as WebEvent} brand={marca} theme={effectiveTheme(marca, w.doc as WebEvent)} ownStyle={!!(w.doc as WebEvent).theme}
-                      update={(fn, key) => w.update((d) => fn(d as WebEvent), key)} open={open} />}
-              </>}
+      <Notices w={w} onKeepMine={async () => {
+        if (await confirm({ title: '¿Conservar tu borrador?', text: 'Tu borrador reemplazará el que está guardado. La versión publicada seguirá disponible en el historial.', ok: 'Conservar el mío' })) w.keepMine();
+      }} onUseRemote={async () => {
+        if (await confirm({ title: '¿Cargar los cambios del servidor?', text: 'El borrador de esta pestaña se reemplaza por el que está guardado.', ok: 'Cargar borrador' })) await w.reload(true);
+      }} />
+      <div className="ew-layout" data-tab={tab} data-detail={!!view || undefined}>
+        <div id="ew-pane-editar" role="tabpanel" aria-labelledby="ew-tab-editar" className="ew-pane ew-pane-edit" ref={structure}>
+          <SettingSearch onPick={open} />
+          <OutlineSelection value={view}>
+            {isBrand
+              ? <BrandOutline brand={w.doc as WebBrand} open={open} eventName={previewName} goEvent={() => void switchScope(previewId, 'portada')} />
+              : <EventOutline ev={w.doc as WebEvent} brand={marca} theme={effectiveTheme(marca, w.doc as WebEvent)} ownStyle={!!(w.doc as WebEvent).theme}
+                  update={(fn, key) => w.update((d) => fn(d as WebEvent), key)} open={open} selected={view === 'lienzo' || sheet === 'lienzo' ? focus?.target : undefined} />}
+          </OutlineSelection>
         </div>
         {wide ? viewPane : createPortal(viewPane, document.body)}
+        {view && <div className="ew-pane ew-inspector" ref={pane} aria-label="Ajustes de la selección"
+          onFocus={(e) => { const t = (e.target as Element).closest('[data-target]')?.getAttribute('data-target'); if (t) preview.current?.focus(t); }}>
+          {detail(view)}
+        </div>}
       </div>
 
       <ChangesSheet open={review} onClose={() => setReview(false)} changes={changes} parts={changedParts(isBrand ? 'marca' : 'fecha', saved, w.loaded.published)}
-        scopeName={scopeName} busy={busy === 'publish'} onPublish={() => void publish()} onGo={(t) => { setReview(false); open(t); }} />
+        scopeName={scopeName} busy={busy === 'publish'} warnings={publicationWarnings(marca, fecha, isBrand ? 'marca' : 'fecha')}
+        onPublish={() => void publish()} onGo={(t) => { setReview(false); open(t); }} />
       <HistoryModal open={history} onClose={() => setHistory(false)} versions={w.loaded.versions} onRestore={(v) => void restore(v)} />
       {dialog}
     </>
@@ -374,22 +490,35 @@ function NodeDetail({ node, inSheet, onBack, onExpand, visible, onVisible, fixed
 /** "Buscar ajuste": escribí "instagram", "frase", "colores"… y te lleva al campo. */
 function SettingSearch({ onPick }: { onPick: (target: string) => void }) {
   const [q, setQ] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const results = searchSettings(q);
   const pick = (t: string) => { setQ(''); onPick(t); };
+  const onKey = (event: ReactKeyboardEvent, index: number) => {
+    if (event.key === 'Escape') { event.preventDefault(); setQ(''); input.current?.focus(); return; }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const options = list.current?.querySelectorAll<HTMLButtonElement>('button');
+    if (!options?.length) return;
+    event.preventDefault();
+    if (index < 0) { options[event.key === 'ArrowDown' ? 0 : options.length - 1]?.focus(); return; }
+    const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0 || next >= options.length) input.current?.focus();
+    else options[next]?.focus();
+  };
   return (
     <div className="ew-search" role="search">
       <label htmlFor="ew-search" className="sr-only">Buscar ajuste</label>
       <span className="ew-search-box">
         <Icon name="search" size={18} />
-        <input id="ew-search" className="input" type="search" placeholder="Buscar ajuste (frase, colores, instagram…)" value={q} autoComplete="off"
+        <input ref={input} id="ew-search" className="input" type="search" placeholder="Buscar ajuste (frase, colores, instagram…)" value={q} autoComplete="off"
           onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { e.preventDefault(); pick(results[0].target); } if (e.key === 'Escape') setQ(''); }} />
+          onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { e.preventDefault(); pick(results[0].target); } else onKey(e, -1); }} />
       </span>
       {q.trim() && (
-        <ul className="ew-search-results" aria-label="Ajustes encontrados">
+        <ul ref={list} className="ew-search-results" aria-label="Ajustes encontrados">
           {results.length
-            ? results.map((r) => (
-                <li key={r.target}><button type="button" onClick={() => pick(r.target)}><span className="font-semibold text-ink">{r.label}</span><span className="text-[13px] text-muted">{r.where}</span></button></li>
+            ? results.map((r, index) => (
+                <li key={r.target}><button type="button" onKeyDown={(e) => onKey(e, index)} onClick={() => pick(r.target)}><span className="font-semibold text-ink">{r.label}</span><span className="text-[13px] text-muted">{r.where}</span></button></li>
               ))
             : <li className="ew-hint px-3 py-2">No hay ajustes con "{q.trim()}". Probá con otra palabra.</li>}
         </ul>
@@ -399,12 +528,12 @@ function SettingSearch({ onPick }: { onPick: (target: string) => void }) {
 }
 
 /** Avisos de arriba: algo recuperado sin guardar, o alguien publicó mientras editabas. */
-function Notices({ w }: { w: ReturnType<typeof useWebDoc> }) {
+function Notices({ w, onUseRemote, onKeepMine }: { w: ReturnType<typeof useWebDoc>; onUseRemote: () => void; onKeepMine: () => void }) {
   return <>
     {w.recovered && (
       <div className="ew-notice" role="status">
         <Icon name="check" size={18} />
-        <p className="flex-1">Recuperamos cambios que no se habían guardado. Ya se están guardando.</p>
+        <p className="flex-1">Recuperamos cambios que no se habían guardado en esta pestaña.</p>
         <button type="button" className="ew-link" onClick={w.dismissRecovered}>Entendido</button>
       </div>
     )}
@@ -412,11 +541,11 @@ function Notices({ w }: { w: ReturnType<typeof useWebDoc> }) {
       <div className="ew-notice" data-tone="warn" role="alert">
         <Icon name="alert" size={18} />
         <p className="flex-1">{w.conflict.kind === 'published'
-          ? <>Otra persona publicó la web{w.conflict.at ? ` (${dateTime(w.conflict.at)})` : ''} mientras editabas. Si publicás, tus cambios pisan los suyos.</>
-          : <>Otra persona cambió este borrador mientras editabas.</>}</p>
-        <span className="flex shrink-0 gap-3">
-          <button type="button" className="ew-link" onClick={() => void w.reload()}>Ver lo nuevo</button>
-          <button type="button" className="ew-link" onClick={w.keepMine}>Seguir con lo mío</button>
+          ? <>La versión publicada cambió{w.conflict.at ? ` (${dateTime(w.conflict.at)})` : ''}. Pausamos el guardado hasta que elijas qué conservar.</>
+          : <>El borrador cambió en otra sesión. Pausamos el guardado hasta que elijas qué conservar.</>}</p>
+        <span className="flex flex-wrap gap-3">
+          <button type="button" className="ew-link" onClick={onUseRemote}>Cargar lo guardado</button>
+          <button type="button" className="ew-link" onClick={onKeepMine}>Guardar mi borrador</button>
         </span>
       </div>
     )}
@@ -424,6 +553,7 @@ function Notices({ w }: { w: ReturnType<typeof useWebDoc> }) {
 }
 
 function SaveStatus({ save, count, error, retry }: { save: SaveState; count: number; error: string | null; retry: () => void }) {
+  if (save === 'oversize') return <span className="ew-status" data-tone="bad" role="status"><i aria-hidden />La página supera el tamaño máximo. Quitá contenido para guardar.</span>;
   if (save === 'error') {
     return <span className="ew-status" data-tone="bad" role="status">
       <i aria-hidden />Sin guardar: se reintenta solo<button type="button" className="ew-link" onClick={retry} title={error ?? undefined}>Reintentar</button>

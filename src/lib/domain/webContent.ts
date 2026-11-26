@@ -10,6 +10,9 @@
  * sanitizeEvent antes de usarse (colores hex, fuentes de la lista, links https o de nuestra carpeta "web", largos topeados).
  */
 import { EVENT_CONTENT } from '@/config/event';
+import { EMPTY_IDENTITY, SITE_COLORS, SITE_SEED, type SiteIdentity } from '@/config/siteIdentity';
+import { layoutMedia, sanitizeWebLayout, type WebLayout } from './webLayout';
+import { normalizedCss } from './visualCss';
 
 // ─── Estilo ───────────────────────────────────────────────────────────────────
 
@@ -54,6 +57,7 @@ export interface WebTheme {
 export interface FaqItem { id: string; q: string; a: string; hidden?: boolean }
 
 export interface WebBrand {
+  identity: SiteIdentity;
   theme: WebTheme;
   /** Logo (imagen subida). Vacío = la estrella y "Mala Costumbre" de siempre. */
   logo: string;
@@ -109,6 +113,13 @@ export interface WebEventTexts {
   doors: string;
 }
 
+export interface WebHero {
+  logo?: string;
+  logoSize?: 'compact' | 'large';
+  mobileOrder?: 'action-first';
+  hideCountdown?: true;
+}
+
 export interface WebEvent {
   texts: WebEventTexts;
   genres: string[];
@@ -119,6 +130,9 @@ export interface WebEvent {
   gallery: GalleryItem[];
   /** Video corto arriba de todo en vez de la portada fija. Vacío = portada. */
   heroVideo: string;
+  /** Cambios opcionales de la portada. Un documento anterior mantiene el diseño base. */
+  hero?: WebHero;
+  composition?: WebLayout;
   /** Colores propios de esta fecha (pisan los de la marca). null = usa los de la marca. */
   theme: Partial<WebTheme> | null;
 }
@@ -126,21 +140,23 @@ export interface WebEvent {
 // ─── Valores por defecto: la web de hoy ───────────────────────────────────────
 
 export const DEFAULT_THEME: WebTheme = {
-  bg: '#000000', primary: '#d6ccff', accent: '#8b5cf6', titleFont: 'archivo', buttonShape: 'pill',
+  bg: '#000000', primary: '#e9e9eb', accent: '#6c6c6f', titleFont: 'archivo', buttonShape: 'pill',
   background: { kind: 'color', url: '', dim: 40 },
 };
 
 export const DEFAULT_BRAND: WebBrand = {
   theme: DEFAULT_THEME,
   logo: '',
-  instagram: EVENT_CONTENT.instagram,
-  contactEmail: EVENT_CONTENT.contactEmail,
-  ageNote: 'Mayores de 18, con DNI físico',
-  faq: EVENT_CONTENT.faq.map((f, i) => ({ id: `faq${i + 1}`, q: f.q, a: f.a })),
+  identity: EMPTY_IDENTITY,
+  instagram: '', contactEmail: '', ageNote: '', faq: [],
+};
+export const SITE_BRAND: WebBrand = {
+  ...DEFAULT_BRAND, theme: { ...DEFAULT_THEME, ...SITE_COLORS }, identity: SITE_SEED.identity, instagram: SITE_SEED.instagram, contactEmail: SITE_SEED.contactEmail,
+  ageNote: SITE_SEED.ageNote, faq: SITE_SEED.faq,
 };
 
 export const DEFAULT_TEXTS: WebEventTexts = {
-  tagline: EVENT_CONTENT.tagline,
+  tagline: SITE_SEED.identity.tagline,
   firstBatchGone: 'Ya se fue la primera tanda',
   vipTitle: 'Mesas y VIP',
   vipSubtitle: 'Mesas y vouchers VIP, con consumo incluido',
@@ -157,9 +173,9 @@ export const DEFAULT_SECTIONS: SectionSetting[] = SECTION_IDS.map((id) => ({ id,
 export function defaultEvent(legacyLineup = false): WebEvent {
   return {
     texts: DEFAULT_TEXTS,
-    genres: [...EVENT_CONTENT.genres],
-    marquee: true,
-    lineup: legacyLineup
+    genres: SITE_SEED.genres,
+    marquee: SITE_SEED.genres.length > 0,
+    lineup: legacyLineup && SITE_SEED.identity.name
       ? EVENT_CONTENT.lineup.map((a, i) => ({ id: `a${i + 1}`, name: a.name, role: a.role, time: '', instagram: a.instagram, photo: '', featured: false, hidden: false }))
       : [],
     sections: DEFAULT_SECTIONS,
@@ -218,14 +234,29 @@ function sanitizeTheme(v: unknown, base: WebTheme): WebTheme {
   };
 }
 
-export function sanitizeBrand(v: unknown): WebBrand {
+export function sanitizeBrand(v: unknown, d: WebBrand = DEFAULT_BRAND): WebBrand {
   const b = isObj(v) ? v : {};
-  const d = DEFAULT_BRAND;
+  const raw = isObj(b.identity) ? b.identity : {};
+  const base = d.identity;
+  const media = (key: 'coverLogo' | 'loadingLogo' | 'shareImage' | 'favicon') => {
+    if (!(key in raw)) return base[key];
+    if (raw[key] === base[key]) return base[key];
+    return layoutMedia(raw[key], 'image');
+  };
   return {
     theme: sanitizeTheme(b.theme, d.theme),
+    identity: {
+      name: str(raw.name, base.name, 80), tagline: str(raw.tagline, base.tagline, 160),
+      description: str(raw.description, base.description, 300), footer: str(raw.footer, base.footer, 300),
+      coverLogo: media('coverLogo'), loadingLogo: media('loadingLogo'), shareImage: media('shareImage'), favicon: media('favicon'),
+      showMark: bool(raw.showMark, base.showMark), showName: bool(raw.showName, base.showName && !safeUrl(b.logo)),
+      headerLogoHeight: typeof raw.headerLogoHeight === 'number' && Number.isFinite(raw.headerLogoHeight)
+        ? Math.round(Math.min(54, Math.max(16, raw.headerLogoHeight))) : base.headerLogoHeight,
+      headerCss: normalizedCss(raw.headerCss), footerCss: normalizedCss(raw.footerCss), accessCss: normalizedCss(raw.accessCss),
+    },
     logo: 'logo' in b ? safeUrl(b.logo) : d.logo,
     instagram: 'instagram' in b ? cleanInstagram(b.instagram) : d.instagram,
-    contactEmail: typeof b.contactEmail === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(b.contactEmail) ? b.contactEmail : d.contactEmail,
+    contactEmail: b.contactEmail === '' ? '' : typeof b.contactEmail === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(b.contactEmail) ? b.contactEmail : d.contactEmail,
     ageNote: str(b.ageNote, d.ageNote, 120),
     faq: Array.isArray(b.faq)
       ? b.faq.filter(isObj).slice(0, 40).map((f, i) => ({ id: id(f.id, i, 'faq'), q: str(f.q, '', 200), a: str(f.a, '', 1500), hidden: bool(f.hidden, false) })).filter((f) => f.q || f.a)
@@ -236,6 +267,14 @@ export function sanitizeBrand(v: unknown): WebBrand {
 export function sanitizeEvent(v: unknown, legacyLineup = false): WebEvent {
   const e = isObj(v) ? v : {};
   const d = defaultEvent(legacyLineup);
+  const composition = sanitizeWebLayout(e.composition);
+  const rawHero = isObj(e.hero) ? e.hero : {};
+  const hero: WebHero = {};
+  const logo = safeUrl(rawHero.logo);
+  if (logo) hero.logo = logo;
+  if (rawHero.logoSize === 'compact' || rawHero.logoSize === 'large') hero.logoSize = rawHero.logoSize;
+  if (rawHero.mobileOrder === 'action-first') hero.mobileOrder = rawHero.mobileOrder;
+  if (rawHero.hideCountdown === true) hero.hideCountdown = true;
   const tIn = isObj(e.texts) ? e.texts : {};
   const texts = Object.fromEntries(
     (Object.keys(DEFAULT_TEXTS) as (keyof WebEventTexts)[]).map((k) => [k, str(tIn[k], DEFAULT_TEXTS[k], k === 'vipAllSoldOutBody' ? 300 : 160)]),
@@ -266,6 +305,8 @@ export function sanitizeEvent(v: unknown, legacyLineup = false): WebEvent {
       ? e.gallery.filter(isObj).slice(0, 30).map((g, i) => ({ id: id(g.id, i, 'g'), url: safeUrl(g.url), alt: str(g.alt, '', 160) })).filter((g) => g.url)
       : d.gallery,
     heroVideo: safeUrl(e.heroVideo),
+    ...(Object.keys(hero).length ? { hero } : {}),
+    ...(composition ? { composition } : {}),
     theme: isObj(e.theme) ? e.theme as Partial<WebTheme> : null,
   };
 }
@@ -322,7 +363,8 @@ export function themeVars(t: WebTheme): Record<string, string> {
  *  - `{ type: 'mc-web-edit', target, value }`: editaron un texto ahí mismo (doble clic, solo en la compu; texto plano).
  *  - `{ type: 'mc-web-undo', redo }`: Ctrl/Cmd+Z (o Ctrl+Shift+Z) con el foco adentro de la vista previa.
  * Panel → web:
- *  - `{ type: 'mc-web-preview', marca, fecha }`: lo que se está editando (la web lo sanea igual que lo publicado).
+ *  - `{ type: 'mc-web-preview', marca, fecha, inspect }`: documento a mostrar, saneado como lo publicado. `inspect: false`
+ *    deja interactuar con la portada sin seleccionar ajustes. El carrito de esta vista vive solo en memoria.
  *  - `{ type: 'mc-web-focus', target }`: el panel enfocó un campo o abrió una sección; la web va hasta ahí y lo resalta.
  *
  * `target` es una sección (`'lineup'`, `'vip'`…), un campo (`'texts.tagline'`, `'texts.vipTitle'`) o un elemento de una

@@ -1,3 +1,4 @@
+import { SITE_SEED } from '@/config/siteIdentity';
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
@@ -124,7 +125,7 @@ export default function PanelApp({ section: initialSection }: { section: string 
 function ChooserApp({ section }: { section: 'fechas' | 'nueva-fecha' }) {
   const session = useSession();
   const [theme, setTheme] = useTheme();
-  useEffect(() => { document.title = `${section === 'fechas' ? 'Fechas' : 'Nueva fecha'} · Panel · Mala Costumbre`; }, [section]);
+  useEffect(() => { document.title = `${[section === 'fechas' ? 'Fechas' : 'Nueva fecha', 'Panel', SITE_SEED.identity.name].filter(Boolean).join(' · ')}`; }, [section]);
   const item = NAV.find((n) => n.section === section)!;
   const allowed = !session.ready || (!!session.user && visibleFor(item, session.can, session.roles));
   const View = VIEWS[section];
@@ -132,7 +133,7 @@ function ChooserApp({ section }: { section: 'fechas' | 'nueva-fecha' }) {
   return (
     <div className="panel-shell fechas-shell min-h-dvh">
       <header className="fechas-bar">
-        <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={18} className="text-chrome" />Mala Costumbre</a>
+        <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={18} className="text-chrome" />{SITE_SEED.identity.name || 'Panel'}</a>
         <button type="button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2" aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /></button>
       </header>
       <main id="contenido" tabIndex={-1} className="outline-none">
@@ -162,8 +163,8 @@ function NoAccess({ section }: { section: string }) {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4">
       <Card className="max-w-sm p-6 text-center">
-        <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />Mala Costumbre</a>
-        <h1 className="mb-2 text-xl font-bold">{user ? 'Este mail no tiene acceso al panel' : 'Panel de Mala Costumbre'}</h1>
+        <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />{SITE_SEED.identity.name || 'Panel'}</a>
+        <h1 className="mb-2 text-xl font-bold">{user ? 'Este mail no tiene acceso al panel' : (SITE_SEED.identity.name ? `Panel de ${SITE_SEED.identity.name}` : 'Panel')}</h1>
         {session.error ? <p className="mb-5 text-sm text-muted">{session.error}</p>
           : user ? (
             <div className="mb-5 flex flex-col gap-2 text-sm text-muted">
@@ -244,7 +245,7 @@ function PanelShell({ section }: { section: string }) {
 
   useEffect(() => {
     const label = guestOnly && section === '' ? 'Lo que podés ver' : NAV.find((n) => n.section === section)?.label ?? 'Panel';
-    document.title = `${label} · Panel · Mala Costumbre`;
+    document.title = `${[label, 'Panel', SITE_SEED.identity.name].filter(Boolean).join(' · ')}`;
   }, [section, guestOnly]);
 
   // Varias fechas: al entrar (todavía no eligió en este celular) se pregunta con qué fecha trabajar, antes de dibujar
@@ -305,7 +306,7 @@ function PanelShell({ section }: { section: string }) {
       </p>
     </>
   );
-  const mobileEvent = <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">Mala Costumbre</span>}</span>;
+  const mobileEvent = <span className="truncate">{load.ready ? <>{shortDate(event.date)}<span className="text-muted"> · {event.venue}</span></> : <span className="text-muted">{SITE_SEED.identity.name || 'Elegir fecha'}</span>}</span>;
 
   return (
     <div className="panel-shell min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
@@ -318,7 +319,7 @@ function PanelShell({ section }: { section: string }) {
       {/* Compu: barra lateral */}
       <aside className="panel-sidebar hidden border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="px-5 py-5">
-          <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />Mala Costumbre</a>
+          <a href="/" className="panel-brand display flex items-center gap-2 text-[13px]"><Star size={21} className="text-chrome" />{SITE_SEED.identity.name || 'Panel'}</a>
           {canSwitch
             ? <a href="/panel/fechas" className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3" aria-label={`Fecha abierta: ${event.name}, ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>{eventCard}</a>
             : <div className="panel-event mt-4 block rounded-[var(--radius-box)] border border-line bg-surface px-3.5 py-3">{eventCard}</div>}
@@ -346,7 +347,7 @@ function PanelShell({ section }: { section: string }) {
         </div>
         {/* Celular: barra superior mínima */}
         <header className="panel-mobile-header sticky top-[env(safe-area-inset-top,0px)] z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg px-4 lg:hidden">
-          <a href="/" aria-label="Mala Costumbre, inicio" className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
+          <a href="/" aria-label={SITE_SEED.identity.name ? `${SITE_SEED.identity.name}, inicio` : 'Inicio'} className="-ml-3 grid size-11 place-items-center text-chrome"><Star size={16} /></a>
           {canSwitch
             ? <a href="/panel/fechas" className="panel-mobile-event" aria-label={`Fecha abierta: ${shortDate(event.date)}, ${event.venue}. Cambiar de fecha`}>{mobileEvent}<Icon name="chevron" size={14} className="shrink-0 rotate-90" /></a>
             : <span className="panel-mobile-event">{mobileEvent}</span>}

@@ -122,7 +122,7 @@ async function openEditor(page: Page, context: BrowserContext, calls: Calls = { 
   await install(page, { persona: 'owner', latency: 20 });
   await editorMocks(page, calls);
   await page.goto('/panel/editar-web');
-  await expect(page.getByRole('button', { name: /^Portada/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Portada/ })).toBeVisible({ timeout: 15_000 });
   return calls;
 }
 
@@ -250,7 +250,10 @@ test('paleta desde una imagen y herencia de colores de la marca', async ({ page,
 
 test('buscar ajuste lleva al campo (y a la marca si hace falta)', async ({ page, context }) => {
   const calls = await openEditor(page, context);
-  await page.getByLabel('Buscar ajuste').fill('instagram');
+  const search = page.getByLabel('Buscar ajuste');
+  await search.fill('instagram');
+  await search.press('ArrowDown');
+  await expect(page.getByRole('button', { name: /Instagram/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Qué editás')).toHaveValue('marca');
   await expect(page.getByLabel('Instagram')).toBeFocused();
@@ -270,6 +273,137 @@ test('sin red: el borrador queda en el navegador y se guarda solo al volver', as
   down = false;
   await expect.poll(() => calls.save.at(-1)?.p_content?.texts?.tagline, { timeout: 15000 }).toBe('Sin señal');
   await expect(page.locator('.ew-status').first()).toContainText('Cambios sin publicar');
+});
+
+test('el borrador de portada se puede revisar en tablet y comparar con la web publicada', async ({ page, context }) => {
+  await page.setViewportSize(desk);
+  const calls = await openEditor(page, context);
+  await page.getByRole('button', { name: /^Portada/ }).click();
+  await page.getByLabel('Tamaño del logo').selectOption('compact');
+  await page.getByLabel('Botón de compra en celular').selectOption('action-first');
+  await page.getByLabel('Mostrar cuenta regresiva').uncheck();
+  await expect.poll(() => calls.save.at(-1)?.p_content?.hero).toEqual({ logoSize: 'compact', mobileOrder: 'action-first', hideCountdown: true });
+  const last = () => preview(page).locator('body').evaluate(() => (window as any).__preview.at(-1));
+  await page.getByRole('button', { name: 'Tablet', exact: true }).click();
+  await expect(page.locator('iframe[title="Vista previa de la web"]')).toHaveCSS('width', '768px');
+  await expect.poll(async () => (await last())?.fecha?.hero?.hideCountdown).toBe(true);
+  await page.getByRole('button', { name: 'Publicada', exact: true }).click();
+  await expect.poll(async () => (await last())?.inspect).toBe(false);
+  await expect.poll(async () => (await last())?.fecha).toBeNull();
+  await page.getByRole('button', { name: 'Borrador', exact: true }).click();
+  await expect.poll(async () => (await last())?.fecha?.hero?.hideCountdown).toBe(true);
+  await shot(page, 'taller-portada-computadora');
+});
+
+test('una revisión ajena detiene el autoguardado y conserva los cambios locales', async ({ page, context }) => {
+  const calls = await openEditor(page, context);
+  await page.route(/rest\/v1\/rpc\/owner_web_get$/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (route.request().postDataJSON()?.p_scope !== E20) return route.fallback();
+    return route.fulfill({ json: { draft: { texts: { tagline: 'Cambio desde otro equipo' } }, draft_at: new Date().toISOString().slice(0, 10), published: null, published_at: null, versions: [] }, headers: cors });
+  });
+  await page.getByRole('button', { name: /^Portada/ }).click();
+  await page.getByLabel('Frase de la portada').fill('Mi trabajo local');
+  await expect(page.getByRole('alert').filter({ hasText: 'Pausamos el guardado' })).toBeVisible({ timeout: 8000 });
+  expect(calls.save).toHaveLength(0);
+  await expect(page.getByLabel('Frase de la portada')).toHaveValue('Mi trabajo local');
+  await page.getByRole('button', { name: 'Guardar mi borrador' }).click();
+  await page.getByRole('button', { name: 'Conservar el mío' }).click();
+  await expect.poll(() => calls.save.at(-1)?.p_content?.texts?.tagline).toBe('Mi trabajo local');
+});
+
+test('composición visual: campaña, estilos por pantalla y arrastre entre secciones', async ({ page, context }) => {
+  await page.setViewportSize(desk);
+  const calls = await openEditor(page, context);
+  await page.getByRole('button', { name: /^Composición visual/ }).click();
+  await page.getByRole('button', { name: /^Diseño de campaña/ }).click();
+  const nav = page.getByRole('list', { name: 'Secciones del lienzo' });
+  await expect(nav).toBeVisible();
+  await nav.locator('[data-layout-select="bloque.heading"]').click();
+  await page.getByLabel('Título', { exact: true }).fill('La previa del fin de semana');
+  await expect(preview(page).getByRole('heading', { name: 'La previa del fin de semana' })).toBeVisible();
+  await page.getByRole('button', { name: 'Apariencia', exact: true }).click();
+  await page.getByRole('group', { name: 'Dispositivo de los ajustes' }).getByRole('button', { name: 'Tablet' }).click();
+  await page.getByLabel('Tamaño de texto (px)').fill('52');
+  await expect(preview(page).getByRole('heading', { name: 'La previa del fin de semana' })).toHaveCSS('font-size', '52px');
+  await shot(page, 'lienzo-tablet');
+  // Plegar las secciones alejadas para que ambos destinos queden en la lista visible.
+  await nav.getByRole('button', { name: 'Plegar Portada' }).click();
+  const handle = nav.locator('[data-block="heading"] .ew-handle');
+  const dest = nav.locator('[data-layout-drop="section"][data-section="venta"]');
+  await dest.scrollIntoViewIfNeeded();
+  await handle.scrollIntoViewIfNeeded();
+  const a = (await handle.boundingBox())!, b = (await dest.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(nav.locator('[data-section="venta"][data-block="heading"]')).toBeVisible();
+  await expect.poll(() => calls.save.at(-1)?.p_content?.composition?.sections.find((s: { id: string }) => s.id === 'venta')?.blocks.map((b: { id: string }) => b.id))
+    .toEqual(['tickets', 'heading']);
+  await page.locator('.ew-toolbar').getByRole('button', { name: 'Deshacer' }).click();
+  await expect(nav.locator('[data-section="campana"][data-block="heading"]')).toBeVisible();
+  await page.locator('.ew-toolbar').getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByRole('dialog')).toContainText('se activa el diseño por bloques');
+});
+
+test('composición en celular: programar una sección y editar un bloque desde la vista previa', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const calls = await openEditor(page, context);
+  const back = page.getByRole('button', { name: 'Volver al esquema de la página' });
+  await page.getByRole('button', { name: /^Composición visual/ }).click();
+  await page.getByRole('button', { name: /^Diseño de campaña/ }).click();
+  await back.click();
+  const nav = page.getByRole('list', { name: 'Secciones del lienzo' });
+  await nav.locator('[data-layout-select="lienzo.campana"]').click();
+  await page.getByText('Programar visibilidad', { exact: true }).click();
+  await page.getByLabel('Mostrar desde').fill('2099-11-27T22:00');
+  await page.getByLabel('Bloque para agregar').selectOption('notice');
+  await page.getByRole('button', { name: 'Agregar bloque' }).click();
+  await page.getByLabel('Texto del aviso').fill('Aviso de la previa');
+  await expect.poll(() => calls.save.at(-1)?.p_content?.composition?.sections[1]?.starts).toBe('2099-11-27T22:00');
+  await back.click();
+  await page.getByRole('tab', { name: 'Ver' }).click();
+  await expect(preview(page).getByText('Aviso de la previa')).toBeVisible();
+  await preview(page).getByText('Aviso de la previa').tap();
+  const sheet = page.getByRole('dialog', { name: /Ajustes: Composición visual/ });
+  await expect(sheet.getByLabel('Texto del aviso')).toHaveValue('Aviso de la previa');
+  await shot(page, 'lienzo-celular');
+  await page.getByRole('button', { name: 'Inspector' }).click();
+  await expect(preview(page).getByText('Aviso de la previa')).toHaveCount(0);
+});
+
+test('edición directa en el lienzo: cambia tamaño y posición del botón', async ({ page, context }) => {
+  await page.setViewportSize(desk);
+  const calls = await openEditor(page, context);
+  await page.getByRole('button', { name: /^Composición visual/ }).click();
+  await page.getByRole('button', { name: /^Diseño de evento/ }).click();
+  const frame = preview(page);
+  const block = frame.locator('[data-canvas-block="button"]');
+  await block.getByRole('link', { name: 'Ver entradas' }).click();
+  const resize = block.getByRole('button', { name: 'Cambiar tamaño de Botón' });
+  await expect(resize).toHaveCSS('opacity', '1');
+  const drag = async (el: typeof resize, x: number, y: number) => {
+    await el.scrollIntoViewIfNeeded();
+    const b = (await el.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 + x, b.y + b.height / 2 + y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const style = () => calls.save.at(-1)?.p_content?.composition?.sections[0]?.blocks.find((b: { id: string }) => b.id === 'button')?.styles?.base;
+  await drag(resize, 28, 15);
+  await expect.poll(() => style()?.height).toBeGreaterThan(56);
+  await drag(block.getByRole('button', { name: 'Mover Botón' }), 30, -35);
+  await expect.poll(() => style()?.position).toBe('free');
+  await expect(block).toHaveCSS('position', 'absolute');
+  await page.getByRole('button', { name: 'Apariencia', exact: true }).click();
+  await page.getByText('Animación', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Efecto', exact: true }).selectOption('rise');
+  await expect(block).toHaveAttribute('data-visual-motion', 'rise');
+  await page.getByRole('button', { name: 'Probar animación' }).click();
+  await expect(block).toHaveClass(/visual-run/);
+  await shot(page, 'lienzo-gestos');
 });
 
 // Capturas para revisar a ojo (solo con OUT=carpeta): cada estado importante, celular y compu.

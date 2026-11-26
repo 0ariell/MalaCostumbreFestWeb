@@ -1,11 +1,14 @@
 ---
 import '@/styles/global.css';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { pillClass } from '@/components/web/ui';
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { isSiteGateAllowedPath } from '@/lib/domain/siteGate';
+import { SITE_SEED } from '@/config/siteIdentity';
 
 interface Props {
   title: string;
+  home?: boolean;
   description?: string;
   /** Las páginas internas (panel, staff, cuenta) no se indexan. */
   noindex?: boolean;
@@ -14,13 +17,14 @@ interface Props {
   /** Apps de la noche: su propio manifiesto (se instalan como app a pantalla completa). */
   manifest?: string;
 }
-const { title, description: customDescription, noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
+const { title, home = false, description: customDescription, noindex = false, bodyClass = '', manifest = '/manifest.webmanifest' } = Astro.props;
 // El HTML estático no fija una fecha: el Worker prepara la vista previa al compartir y la portada
 // sincroniza las etiquetas con la noche que cargó. También sirve en desarrollo, sin el Worker.
-const home = title === 'Mala Costumbre';
-const description = customDescription ?? 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.';
-const fullTitle = home ? 'Mala Costumbre' : `${title} · Mala Costumbre`;
-const ogImage = new URL('/brand/mala-costumbre-ttf-board.jpg?v=2', Astro.site).toString();
+const identity = SITE_SEED.identity;
+const description = customDescription ?? identity.description;
+const fullTitle = home ? (identity.name || title) : [title, identity.name].filter(Boolean).join(' · ');
+const ogImage = identity.shareImage ? new URL(identity.shareImage, Astro.site).toString() : '';
+const metaBrand = encodeURIComponent(JSON.stringify({ name: identity.name, description: identity.description, shareImage: ogImage }));
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
 const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
 const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
@@ -32,10 +36,12 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#060409" />
     <title>{fullTitle}</title>
+    <meta name="page-display-name" data-home={home ? 'true' : undefined} content={title} />
+    {home && <meta name="site-identity" content={metaBrand} />}
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href={manifest} />
+    <link rel="icon" href={identity.favicon || undefined} data-site-icon />
+    {identity.name && <link rel="manifest" href={manifest} />}
     {manifest === '/panel.webmanifest' && <link rel="apple-touch-icon" href="/staff/icons/app-192.png" />}
     {manifest.startsWith('/staff/') && <>
       <link rel="apple-touch-icon" href="/staff/icons/app-192.png" />
@@ -63,7 +69,7 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
       <div class="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
         <div data-gate-loading><LoadingState brand label="Comprobando acceso…" detail="Estamos verificando si esta página está disponible." /></div>
         <p data-gate-status hidden class="mt-5 text-[16px] text-chrome"></p>
-        <button data-gate-retry hidden type="button" class="mt-5 min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">Reintentar</button>
+        <button data-gate-retry hidden type="button" class={pillClass('outline', 'sm', 'mt-5')}>Reintentar</button>
       </div>
     </main>}
     {gateProtected && <script is:inline define:vars={{ gateUrl }}>

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from '@/components/ui/Icon';
 import { focalPosition, safeUrl, type Artist, type FaqItem, type GalleryItem } from '@/lib/domain/webContent';
 import { canPlayVideo, type DesktopBlock, type WebLook } from './webLook';
-import { Flyer, ScrollPane } from './ui';
+import { Flyer, Pill, ScrollPane, pillClass } from './ui';
 
 /**
  * Secciones armadas con lo publicado en "Editar la web": lineup (con fotos, horarios y destacados), fotos, preguntas,
@@ -68,9 +68,9 @@ export function Gallery({ items, className = '' }: { items: GalleryItem[]; class
             </figcaption>
           </figure>
           <div className="mt-3 flex items-center justify-center gap-3">
-            {many && <button type="button" onClick={() => move(-1)} aria-label="Foto anterior" className="grid size-12 cursor-pointer place-items-center rounded-full bg-black/60 ring-1 ring-white/40 hover:bg-white/10"><span className="block rotate-180"><Icon name="chevron" size={20} /></span></button>}
-            <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar las fotos" className="grid size-12 cursor-pointer place-items-center rounded-full bg-black/60 ring-1 ring-white/40 hover:bg-white/10"><Icon name="close" size={20} /></button>
-            {many && <button type="button" onClick={() => move(1)} aria-label="Foto siguiente" className="grid size-12 cursor-pointer place-items-center rounded-full bg-black/60 ring-1 ring-white/40 hover:bg-white/10"><Icon name="chevron" size={20} /></button>}
+            {many && <Pill size="icon" tone="solid" onClick={() => move(-1)} aria-label="Foto anterior"><span className="block rotate-180"><Icon name="chevron" size={20} /></span></Pill>}
+            <Pill size="icon" tone="solid" onClick={() => ref.current?.close()} aria-label="Cerrar las fotos"><Icon name="close" size={20} /></Pill>
+            {many && <Pill size="icon" tone="solid" onClick={() => move(1)} aria-label="Foto siguiente"><Icon name="chevron" size={20} /></Pill>}
           </div>
         </dialog>, document.body)}
     </>
@@ -100,7 +100,7 @@ export function HeroMedia({ video, poster: rawPoster, buttonClass = 'right-3 bot
         className="absolute inset-0 size-full object-cover" />
       {shade}
       <button type="button" onClick={toggle} aria-label={paused ? 'Reanudar el video' : 'Pausar el video'}
-        className={`absolute z-20 grid size-11 cursor-pointer place-items-center rounded-full bg-black/50 text-white ring-1 ring-white/35 hover:bg-black/70 ${buttonClass}`}>
+        className={pillClass('dark', 'icon', `absolute z-20 ${buttonClass}`)}>
         <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
           {paused ? <path d="M7 5l12 7-12 7z" fill="currentColor" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />}
         </svg>
@@ -141,9 +141,9 @@ export function RichLineup({ artists, className = '' }: { artists: Artist[]; cla
 }
 
 /** Preguntas frecuentes: el acordeón de siempre (details/summary: teclado y lectores de pantalla de serie). */
-export function FaqSection({ items }: { items: FaqItem[] }) {
+export function FaqSection({ items, embedded = false }: { items: FaqItem[]; embedded?: boolean }) {
   return (
-    <section id="preguntas" className="mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28">
+    <section id={embedded ? undefined : 'preguntas'} className={embedded ? 'grid gap-5 text-left' : 'mx-auto grid max-w-5xl scroll-mt-16 gap-8 px-5 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28'}>
       <h2 data-web-long-title className="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
       <div className="border-t border-line">
         {items.map((f) => (

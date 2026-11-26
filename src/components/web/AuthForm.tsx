@@ -7,7 +7,7 @@ import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
-import { Flyer, Pill, WebPage, pillClass } from './ui';
+import { Flyer, Pill, PillLink, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Turnstile, useTurnstile } from './Turnstile';
 
@@ -207,22 +207,21 @@ function AuthForm({ mode }: { mode: Mode }) {
                 value={f.password}
                 onChange={(e) => set('password', e.target.value)}
               />
-              <button
-                type="button"
-                className="absolute top-1/2 right-1.5 h-11 -translate-y-1/2 cursor-pointer rounded-full px-3 text-sm font-semibold text-muted hover:text-white"
+              <Pill tone="quiet" size="head"
+                className="absolute top-1/2 right-1.5 -translate-y-1/2"
                 aria-pressed={showPassword}
                 aria-controls="auth-password"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? 'Ocultar' : 'Mostrar'}
-              </button>
+              </Pill>
             </span>
           </Field>
         )}
         {mode === 'login' && view === 'form' && (
-          <button type="button" className={pillClass('outline', 'sm', '-mt-1 self-start')} onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
+          <Pill tone="outline" size="sm" className="-mt-1 self-start" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
             Olvidé mi contraseña
-          </button>
+          </Pill>
         )}
         {registering && (
           <p className="text-[13px] text-muted">
@@ -238,11 +237,11 @@ function AuthForm({ mode }: { mode: Mode }) {
 
       <div className="mt-8 border-t border-line pt-6 text-[16px] text-muted">
         {view === 'recover' ? (
-          <button type="button" className={pillClass('outline', 'sm')} onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
+          <Pill tone="outline" size="sm" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</Pill>
         ) : mode === 'login' ? (
-          <>¿Primera vez? <a className={pillClass('outline', 'sm', 'ml-2')} href={`/registro${location.search}`}>Creá tu cuenta</a></>
+          <>¿Primera vez? <PillLink tone="outline" size="sm" className="ml-2" href={`/registro${location.search}`}>Creá tu cuenta</PillLink></>
         ) : (
-          <>¿Ya tenés cuenta? <a className={pillClass('outline', 'sm', 'ml-2')} href={`/login${location.search}`}>Ingresá</a></>
+          <>¿Ya tenés cuenta? <PillLink tone="outline" size="sm" className="ml-2" href={`/login${location.search}`}>Ingresá</PillLink></>
         )}
       </div>
     </Shell>
@@ -326,9 +325,9 @@ function ResendInline({ email }: { email: string }) {
   if (!email) return null;
   return (
     <span className="mt-2 block">
-      <button type="button" className={pillClass('outline', 'sm')} disabled={wait > 0} onClick={send}>
+      <Pill tone="outline" size="head" disabled={wait > 0} onClick={send}>
         {wait ? `Reenviar en ${wait} s` : 'Reenviar el mail de confirmación'}
-      </button>
+      </Pill>
       {msg && <span role="status" className="mt-1 block text-[13px] text-muted">{msg}</span>}
     </span>
   );

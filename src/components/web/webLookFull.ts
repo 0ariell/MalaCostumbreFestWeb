@@ -6,18 +6,21 @@
  */
 import { realEventId } from '@/config/supabase';
 import {
-  DEFAULT_BRAND, DEFAULT_THEME, effectiveTheme, focalPosition, inkOn, sanitizeBrand, sanitizeEvent, themeVars,
-  type WebEvent, type WebTheme,
+  SITE_BRAND, DEFAULT_THEME, effectiveTheme, focalPosition, inkOn, sanitizeBrand, sanitizeEvent, themeVars,
+  type WebBrand, type WebEvent, type WebTheme,
 } from '@/lib/domain/webContent';
 import { canPlayVideo, type ChapterStep, type DesktopBlock, type WebLook } from './webLook';
+import { readVisualCss } from '@/lib/domain/visualCss';
+import { publishPublicIdentity } from './publicIdentity';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Lo publicado (marca + fecha) → contenido listo para mostrar. Cualquier cosa rara vuelve a los valores por defecto. */
 export function lookFrom(pub: unknown, eventId: string | null): WebLook {
   const p = isObj(pub) ? pub : {};
-  const brand = sanitizeBrand(p.marca);
+  const brand = sanitizeBrand(p.marca, SITE_BRAND);
   const ev = sanitizeEvent(p.fecha, eventId === realEventId);
+  if (!isObj(p.fecha) || !isObj(p.fecha.texts) || typeof p.fecha.texts.tagline !== 'string') ev.texts = { ...ev.texts, tagline: brand.identity.tagline };
   const look: WebLook = { brand, ev, theme: effectiveTheme(brand, ev), lineupFromDb: isObj(p.fecha) && Array.isArray(p.fecha.lineup), custom: p.marca != null || p.fecha != null };
   if (look.custom) look.layout = { chapters: (hasVip) => chapterPlan(ev, hasVip), desk: desktopPlan(look) };
   return look;
@@ -80,7 +83,7 @@ function applyTheme(t: WebTheme) {
   document.documentElement.style.removeProperty('background-color');
   body.removeAttribute('data-title-font');
   body.removeAttribute('data-tone');
-  if (sameTheme(t, DEFAULT_THEME)) return;
+  if (sameTheme(t, SITE_BRAND.theme)) return;
   const vars = themeVars(t);
   if (inkOn(t.bg) === '#000000') {
     body.setAttribute('data-tone', 'light');
@@ -134,26 +137,30 @@ function applyBackdrop(t: WebTheme) {
 }
 
 /** Logo propio en la barra de arriba, en lugar de la estrella y "Mala Costumbre". */
-function applyLogo(logo: string) {
+function applyLogo({ logo, identity }: WebBrand) {
   const home = document.querySelector<HTMLAnchorElement>('[data-web-home]');
   if (!home) return;
   let img = home.querySelector<HTMLImageElement>('img[data-web-logo]');
-  const brand = home.querySelector<HTMLElement>('[data-web-brand]');
+  const name = home.querySelector<HTMLElement>('[data-web-name]');
+  const mark = home.querySelector<HTMLElement>('[data-web-mark]');
+  if (name) { name.textContent = identity.name; name.hidden = !identity.name || !identity.showName; }
+  if (mark) mark.hidden = !!logo || !identity.showMark;
+  home.setAttribute('aria-label', identity.name ? `${identity.name}, inicio` : 'Inicio');
+  home.hidden = !logo && !identity.showMark && (!identity.name || !identity.showName);
   if (logo) {
     if (!img) {
       img = document.createElement('img');
       img.setAttribute('data-web-logo', '');
-      img.alt = 'Mala Costumbre';
-      img.height = 32;
       img.decoding = 'async';
       img.className = 'block h-8 w-auto max-w-[168px] object-contain';
       home.prepend(img);
     }
+    img.alt = '';
+    img.style.height = `${identity.headerLogoHeight}px`;
+    img.height = identity.headerLogoHeight;
     if (img.getAttribute('src') !== logo) img.src = logo;
-    if (brand) brand.hidden = true;
   } else {
     img?.remove();
-    if (brand) brand.hidden = false;
   }
 }
 
@@ -195,14 +202,52 @@ function applyAge(ageNote: string) {
   if (p.dataset.original === undefined) p.dataset.original = p.textContent ?? '';
   const text = ageNote.trim();
   p.hidden = !text;
-  p.textContent = text === DEFAULT_BRAND.ageNote ? p.dataset.original : /[.!?…]$/.test(text) ? text : `${text}.`;
+  p.textContent = text === SITE_BRAND.ageNote ? p.dataset.original : /[.!?…]$/.test(text) ? text : `${text}.`;
+}
+
+function applyBrandCss({ headerCss, footerCss, accessCss }: WebBrand['identity']) {
+  const sections = [
+    ['[data-web-header]', headerCss],
+    ['[data-web-header] .account-enter', accessCss],
+    ['[data-web-footer-surface]', footerCss],
+  ];
+  const text = sections.map(([selector, source]) => {
+    const rules = Object.entries(readVisualCss(source).entries);
+    return rules.length ? `${selector}{${rules.map(([k, v]) => `${k}:${v}`).join(';')}}` : '';
+  }).join('');
+  let style = document.querySelector<HTMLStyleElement>('style[data-site-brand-css]');
+  if (!text) { style?.remove(); return; }
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('data-site-brand-css', '');
+    document.head.append(style);
+  }
+  if (style.textContent !== text) style.textContent = text;
 }
 
 export function applyLook(look: WebLook) {
   if (typeof document === 'undefined' || !document.body?.classList.contains('web')) return;
   applyTheme(look.theme);
   applyBackdrop(look.theme);
-  applyLogo(look.brand.logo);
+  applyLogo(look.brand);
   applyMarquee(look.ev);
   applyAge(look.brand.ageNote);
+  const { identity } = look.brand;
+  publishPublicIdentity(identity.name, look.brand.contactEmail);
+  document.querySelectorAll('[data-web-organization]').forEach((el) => { el.textContent = identity.name || 'la organización'; });
+  applyBrandCss(identity);
+  const footer = document.querySelector<HTMLElement>('[data-web-footer]');
+  if (footer) { footer.textContent = identity.footer; footer.hidden = !identity.footer.trim(); }
+  const icon = document.querySelector<HTMLLinkElement>('link[data-site-icon]');
+  if (icon) {
+    if (identity.favicon) icon.href = identity.favicon;
+    else icon.removeAttribute('href');
+  }
+  document.querySelector('meta[property="og:image"]')?.setAttribute('content', identity.shareImage ? new URL(identity.shareImage, location.origin).href : '');
+  const page = document.querySelector<HTMLMetaElement>('meta[name="page-display-name"]');
+  if (page && !page.dataset.home) {
+    const title = [page.content, identity.name].filter(Boolean).join(' · ');
+    document.title = title;
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
+  }
 }

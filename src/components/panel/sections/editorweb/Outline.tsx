@@ -4,12 +4,13 @@
  * Ordenar: arrastrar la manija (pointer events, sirve con el dedo y con el mouse) o, con la manija enfocada, flechas
  * arriba/abajo. Portada y Entradas son fijas (sin ellas no se puede comprar).
  */
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { EIcon as Icon } from './icons';
 import { FIXED_SECTIONS, TITLE_FONTS, type SectionId, type WebBrand, type WebEvent, type WebTheme } from '@/lib/domain/webContent';
 import { move } from './model';
 import { FONT_VIBES } from './StyleEditor';
 import { NODES, type NodeId } from './targets';
+import { LayoutOutline } from './LayoutOutline';
 
 const sectionText = (ev: WebEvent, brand: WebBrand, id: SectionId): string => {
   switch (id) {
@@ -27,6 +28,8 @@ export function styleSummary(t: WebTheme) {
   return <><span className="ew-dots" aria-hidden>{[t.bg, t.primary, t.accent].map((c, i) => <i key={i} style={{ background: c }} />)}</span>{FONT_VIBES[t.titleFont] ?? TITLE_FONTS.find((f) => f.id === t.titleFont)?.label}</>;
 }
 
+export const OutlineSelection = createContext<NodeId | null>(null);
+
 /** Una fila del esquema. */
 function Row({ icon, label, summary, onOpen, tag, off, tools, rowRef, style, dragging }: {
   icon: NodeId; label: string; summary?: ReactNode; onOpen: () => void; tag?: ReactNode; off?: boolean; tools?: ReactNode;
@@ -34,7 +37,7 @@ function Row({ icon, label, summary, onOpen, tag, off, tools, rowRef, style, dra
 }) {
   return (
     <li ref={rowRef} className="ew-row" data-off={off || undefined} data-dragging={dragging || undefined} style={style}>
-      <button type="button" className="ew-row-main" onClick={onOpen}>
+      <button type="button" className="ew-row-main" data-node={icon} aria-current={useContext(OutlineSelection) === icon ? 'true' : undefined} onClick={onOpen}>
         <span className="ew-row-icon" aria-hidden><Icon name={NODES[icon].icon} size={19} /></span>
         <span className="min-w-0 flex-1">
           <span className="ew-row-title">{label}{tag}</span>
@@ -57,9 +60,10 @@ function Eye({ on, name, onChange }: { on: boolean; name: string; onChange: (v: 
 }
 
 /** Esquema de una fecha. */
-export function EventOutline({ ev, brand, theme, ownStyle, update, open }: {
+export function EventOutline({ ev, brand, theme, ownStyle, update, open, selected }: {
   ev: WebEvent; brand: WebBrand; theme: WebTheme; ownStyle: boolean;
   update: (fn: (e: WebEvent) => WebEvent, key?: string) => void; open: (target: string) => void;
+  selected?: string;
 }) {
   const fixed = ev.sections.filter((s) => FIXED_SECTIONS.includes(s.id));
   const movable = ev.sections.filter((s) => !FIXED_SECTIONS.includes(s.id));
@@ -104,24 +108,20 @@ export function EventOutline({ ev, brand, theme, ownStyle, update, open }: {
     return { transform: 'translateY(0)' };
   };
 
-  return (
-    <div className="ew-outline">
-      <ul className="ew-rows" aria-label="Ajustes generales">
-        <Row icon="estilo" label="Estilo" onOpen={() => open('estilo')} summary={<>{styleSummary(theme)}<span className="ew-row-sub">· {ownStyle ? 'propio de esta fecha' : 'el de la marca'}</span></>} />
-        <Row icon="datos" label="Datos de la marca" onOpen={() => open('datos')} tag={<span className="ew-tag ew-tag-off">Toda la marca</span>}
-          summary={[brand.instagram && `@${brand.instagram}`, brand.logo ? 'logo propio' : null].filter(Boolean).join(' · ') || brand.contactEmail} />
-      </ul>
-
-      <h3 className="ew-outline-title">La página, de arriba a abajo</h3>
+  const composed = ev.composition?.enabled;
+  const legacyContent = <>
+      {!composed && <h3 className="ew-outline-title">La página, de arriba a abajo</h3>}
       <ul className="ew-rows" aria-label="Secciones de la página">
         <Row icon="generos" label="Cinta de géneros" off={!ev.marquee} onOpen={() => open('generos')} summary={ev.genres.join(' · ') || 'Sin géneros'}
           tools={<span className="ew-row-tools"><Eye on={ev.marquee} name="Cinta de géneros" onChange={(marquee) => update((e) => ({ ...e, marquee }))} /><span className="ew-handle-spacer" aria-hidden /></span>} />
-        {fixed.map((s) => (
+        {!composed && fixed.map((s) => (
           <Row key={s.id} icon={s.id} label={NODES[s.id].label} onOpen={() => open(s.id)} summary={sectionText(ev, brand, s.id)}
             tools={<span className="ew-row-tools"><span className="ew-handle-spacer" aria-hidden /><span className="ew-fixed" title="Fija: sin esta sección no se puede comprar"><Icon name="lock" size={16} /><span className="sr-only">Fija</span></span></span>} />
         ))}
       </ul>
-      <ul className="ew-rows ew-rows-movable" aria-label="Secciones que se ordenan" data-dragging={drag ? '' : undefined}>
+      {composed ? <ul className="ew-rows" aria-label="Datos vinculados">
+        {[...fixed, ...movable].map((s) => <Row key={s.id} icon={s.id} label={NODES[s.id].label} onOpen={() => open(s.id)} summary={sectionText(ev, brand, s.id)} />)}
+      </ul> : <><ul className="ew-rows ew-rows-movable" aria-label="Secciones que se ordenan" data-dragging={drag ? '' : undefined}>
         {movable.map((s, i) => (
           <Row key={s.id} icon={s.id} label={NODES[s.id].label} off={!s.on} onOpen={() => open(s.id)} rowRef={(el) => { rows.current[i] = el; }}
             dragging={drag?.from === i} style={shift(i)}
@@ -137,7 +137,22 @@ export function EventOutline({ ev, brand, theme, ownStyle, update, open }: {
         ))}
       </ul>
       <p className="sr-only" aria-live="polite">{said}</p>
-      <p className="ew-hint mt-1">Arrastrá <Icon name="grip" size={14} className="inline align-[-2px]" /> para cambiar el orden. El ojo muestra u oculta la sección.</p>
+      <p className="ew-hint mt-1">Arrastrá <Icon name="grip" size={14} className="inline align-[-2px]" /> para cambiar el orden. El ojo muestra u oculta la sección.</p></>}
+  </>;
+  return (
+    <div className="ew-outline">
+      <ul className="ew-rows" aria-label="Ajustes generales">
+        <Row icon="lienzo" label="Composición visual" onOpen={() => open('lienzo')}
+          summary={composed ? 'Diseño activo para esta fecha' : 'Armá tu página con bloques'} />
+        <Row icon="estilo" label="Estilo" onOpen={() => open('estilo')} summary={<>{styleSummary(theme)}<span className="ew-row-sub">· {ownStyle ? 'propio de esta fecha' : 'el de la marca'}</span></>} />
+        <Row icon="datos" label="Datos de la marca" onOpen={() => open('datos')} tag={<span className="ew-tag ew-tag-off">Toda la marca</span>}
+          summary={[brand.instagram && `@${brand.instagram}`, brand.logo ? 'logo propio' : null].filter(Boolean).join(' · ') || brand.contactEmail} />
+      </ul>
+      {composed && ev.composition ? <>
+        <LayoutOutline layout={ev.composition} selected={selected} open={open}
+          update={(fn, key) => update((e) => e.composition ? { ...e, composition: fn(e.composition) } : e, key)} />
+        <details className="ew-visual-disclosure ew-linked-settings"><summary>Textos, fotos y datos vinculados</summary>{legacyContent}</details>
+      </> : legacyContent}
     </div>
   );
 }

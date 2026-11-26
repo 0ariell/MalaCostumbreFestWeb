@@ -2,13 +2,13 @@
  * Editor de la web: temas armados (punto de partida) y el resumen de cambios que se muestra antes de publicar.
  * Puro (sin React) para poder probarlo.
  */
-import { DEFAULT_THEME, type WebBrand, type WebEvent, type WebTheme } from '@/lib/domain/webContent';
+import { SITE_BRAND, type WebBrand, type WebEvent, type WebTheme } from '@/lib/domain/webContent';
 
 export interface Preset { id: string; label: string; theme: Omit<WebTheme, 'background'> }
 
 /** Temas armados: llenan colores, fuente y botones. El fondo (imagen o video) que ya esté cargado no se toca. */
 export const PRESETS: Preset[] = [
-  { id: 'mala', label: 'Mala Costumbre (el de siempre)', theme: { bg: DEFAULT_THEME.bg, primary: DEFAULT_THEME.primary, accent: DEFAULT_THEME.accent, titleFont: DEFAULT_THEME.titleFont, buttonShape: DEFAULT_THEME.buttonShape } },
+  { id: 'mala', label: SITE_BRAND.identity.name || 'Neutro', theme: { bg: SITE_BRAND.theme.bg, primary: SITE_BRAND.theme.primary, accent: SITE_BRAND.theme.accent, titleFont: SITE_BRAND.theme.titleFont, buttonShape: SITE_BRAND.theme.buttonShape } },
   { id: 'neon', label: 'Neón', theme: { bg: '#0a0014', primary: '#b388ff', accent: '#ff4fd8', titleFont: 'unbounded', buttonShape: 'pill' } },
   { id: 'perreo', label: 'Rojo perreo', theme: { bg: '#0d0000', primary: '#ff3b3b', accent: '#ffd23f', titleFont: 'bebas', buttonShape: 'square' } },
   { id: 'atardecer', label: 'Atardecer', theme: { bg: '#1a0b14', primary: '#ffb38a', accent: '#ff5c8a', titleFont: 'syne', buttonShape: 'rounded' } },
@@ -22,11 +22,12 @@ export function presetOf(t: WebTheme): string | null {
 }
 
 const BRAND_LABELS: Record<keyof WebBrand, string> = {
+  identity: 'la identidad de marca',
   theme: 'el estilo', logo: 'el logo', instagram: 'el Instagram', contactEmail: 'el mail de contacto', ageNote: 'el aviso de edad', faq: 'las preguntas frecuentes',
 };
 const EVENT_LABELS: Record<keyof WebEvent, string> = {
   texts: 'los textos', genres: 'los géneros', marquee: 'la cinta de géneros', lineup: 'el lineup', sections: 'las secciones',
-  gallery: 'la galería', heroVideo: 'el video de portada', theme: 'los colores de la fecha',
+  gallery: 'la galería', heroVideo: 'el video de portada', hero: 'la composición de portada', theme: 'los colores de la fecha', composition: 'la composición visual',
 };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

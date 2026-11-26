@@ -7,12 +7,13 @@ import { SECTION_IDS, type SectionId, type WebEventTexts } from '@/lib/domain/we
 import type { IconName } from '@/components/ui/Icon';
 
 /** Cada pantalla de ajustes del editor: las secciones de la página más Estilo, Datos de la marca y la cinta. */
-export type NodeId = SectionId | 'estilo' | 'datos' | 'generos';
+export type NodeId = SectionId | 'estilo' | 'datos' | 'generos' | 'lienzo';
 
 export const NODES: Record<NodeId, { label: string; icon: IconName; /** Dónde se edita. */ scope: 'marca' | 'fecha' | 'ambos' }> = {
   estilo: { label: 'Estilo', icon: 'star', scope: 'ambos' },
   datos: { label: 'Datos de la marca', icon: 'mail', scope: 'marca' },
   generos: { label: 'Cinta de géneros', icon: 'trending', scope: 'fecha' },
+  lienzo: { label: 'Composición visual', icon: 'list', scope: 'fecha' },
   portada: { label: 'Portada', icon: 'home', scope: 'fecha' },
   entradas: { label: 'Entradas', icon: 'ticket', scope: 'fecha' },
   vip: { label: 'Mesas y VIP', icon: 'glass', scope: 'fecha' },
@@ -42,8 +43,9 @@ export function nodeOf(target: string): NodeId | null {
   const [head, field] = target.split('.');
   if (head === 'texts') return TEXT_FIELDS.find((f) => f.key === field)?.node ?? null;
   if (head === 'marca') return 'datos';
-  if (head === 'video') return 'portada';
-  if (head in NODES) return head as NodeId;
+  if (head === 'video' || head === 'hero') return 'portada';
+  if (head === 'bloque') return 'lienzo';
+  if (Object.hasOwn(NODES, head)) return head as NodeId;
   return null;
 }
 
@@ -68,12 +70,21 @@ export const SEARCH: SearchEntry[] = [
   E('estilo.botones', 'Forma de los botones', 'Estilo', 'boton redondo recto'),
   E('estilo.fondo', 'Fondo de la web', 'Estilo', 'fondo foto video imagen oscurecido'),
   E('marca.logo', 'Logo', 'Datos de la marca', 'logo imagen estrella'),
+  E('marca.name', 'Nombre de la marca', 'Identidad', 'branding identidad encabezado nombre'),
+  E('marca.coverLogo', 'Logo de portada', 'Identidad', 'logo portada'),
+  E('marca.loadingLogo', 'Logo de carga', 'Identidad', 'logo pantalla de carga'),
+  E('marca.favicon', 'Icono de la pestaña', 'Identidad', 'icono favicon pestaña'),
+  E('marca.shareImage', 'Imagen para compartir', 'Identidad', 'redes seo social'),
+  E('marca.description', 'Descripción para búsquedas y redes', 'Identidad', 'seo descripción compartir'),
+  E('marca.footer', 'Texto del pie', 'Identidad', 'pie footer'),
   E('marca.instagram', 'Instagram', 'Datos de la marca', 'ig redes instagram usuario'),
   E('marca.contactEmail', 'Mail de contacto', 'Datos de la marca', 'mail correo email contacto'),
   E('marca.ageNote', 'Aviso de edad', 'Datos de la marca', 'edad mayores dni pie'),
   E('preguntas', 'Preguntas frecuentes', 'Toda la marca', 'faq preguntas respuestas dudas'),
   E('generos', 'Cinta de géneros', 'Arriba de todo', 'generos cinta reggaeton musica marquesina'),
   E('video', 'Video de portada', 'Portada', 'video portada mp4'),
+  E('hero', 'Composición de portada', 'Portada', 'logo tamaño comprar boton cuenta regresiva orden celular'),
+  E('lienzo', 'Composición visual', 'Página de venta', 'campaña diseño plantilla secciones bloques arrastrar programación responsive'),
   E('lineup', 'Lineup', 'Sección', 'artistas dj line up horarios fotos'),
   E('galeria', 'Galería de fotos', 'Sección', 'fotos galeria imagenes'),
   E('secciones', 'Orden de las secciones', 'Esquema', 'ordenar mover ocultar mostrar secciones'),

@@ -10,6 +10,7 @@
  * - Los links no navegan (la vista previa queda en la portada) y Ctrl/Cmd+Z deshace en el panel.
  */
 import { isEditTarget } from '@/lib/domain/webContent';
+import { startCanvasGestures } from './canvasGestures';
 
 const LABELS: Record<string, string> = {
   portada: 'Portada', entradas: 'Entradas', vip: 'Mesas y VIP', lineup: 'Lineup', noche: 'La noche', galeria: 'Galería',
@@ -17,7 +18,7 @@ const LABELS: Record<string, string> = {
   'texts.tagline': 'Frase de la portada', 'texts.doors': 'Horario de puertas', 'texts.firstBatchGone': 'Cartel de primera tanda agotada',
   'texts.vipTitle': 'Título de Mesas y VIP', 'texts.vipSubtitle': 'Bajada de Mesas y VIP', 'texts.vipTablesSoldOut': 'Aviso: sin mesas, quedan vouchers',
   'texts.vipAllSoldOutTitle': 'Todo vendido: título', 'texts.vipAllSoldOutBody': 'Todo vendido: texto', 'texts.vipOnlyVouchersLeft': 'Aviso de vouchers',
-  'marca.logo': 'Logo', 'marca.instagram': 'Instagram', 'marca.ageNote': 'Aviso de edad',
+  'marca.logo': 'Logo de la cabecera', hero: 'Composición de portada', 'marca.instagram': 'Instagram', 'marca.ageNote': 'Aviso de edad',
 };
 const MAX: Record<string, number> = { 'texts.vipAllSoldOutBody': 300 };
 /** Si no está el campo en pantalla, su sección. */
@@ -33,7 +34,7 @@ const CSS_TEXT = `
 .mc-edit-box span{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;background:#b79cff;color:#120a1f;font:600 12px/1.2 Archivo,system-ui,sans-serif;padding:4px 7px;letter-spacing:0}
 .mc-edit-box[data-below] span{bottom:auto;top:100%;margin:4px 0 0}
 .mc-edit-ghost{position:fixed;z-index:2147483001;margin:0;outline:2px solid #b79cff;outline-offset:3px;border-radius:4px;background:rgb(0 0 0 / .35);cursor:text;white-space:pre-wrap;overflow-wrap:anywhere}
-[data-edit]{cursor:pointer}
+html[data-web-inspect] [data-edit]{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.mc-edit-box{transition:none}}
 `;
 
@@ -55,7 +56,7 @@ function place(b: HTMLDivElement, el: Element | null) {
   const r = el.getBoundingClientRect();
   Object.assign(b.style, { left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px` });
   b.toggleAttribute('data-below', r.top < 30);
-  b.firstElementChild!.textContent = labelOf(el.getAttribute('data-edit') ?? '');
+  b.firstElementChild!.textContent = el.getAttribute('data-edit-label') ?? labelOf(el.getAttribute('data-edit') ?? '');
   b.setAttribute('data-on', '');
 }
 
@@ -75,13 +76,14 @@ const mark = (el: Element | null | undefined, t: string, text = false, value?: s
   if (text) { if (!el.hasAttribute('data-edit-text')) el.setAttribute('data-edit-text', ''); } else if (el.hasAttribute('data-edit-text')) el.removeAttribute('data-edit-text');
   if (value !== undefined && el.getAttribute('data-edit-value') !== value) el.setAttribute('data-edit-value', value);
 };
-const all = (sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)];
+const all = (sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)].filter((el) => !el.closest('.visual-page'));
 const str = (v: unknown) => norm(typeof v === 'string' ? v : '');
 
 function tagAll() {
   // Lo que arma el layout (fuera de React).
   all('[data-web-marquee]').forEach((el) => mark(el, 'generos'));
   all('[data-web-home]').forEach((el) => mark(el, 'marca.logo'));
+  all('[data-hero-logo]').forEach((el) => mark(el, 'hero'));
   all('[data-web-age]').forEach((el) => mark(el, 'marca.ageNote'));
   all('[data-web-faq], #preguntas').forEach((el) => mark(el, 'preguntas'));
   // Celular: cada capítulo. Compu: la portada de dos columnas, La noche al pie y lo de abajo.
@@ -89,7 +91,7 @@ function tagAll() {
     const key = CHAPTERS[(el.getAttribute('aria-label') ?? '').split(',')[0]];
     if (key) mark(el, key);
   });
-  const desk = document.querySelector('section[aria-label="Fecha y entradas de Mala Costumbre"]');
+  const desk = document.querySelector('[data-original-landing]');
   if (desk) {
     mark(desk, 'portada');
     const vipOn = desk.querySelector('[aria-label="Tipo de entrada"] button:last-child[aria-pressed="true"]');
@@ -125,6 +127,9 @@ function tagAll() {
 export function startEditorBridge() {
   if (started) return;
   started = true;
+  let inspect = true;
+  const cancelGesture = startCanvasGestures(() => inspect, (change) => post({ type: 'mc-web-geometry', change }));
+  document.documentElement.setAttribute('data-web-inspect', '');
   // Las marcas se ponen desde acá (la portada no carga ni un byte de esto), cada vez que la web se vuelve a dibujar.
   let retag = 0;
   new MutationObserver(() => { window.clearTimeout(retag); retag = window.setTimeout(tagAll, 60); })
@@ -138,11 +143,12 @@ export function startEditorBridge() {
   const sel = box();
   let hovered: Element | null = null;
   let selected: Element | null = null;
+  let chosen: Element | null = null;
   let flashT = 0;
   const reposition = () => { place(hover, hovered); if (selected) place(sel, selected); };
 
   document.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
+    if (!inspect || e.pointerType !== 'mouse') return;
     const el = (e.target as Element).closest?.('[data-edit]') ?? null;
     if (el === hovered) return;
     hovered = el;
@@ -155,9 +161,12 @@ export function startEditorBridge() {
   // Tocar elige. Botones de una sección (pasar de capítulo, abrir el mapa) siguen andando; los links no salen de la portada.
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
+    if (target.closest('[data-canvas-handle]')) { e.preventDefault(); e.stopPropagation(); return; }
     if (target.closest('.mc-edit-ghost')) return;
+    if (target.closest('.account-logout')) { e.preventDefault(); e.stopPropagation(); return; }
     const link = target.closest('a[href]');
     if (link && !link.getAttribute('href')!.startsWith('#')) e.preventDefault();
+    if (!inspect) return;
     const el = target.closest('[data-edit]');
     if (!el) return;
     const t = el.getAttribute('data-edit')!;
@@ -170,6 +179,7 @@ export function startEditorBridge() {
     if (el.hasAttribute('data-edit-text') && fine()) pick = window.setTimeout(() => post({ type: 'mc-web-select', target: t }), 260);
     else post({ type: 'mc-web-select', target: t });
   }, true);
+  document.addEventListener('auxclick', (e) => { if ((e.target as Element).closest('a[href]')) e.preventDefault(); }, true);
 
   let pick = 0;
   // Doble clic: editar el texto ahí mismo (solo con mouse: en el celular se edita en la hoja de ajustes).
@@ -177,8 +187,10 @@ export function startEditorBridge() {
   let editing: { el: HTMLElement; target: string; start: string } | null = null;
   function commit(cancel = false) {
     if (!ghost || !editing) return;
-    const max = MAX[editing.target] ?? 160;
-    const value = (ghost.innerText || '').replace(/\s*\n\s*/g, ' ').trim().slice(0, max);
+    const limit = Number(editing.el.getAttribute('data-edit-max'));
+    const max = limit > 0 ? limit : MAX[editing.target] ?? 160;
+    const raw = ghost.innerText || '';
+    const value = (max === 500 ? raw : raw.replace(/\s*\n\s*/g, ' ')).trim().slice(0, max);
     const { el, target, start } = editing;
     ghost.remove();
     ghost = null;
@@ -188,7 +200,7 @@ export function startEditorBridge() {
   }
   document.addEventListener('dblclick', (e) => {
     const el = (e.target as Element).closest<HTMLElement>('[data-edit-text]');
-    if (!el || !fine()) return;
+    if (!inspect || !el || !fine()) return;
     e.preventDefault();
     window.clearTimeout(pick);
     const target = el.getAttribute('data-edit')!;
@@ -200,7 +212,7 @@ export function startEditorBridge() {
     try { ghost.contentEditable = 'plaintext-only'; } catch { ghost.contentEditable = 'true'; }
     if (ghost.contentEditable !== 'plaintext-only') ghost.contentEditable = 'true';
     ghost.setAttribute('role', 'textbox');
-    ghost.setAttribute('aria-label', labelOf(target));
+    ghost.setAttribute('aria-label', el.getAttribute('data-edit-label') ?? labelOf(target));
     for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'fontVariationSettings', 'lineHeight', 'letterSpacing', 'textTransform', 'textAlign', 'color', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const) {
       (ghost.style as unknown as Record<string, string>)[k] = cs[k];
     }
@@ -225,12 +237,15 @@ export function startEditorBridge() {
 
   // Deshacer / rehacer van al panel (el historial vive allá).
   document.addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || ghost) return;
+    if (!inspect || !(e.ctrlKey || e.metaKey) || ghost) return;
     const k = e.key.toLowerCase();
     if (k === 'z' || k === 'y') { e.preventDefault(); post({ type: 'mc-web-undo', redo: k === 'y' || e.shiftKey }); }
   });
 
   function flash(el: Element) {
+    chosen?.removeAttribute('data-canvas-selected');
+    chosen = el;
+    if (el.hasAttribute('data-canvas-block')) el.setAttribute('data-canvas-selected', '');
     selected = el;
     place(sel, el);
     sel.setAttribute('data-flash', '');
@@ -259,9 +274,28 @@ export function startEditorBridge() {
 
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
-    if (e.data?.type === 'mc-web-focus' && isEditTarget(e.data.target)) focusOn(e.data.target);
+    if (inspect && e.data?.type === 'mc-web-focus' && isEditTarget(e.data.target)) focusOn(e.data.target);
+    if (inspect && e.data?.type === 'mc-web-animate' && isEditTarget(e.data.target)) {
+      const el = document.querySelector<HTMLElement>(`[data-edit="${CSS.escape(e.data.target)}"][data-visual-motion]`);
+      if (el) { el.classList.remove('visual-run'); void el.offsetWidth; el.classList.add('visual-run'); }
+    }
     // Lo que se está editando: sirve para reconocer cada texto en la página.
-    if (e.data?.type === 'mc-web-preview') { data = { marca: e.data.marca ?? {}, fecha: e.data.fecha ?? {} }; window.setTimeout(tagAll, 60); }
+    if (e.data?.type === 'mc-web-preview') {
+      inspect = e.data.inspect !== false;
+      document.documentElement.toggleAttribute('data-web-inspect', inspect);
+      if (!inspect) {
+        cancelGesture();
+        chosen?.removeAttribute('data-canvas-selected');
+        chosen = null;
+        window.clearTimeout(pick);
+        window.clearTimeout(flashT);
+        commit(true);
+        hovered = selected = null;
+        place(hover, null); place(sel, null);
+      }
+      data = { marca: e.data.marca ?? {}, fecha: e.data.fecha ?? {} };
+      window.setTimeout(tagAll, 60);
+    }
   });
   // Pide de nuevo lo que se edita: el primer envío del panel pudo llegar antes de que esto se bajara.
   post({ type: 'mc-web-preview-ready' });

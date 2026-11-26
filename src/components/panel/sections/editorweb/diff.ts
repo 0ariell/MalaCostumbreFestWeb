@@ -6,6 +6,7 @@ import {
   SECTION_LABELS, TITLE_FONTS, type Artist, type FaqItem, type SectionSetting, type WebBrand, type WebEvent, type WebEventTexts, type WebTheme,
 } from '@/lib/domain/webContent';
 import { textLabel } from './targets';
+import { sectionTarget } from '@/lib/domain/webLayout';
 
 export interface Change { target: string; label: string; detail: string }
 
@@ -61,6 +62,7 @@ export function describeChanges(scope: 'marca' | 'fecha', draft: WebBrand | WebE
     const d = draft as WebBrand, p = published as WebBrand;
     const t = themeDiff(d.theme, p.theme);
     if (t) out.push({ target: 'estilo', label: 'Estilo', detail: t });
+    if (!same(d.identity, p.identity)) out.push({ target: 'marca.name', label: 'Identidad de marca', detail: 'cambian sus textos, gráficos o estilos' });
     if (d.logo !== p.logo) out.push({ target: 'marca.logo', label: 'Logo', detail: !d.logo ? 'vuelve la estrella de siempre' : p.logo ? 'logo nuevo' : 'logo propio' });
     if (d.instagram !== p.instagram) out.push({ target: 'marca.instagram', label: 'Instagram', detail: `@${p.instagram || '—'} → @${d.instagram || '—'}` });
     if (d.contactEmail !== p.contactEmail) out.push({ target: 'marca.contactEmail', label: 'Mail de contacto', detail: `${p.contactEmail} → ${d.contactEmail}` });
@@ -74,6 +76,11 @@ export function describeChanges(scope: 'marca' | 'fecha', draft: WebBrand | WebE
     if (d.texts[k] !== p.texts[k]) out.push({ target: `texts.${k}`, label: textLabel(k), detail: `${quote(p.texts[k])} → ${quote(d.texts[k])}` });
   }
   if (d.heroVideo !== p.heroVideo) out.push({ target: 'video', label: 'Video de portada', detail: !d.heroVideo ? 'se saca' : p.heroVideo ? 'video nuevo' : 'se agrega' });
+  if (!same(d.hero, p.hero)) {
+    const parts = [d.hero?.logo !== p.hero?.logo && 'logo propio', d.hero?.logoSize !== p.hero?.logoSize && 'tamaño del logo',
+      d.hero?.mobileOrder !== p.hero?.mobileOrder && 'posición del botón en celular', d.hero?.hideCountdown !== p.hero?.hideCountdown && 'visibilidad de la cuenta regresiva'];
+    out.push({ target: 'hero', label: 'Composición de portada', detail: parts.filter(Boolean).join(', ') });
+  }
   if (d.marquee !== p.marquee) out.push({ target: 'generos', label: 'Cinta de géneros', detail: d.marquee ? 'se muestra' : 'se oculta' });
   if (!same(d.genres, p.genres)) {
     const add = d.genres.filter((g) => !p.genres.includes(g));
@@ -86,5 +93,20 @@ export function describeChanges(scope: 'marca' | 'fecha', draft: WebBrand | WebE
   const g = listDiff(d.gallery, p.gallery, 'foto', 'fotos', (x) => x.alt);
   if (g) out.push({ target: 'galeria', label: 'Galería', detail: g });
   if (!same(d.theme, p.theme)) out.push({ target: 'estilo', label: 'Colores de esta fecha', detail: !d.theme ? 'vuelve a los de la marca' : 'cambian para esta fecha' });
+  if (!same(d.composition, p.composition)) {
+    const active = d.composition?.enabled, before = p.composition?.enabled;
+    if (active !== before || !active) out.push({ target: 'lienzo', label: 'Composición visual',
+      detail: active ? 'se activa el diseño por bloques' : before ? 'vuelve el diseño clásico' : 'se actualiza el diseño guardado' });
+    if (active && d.composition) {
+      const previous = p.composition?.sections ?? [];
+      for (const s of d.composition.sections) {
+        const was = previous.find((old) => old.id === s.id);
+        if (!same(was, s)) out.push({ target: sectionTarget(s.id), label: s.name, detail: was ? 'cambian los bloques o sus ajustes' : 'sección nueva' });
+      }
+      const removed = previous.filter((s) => !d.composition?.sections.some((x) => x.id === s.id));
+      if (removed.length) out.push({ target: 'lienzo', label: 'Secciones quitadas', detail: removed.map((s) => s.name).join(', ') });
+      if (!same(previous.map((s) => s.id), d.composition.sections.map((s) => s.id))) out.push({ target: 'lienzo', label: 'Orden del diseño', detail: d.composition.sections.map((s) => s.name).join(' → ') });
+    }
+  }
   return out;
 }

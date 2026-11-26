@@ -1,10 +1,10 @@
 import { useState, type SyntheticEvent } from 'react';
-import { EVENT_CONTENT } from '@/config/event';
+import { usePublicIdentity } from './publicIdentity';
 import { regret } from '@/lib/data/supabase/regret';
 import { dateTime } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
-import { Pill, Plate, pillClass } from './ui';
+import { Pill, Plate } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 
 type Key = 'name' | 'dni' | 'email' | 'order';
@@ -21,7 +21,7 @@ function RegretForm() {
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ code: string; at: string } | null>(null);
   const issues = { name: nameIssue(f.name), dni: dniIssue(f.dni), email: emailIssue(f.email), order: '' };
-  const contact = EVENT_CONTENT.contactEmail;
+  const { contactEmail: contact } = usePublicIdentity();
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
@@ -51,7 +51,7 @@ function RegretForm() {
           Si el pedido corresponde, anulamos la entrada y te devolvemos el dinero por el mismo medio de pago. Te escribimos al mail que pusiste
           {contact ? <> (y podés consultar a <b>{contact}</b> con el código)</> : null}.
         </p>
-        <button type="button" className={pillClass('dark', 'sm', 'mt-5')} onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</button>
+        <Pill tone="dark" size="sm" className="mt-5" onClick={() => { void navigator.clipboard?.writeText(done.code); }}>Copiar código</Pill>
       </Plate>
     );
 

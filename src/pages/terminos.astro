@@ -1,14 +1,14 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
-import { EVENT_CONTENT as E } from '@/config/event';
+import { SITE_SEED as E } from '@/config/siteIdentity';
 ---
 <WebLayout title="Términos y condiciones">
   <article class="mx-auto max-w-[64ch] px-5 pt-12 text-[17px] leading-relaxed text-muted board-prose">
     <h1 class="flyer text-[clamp(48px,12vw,80px)] text-white">Términos y condiciones</h1>
-    <p class="mt-3 text-[15px]">Mala Costumbre by TTF. Actualizados el 17/11/2026.</p>
+    <p class="mt-3 text-[15px]">{E.identity.name && `${E.identity.name}. `}Actualizados el 17/11/2026.</p>
 
     <h2>1. Qué comprás</h2>
-    <p>En esta web se venden entradas generales (con o sin consumición incluida), mesas VIP y vouchers VIP para Mala Costumbre, en la fecha y el lugar informados en la web. Cada mesa es única: tiene su nombre, su lugar en el mapa, una cantidad de personas y un consumo incluido. Los QR gratis valen para entrar solo hasta las 02:30; después de esa hora la puerta los rechaza.</p>
+    <p>En esta web se venden entradas generales (con o sin consumición incluida), mesas VIP y vouchers VIP para <span data-web-organization>{E.identity.name || 'la organización'}</span>, en la fecha y el lugar informados en la web. Cada mesa es única: tiene su nombre, su lugar en el mapa, una cantidad de personas y un consumo incluido. Los QR gratis valen para entrar solo hasta las 02:30; después de esa hora la puerta los rechaza.</p>
 
     <h2>2. Cuenta y máximo por persona</h2>
     <p>Para comprar necesitás una cuenta con tu nombre, DNI, fecha de nacimiento y mail. Cada tipo de entrada tiene un máximo por persona, que se cuenta por DNI y por cuenta sumando todas tus compras. Los QR gratis son uno por persona.</p>

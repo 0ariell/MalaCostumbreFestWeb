@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { realEventId } from '@/config/supabase';
-import { DEFAULT_THEME } from '@/lib/domain/webContent';
+import { SITE_BRAND } from '@/lib/domain/webContent';
 import { baseLook, defaultChapters, isEmptyPub } from './webLook';
 import { chapterPlan, desktopPlan, lookFrom } from './webLookFull';
 
@@ -9,7 +9,7 @@ const names = (p: { name: string }[]) => p.map((c) => c.name);
 describe('web pública con lo publicado', () => {
   it('con la base vacía: capítulos, compu y estilo de siempre', () => {
     const look = lookFrom({ marca: null, fecha: null }, realEventId);
-    expect(look.theme).toEqual(DEFAULT_THEME);
+    expect(look.theme).toEqual(SITE_BRAND.theme);
     // La web de siempre que va liviana con la portada es la misma que sale del contrato con la base vacía.
     expect(baseLook(realEventId)).toEqual(look);
     expect(baseLook('otra')).toEqual(lookFrom(null, 'otra'));

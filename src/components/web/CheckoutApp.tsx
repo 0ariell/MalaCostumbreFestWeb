@@ -9,7 +9,8 @@ import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/vali
 import { clearCart, clearRef, getCart, rememberPendingOrder, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
-import { EVENT_CONTENT } from '@/config/event';
+import { Icon } from '@/components/ui/Icon';
+import { usePublicIdentity } from './publicIdentity';
 import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
@@ -50,6 +51,7 @@ export function CheckoutSkeleton() {
 }
 
 function CheckoutForm() {
+  const { name: brandName } = usePublicIdentity();
   const db = useDB();
   const load = useLoadState();
   const { user, ready, roles } = useSession();
@@ -207,7 +209,7 @@ function CheckoutForm() {
   const stub = (
     <Plate className="overflow-hidden">
       <div className="px-5 pt-5 pb-4">
-        <p className="display text-[12px]">Mala Costumbre</p>
+        {brandName && <p className="display text-[12px]">{brandName}</p>}
         <p className="flyer mt-1 text-[30px]">{flyerDate(db.event.date)} {db.event.venue}</p>
       </div>
       <Perforation />
@@ -275,7 +277,7 @@ function CheckoutForm() {
                   </>
                 ) : (
                   <details className="group" open={!!f.code || !!f.coupon}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10">¿Te pasó el link una pública? ¿Tenés cupón?</summary>
+                    <summary className={pillClass('outline', 'sm', 'list-none [&::-webkit-details-marker]:hidden')}>¿Te pasó el link una pública? ¿Tenés cupón?<Icon name="chevron" size={16} className="rotate-90 group-open:-rotate-90" /></summary>
                     <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <Field label="Código de pública"><input id="co-code" className="input uppercase" spellCheck={false} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Ej. JUANA" /></Field>
                       <Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field>
@@ -302,7 +304,7 @@ function CheckoutForm() {
                           <p className="text-[15px] text-white/85"><b className="text-white">¿Y si transferís?</b> Pagás lo mismo, sin usar la tarjeta, y desde tu Mercado Pago el QR te llega solo.</p>
                           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                             <Pill type="button" size="sm" onClick={() => { setCardAsk(false); setMethod('transferencia'); }}>Mejor transfiero</Pill>
-                            <button type="button" className="min-h-11 cursor-pointer text-[14px] text-muted underline underline-offset-4 hover:text-white" onClick={() => { setCardAsk(false); setMethod('mp'); }}>Sigo con tarjeta</button>
+                            <Pill tone="quiet" size="head" onClick={() => { setCardAsk(false); setMethod('mp'); }}>Sigo con tarjeta</Pill>
                           </div>
                         </div>
                       )}
@@ -346,6 +348,7 @@ const CONFIRMED_KEY = 'mc-confirmadas';
 const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_KEY, JSON.stringify([...new Set([id, ...(JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[])])].slice(0, 10))); } catch { /* sin almacenamiento */ } };
 
 function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
+  const { contactEmail } = usePublicIdentity();
   const { user, ready } = useSession();
   // Ni la URL de MP ni el caché de la pestaña prueban el estado actual o el saldo.
   const [state, setState] = useState<'esperando' | 'pagada' | 'fallo' | 'demora' | 'transferencia'>('esperando');
@@ -405,7 +408,7 @@ function PaymentResult({ orderId, reported }: { orderId: string; reported: strin
     return frame(1, <>
       <Flyer size="md">{info?.mpPaid ? 'Recibimos tu pago, pero no pudimos darte la entrada' : 'El pago no se completó'}</Flyer>
       <p className="text-muted">{info?.mpPaid
-        ? `Mercado Pago aprobó tu pago, pero el lugar ya no estaba disponible. Te lo devolvemos${info.shortCode ? ` (código ${info.shortCode})` : ''}: no vuelvas a pagar. Si en unos días no lo ves, escribinos${EVENT_CONTENT.contactEmail ? ` a ${EVENT_CONTENT.contactEmail}` : ''}.`
+        ? `Mercado Pago aprobó tu pago, pero el lugar ya no estaba disponible. Te lo devolvemos${info.shortCode ? ` (código ${info.shortCode})` : ''}: no vuelvas a pagar. Si en unos días no lo ves, escribinos${contactEmail ? ` a ${contactEmail}` : ''}.`
         : info?.payMethod === 'transferencia'
         ? 'La reserva venció o no pudimos confirmar la transferencia. Si ya transferiste, escribinos con tu código y lo resolvemos.'
         : 'No se te cobró nada y el lugar se liberó. Podés intentar de nuevo, con otra tarjeta o medio de pago.'}</p>
@@ -447,7 +450,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
   const row = (label: string, value: string, copyable?: string) => (
     <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
       <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
-      {copyable && <button type="button" onClick={() => copy(copyable, label)} className={pillClass('dark', 'sm', 'shrink-0')}>Copiar</button>}
+      {copyable && <Pill tone="dark" size="head" className="shrink-0" aria-label={`Copiar ${label}`} onClick={() => copy(copyable, label)}>Copiar</Pill>}
     </div>
   );
   return (

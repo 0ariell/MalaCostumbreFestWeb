@@ -6,13 +6,14 @@ import { useState, type ReactNode } from 'react';
 import { EIcon as Icon } from './icons';
 import { Switch, ToggleRow } from '@/components/ui/primitives';
 import {
-  DEFAULT_TEXTS, effectiveTheme, type FaqItem, type GalleryItem, type WebBrand, type WebEvent, type WebEventTexts, type WebTheme,
+  DEFAULT_TEXTS, effectiveTheme, type FaqItem, type GalleryItem, type WebBrand, type WebEvent, type WebEventTexts, type WebHero, type WebTheme,
 } from '@/lib/domain/webContent';
 import { move, newId } from './model';
 import { RowTools, TextField, UploadButton } from './parts';
 import { Lineup } from './Lineup';
 import { StyleEditor } from './StyleEditor';
 import { TEXT_FIELDS, type NodeId } from './targets';
+import { BrandIdentityFields } from './BrandIdentityFields';
 
 export type Ask = (title: string, text: string) => Promise<boolean>;
 type Update<T> = (fn: (d: T) => T, key?: string) => void;
@@ -38,14 +39,17 @@ export function EventNode({ node, ev, brand, update, ask, cover, openArtist, go 
       return <StyleEditor theme={effectiveTheme(brand, ev)} base={brand.theme} cover={cover}
         onChange={(fn, key) => update((e) => ({ ...e, theme: themeOverrides(fn(effectiveTheme(brand, e)), brand.theme) }), key)} />;
     case 'portada':
-      return <Stack>{texts('portada')}<HeroVideo ev={ev} set={set} /></Stack>;
+      return <Stack>{texts('portada')}<HeroComposition hero={ev.hero} update={update} classic={!ev.composition?.enabled} />
+        {!ev.composition?.enabled && <HeroVideo ev={ev} set={set} />}
+        <p className="ew-hint">La fecha y el lugar se editan en <a className="ew-inline-link" href="/panel/evento">Datos del evento</a>.</p>
+      </Stack>;
     case 'entradas':
       return <Stack>{texts('entradas')}<p className="ew-hint">Las entradas, tandas y precios se cargan en <a className="ew-inline-link" href="/panel/entradas">Precios y entradas</a>. Acá van los textos de la sección.</p></Stack>;
     case 'vip':
       return <Stack><p className="ew-hint">Se ve solo si la fecha tiene mesas o vouchers VIP a la venta.</p>{texts('vip')}</Stack>;
     case 'noche':
       return <Stack>{texts('noche')}
-        <p className="ew-hint">La Noche también muestra el lugar (Datos del evento), los géneros (<button type="button" className="ew-inline-link" onClick={() => go('generos')}>Cinta de géneros</button>) y el aviso de edad (<button type="button" className="ew-inline-link" onClick={() => go('marca.ageNote')}>Datos de la marca</button>).</p>
+        <p className="ew-hint">También usa el lugar cargado en Datos del evento y el aviso de edad de <button type="button" className="ew-inline-link" onClick={() => go('marca.ageNote')}>Datos de la marca</button>.</p>
       </Stack>;
     case 'lineup':
       return <Lineup lineup={ev.lineup} openId={openArtist} ask={ask} onChange={(fn, key) => update((e) => ({ ...e, lineup: fn(e.lineup) }), key)} />;
@@ -70,7 +74,7 @@ export function BrandNode({ node, brand, update, ask }: { node: NodeId; brand: W
         <span className="ew-label">Logo</span>
         {brand.logo
           ? <div className="ew-logo"><img src={brand.logo} alt="Logo actual" /><button type="button" className="ew-media-remove" onClick={() => set({ logo: '' })}><Icon name="trash" size={16} />Quitar el logo</button></div>
-          : <p className="ew-hint">Sin logo propio, la web muestra la estrella y "Mala Costumbre". Un PNG con fondo transparente queda mejor.</p>}
+          : <p className="ew-hint">Este archivo se muestra en el encabezado. Podés mostrar el nombre y el símbolo por separado.</p>}
         <UploadButton kind="image" maxSide={800} label={brand.logo ? 'Cambiar el logo' : 'Subir logo'} onUploaded={(logo) => set({ logo })} />
       </div>
       <TextField target="marca.instagram" label="Instagram" prefix="@" value={brand.instagram} max={60} placeholder="usuario" onChange={(instagram) => set({ instagram: instagram.replace(/^@/, '') }, 'marca.instagram')}
@@ -78,6 +82,9 @@ export function BrandNode({ node, brand, update, ask }: { node: NodeId; brand: W
       <TextField target="marca.contactEmail" label="Mail de contacto" value={brand.contactEmail} max={120} onChange={(contactEmail) => set({ contactEmail: contactEmail.trim() }, 'marca.contactEmail')}
         hint={brand.contactEmail && !EMAIL.test(brand.contactEmail) ? <span className="text-warn-ink">Ese mail no parece completo: hasta que lo esté, la web sigue mostrando el anterior.</span> : 'Aparece en Preguntas frecuentes y en el pie.'} />
       <TextField target="marca.ageNote" label="Aviso de edad" value={brand.ageNote} max={120} onChange={(ageNote) => set({ ageNote }, 'marca.ageNote')} hint="Va en el pie y en La noche." />
+      <BrandIdentityFields identity={brand.identity} onChange={(field, value) => update((b) => ({
+        ...b, identity: { ...b.identity, [field]: value },
+      }), `marca.${field}`)} />
     </Stack>
   );
 }
@@ -94,6 +101,28 @@ function EventText({ k, ev, update }: { k: keyof WebEventTexts; ev: WebEvent; up
     <TextField target={`texts.${k}`} label={f.label} value={value} max={f.max} multiline={k === 'tagline' || f.max > 160}
       placeholder={k === 'doors' ? 'Horario a confirmar' : undefined} hint={f.hint} onChange={set}
       aside={isDefault ? <span className="ew-tag ew-tag-off">Por defecto</span> : <button type="button" className="ew-link ew-link-sm" onClick={() => set(DEFAULT_TEXTS[k])}>Volver al de siempre</button>} />
+  );
+}
+
+function HeroComposition({ hero, update, classic }: { hero: WebHero | undefined; update: Update<WebEvent>; classic: boolean }) {
+  const set = (patch: Partial<WebHero>) => update((ev) => ({ ...ev, hero: { ...ev.hero, ...patch } }));
+  return (
+    <fieldset className="ew-field ew-hero-settings" data-target="hero">
+      <legend className="ew-label">Composición de portada</legend>
+      {hero?.logo && <div className="ew-logo"><img src={hero.logo} alt="Logo de la portada" /><button type="button" className="ew-media-remove" onClick={() => set({ logo: undefined })}><Icon name="trash" size={16} />Usar el original</button></div>}
+      <UploadButton kind="image" maxSide={1600} label={hero?.logo ? 'Cambiar logo de portada' : 'Subir logo para esta fecha'} onUploaded={(logo) => set({ logo })} />
+      <label className="ew-field"><span className="ew-label">Tamaño del logo</span>
+        <select className="input" value={hero?.logoSize ?? 'normal'} onChange={(e) => set({ logoSize: e.target.value === 'normal' ? undefined : e.target.value as WebHero['logoSize'] })}>
+          <option value="compact">Compacto</option><option value="normal">Normal</option><option value="large">Grande</option>
+        </select>
+      </label>
+      {classic && <><label className="ew-field"><span className="ew-label">Botón de compra en celular</span>
+        <select className="input" value={hero?.mobileOrder ?? 'logo-first'} onChange={(e) => set({ mobileOrder: e.target.value === 'action-first' ? 'action-first' : undefined })}>
+          <option value="logo-first">Debajo del logo</option><option value="action-first">Arriba del logo</option>
+        </select>
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" checked={!hero?.hideCountdown} onChange={(e) => set({ hideCountdown: e.target.checked ? undefined : true })} />Mostrar cuenta regresiva</label></>}
+    </fieldset>
   );
 }
 

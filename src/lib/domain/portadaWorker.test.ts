@@ -25,6 +25,17 @@ function db(gate = false, fail = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('worker de la portada', () => {
+  it('usa la marca publicada para compartir y convierte sus imágenes locales en URLs absolutas', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('/rpc/web_public')
+      ? { marca: { identity: { name: 'Club & Norte', description: 'Noches de Norte', shareImage: '/brand/norte.webp' } } }
+      : LIST)));
+    const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();
+    expect(html).toContain('<title>Club &amp; Norte · 20/11 · Sucht</title>');
+    expect(html).toContain('Noches de Norte');
+    expect(html).toContain('content="https://w.example/brand/norte.webp"');
+    expect(html).not.toContain('Mala Costumbre');
+  });
+
   it('sin fecha en el link: la próxima fiesta', async () => {
     db();
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();

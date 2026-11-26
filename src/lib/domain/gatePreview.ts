@@ -9,6 +9,11 @@ export const GATE_PREVIEW = {
   title: 'Mala Costumbre',
   description: 'Mala Costumbre by TTF. Muy pronto.',
 } as const;
+export interface MetadataBrand { name: string; description: string; shareImage?: string }
+export const gateMetadata = (brand: MetadataBrand) => ({
+  title: brand.name || 'Próximamente',
+  description: brand.name === GATE_PREVIEW.title ? GATE_PREVIEW.description : brand.name ? `${brand.name}. Muy pronto.` : 'Muy pronto.',
+});
 
 /** ¿Está activa la pantalla de espera? `settings` es el JSON crudo de la base (site_gate_enabled / site_gate_until). */
 export function isGateActiveRaw(settings: Record<string, unknown> | null | undefined, now = Date.now()): boolean {
@@ -22,14 +27,9 @@ export function isGateActiveRaw(settings: Record<string, unknown> | null | undef
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** Cambia título y descripción (comunes y de redes) por la versión sin fecha. No toca nada más del HTML. */
-export function neutralizePreview(html: string): string {
-  const title = esc(GATE_PREVIEW.title);
-  const description = esc(GATE_PREVIEW.description);
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${description}$2`)
-    .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${title}$2`)
-    .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${description}$2`);
+export function neutralizePreview(html: string, brand?: MetadataBrand): string {
+  const metadata = brand ? gateMetadata(brand) : GATE_PREVIEW;
+  return replaceMetadata(html, metadata, brand?.shareImage);
 }
 
 /** Una fecha a la venta, como la devuelve la base (solo lo público). */
@@ -58,25 +58,35 @@ export function pickPreviewEvent(list: PreviewEvent[], fecha: string | null): Pr
 }
 
 /** Texto compartido por el Worker y la pestaña: siempre la noche de la fecha seleccionada. */
-export function eventMetadata(ev: Pick<PreviewEvent, 'starts_at' | 'venue'>): { title: string; description: string } {
+export function eventMetadata(ev: Pick<PreviewEvent, 'starts_at' | 'venue'>, brand?: MetadataBrand): { title: string; description: string } {
   const day = parts(ev.starts_at);
+  const when = `${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}.`;
+  const name = brand?.name ?? 'Mala Costumbre';
+  const description = brand?.description ?? 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.';
   return {
-    title: `Mala Costumbre · ${dm(ev.starts_at, '/')} · ${ev.venue}`,
-    description: `Mala Costumbre by TTF · ${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}. Reggaetón, perreo y bellakeo. Entradas online.`,
+    title: [name, dm(ev.starts_at, '/'), ev.venue].filter(Boolean).join(' · '),
+    description: `${description ? `${description} ` : ''}${when} Entradas online.`,
   };
 }
 
 /** Título, descripción e imagen de la vista previa con la fecha y el lugar de esa noche (y su portada, si tiene). */
-export function eventPreview(html: string, ev: PreviewEvent): string {
-  const metadata = eventMetadata(ev);
+export function eventPreview(html: string, ev: PreviewEvent, brand?: MetadataBrand): string {
+  const metadata = eventMetadata(ev, brand);
+  const cover = typeof ev.settings?.cover === 'string' && /^https:\/\//.test(ev.settings.cover) ? ev.settings.cover : undefined;
+  return replaceMetadata(html, metadata, cover ?? brand?.shareImage);
+}
+
+export const brandedPreview = (html: string, brand: MetadataBrand) =>
+  replaceMetadata(html, { title: brand.name || 'Entradas', description: brand.description }, brand.shareImage);
+
+function replaceMetadata(html: string, metadata: { title: string; description: string }, cover?: string): string {
   const title = esc(metadata.title);
   const description = esc(metadata.description);
-  const cover = typeof ev.settings?.cover === 'string' && /^https:\/\//.test(ev.settings.cover) ? esc(ev.settings.cover) : null;
   let out = html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${description}$2`)
-    .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${title}$2`)
-    .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${description}$2`);
-  if (cover) out = out.replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, `$1${cover}$2`);
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
+    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, (_, a, b) => a + description + b)
+    .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, (_, a, b) => a + title + b)
+    .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_, a, b) => a + description + b);
+  if (cover !== undefined) out = out.replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, (_, a, b) => a + esc(cover) + b);
   return out;
 }

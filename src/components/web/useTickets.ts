@@ -11,15 +11,19 @@ export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: numbe
  * Lo que necesita cualquier vidriera de entradas (la historia de la portada y la lista completa):
  * qué se vende, qué tanda está activa, el carrito compartido y cómo cambiarlo.
  */
-export function useTickets() {
+export function useTickets(preview = false) {
   const db = useDB();
-  const owner = useSession().roles.includes('owner');
+  const owner = useSession().roles.includes('owner') && !preview;
   const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
-  const cart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
+  const realCart = useSyncExternalStore(subscribeCart, getCart, emptyCart);
+  const [previewCart, setPreviewCart] = useState(emptyCart);
+  const cart = preview ? previewCart : realCart;
+  const saveCart = preview ? setPreviewCart : setCart;
   const [ref, setRefState] = useState<string | null>(null);
-  useEffect(() => { captureRefFromUrl(); setRefState(getRef()); }, []);
+  useEffect(() => { if (!preview) { captureRefFromUrl(); setRefState(getRef()); } }, [preview]);
   // Pagó en Mercado Pago y no volvió al sitio: si esa compra ya está pagada, el carrito se vacía solo.
   useEffect(() => {
+    if (preview) return;
     const id = pendingOrderId();
     if (!id) return;
     let live = true;
@@ -28,7 +32,7 @@ export function useTickets() {
       if (r.value.status === 'pagada') clearCart(); else forgetPendingOrder();
     });
     return () => { live = false; };
-  }, []);
+  }, [preview]);
 
   const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
   const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
@@ -47,8 +51,8 @@ export function useTickets() {
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
     if (!l || closed) return;
-    if (!l.b) { if ((cart[typeId] ?? 0) > 0) setCart({ ...cart, [typeId]: 0 }); return; }   // se agotó: tocar la saca del carrito
-    setCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
+    if (!l.b) { if ((cart[typeId] ?? 0) > 0) saveCart({ ...cart, [typeId]: 0 }); return; }   // se agotó: tocar la saca del carrito
+    saveCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 
   return { db, load, lines, count, total, closed, opensAt, ref, promoterName, change, maxFor, owner };

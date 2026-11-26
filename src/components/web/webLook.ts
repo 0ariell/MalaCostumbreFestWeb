@@ -8,6 +8,7 @@
  */
 import { realEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { EVENT_CONTENT } from '@/config/event';
+import { SITE_CACHE_SCOPE, SITE_COLORS, SITE_SEED } from '@/config/siteIdentity';
 import type { SectionId, WebBrand, WebEvent, WebTheme } from '@/lib/domain/webContent';
 
 export interface WebLook {
@@ -27,7 +28,7 @@ export interface WebLook {
  * (DEFAULT_BRAND, DEFAULT_TEXTS, defaultEvent): webLook.test.ts comprueba que sean iguales.
  */
 export const BASE_TEXTS: WebEvent['texts'] = {
-  tagline: EVENT_CONTENT.tagline,
+  tagline: SITE_SEED.identity.tagline,
   firstBatchGone: 'Ya se fue la primera tanda',
   vipTitle: 'Mesas y VIP',
   vipSubtitle: 'Mesas y vouchers VIP, con consumo incluido',
@@ -37,26 +38,26 @@ export const BASE_TEXTS: WebEvent['texts'] = {
   vipOnlyVouchersLeft: 'Todavía quedan vouchers VIP.',
   doors: EVENT_CONTENT.doors,
 };
-export const BASE_AGE = 'Mayores de 18, con DNI físico';
+export const BASE_AGE = SITE_SEED.ageNote;
 /** Lo que dice `data-genres` en la cinta que arma el layout: con esto no se rearma (sin parpadeo). */
-export const DEFAULT_GENRES_KEY = EVENT_CONTENT.genres.join('|');
+export const DEFAULT_GENRES_KEY = SITE_SEED.genres.join('|');
 const BASE_THEME: WebTheme = {
-  bg: '#000000', primary: '#d6ccff', accent: '#8b5cf6', titleFont: 'archivo', buttonShape: 'pill',
+  bg: '#000000', ...SITE_COLORS, titleFont: 'archivo', buttonShape: 'pill',
   background: { kind: 'color', url: '', dim: 40 },
 };
 const SECTIONS: SectionId[] = ['portada', 'entradas', 'vip', 'lineup', 'noche', 'galeria', 'preguntas'];
 export function baseLook(eventId: string | null): WebLook {
   return {
     brand: {
-      theme: BASE_THEME, logo: '', instagram: EVENT_CONTENT.instagram, contactEmail: EVENT_CONTENT.contactEmail, ageNote: BASE_AGE,
-      faq: EVENT_CONTENT.faq.map((f, i) => ({ id: `faq${i + 1}`, q: f.q, a: f.a })),
+      theme: BASE_THEME, logo: '', identity: SITE_SEED.identity, instagram: SITE_SEED.instagram, contactEmail: SITE_SEED.contactEmail, ageNote: BASE_AGE,
+      faq: SITE_SEED.faq,
     },
     ev: {
       texts: BASE_TEXTS,
-      genres: [...EVENT_CONTENT.genres],
-      marquee: true,
+      genres: SITE_SEED.genres,
+      marquee: SITE_SEED.genres.length > 0,
       // La fecha de Sucht traía su lineup del código (config/event.ts).
-      lineup: eventId === realEventId
+      lineup: eventId === realEventId && SITE_SEED.identity.name
         ? EVENT_CONTENT.lineup.map((a, i) => ({ id: `a${i + 1}`, name: a.name, role: a.role, time: '', instagram: a.instagram, photo: '', featured: false, hidden: false }))
         : [],
       sections: SECTIONS.map((id) => ({ id, on: id !== 'galeria' })),
@@ -88,7 +89,7 @@ export const isEmptyPub = (p: Published | null | undefined) => !p || typeof p !=
  * el HTML, junto con el catálogo (`__mcWeb`).
  */
 declare global { interface Window { __mcWeb?: Promise<Published | null>; __mcWebId?: string; __mcWebDone?: { d: Published | null } } }
-const CACHE = 'mc_web_publicado';
+const CACHE = `${SITE_CACHE_SCOPE}mc_web_publicado`;
 export function cachedPublished(eventId: string | null): Published | null {
   try { return JSON.parse(localStorage.getItem(`${CACHE}:${eventId ?? ''}`) || 'null'); } catch { return null; }
 }
