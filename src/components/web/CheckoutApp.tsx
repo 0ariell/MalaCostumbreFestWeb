@@ -10,7 +10,7 @@ import { clearCart, clearRef, getCart, rememberPendingOrder, getRef, importCheck
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { Field } from '@/components/ui/primitives';
 import { EVENT_CONTENT } from '@/config/event';
-import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
+import { ChapterRail, Check, ChoiceRow, Flyer, Moment, Pill, PillLink, Plate, WebPage, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { LoadingGlyph, LoadingState } from '@/components/ui/LoadingState';
@@ -447,7 +447,7 @@ function TransferPending({ orderId, info, onReported }: { orderId: string; info:
   const row = (label: string, value: string, copyable?: string) => (
     <div className="flex items-center justify-between gap-3 border-b border-black/10 px-5 py-3.5 last:border-0">
       <span className="min-w-0"><span className="muted block text-[13px]">{label}</span><b className="num block truncate text-[19px]">{value}</b></span>
-      {copyable && <button type="button" onClick={() => copy(copyable, label)} className="h-10 shrink-0 cursor-pointer rounded-full bg-black px-4 text-[14px] font-bold text-white">Copiar</button>}
+      {copyable && <button type="button" onClick={() => copy(copyable, label)} className={pillClass('dark', 'sm', 'shrink-0')}>Copiar</button>}
     </div>
   );
   return (

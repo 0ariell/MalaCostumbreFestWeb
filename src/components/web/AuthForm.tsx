@@ -7,7 +7,7 @@ import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
-import { Flyer, Pill, WebPage } from './ui';
+import { Flyer, Pill, WebPage, pillClass } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Turnstile, useTurnstile } from './Turnstile';
 
@@ -220,7 +220,7 @@ function AuthForm({ mode }: { mode: Mode }) {
           </Field>
         )}
         {mode === 'login' && view === 'form' && (
-          <button type="button" className="-mt-1 min-h-11 cursor-pointer self-start rounded-full border border-white/35 px-4 text-[15px] font-semibold text-white hover:bg-white/10" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
+          <button type="button" className={pillClass('outline', 'sm', '-mt-1 self-start')} onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
             Olvidé mi contraseña
           </button>
         )}
@@ -238,11 +238,11 @@ function AuthForm({ mode }: { mode: Mode }) {
 
       <div className="mt-8 border-t border-line pt-6 text-[16px] text-muted">
         {view === 'recover' ? (
-          <button type="button" className="min-h-11 cursor-pointer rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
+          <button type="button" className={pillClass('outline', 'sm')} onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</button>
         ) : mode === 'login' ? (
-          <>¿Primera vez? <a className="ml-2 inline-flex min-h-11 items-center rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" href={`/registro${location.search}`}>Creá tu cuenta</a></>
+          <>¿Primera vez? <a className={pillClass('outline', 'sm', 'ml-2')} href={`/registro${location.search}`}>Creá tu cuenta</a></>
         ) : (
-          <>¿Ya tenés cuenta? <a className="ml-2 inline-flex min-h-11 items-center rounded-full border border-white/35 px-4 font-semibold text-white hover:bg-white/10" href={`/login${location.search}`}>Ingresá</a></>
+          <>¿Ya tenés cuenta? <a className={pillClass('outline', 'sm', 'ml-2')} href={`/login${location.search}`}>Ingresá</a></>
         )}
       </div>
     </Shell>
@@ -326,7 +326,7 @@ function ResendInline({ email }: { email: string }) {
   if (!email) return null;
   return (
     <span className="mt-2 block">
-      <button type="button" className="min-h-11 cursor-pointer rounded-full border border-current/35 px-4 font-medium disabled:opacity-60" disabled={wait > 0} onClick={send}>
+      <button type="button" className={pillClass('outline', 'sm')} disabled={wait > 0} onClick={send}>
         {wait ? `Reenviar en ${wait} s` : 'Reenviar el mail de confirmación'}
       </button>
       {msg && <span role="status" className="mt-1 block text-[13px] text-muted">{msg}</span>}

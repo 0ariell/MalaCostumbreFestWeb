@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { money } from '@/lib/domain/money';
 import type { useTickets } from './useTickets';
 import { Icon } from '@/components/ui/Icon';
+import { pillClass } from './ui';
 
 /**
  * Barra de pago: aparece apenas hay algo elegido y queda fija abajo en toda la portada.
@@ -23,7 +24,7 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
           <span className="block text-[14px] text-muted">{count} {count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
         </p>
         <a href="/checkout" aria-disabled={closed || undefined} onClick={(e) => { if (closed) e.preventDefault(); }}
-          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-white px-7 text-[17px] font-bold text-black transition-colors hover:bg-chrome aria-disabled:bg-transparent aria-disabled:text-muted aria-disabled:ring-1 aria-disabled:ring-line-strong">
+          className={pillClass('solid', 'lg', 'shrink-0 aria-disabled:bg-transparent aria-disabled:text-muted aria-disabled:ring-1 aria-disabled:ring-line-strong')}>
           {closed ? 'Venta cerrada' : 'Pagar'} <Icon name="chevron" size={18} />
         </a>
       </div>

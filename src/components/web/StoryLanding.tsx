@@ -8,7 +8,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { withBoundary } from '@/lib/monitoring';
 import { useTickets, type Line } from './useTickets';
 import { remoteStore } from '@/lib/data/supabase/store';
-import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane } from './ui';
+import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane, pillClass } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
 import WebGateScreen from './WebGateScreen';
@@ -167,7 +167,7 @@ function EntryLoading({ error }: { error?: string }) {
         {error ? (
           <>
             <p className="mt-6 text-[17px] text-chrome">No pudimos comprobar si la web está disponible.</p>
-            <button type="button" className="mt-5 min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10" onClick={() => location.reload()}>Reintentar</button>
+            <button type="button" className={pillClass('outline', 'sm', 'mt-5')} onClick={() => location.reload()}>Reintentar</button>
           </>
         ) : null}
       </div>
