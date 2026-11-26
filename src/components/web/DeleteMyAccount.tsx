@@ -5,7 +5,7 @@ import { report } from '@/components/ui/toast';
 import { api } from '@/lib/data';
 import { accounts } from '@/lib/data/supabase/accounts';
 import { blockerText } from '@/lib/domain/accounts';
-import { Pill } from './ui';
+import { Pill, pillClass } from './ui';
 
 /**
  * "Borrar mi cuenta" (Ley 25.326: derecho a borrar tus datos). Discreto, al final de Tus datos.
@@ -39,7 +39,7 @@ export function DeleteMyAccount({ userId, email }: { userId: string; email: stri
   return (
     <div className="flex flex-col items-start gap-2 border-t border-line pt-5">
       <button type="button" disabled={busy} onClick={() => void start()} aria-busy={busy || undefined}
-        className="cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-ink disabled:cursor-wait disabled:opacity-60">
+        className={pillClass('outline', 'sm', 'disabled:cursor-wait')}>
         {busy ? 'Un momento…' : 'Borrar mi cuenta'}
       </button>
       <Modal open={!!blocked} onClose={() => setBlocked('')} title="Todavía no podés borrar tu cuenta">
