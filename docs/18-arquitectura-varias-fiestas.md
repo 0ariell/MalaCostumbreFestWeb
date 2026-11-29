@@ -45,9 +45,9 @@ Distinguiría reserva, intento de pago, acreditación, emisión y devolución. U
 
 Para validar cada etapa, probar una fiesta sin venta, dos fechas que se suceden, última mesa con venta web y externa simultáneas, QR gratis con aforo ocupado, reintento de pago con respuesta perdida, seña reconocida después del cambio de portada y dispositivo que sincroniza después del cierre.
 
-## Implementación en la copia de trabajo
+## Implementación
 
-Las migraciones pendientes agregan la vigencia pública, el guardado parcial, los intentos de checkout, las fechas de compras por cuenta, el plano por fiesta, la oferta de venta y el estado reportado de dispositivos. Deben aplicarse en orden antes de activar el frontend y la función `crear-pago` que llaman a las nuevas operaciones. La suite SQL usa una base local descartable.
+Las migraciones de Supabase agregan la vigencia pública, el guardado parcial, los intentos de checkout, las fechas de compras por cuenta, el plano por fiesta, la oferta de venta y el estado reportado de dispositivos. La publicación aplica primero las migraciones, luego activa `crear-pago` y por último la web que llama a las nuevas operaciones. La suite SQL usa una base local descartable.
 
 - La oferta pública informa la primera tanda y el máximo de esa tanda. Los descuentos, límites personales y reservas se validan al crear la orden. Si el total difiere del confirmado en la pantalla, se revierte la reserva.
 - Los intentos de compra se guardan por cuenta y clave. Si Mercado Pago no devuelve un enlace a tiempo, la misma solicitud puede recuperar la reserva hasta su vencimiento. Una transferencia recupera el mismo vencimiento y datos bancarios que recibió la primera vez.
