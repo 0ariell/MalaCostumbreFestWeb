@@ -2,7 +2,7 @@
  * Varias fechas: las fechas a las que entra cada persona, crear una fecha nueva y subir su portada.
  * La base decide quién puede qué (my_events, owner_create_event y la carpeta "portadas").
  */
-import { supabaseKey, supabaseUrl } from '@/config/supabase';
+import { eventEnded, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type EventInfo, type Result, type Role } from '@/lib/domain/types';
 
@@ -10,6 +10,7 @@ export interface MyEvent {
   id: string;
   name: string;
   date: string;
+  endsAt?: string | null;
   venue: string;
   status: EventInfo['status'];
   cover: string | null;
@@ -37,6 +38,9 @@ export interface NewEventInput {
   name: string;
   /** ISO, hora argentina ya resuelta. */
   startsAt: string;
+  endsAt?: string;
+  web?: boolean;
+  showRemaining?: boolean;
   venue: string;
   address: string;
   capacity: number;
@@ -77,8 +81,8 @@ export function argentinaToIso(day: string, hhmm: string): string {
 }
 
 /** Una fecha está terminada cuando pasaron 18 h desde que empezó o la marcaron como finalizada. */
-export const isPast = (e: Pick<MyEvent, 'date' | 'status'>, now = Date.now()) =>
-  e.status === 'finalizado' || new Date(e.date).getTime() < now - 18 * 3600e3;
+export const isPast = (e: Pick<MyEvent, 'date' | 'status' | 'endsAt'>, now = Date.now()) =>
+  e.status === 'finalizado' || eventEnded(e.date, now, e.endsAt);
 
 /** Última lista de fechas de esta persona, guardada en el celular: "¿Qué fecha?" y la puerta se dibujan al instante. */
 export const MINE_CACHE = 'mc-fechas-cache';
@@ -89,7 +93,7 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
   const r = await rpc<any[]>('my_events', {});
   if (!r.ok) return r;
   const list: MyEvent[] = (r.value ?? []).map((e) => ({
-    id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
+    id: e.id, name: e.name ?? '', date: e.starts_at, endsAt: e.ends_at ?? null, venue: e.venue ?? '', status: e.status, cover: e.cover ?? null,
     capacity: Number(e.capacity) || 0, roles: (e.roles ?? []) as Role[],
     sold: e.sold == null ? null : Number(e.sold), quota: e.quota == null ? null : Number(e.quota),
     bar: e.bar !== false, door: e.door !== false, web: e.web !== false, showRemaining: e.show_remaining === true,
@@ -153,9 +157,9 @@ export const events = {
     return rpc<string>('owner_create_event', {
       p_from: from,
       p_data: {
-        name: input.name.trim(), starts_at: input.startsAt, venue: input.venue.trim(), address: input.address.trim(),
+        name: input.name.trim(), starts_at: input.startsAt, ends_at: input.endsAt, venue: input.venue.trim(), address: input.address.trim(),
         capacity: input.capacity, min_age: input.minAge, doors_open: input.doorsOpen.trim(), cover: input.cover,
-        bar_enabled: input.bar, door_enabled: input.door,
+        bar_enabled: input.bar, door_enabled: input.door, web_hidden: input.web === false, show_remaining: input.showRemaining === true,
       },
       p_copy: copy,
     });
@@ -220,8 +224,8 @@ export function hourOf(iso: string): string {
   return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).format(d);
 }
 /** "2026-11-27": el día de la noche en hora argentina (para el campo "Día"; la hora va aparte). */
-export function dayOf(iso: string): string {
-  const d = nightOf(iso);
+export function dayOf(iso: string, calendarDay = false): string {
+  const d = calendarDay ? new Date(iso) : nightOf(iso);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ }).format(d);
 }

@@ -5,11 +5,21 @@
  */
 import { PUBLIC_EVENTS_KEY, eventEnded, slugOf, supabaseKey, supabaseUrl, type PublicEventLite } from '@/config/supabase';
 
+import type { HomeEvent } from '@/lib/domain/publicHome';
+
 export interface PublicEvent extends PublicEventLite { name: string; venue: string; status: string; cover: string | null }
+
+let homeEvents: PublicEvent[] | undefined;
+export function setHomeEvents(events: HomeEvent[]) {
+  homeEvents = events.map(({ id, name, venue, status, slug, starts_at, cover }) => ({
+    id, name, venue, status, slug, startsAt: starts_at, cover: cover ?? null,
+  }));
+}
 
 let inflight: Promise<PublicEvent[] | null> | null = null;
 
 export function publicEvents(): Promise<PublicEvent[] | null> {
+  if (homeEvents) return Promise.resolve(homeEvents);
   inflight ??= (async () => {
     try {
       const since = new Date(Date.now() - 18 * 3600e3).toISOString();

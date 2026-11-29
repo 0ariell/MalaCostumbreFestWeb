@@ -13,18 +13,37 @@ async function authed(): Promise<string | null> {
   return auth.accessToken();
 }
 
+// Se guarda una huella en la pestaña, nunca el DNI ni los datos del comprador.
+const ATTEMPT_KEY = 'mc-checkout-attempt';
+let attempt: { fingerprint: string; id: string } | undefined;
+async function checkoutAttempt(payload: object) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+  const fingerprint = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  let saved = attempt;
+  try { saved ??= JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || 'null'); } catch { /* almacenamiento no disponible */ }
+  attempt = saved?.fingerprint === fingerprint ? saved : { fingerprint, id: crypto.randomUUID() };
+  try { sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt)); } catch { /* se conserva en memoria */ }
+  return attempt.id;
+}
+
 export const payments = {
   async startCheckout(input: PurchaseInput): Promise<Result<CheckoutStart>> {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     try {
+      const payload = { eventId: activeEventId, items: input.items, buyer: input.buyer, promoterCode: input.promoterCode, coupon: input.couponCode, method: input.method, vibe: input.vibe, salesLinkToken: input.salesLinkToken, expectedTotal: input.expectedTotal };
+      const id = await checkoutAttempt(payload);
       const res = await fetch(`${supabaseUrl}/functions/v1/crear-pago`, {
         method: 'POST',
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: activeEventId, items: input.items, buyer: input.buyer, promoterCode: input.promoterCode, coupon: input.couponCode, method: input.method, vibe: input.vibe, salesLinkToken: input.salesLinkToken }),
+        body: JSON.stringify({ ...payload, attemptId: id }),
         signal: AbortSignal.timeout(30000),
       });
       const data = await res.json().catch(() => ({}));
+      if ((data.expired || (res.ok && (data.free || data.transfer))) && attempt?.id === id) {
+        attempt = undefined;
+        try { sessionStorage.removeItem(ATTEMPT_KEY); } catch { /* almacenamiento no disponible */ }
+      }
       if (!res.ok || !(data.initPoint || data.free || data.transfer)) return fail(data.error || 'No pudimos iniciar el pago. Probá de nuevo.');
       if (data.free || data.transfer) void remoteStore.refresh(true);
       const t = data.transfer;

@@ -58,20 +58,20 @@ export function pickPreviewEvent(list: PreviewEvent[], fecha: string | null): Pr
 }
 
 /** Texto compartido por el Worker y la pestaña: siempre la noche de la fecha seleccionada. */
-export function eventMetadata(ev: Pick<PreviewEvent, 'starts_at' | 'venue'>, brand?: MetadataBrand): { title: string; description: string } {
+export function eventMetadata(ev: Pick<PreviewEvent, 'starts_at' | 'venue'>, brand?: MetadataBrand, selling = true): { title: string; description: string } {
   const day = parts(ev.starts_at);
   const when = `${day.charAt(0).toUpperCase()}${day.slice(1)} en ${ev.venue}.`;
   const name = brand?.name ?? 'Mala Costumbre';
   const description = brand?.description ?? 'Mala Costumbre by TTF. Reggaetón, perreo y bellakeo.';
   return {
     title: [name, dm(ev.starts_at, '/'), ev.venue].filter(Boolean).join(' · '),
-    description: `${description ? `${description} ` : ''}${when} Entradas online.`,
+    description: `${description ? `${description} ` : ''}${when}${selling ? ' Entradas online.' : ''}`,
   };
 }
 
 /** Título, descripción e imagen de la vista previa con la fecha y el lugar de esa noche (y su portada, si tiene). */
-export function eventPreview(html: string, ev: PreviewEvent, brand?: MetadataBrand): string {
-  const metadata = eventMetadata(ev, brand);
+export function eventPreview(html: string, ev: PreviewEvent, brand?: MetadataBrand, selling = true): string {
+  const metadata = eventMetadata(ev, brand, selling);
   const cover = typeof ev.settings?.cover === 'string' && /^https:\/\//.test(ev.settings.cover) ? ev.settings.cover : undefined;
   return replaceMetadata(html, metadata, cover ?? brand?.shareImage);
 }

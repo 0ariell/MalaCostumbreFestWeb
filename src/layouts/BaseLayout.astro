@@ -91,7 +91,10 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
         let sandbox = false;
         try { sandbox = !!localStorage.getItem('mc-prueba'); } catch (e) { /* sin almacenamiento */ }
         // En la fiesta de prueba no hay cuenta regresiva.
-        const runtimeAllowed = sandbox || runtimePath === '/'
+        // El resultado de una orden se autentica por separado y pertenece a su compra.
+        const order = new URLSearchParams(location.search).get('orden');
+        const orderResult = runtimePath === '/checkout' && order && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(order);
+        const runtimeAllowed = sandbox || orderResult || runtimePath === '/'
           || ['/login', '/registro', '/restablecer'].includes(runtimePath)
           || /^\/(panel|staff|prueba)(\/|$)/.test(runtimePath);
         // Cortacircuito: una ruta permitida nunca consulta ni puede redirigirse a sí misma.

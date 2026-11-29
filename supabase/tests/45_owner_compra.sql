@@ -32,10 +32,12 @@ select pg_temp.check((select id is not null from orders where id=:'fourth'),'own
 
 select pg_temp.check(pg_temp.err(format('select create_order_for(%L,%L,%L,%L)',:'buyer',:'ev',:'vip',:'details')) like 'Podés comprar hasta 2%','metadata owner no da privilegios');
 select pg_temp.check(pg_temp.err(format('select create_order_for(%L,%L,%L,%L)',:'buyer',:'ev',:'free',:'details')) like 'El QR gratis es uno por persona%','cliente conserva tope gratis');
-update events set status='finalizado' where id=:'ev';
+update events set status='pausada' where id=:'ev';
 select create_order_for(:'owner',:'ev',:'vip',:'details') as closed \gset
 select pg_temp.check((select id is not null from orders where id=:'closed'),'owner puede probar con venta cerrada');
 select pg_temp.check(pg_temp.err(format('select create_order_for(%L,%L,%L,%L)',:'buyer',:'ev','[{"ticket_type_id":"95000000-0000-0000-0000-000000000001","quantity":1}]',:'details')) like 'La venta no está abierta%','cliente no compra con venta cerrada');
+update events set status='finalizado' where id=:'ev';
+select pg_temp.check(pg_temp.err(format('select create_order_for(%L,%L,%L,%L)',:'owner',:'ev',:'vip',:'details')) = 'La fecha ya terminó.','ni el dueño puede iniciar una compra con la fecha terminada');
 update events set status='en_venta' where id=:'ev';
 -- Conservar otro owner: la regla del último dueño protege el acceso administrativo.
 insert into event_roles (event_id,user_id,role,active) values (:'ev',:'buyer','owner',true) on conflict (event_id,user_id,role) do update set active=true;

@@ -17,7 +17,6 @@
   // Datos públicos (los mismos que ya usa la web).
   "vars": {
     "SUPABASE_URL": "https://tdjcdjnonufvieicazxz.supabase.co",
-    "SUPABASE_KEY": "sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3",
-    "EVENT_ID": "d7138412-78d0-4091-831a-7864c674dc00"
+    "SUPABASE_KEY": "sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3"
   }
 }

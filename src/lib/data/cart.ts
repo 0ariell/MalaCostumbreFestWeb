@@ -7,7 +7,7 @@ import { activeEventId, realEventId } from '@/config/supabase';
 // Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra (la principal conserva el nombre de siempre).
 const PER_EVENT = activeEventId === realEventId ? '' : `:${activeEventId}`;
 const CART_KEY = `mc-cart${PER_EVENT}`;
-const REF_KEY = 'mc-ref';
+const REF_KEY = `mc-ref${PER_EVENT}`;
 const REF_DAYS = 7;
 
 export type Cart = Record<string, number>;
@@ -49,7 +49,7 @@ export const clearCart = () => { forgetPendingOrder(); setCart({}); };
  * Al ir a pagar a Mercado Pago el carrito se queda guardado (por si vuelve con "atrás"). Si paga y nunca vuelve al sitio,
  * después el carrito seguiría lleno: se anota qué compra se mandó a pagar para poder vaciarlo cuando ya esté pagada.
  */
-const PENDING_KEY = 'mc-pending-order';
+const PENDING_KEY = `mc-pending-order${PER_EVENT}`;
 export const rememberPendingOrder = (orderId: string) => write('session', PENDING_KEY, orderId);
 export const pendingOrderId = (): string | null => { const v = read<string>('session', PENDING_KEY); return typeof v === 'string' && validId(v) ? v : null; };
 export function forgetPendingOrder() { try { sessionStorage.removeItem(PENDING_KEY); } catch { /* sin storage */ } }

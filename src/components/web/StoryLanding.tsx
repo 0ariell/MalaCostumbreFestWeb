@@ -35,8 +35,6 @@ const HeroMedia = lazy(() => extras().then((m) => ({ default: m.HeroMedia })));
 const FaqSection = lazy(() => extras().then((m) => ({ default: m.FaqSection })));
 const VisualPage = lazy(() => import('./VisualPage'));
 
-const isSucht = (venue: string) => /sucht/i.test(venue);
-const isVinicius = (venue: string) => /vinicius/i.test(venue);
 const EDITOR = isEditorPreview();
 
 /**
@@ -135,12 +133,12 @@ function StoryLanding() {
   useEffect(() => {
     if (!tk.load.ready) return;
     const identity = web.look.brand.identity;
-    const metadata = gateActive ? gateMetadata(identity) : eventMetadata({ starts_at: db.event.date, venue: db.event.venue }, identity);
+    const metadata = gateActive ? gateMetadata(identity) : eventMetadata({ starts_at: db.event.date, venue: db.event.venue }, identity, db.event.status === 'en_venta');
     document.title = metadata.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', metadata.title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', metadata.description);
-  }, [tk.load.ready, db.event.date, db.event.venue, gateActive, web.look.brand.identity]);
+  }, [tk.load.ready, db.event.date, db.event.venue, db.event.status, gateActive, web.look.brand.identity]);
   useEffect(() => {
     if (!tk.load.ready) return;
     // Las preguntas de siempre están en el HTML (index.astro); con algo publicado las arma React (PostSections).
@@ -340,7 +338,7 @@ function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layou
         <Countdown to={block.deadline ? `${block.deadline}:00-03:00` : ev.date} done={block.deadline ? 'Terminó la cuenta regresiva' : undefined} />
       </>;
       case 'details': return <NightStrip tk={tk} w={w} compact />;
-      case 'map': return isSucht(ev.venue) || isVinicius(ev.venue) ? <MapButton tk={tk} /> : null;
+      case 'map': return tk.db.settings.venuePlan ? <MapButton tk={tk} /> : null;
       case 'lineup': return artists.length ? <Suspense fallback={null}><LineupChapter artists={artists} /></Suspense> : null;
       case 'gallery': return w.ev.gallery.length ? <Suspense fallback={null}><GalleryChapter items={w.ev.gallery} /></Suspense> : null;
       case 'faq': return faq.length ? <Suspense fallback={null}><FaqSection items={faq} embedded /></Suspense> : null;
@@ -688,10 +686,9 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
           </ul>
         </section>
       )}
-      {/* El plano es el de Sucht: solo se muestra en esa sede (en otra fecha, como Vinicius, no corresponde). */}
-      {mesas.length > 0 && isSucht(tk.db.event.venue) && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
-      {/* En Vinicius, el plano entero con las mesas vivas, al final de la lista. */}
-      {mesas.length > 0 && isVinicius(tk.db.event.venue) && <ViniciusTables tables={tables} onPick={tk.closed ? undefined : pick} />}
+      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_sucht' && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
+      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_vinicius' && <ViniciusTables tables={tables} onPick={tk.closed ? undefined : pick} />}
+      {tk.db.settings.venuePlan?.layout === 'image' && <MapButton tk={tk} />}
       </ScrollPane>
     </>
   );
@@ -757,7 +754,7 @@ function Night({ tk, w, artists, faqOn }: { tk: Tk; w: WebLook; artists: WebLook
           : <ul data-reveal-list="">{artists.map((a) => <li key={a.id}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>)}
         <div className="flex flex-wrap gap-2">
           {instagram && <PillLink href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{instagram}</PillLink>}
-          {(isSucht(ev.venue) || isVinicius(ev.venue)) && <MapButton tk={tk} />}
+          {(tk.db.settings.venuePlan) && <MapButton tk={tk} />}
           {faqOn && <PillLink href="#preguntas" tone="outline" size="md">Preguntas</PillLink>}
         </div>
       </div>
@@ -799,8 +796,9 @@ function MapButton({ tk, label }: { tk: Tk; label?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(false);
   const [zoom, setZoom] = useState(false);
-  const vinicius = isVinicius(tk.db.event.venue);
-  const title = vinicius ? 'Mapa de Vinicius' : 'Mapa de Sucht';
+  const vinicius = tk.db.settings.venuePlan?.layout === 'legacy_vinicius';
+  const plan = tk.db.settings.venuePlan;
+  const title = tk.db.event.venue ? `Mapa de ${tk.db.event.venue}` : 'Mapa del lugar';
   useEffect(() => setMounted(true), []);
   // El diálogo va fuera de la tira de capítulos: si no, al abrirse la tira se desplaza y lo oculta.
   return (
@@ -811,7 +809,19 @@ function MapButton({ tk, label }: { tk: Tk; label?: string }) {
           <Flyer as="h2" size="md">{title}</Flyer>
           <Pill size="icon" tone="outline" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa"><Icon name="close" size={20} /></Pill>
         </div>
-        {vinicius ? <>
+        {plan?.layout === 'image' ? <div className="relative mx-auto w-fit">
+          <img src={plan.image} alt={title} className="block max-w-full" />
+          {plan.tables?.map((spot) => {
+            const line = tk.lines.find((l) => l.t.id === spot.ticketTypeId);
+            if (!line) return null;
+            return <button key={spot.ticketTypeId} type="button"
+              className="absolute grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-bg px-1 text-xs font-bold text-white ring-2 ring-chrome disabled:opacity-60"
+              style={{ left: `${spot.x}%`, top: `${spot.y}%` }} aria-pressed={line.q > 0}
+              disabled={tk.closed || (!line.q && tk.maxFor(line) < 1)} onClick={() => tk.change(line.t.id, line.q ? -line.q : 1)}>
+              {line.t.name}
+            </button>;
+          })}
+        </div> : vinicius ? <>
           <Pill tone="outline" size="head" aria-pressed={zoom} onClick={() => setZoom(!zoom)} className="mb-3">{zoom ? 'Ajustar a pantalla' : 'Ampliar plano'}</Pill>
           <div className="overflow-x-auto overscroll-contain rounded-[var(--radius-box)]" tabIndex={zoom ? 0 : undefined} role="region" aria-label="Plano de Vinicius">
             <div className={zoom ? 'w-[757px]' : 'w-full'}><ViniciusMap /></div>

@@ -1,3 +1,4 @@
+import { activeEventId } from '@/config/supabase';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
@@ -353,7 +354,7 @@ function Member({ profileId, self, organizers, picked = false, onPick, guest, gu
     setRemoveBusy(false);
     report(r, `${p.name} ya no está en el equipo de esta fecha`);
   }
-  const link = promoter && typeof location !== 'undefined' ? `${location.origin}/r/${promoter.slug}` : '';
+  const link = promoter && typeof location !== 'undefined' ? `${location.origin}/?fecha=${activeEventId}&r=${encodeURIComponent(promoter.slug)}` : '';
   const hasSettings = !!promoter || !self;
 
   return (

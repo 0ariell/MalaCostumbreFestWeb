@@ -27,8 +27,8 @@ export default function Evento() {
 function EventoForm() {
   const db = useDB();
   const { confirm, dialog } = useConfirm();
-  const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, minAge: db.event.minAge });
-  const st = useDraft({ ...db.settings });
+  const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), end: db.event.endsAt ? `${dayOf(db.event.endsAt, true)}T${hourOf(db.event.endsAt)}` : '', venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, minAge: db.event.minAge });
+  const st = useDraft({ ...db.settings, capComun: db.settings.sectorCapacity?.comun, capVip: db.settings.sectorCapacity?.vip });
   const last = useLastChange(db.event.id);
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
   const e = ev.draft;
@@ -40,13 +40,20 @@ function EventoForm() {
     if (!(Number(e.capacity) >= 1)) return report({ ok: false, error: 'El aforo tiene que ser de al menos 1 persona.' }, '');
     if (!(Number.isInteger(Number(e.minAge)) && Number(e.minAge) >= 0 && Number(e.minAge) <= 99)) return report({ ok: false, error: 'La edad mínima va como un número, por ejemplo 18.' }, '');
     if (e.doorsOpen && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(e.doorsOpen).trim())) return report({ ok: false, error: 'La apertura de puertas va como 00:30.' }, '');
-    const { day, hour, ...patch } = ev.changes();
+    const { day, hour, end, ...patch } = ev.changes();
     if (day !== undefined || hour !== undefined) {
       if (!e.day || !/^\d{2}:\d{2}$/.test(String(e.hour))) return report({ ok: false, error: 'Elegí el día y la hora.' }, '');
       const date = argentinaToIso(String(e.day), String(e.hour));
       if (!(await confirm({ title: '¿Cambiar el día o la hora?', text: 'Las entradas ya vendidas siguen valiendo para esta fecha. Avisale a quienes compraron: el mail de la entrada no se reenvía solo.', ok: 'Cambiar' }))) return;
       Object.assign(patch, { date });
     }
+    const endTime = e.end ? new Date(`${e.end}:00-03:00`) : null;
+    if (endTime && !Number.isFinite(endTime.getTime())) return report({ ok: false, error: 'Elegí un día y una hora de cierre válidos.' }, '');
+    const endsAt = endTime?.toISOString() ?? null;
+    if (endsAt && Date.parse(endsAt) <= Date.parse(argentinaToIso(e.day, e.hour))) {
+      return report({ ok: false, error: 'El cierre tiene que ser posterior al inicio.' }, '');
+    }
+    if (end !== undefined) Object.assign(patch, { endsAt });
     setBusy('ev');
     const ok = report(await api.updateEvent(patch), 'Evento actualizado');
     setBusy(null);
@@ -55,7 +62,11 @@ function EventoForm() {
   async function saveSettings() {
     if (st.changes().siteGateEnabled === true && !(await confirm({ title: '¿Cerrar la web al público?', text: 'Con la pantalla de espera activa nadie puede ver las entradas ni comprar hasta la fecha que elegiste. El equipo sigue entrando al panel.', ok: 'Activar pantalla de espera', danger: true }))) return;
     setBusy('st');
-    const ok = report(await api.updateSettings(st.changes()), 'Ajustes guardados');
+    const { capComun, capVip, ...patch } = st.changes();
+    if (capComun !== undefined || capVip !== undefined) {
+      patch.sectorCapacity = { comun: capComun, vip: capVip };
+    }
+    const ok = report(await api.updateSettings(patch), 'Ajustes guardados');
     setBusy(null);
     if (ok) st.saved();
   }
@@ -71,6 +82,7 @@ function EventoForm() {
             <Field label="Nombre"><input id="ev-name" className="input" value={e.name} onChange={(x) => ev.set({ name: x.target.value })} /></Field>
             <Field label="Día"><input id="ev-day" className="input num" type="date" value={e.day} onChange={(x) => ev.set({ day: x.target.value })} /></Field>
             <Field label="Hora de inicio" hint="Hora argentina. Antes de las 8 cuenta como madrugada de esa noche."><input id="ev-hour" className="input num" type="time" value={e.hour} onChange={(x) => ev.set({ hour: x.target.value })} /></Field>
+            <Field label="Fin de la noche" hint="Hora argentina. Al llegar, la portada pasa a la próxima fecha y se cierran las nuevas compras online. Si lo dejás vacío, se usan 18 horas desde el inicio."><input className="input num" type="datetime-local" value={e.end} onChange={(x) => ev.set({ end: x.target.value })} /></Field>
             <Field label="Lugar"><input id="ev-venue" className="input" value={e.venue} onChange={(x) => ev.set({ venue: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps."><input id="ev-address" className="input" value={e.address} onChange={(x) => ev.set({ address: x.target.value })} /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input id="ev-doors" className="input" value={e.doorsOpen} onChange={(x) => ev.set({ doorsOpen: x.target.value })} /></Field>
@@ -94,8 +106,8 @@ function EventoForm() {
             <Field label="Reserva durante el pago (min)"><input id="st-res" className="input num" type="number" min={5} value={s.reservationMinutes} onChange={(x) => st.set({ reservationMinutes: Number(x.target.value) })} /></Field>
             <Field label="Límite para transferir (horas antes)"><input id="st-tr" className="input num" type="number" min={0} value={s.transferDeadlineHours} onChange={(x) => st.set({ transferDeadlineHours: Number(x.target.value) })} /></Field>
             <Field label="Completar señas hasta" hint="Hora límite para pagar el saldo de mesas y vouchers."><input id="st-deposit-due" className="input num" type="time" required value={s.depositDueTime ?? '04:00'} onChange={(x) => st.set({ depositDueTime: x.target.value })} /></Field>
-            <Field label="Lugares en la sala común" hint="Tope de personas del sector"><input id="st-cap-comun" className="input num" type="number" min={0} value={s.sectorCapacity?.comun ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, comun: Number(x.target.value) } })} /></Field>
-            <Field label="Lugares en el VIP" hint="Mesas + vouchers"><input id="st-cap-vip" className="input num" type="number" min={0} value={s.sectorCapacity?.vip ?? ''} onChange={(x) => st.set({ sectorCapacity: { ...s.sectorCapacity, vip: Number(x.target.value) } })} /></Field>
+            <Field label="Lugares en la sala común" hint="Tope de personas del sector"><input id="st-cap-comun" className="input num" type="number" min={0} value={s.capComun ?? ''} onChange={(x) => st.set({ capComun: Number(x.target.value) })} /></Field>
+            <Field label="Lugares en el VIP" hint="Mesas + vouchers"><input id="st-cap-vip" className="input num" type="number" min={0} value={s.capVip ?? ''} onChange={(x) => st.set({ capVip: Number(x.target.value) })} /></Field>
           </div>
           <h3 className="mt-5 text-[15px] font-semibold">Pago por transferencia</h3>
           <p className="text-[13px] text-muted">Sin alias, la web solo ofrece Mercado Pago. Con alias, el comprador elige y ustedes confirman en Ventas.</p>
@@ -109,6 +121,7 @@ function EventoForm() {
       </div>
       <FeaturesCard />
       <CoverCard />
+      <VenuePlanCard key={db.event.id} />
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
         <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>
@@ -203,4 +216,67 @@ function localDateTime(iso?: string | null) {
   if (Number.isNaN(date.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function VenuePlanCard() {
+  const plan = useDB((d) => d.settings.venuePlan);
+  const types = useDB((d) => d.ticketTypes).filter((t) => t.kind === 'mesa' && !t.archivedAt);
+  const [busy, setBusy] = useState(false);
+  const [selected, select] = useState('');
+  const draft = useDraft(plan?.layout === 'image' ? { image: plan.image, tables: plan.tables ?? [], remove: false } : { image: '', tables: [], remove: false });
+  const input = useRef<HTMLInputElement>(null);
+  const { image, tables } = draft.draft;
+
+  async function upload(file?: File) {
+    if (!file) return;
+    setBusy(true);
+    const result = await events.uploadCover(file);
+    if (result.ok) draft.set({ image: result.value, tables: [], remove: false });
+    else report(result, '');
+    setBusy(false);
+  }
+
+  async function save() {
+    setBusy(true);
+    if (report(await api.updateSettings({ venuePlan: image ? { layout: 'image', image, tables } : null }), 'Plano guardado')) draft.saved();
+    setBusy(false);
+  }
+
+  return <Card className="mt-4">
+    <CardTitle>Plano del lugar</CardTitle>
+    <p className="mb-3 text-sm text-muted">Subí una imagen. Para permitir reservas desde el plano, elegí una mesa y tocá su ubicación.</p>
+    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+    <div className="flex flex-wrap gap-2">
+      <Button variant="secondary" loading={busy} onClick={() => input.current?.click()}>{image ? 'Cambiar imagen' : 'Subir plano'}</Button>
+      {(image || plan) && <Button variant="ghost" disabled={busy} onClick={() => draft.set({ image: '', tables: [], remove: true })}>Quitar plano</Button>}
+      <Button variant="primary" disabled={busy || !draft.dirty} onClick={save}>Guardar plano</Button>
+    </div>
+    {image && <div className="mt-4 space-y-4">
+      <Field label="Mesa para ubicar"><select className="input" value={selected} onChange={(e) => select(e.target.value)}>
+        <option value="">Elegir mesa</option>
+        {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select></Field>
+      <button type="button" className="relative block max-w-md cursor-crosshair" aria-label="Ubicar la mesa en el plano" disabled={!selected}
+        onClick={(e) => {
+          if (e.detail === 0) return;
+          const box = e.currentTarget.getBoundingClientRect();
+          const x = Math.round((e.clientX - box.left) * 100 / box.width);
+          const y = Math.round((e.clientY - box.top) * 100 / box.height);
+          draft.set({ tables: [...tables.filter((t) => t.ticketTypeId !== selected), { ticketTypeId: selected, x, y }] });
+        }}>
+        <img src={image} className="block max-w-full" alt="Plano de la fecha" />
+        {tables.map((t) => <span key={t.ticketTypeId} style={{ left: `${t.x}%`, top: `${t.y}%` }} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-chrome px-2 py-1 text-xs font-bold text-black">{types.find((x) => x.id === t.ticketTypeId)?.name}</span>)}
+      </button>
+      {selected && <Field label="Posición manual (porcentaje desde el borde izquierdo y superior)">
+        <div className="flex gap-2">
+          {(['x', 'y'] as const).map((axis) => <input key={axis} className="input" type="number" aria-label={axis === 'x' ? 'Horizontal' : 'Vertical'} min={0} max={100} value={tables.find((t) => t.ticketTypeId === selected)?.[axis] ?? ''} onChange={(e) => {
+            const existing = tables.find((t) => t.ticketTypeId === selected) ?? { ticketTypeId: selected, x: 50, y: 50 };
+            const value = Math.max(0, Math.min(100, Number(e.target.value)));
+            draft.set({ tables: [...tables.filter((t) => t.ticketTypeId !== selected), { ...existing, [axis]: value }] });
+          }} />)}
+        </div>
+      </Field>}
+      {tables.some((t) => t.ticketTypeId === selected) && <Button variant="ghost" onClick={() => draft.set({ tables: tables.filter((t) => t.ticketTypeId !== selected) })}>Quitar posición de la mesa</Button>}
+    </div>}
+  </Card>;
 }

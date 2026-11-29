@@ -3,6 +3,7 @@ import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
+import { useEventOffer } from '@/lib/data/supabase/eventOffer';
 import { remoteStore } from '@/lib/data/supabase/store';
 
 export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
@@ -36,9 +37,16 @@ export function useTickets(preview = false) {
 
   const promoter = ref ? db.promoters.find((p) => p.slug === ref) : undefined;
   const promoterName = promoter ? db.profiles.find((p) => p.id === promoter.userId)?.name : undefined;
+  const offer = useEventOffer(db.event.id, owner || preview || !load.ready, db.batches);
   const lines = useMemo<Line[]>(
-    () => sellableTypes(db).map((t) => ({ t, b: activeBatch(db, t.id), all: batchesOf(db, t.id).filter((x) => x.quota > 0), q: cart[t.id] ?? 0 })),
-    [db, cart],
+    () => sellableTypes(db).map((t) => {
+      const all = batchesOf(db, t.id).filter((x) => x.quota > 0);
+      const current = offer?.get(t.id);
+      const local = current ? all.find((b) => b.id === current.batchId) : activeBatch(db, t.id);
+      const b = local && current ? { ...local, price: current.price, serviceFee: current.fee } : local;
+      return { t, b, all, q: cart[t.id] ?? 0 };
+    }),
+    [db, cart, offer],
   );
   // Una entrada que se agotó mientras estaba en el carrito ya no cuenta (ni figura como "gratis"): se puede sacar y no suma.
   const count = lines.reduce((a, l) => a + (l.b ? l.q : 0), 0);
@@ -47,7 +55,7 @@ export function useTickets(preview = false) {
   const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
-  const maxFor = (l: Line) => (l.b ? purchaseLimit(l.t, l.b, owner) : 0);
+  const maxFor = (l: Line) => (l.b ? (offer?.get(l.t.id)?.maxUnits ?? purchaseLimit(l.t, l.b, owner)) : 0);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
     if (!l || closed) return;

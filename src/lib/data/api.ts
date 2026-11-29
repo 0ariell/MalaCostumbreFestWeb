@@ -7,6 +7,7 @@ export interface PurchaseInput {
   promoterCode?: string;
   couponCode?: string;
   salesLinkToken?: string;
+  expectedTotal?: number;
   /** Plan 14: medio de pago (las compras gratis no lo usan). */
   method?: 'mp' | 'transferencia';
   /** ¿Cornudo o infiel? (opcional). */

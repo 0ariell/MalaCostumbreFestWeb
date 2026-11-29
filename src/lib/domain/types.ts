@@ -35,6 +35,7 @@ export interface EventInfo {
   id: ID;
   name: string;
   date: ISODate;
+  endsAt?: ISODate | null;
   venue: string;
   address: string;
   capacity: number;
@@ -257,7 +258,12 @@ export interface AuditEntry {
   detail: string;
 }
 
+export type VenuePlan =
+  | { layout: 'legacy_sucht' | 'legacy_vinicius' }
+  | { layout: 'image'; image: string; tables?: { ticketTypeId: string; x: number; y: number }[] };
+
 export interface Settings {
+  venuePlan?: VenuePlan | null;
   mpFeePct: number;
   reservationMinutes: number;
   transferDeadlineHours: number;

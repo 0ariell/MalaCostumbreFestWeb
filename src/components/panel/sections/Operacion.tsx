@@ -1,3 +1,4 @@
+import { listEventDevices, type EventDevice } from '@/lib/data/supabase/eventDevices';
 import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { useSession } from '@/lib/data';
 import { ownerOperations, type EventReminder, type IncidentSeverity, type OwnerIncident, type OwnerOperationsSnapshot } from '@/lib/data/supabase/ownerOperations';
@@ -24,6 +25,14 @@ export default function Operacion() {
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['event_incidents', 'event_reminders', 'orders', 'events'], () => { void load(); }, 60_000);
 
+  const [devices, setDevices] = useState<EventDevice[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const refresh = () => { void listEventDevices().then((rows) => { if (live) setDevices(rows); }, () => { if (live) setDevices(null); }); };
+    refresh();
+    const interval = window.setInterval(refresh, 30_000);
+    return () => { live = false; window.clearInterval(interval); };
+  }, []);
   const activeIncidents = useMemo(() => data?.incidents.filter((item) => !item.resolvedAt) ?? [], [data]);
   const pendingReminders = useMemo(() => data?.reminders.filter((item) => !item.completedAt && !item.cancelledAt) ?? [], [data]);
   const remSel = useSelection(pendingReminders.map((r) => r.id));
@@ -46,6 +55,16 @@ export default function Operacion() {
             <Stat label="Recordatorios activos" value={pendingReminders.length} sub={pendingReminders[0] ? `Próximo: ${dateTime(pendingReminders[0].remindAt)}` : 'Nada pendiente'} />
             <Stat label="Accesos a retirar" value={data.activeNonOwnerAccesses} sub={`${data.pendingInvitations} invitaciones pendientes`} />
           </StatGrid>
+          <Card className="mt-4">
+            <CardTitle>Sincronización de puerta y barra</CardTitle>
+            <p className="mb-3 text-sm text-muted">Último estado recibido. Un celular sin señal puede tener operaciones nuevas.</p>
+            {devices === null ? <p className="text-sm text-muted">No pudimos consultar los dispositivos.</p>
+              : devices.length === 0 ? <p className="text-sm text-muted">Todavía no hay reportes de esta fiesta.</p>
+              : <ul className="divide-y divide-line">{devices.map((d, index) => <li key={`${d.area}:${d.device}:${index}`} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <span><b>{d.station || d.area}</b>{d.operator_name && ` · ${d.operator_name}`}</span>
+                <span className="text-muted">{d.pending ? `${d.pending} por revisar o subir` : d.confirmed_at ? `Cola confirmada · ${dateTime(d.confirmed_at)}` : 'Sin pendientes reportados'} · {dateTime(d.seen_at)}</span>
+              </li>)}</ul>}
+          </Card>
 
           {error && <ErrorState title="No pudimos actualizar la operación." message={error} retry={load} />}
 

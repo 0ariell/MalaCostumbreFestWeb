@@ -15,20 +15,24 @@ const LIST = [
   { id: 'e20', starts_at: '2099-11-21T02:00:00Z', venue: 'Sucht', settings: {} },
   { id: 'e27', starts_at: '2099-11-28T02:00:00Z', venue: 'Vinicius', settings: { cover: 'https://x.example/p.jpg' } },
 ];
-function db(gate = false, fail = false) {
+const SERVER_NOW = '2098-01-01T00:00:00Z';
+function db(gate = false, fail = false, brand: unknown = null, onlySecondGate = false, empty = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) throw new Error('caída');
-    if (url.includes('select=settings')) return Response.json([{ settings: gate ? { site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } : {} }]);
-    return Response.json(gate ? LIST.map((e) => ({ ...e, settings: { ...e.settings, site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } })) : LIST);
+    const date = new URL(url).searchParams.get('p_fecha');
+    const selected = date === '27-11' ? LIST[1] : LIST[0];
+    const settings = gate || (onlySecondGate && date === '27-11')
+      ? { ...selected.settings, site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' }
+      : selected.settings;
+    const event = empty ? null : { ...selected, settings, status: 'en_venta', ends_at: '2099-11-28T10:00:00Z' };
+    return Response.json({ brand, event, events: [], server_now: SERVER_NOW });
   }));
 }
 afterEach(() => vi.unstubAllGlobals());
 
 describe('worker de la portada', () => {
   it('usa la marca publicada para compartir y convierte sus imágenes locales en URLs absolutas', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('/rpc/web_public')
-      ? { marca: { identity: { name: 'Club & Norte', description: 'Noches de Norte', shareImage: '/brand/norte.webp' } } }
-      : LIST)));
+    db(false, false, { identity: { name: 'Club & Norte', description: 'Noches de Norte', shareImage: '/brand/norte.webp' } });
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();
     expect(html).toContain('<title>Club &amp; Norte · 20/11 · Sucht</title>');
     expect(html).toContain('Noches de Norte');
@@ -55,12 +59,17 @@ describe('worker de la portada', () => {
     expect(html).not.toMatch(/Vinicius|Sucht|27\/11|20\/11/);
   });
   it('la pantalla de espera es de cada fecha', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('select=settings')
-      ? [{ settings: {} }]
-      : [LIST[0], { ...LIST[1], settings: { site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' } }])));
+    db(false, false, null, true);
     expect(await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text()).not.toMatch(/Vinicius|27\/11/);
     expect(await (await worker.fetch(new Request('https://w.example/'), env())).text()).toContain('20/11 · Sucht');
   });
+  it('sin fiesta vigente conserva solamente la identidad de marca', async () => {
+    db(false, false, { identity: { name: 'Mala Costumbre' } }, false, true);
+    const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();
+    expect(html).toContain('<title>Mala Costumbre</title>');
+    expect(html).not.toMatch(/Sucht|20\/11/);
+  });
+
   it('si la base falla, responde la página tal cual', async () => {
     db(false, true);
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();

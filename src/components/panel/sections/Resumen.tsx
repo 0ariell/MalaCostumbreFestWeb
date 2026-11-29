@@ -1,3 +1,4 @@
+import { activeEventId } from '@/config/supabase';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CountUp } from '@/components/ui/CountUp';
 import { Star } from '@/components/ui/Star';
@@ -226,7 +227,7 @@ function ShareCard() {
   const promoter = db.promoters.find((p) => p.userId === user!.id);
 
   const [qr, setQr] = useState('');
-  const url = promoter ? `${location.origin}/r/${promoter.slug}` : '';
+  const url = promoter ? `${location.origin}/?fecha=${activeEventId}&r=${encodeURIComponent(promoter.slug)}` : '';
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   useEffect(() => {
     let active = true;
@@ -272,7 +273,7 @@ function ShareCard() {
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col">
         <LinkButton href="/panel/links" variant="primary">Armar compra por link</LinkButton>
         <Button variant="primary" onClick={share}><Icon name="share" size={18} />{canShare ? 'Compartir' : 'Copiar link'}</Button>
-        {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/r/${promoter.slug}`} target="_blank">Ver como cliente</LinkButton>}
+        {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/?fecha=${activeEventId}&r=${encodeURIComponent(promoter.slug)}`} target="_blank">Ver como cliente</LinkButton>}
       </div>
     </Card>
   );

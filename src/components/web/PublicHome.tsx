@@ -1,0 +1,134 @@
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { activeEventId, sandboxEventId, selectPublicHomeEvent, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { SITE_SEED, type SiteIdentity } from '@/config/siteIdentity';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { readPublicHome, type PublicHome as Home } from '@/lib/domain/publicHome';
+import { setHomeEvents } from '@/lib/data/supabase/publicEvents';
+import { isEditorPreview } from './webLook';
+
+export default function PublicHome() {
+  const [content, setContent] = useState<ReactNode>(null);
+  const [account, setAccount] = useState<ReactNode>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    let timer: number | undefined;
+    const date = new URLSearchParams(location.search).get('fecha');
+    const preview = isEditorPreview();
+    let snapshot: Home | undefined;
+    let nextEnd = Infinity;
+
+    async function mountEvent(id: string) {
+      selectPublicHomeEvent(id);
+      const url = new URL(location.href);
+      const slug = url.searchParams.get('r');
+      if (slug && !preview && !sandboxEventId) {
+        try {
+          const query = new URLSearchParams({ p_event: id, p_slug: slug });
+          const result = await fetch(`${supabaseUrl}/rest/v1/rpc/public_promoter_ref?${query}`, {
+            headers: { apikey: supabaseKey }, signal: AbortSignal.timeout(3000),
+          });
+          const canonical: unknown = result.ok ? await result.json() : null;
+          if (typeof canonical === 'string') url.searchParams.set('r', canonical);
+          else url.searchParams.delete('r');
+        } catch { url.searchParams.delete('r'); }
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+      const [{ default: Landing }, { default: AccountLink }] = await Promise.all([
+        import('./StoryLanding'), import('./AccountLink'),
+      ]);
+      if (!live) return;
+      setAccount(<AccountLink />);
+      setContent(<Suspense fallback={<LoadingState fullPage brand label="Cargando la fecha…" />}><Landing /></Suspense>);
+      if (!preview) void import('@/lib/analytics/track').then(({ startTracking }) => startTracking());
+    }
+
+    function schedule(home: Home, retry = false) {
+      window.clearTimeout(timer);
+      const until = home.event ? Date.parse(home.event.ends_at) - Date.parse(home.server_now) : Infinity;
+      if (!retry) nextEnd = Date.now() + until;
+      const delay = retry ? 15000 : Math.min(60000, Math.max(1000, until));
+      timer = window.setTimeout(refresh, delay);
+    }
+
+    let refreshing = false;
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const home = await readPublicHome(supabaseUrl, supabaseKey, date);
+        if (!live) return;
+        if (snapshot) {
+          if (snapshot.event?.id !== home.event?.id) return location.reload();
+          setError(false);
+          schedule(home);
+          return;
+        }
+        snapshot = home;
+        setHomeEvents(home.events);
+        if (home.event) await mountEvent(home.event.id);
+        else {
+          const { applyLook, lookFrom } = await import('./webLookFull');
+          if (!live) return;
+          const look = lookFrom({ marca: home.brand, fecha: null }, null);
+          applyLook(look);
+          setAccount(<a className="web-action account-enter-face" href="/mi-cuenta">Mis entradas</a>);
+          setContent(<ComingSoon identity={look.brand.identity} direct={!!date} />);
+        }
+        if (live) schedule(home);
+      } catch {
+        if (!live) return;
+        if (snapshot && contentReady) {
+          if (Date.now() >= nextEnd) setError(true);
+          schedule(snapshot, true);
+        } else setError(true);
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    const recheck = () => {
+      if (snapshot && document.visibilityState === 'visible') {
+        window.clearTimeout(timer);
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', recheck);
+    let contentReady = false;
+    const initial = preview || sandboxEventId ? mountEvent(activeEventId) : refresh();
+    void initial.then(() => { contentReady = true; }, () => { if (live) setError(true); });
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', recheck);
+    };
+  }, []);
+
+  const accountHost = document.querySelector('[data-home-account]');
+  return <>
+    {accountHost && account && createPortal(account, accountHost)}
+    {error ? (
+      <section className="mx-auto max-w-lg px-6 py-24 text-center" role="status">
+        <p>No pudimos cargar la portada.</p>
+        <button className="mt-4 min-h-11 underline" onClick={() => location.reload()}>Reintentar</button>
+      </section>
+    ) : content ?? <LoadingState fullPage brand identity={SITE_SEED.identity} label="Cargando la portada…" />}
+  </>;
+}
+
+function ComingSoon({ identity, direct }: { identity: SiteIdentity; direct: boolean }) {
+  return (
+    <section className="relative isolate grid min-h-[65svh] place-items-center overflow-hidden px-6 py-16 text-center">
+      <div className="smoke pointer-events-none absolute inset-0 -z-10 opacity-65" aria-hidden="true" />
+      <div>
+        {identity.coverLogo && <img className="mx-auto mb-8 w-[min(70vw,420px)]" src={identity.coverLogo} alt={identity.name} />}
+        <h1 className="flyer text-[clamp(3.25rem,12vw,9rem)] leading-[.88]">{direct ? 'Fecha no disponible' : 'Próximamente'}</h1>
+        {direct
+          ? <a className="mt-5 inline-flex min-h-11 items-center underline" href="/">Volver al inicio</a>
+          : <p className="mt-5 text-lg text-muted">Volvemos pronto.</p>}
+      </div>
+    </section>
+  );
+}
