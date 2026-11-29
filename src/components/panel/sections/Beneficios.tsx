@@ -30,6 +30,9 @@ export default function Beneficios() {
   const load = useCallback(async () => { const r = await benefits.list(); if (r.ok) { setList(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['benefits', 'benefit_links', 'orders'], () => { void load(); }, 30_000);
+  const hasAvailableLinks = (benefit: Benefit) => benefit.links.some((link) => !link.revoked && !link.redeemedAt);
+  const active = list?.filter(hasAvailableLinks) ?? [];
+  const history = list?.filter((benefit) => !hasAvailableLinks(benefit)) ?? [];
   return (
     <>
       <PageHeader title="Beneficios y premios" />
@@ -39,7 +42,14 @@ export default function Beneficios() {
           {error && !list ? <ErrorState message={error} retry={load} />
             : !list ? <SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-32" /><Skeleton className="h-32" /></SkeletonGroup>
             : !list.length ? <EmptyState title="Todavía no regalaron nada">Creá un beneficio y mandá los links por Instagram o WhatsApp.</EmptyState>
-            : list.map((b) => <BenefitCard key={b.id} b={b} onChange={load} />)}
+            : <>
+              {active.map((b) => <BenefitCard key={b.id} b={b} onChange={load} />)}
+              {!active.length && <EmptyState title="No quedan beneficios activos">Podés consultar los links que ya se canjearon o anularon en el historial.</EmptyState>}
+              {!!history.length && <details>
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold">Historial de beneficios ({history.length})</summary>
+                <div className="grid gap-4">{history.map((b) => <BenefitCard key={b.id} b={b} onChange={load} />)}</div>
+              </details>}
+            </>}
         </div>
       </div>
     </>
@@ -147,7 +157,7 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
   const { confirmDelete, dialog: deleteDialog } = useConfirmDelete();
   const claimed = b.links.filter((l) => l.claimedBy).length;
   const redeemed = b.links.filter((l) => l.redeemedAt).length;
-  const free = b.links.filter((l) => !l.claimedBy && !l.revoked);
+  const free = b.links.filter((l) => !l.claimedBy && !l.revoked && !l.redeemedAt);
   const copy = (text: string, msg: string) => { void navigator.clipboard?.writeText(text).then(() => toast(msg)).catch(() => undefined); };
   // Se eligen los que todavía se pueden anular o copiar (no anulados ni canjeados).
   const live = b.links.filter((l) => !l.revoked && !l.redeemedAt);
@@ -198,7 +208,7 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
             <span className="code mr-auto min-w-0 truncate text-xs">{l.token}</span>
             <span className="flex items-center gap-2">
               {l.revoked ? <Badge tone="bad">Anulada</Badge> : l.redeemedAt ? <Badge tone="ok">Canjeado</Badge> : l.claimedBy ? <Badge tone="warn">Reclamado</Badge> : <Badge>Libre</Badge>}
-              {!l.revoked && !l.claimedBy && <Button size="sm" variant="ghost" onClick={() => copyLinks([benefitLink(l.token)])}>Copiar</Button>}
+              {!l.revoked && !l.claimedBy && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={() => copyLinks([benefitLink(l.token)])}>Copiar</Button>}
               {!l.revoked && !l.redeemedAt && <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: '¿Anular este link?', text: 'Quien lo tenga ya no va a poder reclamar el beneficio.', ok: 'Anular', danger: true }) && report(await benefits.revoke(l.id), 'Link anulado')) onChange(); }}>Anular</Button>}
             </span>
           </ListRow>

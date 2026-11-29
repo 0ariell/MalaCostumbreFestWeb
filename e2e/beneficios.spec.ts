@@ -111,3 +111,21 @@ test('dueño: regala una tanda puntual (sin consumo)', async ({ page, context })
   await page.getByRole('button', { name: /Crear y copiar/ }).click();
   await expect.poll(() => body.p_batch).toBe(batch);
 });
+
+test('una mesa canjeada sale de los premios disponibles y queda en el historial', async ({ page, context }) => {
+  await login(context, 'cliente');
+  await install(page, { persona: 'cliente', latency: 0 });
+  let redeemedAt: string | null = null;
+  await page.route(/rest\/v1\/benefit_links\?/, (r) => r.fulfill(json([{
+    id: 'mesa-link', redeemed_at: redeemedAt, revoked: false,
+    benefits: { title: 'Regalo', kind: 'entrada', quantity: 1, ticket_types: { name: 'Mesa Norte' } },
+  }])));
+  await page.route(/rpc\/redeem_benefit/, (r) => { redeemedAt = new Date().toISOString(); return r.fulfill(json({ ok: true })); });
+  await page.goto('/premios');
+  await page.getByRole('button', { name: 'Canjear premio' }).click();
+  await expect(page.getByRole('button', { name: 'Canjear premio' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Mesa Norte/ })).toBeHidden();
+  await page.getByText('Historial de premios (1)', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Mesa Norte/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver mi QR' })).toBeVisible();
+});
