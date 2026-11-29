@@ -11,7 +11,8 @@ import { api } from '@/lib/data';
 import { Icon } from '@/components/ui/Icon';
 import { MemberHeader, MemberEmptyState } from './MemberUI';
 import { isResumable, PendingPurchase } from './PendingPurchase';
-import { NightPicker, usePublicEvents } from './NightPicker';
+import { purchaseEvents, type PurchaseEvent } from '@/lib/data/supabase/purchaseEvents';
+import { eventEnded, sandboxEventId } from '@/config/supabase';
 import { CountUp } from '@/components/ui/CountUp';
 import type { CSSProperties } from 'react';
 import { STATUS as ALL_STATUS, ORDER_STATUS_KEY } from '@/lib/domain/status';
@@ -45,19 +46,21 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
   const owned = db.tickets.filter((t) => t.ownerId === user.id && t.status !== 'anulada');
   const groupOf = (lead: Ticket) => owned.filter((t) => (t.passId ?? t.id) === lead.id || t.id === lead.id);
   const mine = owned.filter((t) => (t.passId ?? t.id) === t.id || !owned.some((x) => x.id === t.passId));
-  const active = mine.filter((t) => groupOf(t).some((x) => x.status === 'valida'));
-  const previous = mine.filter((t) => !groupOf(t).some((x) => x.status === 'valida'));
+  const ended = db.event.status === 'finalizado' || (!sandboxEventId && eventEnded(db.event.date, Date.now(), db.event.endsAt));
+  const isActive = (t: Ticket) => !ended && groupOf(t).some((x) => x.status === 'valida');
+  const active = mine.filter(isActive);
+  const previous = mine.filter((t) => !isActive(t));
   const orders = db.orders.filter((o) => o.buyerId === user.id).slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const reservations = orders.filter((o) => o.status === 'pagada' && (o.contractTotal ?? 0) > o.total + (o.balancePaid ?? 0));
   const pending = orders.filter((o) => o.status === 'pendiente');
   const deadline = new Date(Date.parse(db.event.date) - db.settings.transferDeadlineHours * 3600e3);
-  const canMove = Date.now() < deadline.getTime();
+  const canMove = !ended && Date.now() < deadline.getTime();
   const selected = active.find((t) => t.id === presentation);
   const selectedSecret = selected ? secrets[selected.id] || selected.qrSecret : '';
 
   function renderTicket(lead: Ticket, index = 0) {
     const group = groupOf(lead);
-    const remaining = group.filter((t) => t.status === 'valida').length;
+    const remaining = ended ? 0 : group.filter((t) => t.status === 'valida').length;
     const size = group.length;
     const splittable = group.filter((t) => t.id !== lead.id && t.status === 'valida').length;
     const type = db.ticketTypes.find((t) => t.id === lead.ticketTypeId);
@@ -76,12 +79,12 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
           <div className="flex flex-col gap-4 px-5 pt-5">
             <div className="member-pass-band -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 px-5 py-3">
               {brandName && <span className="display text-[11px]">{brandName}</span>}
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? 'Lista para entrar' : 'Usada'}</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? 'Lista para entrar' : usedAt ? 'Usada' : 'Finalizada'}</span>
             </div>
             <div><h3 className="flyer break-words text-[36px] leading-tight">{type?.name ?? 'Entrada'}</h3>{(batch?.name || type?.vip) && <p className="muted mt-1 text-xs">{[batch?.name !== type?.name ? batch?.name : '', type?.vip ? 'VIP' : ''].filter(Boolean).join(' · ')}</p>}<p className="muted mt-2 text-sm capitalize">{eventDate(db.event.date)} · {db.event.venue}</p></div>
           </div>
           <div className="flex flex-col items-center gap-3 px-4 py-5">
-            {!remaining ? <div className="grid min-h-40 w-full place-items-center rounded-[14px] bg-black/[.04] text-center"><div><p className="flyer text-[30px]">Ya entraste</p><p className="muted mt-2 text-sm">{usedAt && dateTime(usedAt)}</p></div></div>
+            {!remaining ? <div className="grid min-h-40 w-full place-items-center rounded-[14px] bg-black/[.04] text-center"><div><p className="flyer text-[30px]">{usedAt ? 'Ya entraste' : 'La fecha terminó'}</p><p className="muted mt-2 text-sm">{usedAt && dateTime(usedAt)}</p></div></div>
               : secret ? <><TicketQR ticketId={lead.id} secret={secret} size={240} /><Pill size="head" tone="dark" onClick={() => setPresentation(lead.id)}><Icon name="scan" size={18} />Mostrar QR</Pill><p className="muted text-center text-sm">Subí el brillo y mostralo en la puerta.</p></>
               : qrError ? <div role="alert" className="flex min-h-60 flex-col items-center justify-center gap-4 text-center"><p className="muted text-sm">No pudimos cargar este QR.</p><Pill size="sm" tone="dark" onClick={onRetryQR}>Reintentar QR</Pill></div>
               : <LoadingState label="Preparando tu QR…" className="loading-on-paper min-h-60 items-center text-center" />}
@@ -119,11 +122,37 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
     );
   }
 
-  // Varias fechas: cada noche muestra sus entradas (la que se está mirando se marca).
-  const nights = usePublicEvents({ id: db.event.id, date: db.event.date }, false);
+  const [pastDates, setHistory] = useState<PurchaseEvent[]>([]);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyRetry, setHistoryRetry] = useState(0);
+  useEffect(() => {
+    if (sandboxEventId) return;
+    const controller = new AbortController();
+    setHistoryError(false);
+    void purchaseEvents(controller.signal).then(
+      (dates) => {
+        if (controller.signal.aborted) return;
+        const url = new URL(location.href);
+        if (dates[0] && !url.searchParams.has('fecha') && !dates.some((date) => date.id === db.event.id)) {
+          url.searchParams.set('fecha', dates[0].id);
+          location.replace(url.href);
+          return;
+        }
+        setHistory(dates);
+      },
+      () => { if (!controller.signal.aborted) setHistoryError(true); },
+    );
+    return () => controller.abort();
+  }, [db.event.id, user.id, historyRetry]);
   return <WebPage wide className="member-page flex flex-col pb-8">
     <MemberHeader title="Mi cuenta" subtitle={`Hola, ${user.name.split(' ')[0]}`} />
-    {nights.length > 1 && <div className="-mt-2 mb-4"><p className="mb-2 text-sm text-muted">Tus entradas de la noche:</p><NightPicker list={nights} path="/mi-cuenta" /></div>}
+    {!!pastDates.length && <nav aria-label="Fechas de tus compras" className="mb-4 flex flex-wrap gap-2">
+      {pastDates.map((date) => <PillLink key={date.id} href={`/mi-cuenta?fecha=${date.id}${tab === 'compras' ? '#compras' : ''}`}
+        size="head" tone={date.id === db.event.id ? 'solid' : 'outline'} aria-current={date.id === db.event.id ? 'page' : undefined}>
+        {eventDate(date.starts_at)} · {date.venue || date.name}
+      </PillLink>)}
+    </nav>}
+    {historyError && <button className="mb-4 self-start underline" onClick={() => setHistoryRetry((n) => n + 1)}>Reintentar historial de fiestas</button>}
     <div role="tablist" aria-label="Secciones de mi cuenta" className="member-tabs" style={{ '--tab': TABS.findIndex((t) => t.id === tab) } as CSSProperties}>{TABS.map((item, index) => <button key={item.id} id={`tab-${item.id}`} role="tab" type="button" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)} onKeyDown={(e) => {
       const next = e.key === 'ArrowRight' ? (index + 1) % 3 : e.key === 'ArrowLeft' ? (index + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1;
       if (next >= 0) { e.preventDefault(); selectTab(TABS[next].id); document.getElementById(`tab-${TABS[next].id}`)?.focus(); }

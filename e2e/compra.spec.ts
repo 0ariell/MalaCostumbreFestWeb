@@ -11,7 +11,7 @@ const type = (id: string, name: string, extra: Record<string, unknown>) => ({ id
 const batch = (id: string, typeId: string, extra: Record<string, unknown>) => ({ id, ticket_type_id: typeId, name: 'Tanda', sort_order: 1, price: 10000, service_fee: 0, quota: 50, sold: 0, reserved: 0, free: false, bar_credit: null, entry_until: null, max_per_dni: null, updated_at: now, ...extra });
 
 const CATALOG = {
-  id: EVENT, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: now,
+  id: EVENT, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', ends_at: new Date(Date.now() + 864e5).toISOString(), updated_at: now,
   settings: { transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120, sector_capacity: { comun: 300, vip: 100 } },
   ticket_types: [
     { ...type(ENTRADA, 'Entrada', {}), batches: [
@@ -92,9 +92,12 @@ test('transferencia: alias, monto y código; el comprador avisa y queda en revis
   await install(page, { persona: 'cliente', latency: 20 });
   let reported: string | null = null;
   let sent: Record<string, unknown> = {};
+  const attempts: unknown[] = [];
   await catalog(page, () => ({ status: 'pendiente', total: 200000, buyer_email: 'lucia@example.com', pay_method: 'transferencia', short_code: 'MC-48213', reserved_until: new Date(Date.now() + 7200e3).toISOString(), transfer_reported_at: reported }));
   await page.route(/functions\/v1\/crear-pago/, (r) => {
     sent = JSON.parse(r.request().postData() || '{}');
+    attempts.push(sent.attemptId);
+    if (attempts.length === 1) return r.fulfill({ status: 502, json: { error: 'Volvé a intentar.' }, headers: cors });
     return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ orderId: 'cccccccc-0000-0000-0000-0000000000f2', total: 200000, transfer: { code: 'MC-48213', total: 200000, reserved_until: now, alias: 'mala.costumbre.mp' } }) });
   });
   await page.route(/rpc\/report_transfer/, (r) => { reported = new Date().toISOString(); return r.fulfill({ status: 204, headers: cors, body: '' }); });
@@ -103,9 +106,15 @@ test('transferencia: alias, monto y código; el comprador avisa y queda en revis
   await page.screenshot({ path: 'test-results/checkout.png', fullPage: true });
   await page.getByRole('radio', { name: /Transferencia/ }).click();
   await page.check('#co-terms');
-  await page.getByRole('button', { name: /Reservar y transferir/ }).click();
+  const submit = page.getByRole('button', { name: /Reservar y transferir/ });
+  await submit.click();
+  await expect(page.getByText('Volvé a intentar.', { exact: true })).toBeVisible();
+  await submit.click();
   await expect(page.getByText('Transferí para confirmar')).toBeVisible();
   expect(sent.method).toBe('transferencia');
+  expect(sent.expectedTotal).toBe(200000);
+  expect(attempts[0]).toEqual(expect.any(String));
+  expect(attempts[0]).toBe(attempts[1]);
   expect(sent.vibe).toBe('cornudo');
   await expect(page.getByText('mala.costumbre.mp')).toBeVisible();
   await expect(page.getByText('MC-48213')).toBeVisible();
@@ -120,6 +129,13 @@ test('pago: una URL de rechazo no afirma "no se te cobró" si el servidor dice q
   // MP devolvió con estado=rechazado, pero el webhook ya confirmó la compra: manda el servidor.
   await catalog(page, () => ({ status: 'pagada', total: 39000, buyer_email: 'lucia@example.com', pay_method: 'mp', short_code: 'MC-00009', reserved_until: null, transfer_reported_at: null }));
   await page.route(/rpc\/my_ticket_secrets/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' }));
+  await page.route(/rest\/v1\/events/, (route) => {
+    const select = new URL(route.request().url()).searchParams.get('select');
+    if (select !== 'settings') return route.fallback();
+    return route.fulfill({ headers: cors, json: [{ settings: {
+      site_gate_enabled: true, site_gate_until: new Date(Date.now() + 864e5).toISOString(),
+    } }] });
+  });
   await page.goto('/checkout?orden=cccccccc-0000-0000-0000-0000000000f9&estado=rechazado');
   await expect(page.getByRole('heading', { name: /Estás\s*adentro/ })).toBeVisible();
   await expect(page.getByText(/No se te cobró nada/)).toHaveCount(0);

@@ -18,6 +18,7 @@ export function usePublicEvents(current: { id: string; date: string }, ready: bo
     void publicEvents().then((l) => {
       if (!live || !l) return;
       setList(l);
+      if (location.pathname === '/' || location.pathname === '/index.html') return;
       const go = (id: string) => location.replace(`${location.pathname}?fecha=${id}${location.hash}`);
       if (pendingWebSlug) { const hit = l.find((e) => e.slug === pendingWebSlug); if (hit && hit.id !== activeEventId) return go(hit.id); }
       if (ready && current.date && eventEnded(current.date) && l[0] && l[0].id !== current.id) return go(l[0].id);

@@ -1,3 +1,4 @@
+import { DeviceSync } from './DeviceSync';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import '@/styles/staff.css';
 import { useDB, useSession } from '@/lib/data';
@@ -228,6 +229,7 @@ export default function BarApp() {
         )}
       </>}
       menu={<>
+        {shift && <DeviceSync area="barra" station={station} pending={pending + review} online={online} operator={session.user?.id} />}
         <FullscreenItem />
         {shift?.id && <button type="button" className={MENU_ITEM} onClick={() => setPairing(true)}>Conectar un celular</button>}
         {shift && <button type="button" className={MENU_ITEM} onClick={() => setSalesOpen(true)}>Mis ventas</button>}

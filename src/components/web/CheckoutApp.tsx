@@ -1,3 +1,5 @@
+import { useEventOffer } from '@/lib/data/supabase/eventOffer';
+import { eventEnded } from '@/config/supabase';
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { flyerDate } from './NightPicker';
@@ -92,11 +94,14 @@ function CheckoutForm() {
     if (user) setF((x) => ({ ...x, name: x.name || user.name, dni: x.dni || user.dni, email: x.email || user.email }));
   }, [user]);
 
+  const offer = useEventOffer(db.event.id, !!reservation || roles.some((role) => role !== 'cliente'), db.batches);
   const items = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([typeId, q]) => {
     const t = db.ticketTypes.find((x) => x.id === typeId && (reservation ? !x.archivedAt && x.sellable !== false : isSellable(x)));
-    const b = t && activeBatch(db, t.id);
+    const current = offer?.get(typeId);
+    const local = t && (current ? db.batches.find((b) => b.id === current.batchId) : activeBatch(db, t.id));
+    const b = local && current ? { ...local, price: current.price, serviceFee: current.fee } : local;
     return t && b ? { t, b, q } : null;
-  }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db, reservation]);
+  }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db, reservation, offer]);
   const fullTotal = items.reduce((a, i) => a + (unitPrice(i.b) + unitFee(i.b)) * i.q, 0);
   const subtotal = items.reduce((a, i) => a + unitPrice(i.b) * i.q, 0);
   // El cupón se consulta al servidor (misma cuenta que al pagar) para mostrar el total real antes de pagar.
@@ -123,9 +128,9 @@ function CheckoutForm() {
   const count = items.reduce((a, i) => a + i.q, 0);
   // Volvió de Mercado Pago sin pagar: su compra anterior sigue reservando lugar y cupón hasta que venza.
   const pendingMine = user ? db.orders.filter((o) => o.buyerId === user.id && isResumable(o)) : [];
-  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= purchaseLimit(i.t, i.b, roles.includes('owner'))));
+  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= (offer?.get(id)?.maxUnits ?? purchaseLimit(i.t, i.b, roles.includes('owner')))));
   // Igual que el servidor: en pausa o borrador el equipo puede probar la compra; un evento finalizado no vende a nadie.
-  const saleClosed = db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
+  const saleClosed = (!!db.event.id && eventEnded(db.event.date, Date.now(), db.event.endsAt)) || db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
   const anyGroup = items.some((i) => groupOf(i) > 1);
@@ -151,6 +156,7 @@ function CheckoutForm() {
       method: allFree ? undefined : method,
       vibe: vibe ?? undefined,
       salesLinkToken: reservation?.token,
+      expectedTotal: total,
     }); } catch { setBusy(false); setError('No pudimos conectar. Revisá tu señal y probá de nuevo: no se te cobró nada.'); return; }
     if (!res.ok) {
       setBusy(false);

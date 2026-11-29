@@ -49,7 +49,8 @@ export function slugOf(iso: string): string {
   return `${p.find((x) => x.type === 'day')?.value}-${p.find((x) => x.type === 'month')?.value}`;
 }
 /** Una fiesta terminó cuando pasaron 18 h desde que empezó. */
-export const eventEnded = (startsAt: string, now = Date.now()) => new Date(startsAt).getTime() < now - 18 * 3600e3;
+export const eventEnded = (startsAt: string, now = Date.now(), endsAt?: string | null) =>
+  (endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + 18 * 3600e3) <= now;
 export function cachedPublicEvents(): PublicEventLite[] {
   if (typeof window === 'undefined') return [];
   try { const v = JSON.parse(localStorage.getItem(PUBLIC_EVENTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -84,7 +85,13 @@ function readWebEvent(): string | null {
 export const webEventId = readWebEvent();
 
 /** Evento provisionado; los permisos y consultas quedan limitados a él. */
-export const activeEventId = sandboxEventId ?? chosenEventId ?? webEventId ?? realEventId;
+export let activeEventId = sandboxEventId ?? chosenEventId ?? webEventId ?? realEventId;
+
+/** Se ejecuta en portada antes de cargar su catálogo, cuenta y analíticas. */
+export function selectPublicHomeEvent(id: string) {
+  activeEventId = id;
+  rememberWebEvent(id);
+}
 
 /** Cambia la fecha de este celular y recarga en `next` (los datos, permisos y colas son por fecha). */
 export function chooseEvent(id: string, next = '/panel') {

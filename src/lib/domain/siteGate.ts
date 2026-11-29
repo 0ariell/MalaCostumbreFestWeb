@@ -16,7 +16,7 @@ export function isSiteGateAllowedPath(pathname: string): boolean {
   const path = normalizeSitePath(pathname);
   return path === '/'
     // Páginas legales (arrepentimiento, términos, privacidad) y el QR de una entrada ya emitida: no se pueden cerrar.
-    || ['/login', '/registro', '/restablecer', '/arrepentimiento', '/terminos', '/privacidad', '/qr'].includes(path)
+    || ['/login', '/registro', '/restablecer', '/arrepentimiento', '/terminos', '/privacidad', '/qr', '/mi-cuenta'].includes(path)
     || /^\/(panel|staff|prueba)(\/|$)/.test(path);
 }
 

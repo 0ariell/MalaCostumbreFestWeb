@@ -19,8 +19,18 @@ const ev = (id: string, venue: string, starts: string, tt: string) => ({
 const EV20 = ev(E20, 'Sucht', day(2), 'aaaaaaa1-0000-0000-0000-00000000020a');
 const EV27 = ev(E27, 'Vinicius', day(9), 'aaaaaaa1-0000-0000-0000-00000000027a');
 
-async function twoNights(page: Page) {
+async function twoNights(page: Page, current = () => [EV20, EV27]) {
   await install(page, { latency: 20 });
+  await page.route(/rest\/v1\/rpc\/public_home/, (route) => {
+    const fecha = new URL(route.request().url()).searchParams.get('p_fecha');
+    const events = current().map((e) => ({
+      id: e.id, name: e.name, venue: e.venue, status: e.status, starts_at: e.starts_at, ends_at: day(10),
+      slug: new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })
+        .format(new Date(Date.parse(e.starts_at) - 8 * 3600e3)).replace('/', '-'),
+    }));
+    const event = fecha ? events.find((e) => e.id === fecha || e.slug === fecha) : events[0];
+    return route.fulfill({ json: { brand: null, event: event ?? null, events, server_now: new Date().toISOString() }, headers: cors });
+  });
   await page.route(/rest\/v1\/events\?/, (r) => {
     const u = new URL(r.request().url());
     const sel = u.searchParams.get('select') ?? '';
@@ -55,7 +65,7 @@ test('el link corto de una fecha abre esa noche aunque sea la primera visita', a
   await twoNights(page);
   const slug = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(EV27.starts_at).getTime() - 8 * 3600e3)) /* día de la noche */.replace('/', '-');
   await page.goto(`/?fecha=${slug}`);
-  await expect(page).toHaveURL(new RegExp(`fecha=${E27}`));
+  await expect(page).toHaveURL(new RegExp(`fecha=${slug}`));
   await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
 });
 
@@ -66,12 +76,28 @@ test('con una sola fecha no aparece el selector', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Elegí la noche' })).toHaveCount(0);
 });
 
-test('otra pestaña del mismo navegador (mail de confirmación, vuelta de Mercado Pago) sigue en la noche elegida', async ({ page, context }) => {
+test('la portada de otra pestaña sigue la fecha publicada por el backend', async ({ page, context }) => {
   await twoNights(page);
   await page.goto(`/?fecha=${E27}`);
   await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
   const other = await context.newPage();
   await twoNights(other);
   await other.goto('/');
-  await expect(other.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Vinicius');
+  await expect(other.getByRole('heading', { level: 1 }).filter({ visible: true }).first()).toContainText('Sucht');
+});
+
+test('la portada pasa a la siguiente fecha y termina en Próximamente', async ({ page }) => {
+  let events = [EV20, EV27];
+  await twoNights(page, () => events);
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page).toHaveTitle(/Sucht$/);
+  events = [EV27];
+  await page.clock.fastForward(61_000);
+  await expect(page).toHaveTitle(/Vinicius$/);
+  events = [];
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole('heading', { name: 'Próximamente' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mis entradas' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Elegí la noche' })).toHaveCount(0);
 });

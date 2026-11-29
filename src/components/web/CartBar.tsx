@@ -23,7 +23,7 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
           <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{total ? money(total) : 'Gratis'}</span>
           <span className="block text-[14px] text-muted">{count} {count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
         </p>
-        {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href="/checkout">Pagar <Icon name="chevron" size={18} /></PillLink>}
+        {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={`/checkout?fecha=${encodeURIComponent(tk.db.event.id)}`}>Pagar <Icon name="chevron" size={18} /></PillLink>}
       </div>
     </div>
   );

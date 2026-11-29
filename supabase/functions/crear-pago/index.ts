@@ -6,7 +6,7 @@
  *     - gratis (total 0): se confirma en el momento y se emiten las entradas;
  *     - transferencia: queda reservada (2 horas por defecto) y devuelve alias, monto y código;
  *     - Mercado Pago: arma el pago por el total exacto y devuelve el link.
- * Si Mercado Pago falla, la reserva se libera en el momento.
+ * Un reintento con la misma clave recupera la reserva hasta su vencimiento.
  */
 import { buildPreference, UUID_RE } from '../_shared/mp.ts';
 
@@ -51,42 +51,41 @@ Deno.serve(async (req) => {
   const user = await who.json() as { id: string };
 
   // 2. Orden
-  let input: { eventId?: string; items?: { ticketTypeId: string; quantity: number }[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel'; salesLinkToken?: string };
+  let input: { attemptId?: string; expectedTotal?: number; eventId?: string; items?: { ticketTypeId: string; quantity: number }[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel'; salesLinkToken?: string };
   try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }
   if (!input.eventId || !UUID_RE.test(input.eventId) || !Array.isArray(input.items) || !input.buyer) return json({ error: 'Pedido inválido.' }, 400, origin);
+  if (input.attemptId && !UUID_RE.test(input.attemptId)) return json({ error: 'Intento de compra inválido.' }, 400, origin);
   if (input.salesLinkToken && !UUID_RE.test(input.salesLinkToken)) return json({ error: 'Link de reserva inválido.' },400,origin);
   const buyer = { name: input.buyer.name, dni: input.buyer.dni, email: input.buyer.email, vibe: input.vibe === 'cornudo' || input.vibe === 'infiel' ? input.vibe : null };
-  const created = input.salesLinkToken ? await db('rpc/create_sales_link_order_for', {
-    p_user: user.id, p_token: input.salesLinkToken, p_buyer: buyer,
-  }) : await db('rpc/create_order_for', {
+  const created = await db('rpc/start_checkout_attempt', {
     p_user: user.id,
-    p_event: input.eventId,
-    p_items: input.items.slice(0, 20).map((i) => ({ ticket_type_id: i.ticketTypeId, quantity: i.quantity })),
-    p_buyer: buyer,
-    p_promoter_code: input.promoterCode || null,
-    p_coupon: input.coupon || null,
+    p_attempt: input.attemptId || crypto.randomUUID(),
+    p_request: {
+      event_id: input.eventId,
+      expected_total: input.expectedTotal ?? null,
+      items: input.items.slice(0, 20).map((i) => ({ ticket_type_id: i.ticketTypeId, quantity: i.quantity })),
+      buyer,
+      promoter_code: input.promoterCode || null,
+      coupon: input.coupon || null,
+      method: input.method === 'transferencia' ? 'transferencia' : 'mp',
+      sales_link_token: input.salesLinkToken || null,
+    },
   });
   if (!created.ok) return json({ error: (created.data as { message?: string })?.message || 'No se pudo crear la compra.' }, 400, origin);
-  const orderId = created.data as string;
-
-  const order = await db(`orders?id=eq.${orderId}&select=id,total,pay_method,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name))`);
+  const result = created.data as { orderId: string; free?: boolean; transfer?: unknown };
+  const orderId = result.orderId;
+  const order = await db(`orders?id=eq.${orderId}&select=id,total,status,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name))`);
   const o = (order.data as any[])?.[0];
   if (!o) return json({ error: 'No se pudo leer la compra.' }, 500, origin);
-  const cancel = () => db('rpc/confirm_mp_payment', { p_order: orderId, p_payment_id: null, p_status: 'cancelled', p_amount: 0, p_currency: 'ARS' });
-
-  // Gratis: sin pago, se emiten las entradas en el momento.
-  if (o.total === 0 && o.pay_method === 'gratis') {
-    const done = await db('rpc/confirm_free_order', { p_order: orderId });
-    if (!done.ok) { await cancel(); return json({ error: (done.data as { message?: string })?.message || 'No se pudo sacar el QR.' }, 400, origin); }
-    return json({ orderId, free: true, total: 0 }, 200, origin);
+  if (result.free && o.status === 'pagada') return json(result, 200, origin);
+  if (o.status === 'pagada') {
+    const target = origin && ALLOWED.has(origin) ? origin : SITE_URL;
+    return json({ orderId, initPoint: `${target}/checkout?orden=${orderId}` }, 200, origin);
   }
-
-  // Transferencia: queda reservada y se devuelven los datos para transferir.
-  if (input.method === 'transferencia') {
-    const t = await db('rpc/set_order_transfer', { p_order: orderId });
-    if (!t.ok) { await cancel(); return json({ error: (t.data as { message?: string })?.message || 'No se pudo reservar.' }, 400, origin); }
-    return json({ orderId, transfer: t.data, total: o.total }, 200, origin);
+  if (o.status !== 'pendiente' || !o.reserved_until || Date.parse(o.reserved_until) <= Date.now()) {
+    return json({ error: 'La reserva venció. Volvé a intentar para crear una nueva.', expired: true }, 409, origin);
   }
+  if (result.transfer) return json(result, 200, origin);
 
   // Fiesta de prueba: Mercado Pago se simula en la web (nunca un pago real).
   if (o.events?.is_sandbox) {
@@ -95,7 +94,7 @@ Deno.serve(async (req) => {
   }
 
   const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
-  if (!accessToken) { await cancel(); return json({ error: 'El pago con Mercado Pago todavía no está habilitado.' }, 503, origin); }
+  if (!accessToken) return json({ error: 'El pago con Mercado Pago todavía no está habilitado.' }, 503, origin);
 
   // 3. Pago en Mercado Pago
   const preference = buildPreference({
@@ -110,8 +109,6 @@ Deno.serve(async (req) => {
   }).catch(() => null);
   const pref = mp && mp.ok ? await mp.json() as { id: string; init_point: string } : null;
   if (!pref?.init_point) {
-    // Sin link de pago no tiene sentido retener el cupo.
-    await cancel();
     console.error('preferencia rechazada', mp?.status, mp ? await mp.text().catch(() => '') : 'sin respuesta');
     return json({ error: 'Mercado Pago no respondió. Probá de nuevo en un minuto.' }, 502, origin);
   }

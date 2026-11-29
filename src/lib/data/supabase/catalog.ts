@@ -102,9 +102,9 @@ async function rpc(fn: string, body: Record<string, unknown>, table = ''): Promi
 const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
-/** Todas las claves de ajustes del evento (plan 14 suma sectores, transferencia y apertura programada). */
-const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'qrRotationSeconds', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'saleOpensAt', 'goalMode', 'goalBasis', 'archivedTypes', 'siteGateEnabled', 'siteGateUntil', 'cover', 'barEnabled', 'doorEnabled', 'showRemaining', 'webHidden'] as const;
-const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge', 'status'] as const;
+/** Ajustes editables desde Datos del evento y Públicas. Los demás usan sus propias operaciones. */
+const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours', 'depositDueTime', 'sectorCapacity', 'transferAlias', 'transferHolder', 'transferBank', 'transferCbu', 'transferReservationMinutes', 'goalMode', 'goalBasis', 'siteGateEnabled', 'siteGateUntil', 'cover', 'barEnabled', 'doorEnabled', 'venuePlan'] as const;
+const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge', 'status', 'endsAt'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit'] as const;
@@ -126,20 +126,9 @@ export const catalog = {
   },
 
   async updateSettings(patch: Partial<Settings>): Promise<Result> {
-    const current = remoteStore.get().settings;
-    // Se manda el objeto completo: hay que incluir todas las claves conocidas para no borrar ninguna.
-    const settings = toRow({ ...current, ...patch }, SETTINGS_KEYS);
-    if (Object.values(settings).some((v) => typeof v === 'number' && !nonNegative(v))) return fail('Los ajustes no pueden ser negativos.');
-    const cap = (settings.sector_capacity ?? {}) as Record<string, unknown>;
-    if (Object.values(cap).some((v) => !nonNegative(v))) return fail('Los topes por sector no pueden ser negativos.');
-    if (settings.deposit_due_time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(settings.deposit_due_time))) return fail('La hora límite de las señas no es válida.');
-    if (settings.site_gate_until !== null && settings.site_gate_until !== undefined) {
-      const gateUntil = new Date(String(settings.site_gate_until));
-      if (Number.isNaN(gateUntil.getTime())) return fail('La fecha de reapertura no es válida.');
-      if (settings.site_gate_enabled && gateUntil.getTime() <= Date.now()) return fail('La fecha de reapertura tiene que ser futura.');
-    }
-    if (settings.site_gate_enabled && !settings.site_gate_until) return fail('Elegí cuándo vuelve a estar disponible la web.');
-    return done(await rest('PATCH', 'events', { id: `eq.${activeEventId}` }, { settings }));
+    const settings = toRow(patch, SETTINGS_KEYS);
+    if (!Object.keys(settings).length) return ok(undefined);
+    return rpc('patch_event_settings', { p_event: activeEventId, p_patch: settings });
   },
 
   async createTicketType(input: NewTicketType, first: NewBatch): Promise<Result> {

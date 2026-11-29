@@ -17,7 +17,7 @@ const TT = [
   { id: 'aaaaaaa1-0000-0000-0000-000000000002', event_id: EVENT, name: 'Entrada + Barra', kind: 'barra', description: 'Tu entrada con saldo para consumir en la barra.', people_per_unit: 1, bar_credit: 10000, max_per_order: 4, sort_order: 2, updated_at: iso(-1e6) },
 ];
 const BATCHES = TT.flatMap((t, i) => [1, 2, 3].map((n) => ({ id: `bbbbbbb${i}-0000-0000-0000-00000000000${n}`, ticket_type_id: t.id, name: `Tanda ${n}`, sort_order: n, price: (i ? 25000 : 15000) + n * 3000, service_fee: 1500, quota: 100, sold: n === 1 ? 92 : 0, reserved: 0, updated_at: iso(-1e6) })));
-const EVENT_ROW = { id: EVENT, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', settings: {}, updated_at: iso(-1e6) };
+const EVENT_ROW = { id: EVENT, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Av. Siempreviva 742', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', ends_at: iso(864e5), settings: {}, updated_at: iso(-1e6) };
 const ORDER = { id: 'cccccccc-0000-0000-0000-000000000001', event_id: EVENT, buyer_id: USERS.cliente.id, buyer_name: 'Lucía Fernández', buyer_dni: '40123456', buyer_email: 'lucia@example.com', channel: 'online', status: 'pagada', subtotal: 36000, fees: 3000, total: 39000, created_at: iso(-864e5), paid_at: iso(-864e5), created_by: USERS.cliente.id, updated_at: iso(-864e5) };
 const TICKETS = [0, 1].map((i) => ({ id: `dddddddd-0000-0000-0000-00000000000${i}`, order_id: ORDER.id, event_id: EVENT, ticket_type_id: TT[0].id, batch_id: BATCHES[0].id, owner_id: USERS.cliente.id, holder_name: i ? 'Sofía Fernández con un nombre larguísimo de verdad' : 'Lucía Fernández', holder_dni: i ? '41222333' : '40123456', status: 'valida', transfers: 0, updated_at: iso(-864e5) }));
 
@@ -40,6 +40,9 @@ export function install(page: Page, { persona = 'cliente', latency = 400, orderS
     if (p === '/auth/v1/user') return json(user);
     if (p === '/auth/v1/token') return json({ access_token: 'fake', refresh_token: 'fake-r', expires_in: 3600, user });
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+    if (p === '/rest/v1/rpc/public_home') return json({ brand: null,
+      event: { ...ev, slug: '20-11', ends_at: iso(864e5) }, events: [], server_now: iso() });
+    if (p === '/rest/v1/rpc/public_promoter_ref') return json(u.searchParams.get('p_slug'));
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
     if (p === '/rest/v1/rpc/refunds_pending') return json([]);

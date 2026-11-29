@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 const COPY_LABELS: { key: keyof CopyOptions; label: string; detail: string }[] = [
   { key: 'entradas', label: 'Entradas y precios', detail: 'Los mismos tipos, tandas, precios y cupos, sin ventas. Después los ajustás en Precios y entradas.' },
   { key: 'barra', label: 'Carta de la barra', detail: 'Productos, precios y costos.' },
-  { key: 'equipo', label: 'Equipo y públicas', detail: 'Los mismos accesos, con los mismos códigos y links personales. El equipo es uno solo para todas las fechas.' },
+  { key: 'equipo', label: 'Equipo y públicas', detail: 'Copia los accesos y códigos habilitados del equipo a esta fiesta.' },
   { key: 'comisiones', label: 'Comisiones y objetivos', detail: 'Las reglas de comisión y los premios por objetivo de las públicas.' },
   { key: 'bloqueados', label: 'Personas bloqueadas', detail: 'Tampoco van a poder comprar ni entrar a esta fecha.' },
 ];
@@ -20,13 +20,13 @@ export default function NuevaFecha() {
   const [step, setStep] = useState<1 | 2>(1);
   const [mine, setMine] = useState<MyEvent[] | null>(null);
   const [form, setForm] = useState(() => ({
-    name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', venue: db.event.venue, address: db.event.address,
+    name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', end: '', venue: db.event.venue, address: db.event.address,
     capacity: db.event.capacity || 400, minAge: db.event.minAge || 18, doorsOpen: db.event.doorsOpen || '',
   }));
   // "Crear otra fecha igual" desde el menú ⋯ de ¿Qué fecha? llega con ?desde=<fecha>.
   const desde = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('desde') : null;
   const [from, setFrom] = useState(desde || activeEventId);
-  const [copy, setCopy] = useState<CopyOptions>({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true });
+  const [copy, setCopy] = useState<CopyOptions>({ entradas: true, barra: true, equipo: Boolean(desde), comisiones: true, bloqueados: Boolean(desde) });
   // ¿Qué manejamos nosotros en esta fecha? En algunos lugares la barra (o la puerta) es del boliche.
   const [bar, setBar] = useState(true);
   const [door, setDoor] = useState(true);
@@ -74,11 +74,12 @@ export default function NuevaFecha() {
   }
 
   async function create() {
-    setBusy(true); setError('');
-    const r = await events.create(from, { ...form, startsAt, cover: cover.url, bar, door }, { ...copy, barra: copy.barra && bar });
+    setError('');
+    const end = form.end ? new Date(`${form.end}:00-03:00`) : null;
+    if (end && (!Number.isFinite(end.getTime()) || end.getTime() <= Date.parse(startsAt))) return setError('El fin de la noche tiene que ser posterior al inicio.');
+    setBusy(true);
+    const r = await events.create(from, { ...form, startsAt, endsAt: end?.toISOString(), cover: cover.url, bar, door, web, showRemaining }, { ...copy, barra: copy.barra && bar });
     if (!r.ok) { setBusy(false); setError(r.error); return; }
-    // Lo de la web se fija en la fecha nueva (si no, heredaría lo de la fecha de origen). Si falla, se cambia desde el menú ⋯.
-    await events.options(r.value, { web, showRemaining });
     chooseEvent(r.value, '/panel/estado');
   }
 
@@ -102,7 +103,8 @@ export default function NuevaFecha() {
             <Field label="Nombre" className="sm:col-span-2"><input className="input" value={form.name} onChange={(x) => set({ name: x.target.value })} autoComplete="off" /></Field>
             <Field label="Día"><input className="input num" type="date" required min={today} value={form.day} onChange={(x) => set({ day: x.target.value })} /></Field>
             <Field label="Hora de inicio" hint="Hora argentina. Antes de las 8 cuenta como madrugada de esa noche (27 a la 01:15 = sábado 28)."><input className="input num" type="time" required value={form.hour} onChange={(x) => set({ hour: x.target.value })} /></Field>
-            <Field label="Lugar"><input className="input" value={form.venue} onChange={(x) => set({ venue: x.target.value })} placeholder="Sucht" /></Field>
+            <Field label="Fin de la noche" hint="Hora argentina. Si se deja vacío se usan 18 horas desde el inicio."><input className="input num" type="datetime-local" value={form.end} onChange={(e) => set({ end: e.target.value })} /></Field>
+            <Field label="Lugar"><input className="input" value={form.venue} onChange={(x) => set({ venue: x.target.value })} placeholder="Nombre del lugar" /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input className="input num" value={form.doorsOpen} onChange={(x) => set({ doorsOpen: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps." className="sm:col-span-2"><input className="input" value={form.address} onChange={(x) => set({ address: x.target.value })} /></Field>
             <Field label="Aforo" hint="Personas"><input className="input num" type="number" inputMode="numeric" min={1} value={form.capacity} onChange={(x) => set({ capacity: Number(x.target.value) })} /></Field>
@@ -133,6 +135,10 @@ export default function NuevaFecha() {
             <ToggleRow label="Decir cuántas quedan" detail={showRemaining ? 'La tanda a la venta dice "Quedan N".' : 'La web no dice cuántas quedan.'} checked={showRemaining} onChange={setShowRemaining} />
           </div>
           <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2" aria-label="Plantillas para copiar">
+              <Button variant="secondary" onClick={() => setCopy({ entradas: true, barra: false, equipo: false, comisiones: false, bloqueados: false })}>Solo entradas</Button>
+              <Button variant="secondary" onClick={() => setCopy({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true })}>Operación completa</Button>
+            </div>
             {COPY_LABELS.filter((c) => c.key !== 'barra' || bar).map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
           </div>
           <p className="text-[14px] text-muted">La fecha nace en <b className="text-ink">borrador</b>: no aparece en la web hasta que abras la venta. Al crearla, el panel pasa a esta fecha y te muestra qué falta para vender.</p>

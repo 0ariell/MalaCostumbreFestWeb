@@ -25,7 +25,7 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
       <a href="/" data-web-home hidden={!identity.name && !identity.showMark} class="display flex min-h-11 min-w-0 items-center gap-2 text-[13px]" aria-label={identity.name ? `${identity.name}, inicio` : 'Inicio'}>
         <span data-web-brand class="flex min-w-0 items-center gap-2"><span hidden={!identity.showMark} data-web-mark><Star size={20} class="shrink-0 text-chrome drop-shadow-[0_0_8px_var(--color-violet)]" /></span><span hidden={!identity.name} data-web-name class="flyer truncate text-[17px] leading-none tracking-[.04em]">{identity.name}</span></span>
       </a>
-      <nav class="ml-auto flex shrink-0 items-center gap-5 text-sm" aria-label="Cuenta"><AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink></nav>
+      <nav class="ml-auto flex shrink-0 items-center gap-5 text-sm" aria-label="Cuenta">{props.home ? <span data-home-account></span> : <AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink>}</nav>
     </div>
   </header>
   <main id="contenido">
@@ -48,11 +48,12 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
     import { startTracking } from '@/lib/analytics/track';
     import { cachedPublished, fetchPublished, isEditorPreview, isEmptyPub, loadFull, type Published } from '@/components/web/webLook';
     import { activeEventId } from '@/config/supabase';
+    const home = !!document.querySelector('meta[data-home="true"]');
     const editor = isEditorPreview();
-    if (!editor) startTracking();
+    if (!editor && !home) startTracking();
     const show = (p: Published | null) => { void loadFull().then((m) => m.applyLook(m.lookFrom(p, activeEventId))); };
     const cached = cachedPublished(activeEventId);
-    if (!isEmptyPub(cached)) show(cached);
+    if (!home && !isEmptyPub(cached)) show(cached);
     // Se baja lo que hace falta solo si hay algo publicado (o había, para volver a la web de siempre).
     if (!editor && location.pathname !== '/') void fetchPublished(activeEventId).then((p) => { if (p && (!isEmptyPub(p) || !isEmptyPub(cached))) show(p); });
   </script>

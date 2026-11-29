@@ -11,7 +11,7 @@ const withOutside = TYPES.map((t) => (t.name === 'GASOLINA' ? { ...t, sold_outsi
 test('mesa vendida por fuera: en el mapa y en la lista figura vendida y no se puede elegir', async ({ page }) => {
   await install(page, { latency: 0 }); await realCatalog(page);
   await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill(json(withOutside.map(({ batches, ...t }) => t))));
-  await page.route(/rest\/v1\/events/, (r) => r.fulfill(json([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: {}, ticket_types: withOutside }])));
+  await page.route(/rest\/v1\/events/, (r) => r.fulfill(json([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: { venue_plan: { layout: 'legacy_sucht' } }, ticket_types: withOutside }])));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
