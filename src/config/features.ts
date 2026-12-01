@@ -1,5 +1,5 @@
 /**
- * Interruptores de etapas del plan maestro (docs/12-plan-maestro.md).
+ * Interruptores de etapas del plan maestro (docs/historico/12-plan-maestro.md).
  * Se prenden en la PR que completa cada etapa, nunca a mano en producción.
  */
 export const FEATURES = {
@@ -11,4 +11,4 @@ export const FEATURES = {
   legalReviewed: false,
 } as const;
 
-export const PLAN_URL = 'https://github.com/0ariell/MalaCostumbreFestWeb/blob/main/docs/12-plan-maestro.md';
+export const PLAN_URL = 'https://github.com/0ariell/MalaCostumbreFestWeb/blob/main/docs/historico/12-plan-maestro.md';

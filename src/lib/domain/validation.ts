@@ -1,5 +1,5 @@
 /**
- * Validaciones de formularios (docs/11-investigacion-ux.md §3).
+ * Validaciones de formularios (docs/historico/11-investigacion-ux.md §3).
  * Devuelven un mensaje que dice cómo arreglarlo, o '' si está bien.
  */
 

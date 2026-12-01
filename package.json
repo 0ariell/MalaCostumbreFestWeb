@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check": "astro check",
     "test:db": "scripts/test-db.sh",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "check:docs": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@astrojs/react": "7.0.0",

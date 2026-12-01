@@ -1,0 +1,209 @@
+# Registro de cambios en producción
+
+Todo lo que cambia en producción (Supabase, Edge Functions, Cloudflare, Mercado Pago, datos) se anota acá, lo más nuevo
+arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en [AGENTS.md](../../AGENTS.md) (regla 7).
+Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
+
+## Cambios
+- 2026-11-29 (PR #222, "Gestiona la web y las ventas por fiesta"): migraciones `20261129155613_portada_vigente`
+  (`public_home`: la base elige la próxima fiesta vigente), `…155632_ajustes_parciales_evento` (guardado parcial de
+  ajustes con bloqueo de fila), `…155637_intentos_checkout` (intentos de compra con clave), `…155643_historial_fiestas`,
+  `…155648_configuracion_por_fiesta` (planos por fiesta), `…155653_oferta_venta` (`event_sale_offer`) y
+  `…155659_estado_dispositivos`; `crear-pago` nueva versión; web y Worker que las usan. Detalle en
+  [docs/arquitectura/varias-fiestas.md](../arquitectura/varias-fiestas.md). Volver atrás: revertir el PR; las funciones
+  nuevas no las usa nada más; `crear-pago` a la versión anterior.
+- 2026-10-26 (misión RRPP, PR #154 todavía abierto): `20261026175708_rrpp_arreglos` aplicada en Supabase (pagos
+  simultáneos, cupón en comisión, privacidad, atribución, escalón mayor, listas, `promoter_public`). **El archivo de esa
+  migración está en la rama `0ariell/rrpp-sql`/`0ariell/rrpp`, no en `main`**: hay que traerlo (plan de escalado, F1.1).
+  Volver atrás: script probado en la misma rama.
+- 2026-11-25 (pedido del dueño, PR #219): mapa de mesas de Vinicius con estados al final del VIP (`ViniciusTables.tsx`), barra de
+  arriba nueva (marca en celular, Acceder chico con vidrio, capítulos en cápsula) y animaciones/carga/logo nuevo de Codex. Solo
+  interfaz. Publicado por Cloudflare desde main. Volver atrás: revertir el PR #219.
+- 2026-11-24 (pedido del dueño: revisión UX/UI del invitado). Reglamento "UX/UI para personas de afuera" en DESIGN.md; pantalla
+  del invitado con estados claros (sin acceso, sesión vencida, sin señal, fecha sin datos), sin menús que no puede usar, textos con
+  rótulo y unidad, "Así lo ve" del lado del dueño, pantalla de "mail sin acceso". `enviar-mails` v22: mail propio para invitados,
+  rol "Dueño", día de la noche en todos los mails. Solo interfaz y textos. Volver atrás: revertir el PR (y la versión 21 de la función).
+  Pendientes propuestos (SQL): personas adentro vs entradas usadas; separar gratis/regaladas de "vendidas" en `guest_view`.
+- 2026-11-24 (pedido del dueño: CRUD + archivar aparte). Aplicadas por el dueño desde el SQL Editor (el conector pedía una
+  confirmación que no llegaba): `20261124000100_borrar_como_accion` (owner_delete_event/ticket_type/batch/bar_product/benefit/goal:
+  solo dueños, auditadas, se niegan con ventas/cobros/historial; políticas de DELETE directo de tandas, carta y tipos en `using(false)`;
+  `my_events` suma deletable/delete_block) y `20261124000200_borrar_cuentas` (owner_remove_team_member, owner_cancel_invitation,
+  owner_account_deletable, anonymize_and_detach_user solo service role, cuenta "Cuenta eliminada" 00000000-…-dead bloqueada,
+  guarda del último dueño). Edge Function `borrar-cuenta` v1 (dueño o la propia persona; anonimiza y borra el login).
+  Revisión de seguridad independiente (Opus): 1 alto (usaba nombre/DNI del perfil como llave) y 2 medios, arreglados y probados.
+  Volver atrás: las funciones nuevas no las usa nada más; las políticas vuelven con `alter policy ... using (private.is_owner(event_id))`
+  (ver la versión original en `20261013135713`); `trg_profile_invitations` anterior en `20261014011402`. Lo borrado no vuelve.
+- 2026-11-23 (pedido del dueño): interruptores del invitado más específicos. `20261123191620_invitado_detalles`: columna
+  `guest_access.details` (ventas_plata, ingreso_hora, ingreso_puertas, barra_plata/pagos/productos/detalle, comp_nombre/dni/mail/tel),
+  `private.guest_access_of`, `owner_guest_set_access` (solo dueños, auditado), `guest_view`/`guest_buyers` solo envían lo prendido
+  (sin plata no hay montos; compradores sin datos personales salvo los prendidos; búsqueda solo en campos visibles). No había invitados
+  cargados. Volver atrás: funciones anteriores en `20261123184020_invitado.sql` (la columna queda).
+- 2026-11-23 (pedido del dueño): rol **invitado** (solo mira una fecha). `20261123183813_invitado_rol` (enum) y `20261123184020_invitado`:
+  tabla `guest_access` (interruptores ventas/ingreso/barra/compradores por persona y fecha, sin acceso directo), `guest_view`,
+  `guest_buyers`, `owner_guest_list`, `owner_guest_set_scopes` (solo dueños, auditado `invitado.permisos`); el invitado queda excluido
+  de catalog_visible, changes_ok, data_version, sync_markers, create_order_for, share_role y owner_create_event; al reactivarlo
+  arranca con todo apagado (disparador `event_roles_guest_reset`). Revisión de seguridad independiente (Opus): sin críticos ni altos.
+  Panel → Accesos del equipo → Invitado. Volver atrás: apagar el acceso de cada invitado; las funciones anteriores están en
+  `supabase/migrations` (solo se sumó 'invitado' a la exclusión de 'cliente').
+- 2026-11-23 (pedido del dueño): Editar la web v2 (investigación en `docs/editor-web.md`): esquema de la página, selección
+  preview↔panel, edición directa (compu), deshacer/rehacer, herencia marca→fecha, paleta desde imagen/color, "Qué cambia" antes
+  de publicar, hoja móvil, punto de enfoque, buscador de ajustes, borrador local con reintento. Solo interfaz. Volver atrás: revertir el PR.
+- 2026-11-23 (pedido del dueño): "Queda 1 QR disponible" en Vinicius era el tope por persona, no el stock. `20261123032633_quedan_reales`:
+  `catalog_batches` suma `remaining` (lugares reales) solo si la fecha tiene "Decir cuántas quedan"; la web con sesión lo usa
+  (`store.ts`). FREE VIP de Vinicius: tope 5 por persona (`ticket_types.max_per_order` 1→5, `batches.max_per_dni` 1→5).
+  Volver atrás: la versión anterior de `catalog_batches` es la misma sin `remaining` (y sin el join a events); topes en
+  Panel → Precios y entradas.
+- 2026-11-23: publicado el editor (Panel → Entradas y web → Editar la web, solo dueños) y la web que lee lo publicado
+  (`webLook.ts`, `WebExtras.tsx`, fuentes en `public/fonts`, vista previa por postMessage con `?editor=1`). Volver atrás: revertir el PR
+  o volver a una versión anterior desde Historial.
+- 2026-11-22 (pedido del dueño: editor de la web desde el panel). `20261122212320_editor_web`: tablas `web_content`
+  (borrador y publicado por alcance: 'marca' o id de fecha) y `web_versions` (historial), funciones `owner_web_get/save/publish/
+  discard/restore` (solo dueños, publicar auditado `web.publicar`) y `web_public` (lo publicado, para la web); carpeta pública `web`
+  (fotos/videos, suben solo dueños). Con las tablas vacías la web no cambia. `public/_headers`: img-src/media-src permiten
+  Supabase (la portada de Vinicius no se veía por esto) y frame-ancestors 'self' (vista previa del editor dentro del panel).
+  Volver atrás: las funciones nuevas no las usa nada más; para la web, borrar lo publicado con `owner_web_*` o revertir el PR.
+- 2026-11-22 (pedido del dueño): "una cosa, un lugar" (DESIGN.md): sin editor rápido en Entradas (la fila abre la hoja), venta
+  solo en Inicio, "cuántas quedan" solo en ⋯ de fechas, sin "Cambiar de fecha" repetido en el menú. Solo interfaz.
+- 2026-11-22 (pedido del dueño): estados con vocabulario único (`src/lib/domain/status.ts`, ver DESIGN.md): 13 etiquetas en vez de
+  40+ sinónimos. Solo textos. Volver atrás: revertir el PR.
+- 2026-11-22 (pedido del dueño): interruptores para todo sí/no (venta abierta en Inicio y en ⋯ de fechas, ventas de cada pública,
+  objetivos, producto disponible/se cuenta en la carta, acceso de cada persona, barra/puerta en Nueva fecha, avisos, seña en links),
+  con confirmación al apagar lo delicado. "Precios y entradas" rediseñada: tarjetas sin acordeón con tandas a la vista, estado real
+  (`typeState`), edición rápida de precio/cupo, hojas Editar entrada/tanda con un solo Guardar y "Avanzado", Nueva entrada con modelos
+  (general con tandas, mesa, voucher, QR gratis). Solo interfaz: mismas funciones de datos. Volver atrás: revertir el PR.
+- 2026-11-22 (pedido del dueño: revisión de menús): `20261122134508_fechas_cifras_y_opciones` (`my_events` suma recaudado
+  por entradas e "inside" = QR usados, solo dueños/organizadores; `owner_event_options` cambia web/cuántas quedan de una fecha sin
+  abrirla, auditado `evento.opciones`). Panel: menú del dueño por tarea (Ventas, Entradas y web, Equipo, Gente, La noche, La fecha,
+  Sistema), nombres unificados (Dueño, Venta cerrada, Terminada, Carta de la barra), barra inferior con Ingreso/Barra para staff,
+  buscador encuentra Fechas/Nueva fecha/Puesta en marcha, Datos del evento con un solo Guardar y Edad mínima. ¿Qué fecha?: menú ⋯
+  (abrir/cerrar venta con doble toque, web, cuántas quedan, copiar link, ver en la web, editar, crear otra igual), cifras en la
+  tarjeta y "Comparar fechas". Nueva fecha: ?desde= y preguntas de web/cuántas quedan. Volver atrás: revertir el PR (las funciones
+  nuevas no cambian datos).
+- 2026-11-20 (pedido del dueño): mostrar u ocultar fechas en la web. `20261120224936_fecha_visible_en_web`: `owner_set_web_visible`
+  (solo dueños, auditado `evento.web`) guarda `settings.web_hidden`; `my_events` devuelve `web`. Panel → ¿Qué fecha? → menú "⋯" de la tarjeta → "Ocultar/Mostrar en la web"
+  (el menú irá sumando opciones). La web y la vista previa no listan las ocultas y, si alguien tenía abierta una oculta, pasan a la
+  primera visible (salvo link con ?fecha=). La venta y el equipo no cambian. Volver atrás: prender el interruptor.
+- 2026-11-20 (pedido del dueño): **fiesta del 20/11 en Sucht cancelada por fuerza mayor.** Venta cerrada (`status` en_venta →
+  pausada, auditado `evento.estado`). Mail "Comunicado oficial: se cancela la fiesta del 20/11 en Sucht" (texto del comunicado,
+  estética de los mails de entradas) enviado por Resend desde entradas@, respuesta a hola@, a 143 personas en copia oculta
+  (todos los usuarios + compradores/titulares de Sucht, sin la dirección de prueba), en 3 tandas: entregadas. Pendiente:
+  reembolsar las 15 compras pagadas con plata ($470.000 en total). Volver atrás de la venta: Panel → Sucht → abrir la venta.
+- 2026-11-20 (pedido del dueño): "Mostrar cuántas quedan" (ajuste `settings.show_remaining`, Panel → Datos del evento →
+  Ajustes de venta). Prendido en Vinicius (auditado `evento.ajustes`): la tanda a la venta dice "Quedan N QR disponibles".
+  Volver atrás: apagar el ajuste en el panel.
+- 2026-11-20 (pedido del dueño): fecha de la noche. La del 27/11 (Vinicius) estaba en vie 27 01:15 (madrugada del jueves);
+  pasó a **sáb 28/11 01:15** (`events.starts_at`, auditado `evento.fecha`). Web, panel, staff y vista previa muestran "el día de
+  la noche" (antes de las 8 = noche anterior: "Vie 27/11", link `/fecha/27-11`); el formulario "Día + Hora" carga 01:15 como
+  la madrugada siguiente. Sucht (vie 20/11 23:00) no cambia: FREE PASS hasta sáb 21 02:30, señas hasta sáb 21 04:00.
+  Volver atrás: `update events set starts_at='2026-11-27 04:15+00'` y revertir el PR.
+- 2026-11-20 (pedido del dueño): "cerrá todas las cajas en 0". La única abierta era de la fiesta de PRUEBA (Thomas Orellana,
+  Barra 1, desde 21/10, 2 ventas de prueba): cerrada con `bar_shift_close` contado $0 (esperado $20.000 de prueba). No quedan
+  cajas abiertas; no había plata a cargo de públicas. Calendarios del panel estilizados (`global.css`, PR #192).
+- 2026-11-20 (pedido del dueño, avisado del riesgo legal: Disposición 954/2025 lo exige visible): se sacó el link "Botón de
+  arrepentimiento" del pie de la web (`WebLayout.astro`). La página `/arrepentimiento` y Panel → Compradores siguen andando.
+  Volver atrás: reponer el `<a href="/arrepentimiento">` en el pie.
+- 2026-11-20 (reclamo de Mayra, pública): `20261120045800_equipo_ve_borradores`. El equipo con acceso activo ve sus fechas en
+  borrador (antes solo dueños: con el 27/11 en borrador su panel quedaba vacío, "Falta tu código de venta"). La web sigue
+  sin listarlas. Volver atrás: `alter policy "eventos visibles"` sin `my_staff_events()` (ver `20261013205012`).
+- 2026-11-19 (pedido del dueño): fecha 27/11 (Vinicius) escondida de la web por ahora: `status` en_venta → borrador
+  (no se lista ni se sacan entradas; las 31 FREE VIP ya sacadas siguen valiendo). Volver: Panel → esa fecha → abrir la venta.
+- 2026-11-19 (pedido del dueño): regalos por tanda. `20261119202110_regalo_por_tanda`: `benefits.batch_id`, `create_benefit_v2`
+  (+tanda) y `redeem_benefit` usa esa tanda aunque no esté a la venta. Panel → Beneficios → "Tanda". Datos: MC-63903 y MC-73150
+  (3 General regaladas) pasaron a la tanda PASS con saldo $0 (no habían gastado; ajuste en `wallet_txns`), y los 5 links
+  pendientes de "LLENAR SUCHT" salen en PASS. Volver atrás: `update benefits set batch_id = null`; saldos con ajuste inverso.
+- 2026-11-19 (pedido del dueño): el aviso de prueba sale igual a uno real (💸, dos líneas, portada de la próxima fecha).
+  `20261119200336_aviso_prueba_completo` (solo `push_test`). Volver atrás: versión anterior en `20261119180524`.
+- 2026-11-19 (pedido del dueño): avisos más lindos. `20261119194710_avisos_mas_lindos` (solo `push_worker_batch`: título 💸/🎟️/🎁,
+  segunda línea con fecha y "llevás N entradas", portada como imagen) y `enviar-avisos` v2 (manda la imagen). La web
+  (`public/avisos-sw.js`) suma imagen grande, estrella blanca en la barra, botón "Ver ventas" y vibración. Que baje desde
+  arriba lo decide Android (ajuste "ventana emergente"; pasos en Panel → Avisos al celular).
+- 2026-11-19 (pedido del dueño): avisos al celular para dueños. Migración `20261119180524_avisos_al_celular` (tablas `push_subscriptions`,
+  `push_outbox`, `private.push_keys`; disparador `orders_push_aviso` que encola un aviso por compra pagada, también gratis y
+  regalos, y nunca frena la venta; cron `enviar-avisos` cada minuto) y Edge Function `enviar-avisos` v1 (web push con clave
+  VAPID generada por la función y guardada en la base; nadie la vio). Panel → Avisos al celular (solo dueños).
+  Probado con una compra que se deshizo. Volver atrás: `alter table orders disable trigger orders_push_aviso` y
+  `select cron.unschedule('enviar-avisos')`; los dueños pueden apagar los avisos en su celular.
+- 2026-11-19 (revisión general, pedido del dueño): `20261119151446_revision_general` (solo funciones): crear una fecha no reparte
+  lo copiado a otras fechas y toma el equipo vigente de las fechas abiertas; las tandas con horario se corren a la fecha nueva;
+  la conciliación prefiere pagos de su propia fiesta. Volver atrás: versiones anteriores en `20261119001031` y `20261118222800/703`.
+Los anteriores al 15/11 están en `HISTORIAL.md` ("Cambios en producción, archivo").
+- 2026-11-19 (pedido del dueño): fecha Vinicius ya en venta. La entrada "FREE VIP" (que el dueño había pasado al sector VIP)
+  pasó a `sector = 'comun'`: con el tope VIP en 0 no se podía sacar ("No quedan lugares en el VIP") y la web la mostraba en
+  una sección VIP aparte con Entradas vacía. Sigue marcada como VIP (`vip = true`). Probado con una compra que se deshizo.
+  Volver atrás: Panel → Precios y entradas → la entrada → Sector VIP (y subir el tope VIP en Datos del evento).
+- 2026-11-19 (pedido del dueño): fecha "Mala Costumbre X Vinicius" (27/11): entradas creadas a mano por SQL: FREE PASS (gratis,
+  ingreso toda la noche, 400 lugares, 1 por DNI) y QR de premio (no se vende, 20). Tope de sala 400 (sin VIP).
+  Probado en una transacción que se deshizo: la entrada gratis se saca bien. Sin barra (la maneja el lugar), con puerta.
+  `20261119001031_barra_y_puerta_por_fecha`: `owner_create_event` guarda `settings.bar_enabled/door_enabled` y no copia la
+  carta si no hay barra; `my_events` los devuelve. Panel, puerta y barra ocultan lo que la fecha no maneja.
+  Volver atrás: Panel → Datos del evento → "Qué manejamos en esta fecha" (prender Barra/Puerta).
+- 2026-11-18 (pedido del dueño): varias fechas. `20261118222703_qr_y_pagos_por_fecha`: un QR solo pasa en la puerta/barra de
+  su fiesta (la app manda `x-mc-evento`; sin encabezado vale solo la fiesta de esta noche); la conciliación y las
+  transferencias automáticas buscan la compra en todas las fechas reales y anotan el pago en la fiesta de la compra.
+  `20261118222800_nueva_fecha_y_equipo_compartido`: `owner_create_event`, `my_events`, equipo y públicas compartidos entre
+  fechas abiertas (disparadores `event_roles_share`/`promoters_share`), carpeta pública `portadas` (suben solo dueños).
+  Riesgo: un error en el disparador del equipo haría fallar un alta/baja de acceso. Volver atrás: `alter table ... disable
+  trigger event_roles_share / promoters_share`; las funciones de QR y conciliación anteriores están en las migraciones
+  `20261021200321`, `20261103050137` y `20261019180630`.
+- 2026-11-16 (pedido del dueño): entregadas las compras MC-71644 (Gasolina, 10 ingresos, $200.000 de consumo) y
+  MC-58678 (General, $10.000), con sus pagos MP originales. Correos confirmados como entregados por Resend.
+  Gasolina agotada; Rakata visible como vendida por fuera, manteniendo el bloqueo de compra.
+  A pedido del dueño, Rakata registra $250.000 cobrados por medio Otro en `outside_sales`; el inicio suma ese
+  importe una sola vez. Migración `20261116210849_cobros_ventas_por_fuera`, lectura/escritura solo dueño.
+  `20261116210856_reinvitar_acceso_inactivo` permite reutilizar una invitación aceptada o revocada al reinvitar
+  a alguien sin acceso activo. Conserva cuenta, código e historial; no reactiva a nadie hasta la acción del dueño.
+  `conciliar-auto` v5 recupera pagos MP aprobados sin webhook; `mp-webhook` v16 agrega diagnóstico de rechazos
+  sin exponer secretos. Riesgos, evidencia y vuelta atrás: `docs/ai/incidentes/2026-11-16-pagos.md`.
+- 2026-11-15 (pedido del dueño): `20261115032059_mesas_pago_completo`. Columna `ticket_types.allow_deposit` (por defecto
+  false = pago completo); `create_sales_link` rechaza señas si el producto no la admite y `create_sales_link_order_for`
+  no deja usar un link con seña viejo de un producto que ahora se paga completo. Las 17 mesas/vouchers quedaron en pago
+  completo. Se cambia en Panel → Precios y entradas → Configuración → Forma de pago. Volver atrás: marcar "Con seña".
+
+- 2026-11-17 (pedido del dueño): `20261117002229_pago_publica_en_consumo`.
+  - Agrega a `promoter_payouts` las columnas `method` (plata/consumo, por defecto plata) y `benefit_id`.
+  - Nueva función `owner_pay_promoter_credit`, solo dueños: mismo tope que el pago en plata, con auditoría `liquidacion.pago_consumo`.
+  - Crea un beneficio de saldo ya reclamado a nombre de la pública. Lo canjea en Mis beneficios y se carga en el QR de su entrada.
+  - Panel → Públicas → Marcar pagado → "Consumo en la barra".
+  - Volver atrás: la función nueva no la usa nada más; los pagos en plata no cambian.
+
+- 2026-11-18 (pedido del dueño): barra con un solo fernet. Se apagó "Fernet Branca" ($10.000, `active=false`) y queda
+  "Fernet con Coca" ($15.000), que había quedado prendido de la carta de prueba el 19/10. Sin ventas de barra todavía.
+  Volver atrás: Panel → Barra: carta y ventas → prender "Fernet Branca".
+  Ese día también se agregó a Combos "Fernet Branca + 4 Coca" a $120.000 (activo). Volver atrás: apagarlo en el mismo lugar.
+
+
+## Archivo (antes del 15/11/2026)
+- 2026-10-27 (sesión en la nube, pedido directo del dueño): secciones "Usuarios registrados" y "Analíticas de la web"
+  del panel (solo dueños). Migraciones `20261027185556_analiticas` (tabla `page_events` + `track_page_events` +
+  `site_analytics`) y `20261027185616_usuarios_registrados` (`registered_users`). Solo agregan; no tocan datos.
+  La web pública mide visitas/clics/scroll sin Google (src/lib/analytics). Volver atrás: sacar el `<script>` de
+  `WebLayout.astro` deja de medir; las funciones nuevas no las usa nada más.
+  Ese día también `20261027200555_usuarios_cornudos_infieles` (agrega "cornudo o infiel" a `registered_users`).
+- 2026-10-31 (pedido directo del dueño): tiempo real en todo el panel y apps de staff. `20261031074621_tiempo_real`:
+  disparador `zz_avisar_cambio` en 39 tablas que manda `realtime.send` al canal privado `cambios:<fiesta>` (solo el nombre
+  de la tabla; escucha el equipo, política `cambios_read`). `20261031074626_stock_en_vivo`: `bar_stock_left`.
+  Ojo: Realtime crea las tablas diarias de mensajes solo cuando hay alguien conectado; si nadie entra por días, el
+  primer panel que se abre las crea (comprobado). Volver atrás: el front sigue con su sondeo si no hay canal; los
+  avisos nunca hacen fallar un cambio.
+- 2026-11-03: `20261103043145_mp_detalle_transferencias` (columna `mp_payments.detail` + `recon_ingest`) y
+  `conciliar-auto` v2 guardan el detalle completo de las transferencias que entran (solo dueños). Hallazgo: entre
+  cuentas de Mercado Pago llega el CUIL y el mail de quien manda; desde un banco al CVU llega el CUIL de la cuenta
+  receptora (el dueño), sin el que manda ni el motivo, solo monto, hora y un ID de operación (e2e_id).
+- 2026-11-03: `20261103050137_transferencias_automaticas`: la conciliación (ahora cada 2 min) confirma sola las compras
+  por transferencia cuando entra una transferencia de Mercado Pago con el DNI (del CUIL) o el mail del comprador y el
+  mismo monto; `transfer_suggestions` sugiere el pago probable en el panel. Función `mp-reporte` (diagnóstico,
+  solo con la clave interna) y en Mercado Pago quedaron creadas las configuraciones de reportes de liquidaciones y
+  movimientos, sin programación automática. Volver atrás: `recon_finish` anterior (sin `auto_confirm_transfers`).
+- 2026-11-03: el dueño cargó `MP_WEBHOOK_SECRET` en Supabase (clave secreta del webhook de Mercado Pago). Desde ahora
+  `mp-webhook` rechaza con 401 los avisos sin firma válida (comprobado con un aviso falso). Si la clave estuviera mal,
+  los avisos reales también darían 401. Corrección 16/11: esa versión de la conciliación solo confirmaba transferencias;
+  no recuperaba compras MP sin webhook. No borrar el secreto para resolver un rechazo: diagnosticar la firma.
+- 2026-11-10 (pedido del dueño, con plano): mesas rearmadas en la base. RAKATA, GASOLINA y REPLAY a $250.000 con
+  $200.000 de consumo; ROMPE, PERREO y SAFAERA a $200.000 con $150.000. RAKATA marcada "vendida por fuera" (ya se vendió
+  una detrás del DJ). LA MALA archivada (no se vende ni aparece en el mapa); su pase regalado MC-90856 se redujo
+  de 25 a 10 ingresos (15 lugares de invitado anulados, ninguno usado; saldo de barra sin tocar). Volver atrás: Panel → Precios y entradas (restaurar LA MALA y editar precios).
+
+## Cambios en la máquina del dueño
+- 2026-10-26: `~/.codex/config.toml` `service_tier` pasó de `"priority"` (modo fast, doble de cupo) a `"default"`
+  al apagar `/fast` en una terminal de Codex. Volver atrás: poner `service_tier = "priority"`.
+

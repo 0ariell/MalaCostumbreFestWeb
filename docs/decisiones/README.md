@@ -1,0 +1,19 @@
+# Decisiones del dueño
+
+Una ficha por decisión: qué se decidió, cuándo, por qué y cómo se revierte. Las guías enlazan estas fichas en vez de copiar
+la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otra, la vieja dice "Reemplazada por NNN".
+
+| # | Decisión | Fecha |
+|---|---|---|
+| [001](001-autorizacion.md) | Autorización general: push, merge, deploy, migraciones y producción sin preguntar | 26/10 y 30/11/2026 |
+| [002](002-nunca-astra.md) | Nunca usar `gpt-6-astra` | 26/10/2026 |
+| [003](003-borrar-como-accion.md) | Borrar es una acción del dueño (CRUD + archivar), nunca con ventas | 23/11/2026 |
+| [004](004-sin-orca.md) | Sin Orca: Claude dirige y lanza Codex directo | 30/11/2026 |
+| [005](005-guias-primero.md) | Las guías se reescriben antes que el código (fase F0) | 30/11/2026 |
+| [006](006-guias-codex-en-repo.md) | `.codex/` y `.agents/` van al repositorio | 30/11/2026 |
+| [007](007-limpieza-registros-tecnicos.md) | Se pueden purgar registros técnicos viejos | 30/11/2026 |
+| [008](008-sentry-y-2fa.md) | Avisos de error con Sentry y doble verificación para dueños | 30/11/2026 |
+| [009](009-pie-sin-arrepentimiento.md) | El pie de la web no lleva el link "Botón de arrepentimiento" | 20/11 y 30/11/2026 |
+| [010](010-cobros-y-publicas.md) | Cómo se cobra y cómo ganan las públicas (plan de negocio) | 14/10/2026 |
+| [011](011-varias-fechas.md) | Varias fechas: todo por fiesta; equipo y públicas compartidos; QR por fiesta | 18/11/2026 |
+| [012](012-una-cosa-un-lugar.md) | Una cosa, un lugar; interruptores para sí/no; vocabulario único de estados | 22/11/2026 |

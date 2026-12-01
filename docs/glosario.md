@@ -1,0 +1,34 @@
+# Glosario
+
+Las palabras del negocio, como se usan en el panel, en el código y en estas guías.
+
+| Palabra | Qué es |
+|---|---|
+| **Marca** | Mala Costumbre by TTF. Existe todo el año; tiene su web, su identidad y su equipo. |
+| **Fecha / fiesta / noche** | Una fiesta concreta: día, lugar, catálogo, equipo habilitado y venta (`events`). "El día de la noche": antes de las 8 de la mañana cuenta como la noche anterior (sáb 01:15 → "Vie 27/11", link `/fecha/27-11`). |
+| **Fecha principal** | La que se usa cuando no se eligió otra (`realEventId`, `EVENT_ID` del Worker). Va a dejar de existir (plan F6.2). |
+| **Lugar** | Dónde es la fiesta (Sucht Castelar, Vinicius). Tiene plano de mesas si vende mesas. |
+| **Entrada / tipo de entrada** | Lo que se vende: general, mesa, voucher VIP, QR gratis (`ticket_types`). Nunca "ítem". |
+| **Tanda** | Un tramo de precio y cupo de una entrada (`batches`). Cuando una se agota o vence, se pasa sola a la siguiente. |
+| **Sector** | Sala común o VIP; cada uno con su tope de lugares. |
+| **Mesa** | Entrada VIP única con nombre, varios ingresos y consumo incluido; un QR por grupo y saldo compartido. |
+| **Voucher** | Entrada VIP con ingresos y consumo, sin mesa asignada. |
+| **QR / pase** | La entrada en el celular. Uno por compra o grupo; vale solo en su fiesta; se puede repartir. |
+| **Ingresos** | Cuántas personas entran con un QR. "Adentro" = QR usados en la puerta. |
+| **Saldo / consumo** | Plata cargada en un QR para gastar en la barra (`wallets`). |
+| **Seña** | Pago parcial de una mesa que la admite; el resto se paga antes de un horario o en la puerta. |
+| **Pública (RRPP)** | Persona que vende con su link (`/r/<codigo>`) y gana por objetivos y % de mesas y vouchers. |
+| **Organizador** | Equipo con acceso amplio a una fecha, sin ser dueño. |
+| **Invitado** | Persona de afuera que solo mira lo que un dueño le habilita de una fecha. |
+| **Beneficio / regalo / premio** | Algo que se regala por link (entrada, saldo, producto, descuento). Premio = beneficio por objetivo de pública. |
+| **Venta por fuera** | Una mesa vendida en mano o por WhatsApp: se marca para que nadie la compre y su cobro se registra aparte. |
+| **Reserva** | El cupo que retiene una compra mientras se paga (vence a los pocos minutos). |
+| **Intento de compra** | Cada vez que alguien aprieta pagar; tiene su clave para no duplicar la orden. |
+| **Conciliado** | El pago apareció en Mercado Pago y coincide con la compra. *Verificado* = el sistema lo registró. |
+| **Webhook** | Aviso que manda Mercado Pago cuando se aprueba un pago (función `mp-webhook`). |
+| **Caja** | El turno de un barman: se abre con un fondo y se cierra contando la plata a ciegas. |
+| **Encargado** | Quien recorre las barras, retira plata y resuelve anulaciones. |
+| **Archivar / Borrar / Anular / Quitar acceso** | Sacar de la vista y recuperable / para siempre y solo sin historial / dejar sin efecto algo con plata / desactivar a una persona. Ver [DESIGN.md](../DESIGN.md). |
+| **Modo prueba / entorno de pruebas** | Una fiesta de prueba aparte, copia de la real, con franja amarilla. Nada de ahí es real. |
+| **Congelamiento** | Las 72 h antes de una fiesta: solo se publican arreglos urgentes. |
+| **Director** | Claude, que planifica, delega en Codex y verifica. |

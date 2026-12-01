@@ -1,143 +1,85 @@
-# Mala Costumbre · instrucciones para agentes
+# Mala Costumbre · reglas para trabajar en el proyecto
 
-Ticketera propia de "Mala Costumbre by TTF" (Sucht Castelar, vie 20/11/2026).
-Astro estático en Cloudflare Workers + React + Tailwind 4, Supabase y Mercado Pago.
-Lo leen Codex, sus especialistas y Claude (que lo importa desde `CLAUDE.md`).
-El estado de la misión vigente está en `docs/ai/ESTADO.md`.
+Ticketera propia de **Mala Costumbre by TTF**: varias fiestas al año, cada una con su fecha, su lugar y su venta.
+Astro estático en Cloudflare Workers + React + Tailwind 4, Supabase (Postgres, RLS, Edge Functions) y Mercado Pago.
+Lo leen Claude (lo importa desde `CLAUDE.md`), Codex y cualquier persona que trabaje acá.
+
+**Al arrancar:** [docs/ai/ESTADO.md](docs/ai/ESTADO.md) (en qué estamos) → este archivo → lo que pida la tarea:
+[PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), [docs/glosario.md](docs/glosario.md), [docs/README.md](docs/README.md).
+Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como fuente.
 
 ## Reglas que no se rompen
-- Un trabajo visual no cambia reglas de negocio, permisos, cobros, autenticación ni datos reales.
-- SQL: migraciones en `supabase/pendientes/`, probar con `scripts/test-db.sh`, aplicar y mover a `supabase/migrations/`. Un agente nunca borra datos
-  por su cuenta: nada de DROP/DELETE/TRUNCATE sobre datos reales en migraciones, scripts ni consultas.
-- Borrar como acción del negocio (decisión del dueño, 23/11/2026): CRUD completo y "archivar" como función aparte. Un dueño
-  puede borrar desde el panel mediante una función del servidor (con `DELETE` adentro) que: exige dueño, pide confirmar
-  escribiendo el nombre en lo importante, queda auditada y **se niega si hay ventas, cobros o historial de plata**
-  (en ese caso ofrece archivar). Borrar un usuario borra su login y datos personales; sus compras quedan anónimas.
+1. **Datos reales.** Nunca borrar ni modificar en masa datos del negocio (ventas, pagos, entradas, personas) por cuenta
+   propia: nada de `DROP`/`DELETE`/`TRUNCATE` sobre esas tablas en migraciones, scripts ni consultas. Los registros
+   técnicos (historial de tareas programadas, conciliaciones, analítica detallada) sí se pueden purgar con retención
+   ([decisión 007](docs/decisiones/007-limpieza-registros-tecnicos.md)).
+2. **Borrar es una acción del dueño** desde el panel, por una función del servidor que exige dueño, pide escribir el nombre
+   en lo importante, queda auditada y **se niega si hay ventas, cobros o historial de plata** (ofrece archivar).
+   Una venta nunca se borra: se **anula** y queda en el historial.
+   Borrar una cuenta borra su login y datos personales; sus compras quedan anónimas
+   ([decisión 003](docs/decisiones/003-borrar-como-accion.md)).
+3. **Secretos.** Nunca pedir que se peguen claves en el chat, ni leer o mostrar `.env` ni secretos.
+4. **Protecciones.** No desactivar sandbox, RLS, permisos de funciones ni confirmaciones para destrabar una tarea.
+5. **Lo visual no cambia reglas.** Un trabajo de pantalla no toca reglas de negocio, permisos, cobros ni autenticación.
+6. **Sin bibliotecas nuevas** si el stack actual lo resuelve; si hace falta una, se anota como decisión del dueño.
+7. **Producción.** El dueño autoriza de antemano push, merge, deploy, migraciones y cambios en producción
+   ([decisión 001](docs/decisiones/001-autorizacion.md)). Cada cambio en producción se anota en
+   [docs/ai/produccion.md](docs/ai/produccion.md) con qué cambió, el riesgo y cómo se vuelve atrás.
+8. **Congelamiento.** Desde 72 h antes de una fiesta solo se publican arreglos urgentes (fechas en `ESTADO.md`).
+9. **Lo que está publicado está en `main`.** Nada se aplica en Supabase ni se publica sin estar en una rama que llega a `main`.
+10. **Modelos.** Nunca `gpt-6-astra` ([decisión 002](docs/decisiones/002-nunca-astra.md)).
 
-- Nunca pedir que se peguen claves o contraseñas en el chat. No leer ni mostrar `.env` ni secretos.
-- Sin bibliotecas nuevas si el stack actual lo resuelve.
-- Sin autorización explícita del dueño: nada de push, merge, deploy, migraciones o cambios en producción
-  (Supabase remoto, Mercado Pago, Cloudflare), operaciones destructivas, ni cambios de secretos o permisos.
-- No desactivar protecciones de seguridad (sandbox, aprobaciones, RLS) para destrabar una tarea.
+## Cómo se trabaja
+- **Una tarea, una rama y una copia de trabajo** (`git worktree`). No se edita la carpeta principal si otra sesión la usa;
+  no se cambia de rama ni se hace `stash` en una carpeta compartida. Commits solo de los archivos propios.
+- **Base de datos:** cada cambio es una migración nueva en `supabase/migrations/` con su prueba en `supabase/tests/`;
+  se corre `npm run test:db`; se aplica en Supabase y se registra en `schema_migrations` con el mismo nombre de archivo.
+  Una función redefinida lleva arriba de la migración cómo volver a la versión anterior. Cómo volver atrás cada tipo de
+  cambio (función, disparador, tarea, web, Edge Function): [docs/operacion/volver-atras.md](docs/operacion/volver-atras.md).
+- **Edge Functions:** el código vive en `supabase/functions/`; se publica desde lo que está en la rama.
+- **Pantallas:** antes de tocar una, leé `PRODUCT.md` y `DESIGN.md` y seguí el flujo de abajo.
+- **Diagnóstico antes de cambios grandes**, y evidencia antes de decir "listo" (ver "Definición de listo").
 
-## Flujo obligatorio para cualquier tarea de UX/UI
-Antes de tocar una pantalla, leé `PRODUCT.md` (qué necesita el negocio) y `DESIGN.md` (cómo se ve y se comporta).
-1. **Analizar**: quién la usa, en qué momento (¿de noche, apurado, con una mano?), cuál es LA acción principal.
-2. **Diseñar**: skills `impeccable` (shape/critique) y `frontend-design`. Consultá `ui-ux-pro-max` para patrones puntuales. Justificá jerarquía y composición en 3–5 líneas.
-3. **Implementar** con los tokens y primitivas de `src/styles/global.css` y `src/components/ui/`. No inventes colores ni tamaños sueltos.
-4. **Verificar visualmente**:
-   - `npm run build` y el recorrido de capturas: `TOUR=1 OUT=/carpeta npx playwright test e2e/tour` (todas las pantallas públicas en 390×844 y 1440×900, con el catálogo de `e2e/fixtures/catalog.ts`). Mirarlas todas.
-   - También probar teclado, el tema claro/oscuro del panel y los estados: vacío, cargando, error y sin señal.
-5. **Criticar y corregir**:
-   - `impeccable` (audit, polish) y `web-design-guidelines` (las reglas están en su `guidelines.md`).
-   - Iterar hasta que no queden problemas de jerarquía, contraste, desborde ni foco.
-6. Cerrar con `npm test`, `npm run e2e` y `astro check`.
+### Flujo para cualquier trabajo de pantalla (UX/UI)
+1. **Analizar:** quién la usa, en qué momento (¿de noche, apurado, con una mano?) y cuál es LA acción principal.
+2. **Diseñar** con las skills `impeccable` (shape/critique) y `frontend-design`; `ui-ux-pro-max` para patrones puntuales.
+3. **Implementar** con los tokens y primitivas de `src/styles/global.css` y `src/components/ui/`. Nada de colores sueltos.
+4. **Verificar visualmente:** `npm run build` y `TOUR=1 OUT=<carpeta> npx playwright test e2e/tour` (390×844 y 1440×900);
+   mirar todas las capturas; probar teclado, tema claro/oscuro del panel y estados vacío, cargando, error y sin señal.
+5. **Criticar y corregir** con `impeccable` (audit, polish) y `web-design-guidelines` hasta que no queden problemas.
 
 No digas que revisaste una pantalla si no la viste renderizada. No digas que usaste una skill si no la cargaste.
 
-## Skills del proyecto (`.claude/skills/`, copiadas de sus repos oficiales)
-Codex: si tu CLI no las carga como skills, leé su `SKILL.md` como archivo.
-- `frontend-design` (anthropics/skills)
-- `impeccable` v4.5.2 (pbakaus/impeccable). Su lanzador `scripts/impeccable` descarga un binario la primera vez: no lo corras sin avisar.
-- `ui-ux-pro-max` (nextlevelbuilder/ui-ux-pro-max-skill). Búsqueda local en Python: `scripts/search.py`.
-- `web-design-guidelines` (vercel-labs/agent-skills). Las reglas también están guardadas en `guidelines.md`, para usarlas sin red.
-- Sumadas el 16/11/2026 (pedido del dueño, MIT, sin carpetas `evals/` ni `scripts/`):
-  - de emilkowalski/skills: `emil-design-eng`, `improve-animations` y `review-animations`;
-  - `design-motion-principles` (kylezantos/design-motion-principles);
-  - de mblode/agent-skills: `ui-animation` y `ui-design`. En `ui-animation` no está la parte que mide animaciones desde un video, porque usa scripts que no se copiaron.
-- Sumadas el 24/11/2026 (pedido del dueño, para visuales en video): las skills oficiales de Remotion (`remotion-dev/skills`,
-  instaladas con `npx skills add remotion-dev/skills`): `remotion-best-practices` (entrada), `remotion-create`, `remotion-markup`,
-  `remotion-render`, `remotion-studio`, etc. Solo texto y ejemplos. Los proyectos de video van aparte de la web (no en `src/`).
+### Definición de "listo" (cada PR)
+- [ ] `npm test`, `npm run build` (incluye `astro check`) y `npm run e2e` en verde; `npm run test:db` si tocó SQL.
+- [ ] Si es visual: capturas del recorrido mirado en celular y compu.
+- [ ] `npm run check:docs` en verde y la guía que corresponda actualizada si cambió una regla, una función o una pantalla.
+- [ ] Si toca plata, permisos o SQL de producción: revisión independiente de solo lectura (ver "Quién hace qué").
+- [ ] Si llega a producción: anotado en `docs/ai/produccion.md` con riesgo y vuelta atrás; `ESTADO.md` al día.
 
-## Jerarquía y orquestación
-Dueño (decisiones críticas) → **Claude**, director (planifica, delega, audita) → **Codex**, líder técnico
-(implementa, revisa, subdelega) → **especialistas** temporales.
-- Toda delegación pasa por Orca: Runs, Tasks, Dispatches, mensajes y `worker_done` reales. Nada de agentes simulados.
-  Antes de coordinar, cargá la guía de la versión instalada: `orca skills get orchestration`.
-- Profundidad máxima 2 (ajuste de Orca "Nested worker depth"): los especialistas no crean sub-workers.
-- Máximo 2 especialistas simultáneos. Ninguno para trabajos chicos: no crees agentes para justificar la jerarquía.
-- Codex trabaja con sandbox (sección "Codex con sandbox"). Mientras Orca abra Codex sin sandbox por defecto,
-  `worker-start` y `dispatch` están bloqueados para Codex: el líder no crea especialistas (ver `docs/ai/ESTADO.md`).
-- Un worker reporta solo a quien lo creó, una sola vez, con `--outcome succeeded|failed`.
-  Informe largo: `--report-path` a un archivo fuera del repo (carpeta temporal).
-- Cambios de código: en el worktree que indique la tarea. Si dos workers editan en paralelo, cada uno en su worktree.
+## Quién hace qué
+**Dueño** (decisiones de negocio) → **Claude, director** (planifica, delega, verifica, mantiene `ESTADO.md`) →
+**Codex** (implementa). Sin Orca ([decisión 004](docs/decisiones/004-sin-orca.md)): el director lanza Codex directo con
+sandbox en su propia copia de trabajo (procedimiento en [docs/operacion/codex.md](docs/operacion/codex.md)) o hace la
+tarea él mismo si es chica. Cada tarea delegada usa la plantilla [spec-tarea](docs/ai/plantillas/spec-tarea.md)
+(objetivo, archivos, permitido/prohibido, resultado, pruebas, criterios, cuándo frenar) y vuelve con evidencia.
 
-## Si sos el líder técnico (Codex)
-1. Leé la tarea completa y, si te lo pide, `docs/ai/ESTADO.md`.
-2. Decidí: hacerlo vos (lo normal) o dividir en partes independientes para especialistas.
-   Delegá solo si ahorra tiempo real o aporta una revisión independiente, y solo si `worker-start` está habilitado.
-   Si hace falta un especialista y está bloqueado, pedíselo al director con `orca orchestration ask`.
-3. Para delegar: creá tu Run hijo (`run-create`), un spec por especialista con el contrato de abajo y
-   `worker-start --model/--effort` según la política. Esperá con `check --wait`, verificá cada resultado
-   con evidencia (archivos, pruebas), liberá el worker (`worker-release`) y acusá recibo (`check --ack`).
-4. Corré las pruebas que pida la tarea y reportá al director con evidencia, no con promesas.
-
-## Codex con sandbox
-Codex corre con `--sandbox workspace-write --ask-for-approval never`: escribe solo en su worktree y en la carpeta
-temporal, sin red, sin pedir aprobaciones. La regla `~/.codex/rules/orca-orquestacion.rules` (copia en
-`docs/ai/codex/`) deja salir del sandbox solo `orca orchestration ...`, `orca status` y `orca skills`.
-- **Mensajes a Orca:** `--subject` y `--body` entre comillas simples, con texto plano (letras, números, espacios,
-  puntos, comas). Con `$`, `%`, comillas dobles, guiones largos, `|` o saltos de línea, Codex no reconoce el
-  comando, queda en sandbox y falla con "Orca is not running". El detalle va en un archivo de la carpeta
-  temporal, con `--report-path`.
-- **Scripts de npm:** usá `npm.cmd` y `npx.cmd`; dentro del sandbox PowerShell bloquea `npm.ps1` y `npx.ps1`.
-- **Si algo necesita red o escribir fuera del worktree** (instalar dependencias, por ejemplo): no busques
-  rodeos, reportalo como bloqueo.
-- **Cómo lo lanza el director** (Orca todavía no permite cambiar los argumentos en `worker-start`):
-  1. `orca orchestration task-create --spec '<spec>' --json`
-  2. `orca terminal create --worktree <wt> --title <t> --command "codex --sandbox workspace-write --ask-for-approval never -m <modelo> -c model_reasoning_effort=<nivel> -c service_tier=default" --json`
-     (`service_tier=default`: el modo "fast"/"priority" gasta el doble de cupo. La barra de Codex no debe decir "fast".)
-  3. `orca terminal wait --terminal <h> --for tui-idle --timeout-ms 60000 --json`
-  4. `orca orchestration worker-start --task <id> --terminal <h> --worktree <wt> --json`
-  5. Al terminar: `worker-release` (queda `retained external_terminal`) y después `orca terminal close --terminal <h>`.
-
-## Contrato de cada tarea delegada
-Todo spec, del director o del líder, incluye:
-1. **Objetivo** concreto y **contexto mínimo** (qué hay que saber y nada más).
-2. **Archivos/áreas** relevantes.
-3. **Permitido / prohibido** (qué se puede editar; qué no se toca).
-4. **Resultado esperado.**
-5. **Pruebas requeridas** (comandos exactos).
-6. **Criterios de aceptación verificables.**
-7. **Cuándo reportar bloqueo**: falta de permiso o información, decisión de negocio, o el mismo error tras 2 intentos razonables.
-   Preguntá con `orca orchestration ask`; si el bloqueo es definitivo, `worker_done --outcome failed` con el error exacto.
-
-El informe (`worker_done`) dice: qué se hizo, evidencia (comando → resultado), archivos tocados y qué queda pendiente.
-
-## Política de modelos y esfuerzo
-Catálogo verificado en `docs/ai/ESTADO.md` (sección Modelos). Usá solo IDs de esa lista. Tras lanzar,
-confirmá el modelo efectivo con `projection.provider.model` (en `worker-list` o `worker-show`) y el esfuerzo en la
-barra de estado de Codex o en su registro (`~/.codex/sessions`, campo `effort`).
-
-| Tipo de tarea | Quién | Codex (`-m <modelo> -c model_reasoning_effort=<nivel>`) | Revisión Claude (`claude -p`, solo lectura) |
+| Tipo de tarea | Quién | Codex (`-m <modelo> -c model_reasoning_effort=<nivel>`) | Revisión independiente |
 |---|---|---|---|
-| Trivial (pocos comandos, una línea) | quien la detecta, sin agente | — | — |
-| Simple (1–2 archivos, sin ambigüedad) | un worker o el líder | `gpt-6-luna` · `low` | `sonnet` · `low` |
-| Mediana (varios archivos, pruebas) | líder | `gpt-6.1-sol` · `medium` | `sonnet` · `medium` |
-| Compleja (diseño, refactor amplio) | líder | `gpt-6.1-sol` · `high` | `opus` · `high` |
-| Crítica (pagos, auth, RLS/SQL, arquitectura) | líder + verificación independiente | `gpt-6.1-sol` · `high` (`xhigh` solo si se justifica) | revisor `opus` · `high` |
+| Trivial (una línea, pocos comandos) | quien la detecta | — | — |
+| Simple (1–2 archivos, sin ambigüedad) | director o Codex | `gpt-6-luna` · `low` | `sonnet` · `low` |
+| Mediana (varios archivos, pruebas) | Codex | `gpt-6.1-sol` · `medium` | `sonnet` · `medium` |
+| Compleja (diseño, refactor amplio) | Codex | `gpt-6.1-sol` · `high` | `opus` · `high` |
+| Crítica (pagos, auth, RLS/SQL, arquitectura) | Codex + revisión obligatoria | `gpt-6.1-sol` · `high` (`xhigh` con evidencia) | `opus` · `high` |
 
-- **Nunca `gpt-6-astra`** (decisión del dueño, 2026-10-26): gasta demasiado cupo y frena el trabajo. Si `gpt-6.1-sol`
-  no alcanza, se divide la tarea o se escala al director; no se sube a astra.
+- La revisión independiente es Claude sin interfaz y solo lectura:
+  `claude -p "<pedido>" --model <m> --effort <e> --tools Read,Grep,Glob --permission-mode default --output-format json`.
+- Subí de nivel solo ante evidencia (pruebas que fallan, error repetido). Mismo bloqueo tras 2 intentos: otro enfoque o al dueño.
+- Si un CLI avisa poco cupo: bajá el modelo o pausá y avisá. `service_tier=default` (el modo "fast" gasta el doble).
 
-- Los workers de Orca son Codex. Claude no se lanza como worker de Orca: Orca lo abre con
-  `--dangerously-skip-permissions` y ese aviso no se acepta. Una revisión independiente con Claude va sin interfaz:
-  `claude -p "<pedido>" --model <m> --effort <e> --tools Read,Grep,Glob --permission-mode default --output-format json`
-  (el modelo efectivo sale en `modelUsage`).
-- Subí de nivel solo ante evidencia (pruebas que fallan, error repetido), no por las dudas.
-- La cuota de las suscripciones no equivale a precios de API: si un CLI avisa poco cupo, reducí el modelo o pausá y avisá.
-
-## Problemas conocidos (Orca 1.4.238, Codex 0.163.0)
-- Codex puede trabarse al iniciar con el aviso "Update available": elegí "Skip", nunca actualices sin autorización.
-- Si `worker-start` devuelve `turn_start_unobserved`, leé la pantalla. Si la tarea quedó pegada sin enviar,
-  mandá solo Enter (`orca terminal send --terminal <h> --enter`); no la reenvíes.
-- Dentro del sandbox de Codex, `orca` puede dar `runtime_access_denied`: reintentá con permiso ampliado, sin `orca open`.
-- `worker-release` puede devolver `retained` por `user_takeover`: la terminal queda abierta, no es un error.
-- En Windows PowerShell 5.1, un `--spec` con comillas dobles adentro se parte y Orca lo rechaza sin crear nada:
-  escribí los specs sin comillas dobles (o mandá los detalles en un archivo y el spec solo lo nombra).
-- Desde Git Bash, `orca terminal send --text "/algo"` llega como una ruta (`C:/Program Files/Git/algo`): anteponé
-  `MSYS_NO_PATHCONV=1`.
-- `worker-start --agent codex` abre Codex con los argumentos por defecto de Orca, que hoy son
-  `--dangerously-bypass-approvals-and-sandbox`. No uses esa vía: lanzá Codex como dice "Codex con sandbox".
-- Una regla "permitir siempre" amplia en `~/.codex/rules/` anula el sandbox. Ya se quitaron
-  `powershell.exe -Command` y `curl.exe -L --fail`. Nunca apruebes "siempre" un prefijo genérico.
+## Skills del proyecto
+En `.claude/skills/` (Claude) y `.agents/skills/` (Codex), copiadas de sus repos oficiales: `frontend-design`,
+`impeccable`, `ui-ux-pro-max`, `web-design-guidelines`, `emil-design-eng`, `improve-animations`, `review-animations`,
+`design-motion-principles`, `ui-animation`, `ui-design` y las de Remotion (videos, fuera de `src/`).
+El lanzador de `impeccable` descarga un binario la primera vez: no lo corras sin avisar. Origen y licencias en
+[docs/operacion/skills.md](docs/operacion/skills.md).

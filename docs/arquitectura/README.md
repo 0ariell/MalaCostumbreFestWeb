@@ -1,0 +1,52 @@
+# Arquitectura (cómo está armado hoy)
+
+Foto al 30/11/2026. Lo que cambia y por qué está en el [plan de escalado](../plan-escalado.md) (§4, arquitectura objetivo);
+cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fiestas.md).
+
+```
+ Navegador ──────────────────────────────────────────────────────────────────────────────
+  Web pública  /, /fecha/dd-mm, /checkout, /mi-cuenta…   Astro estático + islas React (client:only)
+  Panel        /panel/*                                  una app React, secciones a demanda (lazy)
+  Staff        /staff/puerta, /escaner, /barra           apps instalables, funcionan sin señal
+        │  pedidos REST/RPC directo a Supabase (sin servidor propio) + canal en vivo (Realtime)
+        ▼
+ Cloudflare Workers ─────────────────────────────────────────────────────────────────────
+  Archivos estáticos de dist/ (/_astro/* con caché de un año)
+  worker/index.ts solo para "/": arma la vista previa al compartir (fecha, lugar, portada); si falla, sirve la página igual
+        │
+        ▼
+ Supabase (proyecto tdjcdjnonufvieicazxz) ───────────────────────────────────────────────
+  Postgres: 53 tablas con RLS; lógica de negocio en funciones (RPC, ~300) en public y private
+  Tareas programadas (pg_cron): liberar-reservas, enviar-mails, recordatorios-evento, enviar-avisos (cada minuto),
+                                conciliar-mp (cada 2 min), respaldo-diario (9 h UTC)
+  Edge Functions (Deno): crear-pago, mp-webhook, conciliar-mp, conciliar-auto, devolver-pago, mp-reporte,
+                         enviar-mails, send-auth-email, recibir-mail, enviar-avisos, borrar-cuenta, entorno-prueba
+  Realtime: canal privado "cambios:<fiesta>" avisa qué tabla cambió (nunca los datos)
+  Storage: carpetas públicas portadas/ y web/ (suben solo dueños)
+        │
+        ▼
+ Servicios: Mercado Pago (Checkout Pro, webhook firmado, reportes) · Resend (mails) · Web Push (avisos a dueños)
+```
+
+## Piezas clave del código
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Configuración de fecha y proyecto | `src/config/supabase.ts` | URL y clave pública; qué fecha usa la pestaña (link, sesión, lista guardada); encabezado `x-mc-evento` para el equipo |
+| Sesión | `src/lib/data/auth.ts` | Login, renovación, roles verificados (caché local, gracia de 48 h sin red para staff) |
+| Datos del panel | `src/lib/data/supabase/store.ts` | Baja las tablas según el rol, guarda copia en el celular y trae solo lo que cambió (`sync_markers` + tiempo real) |
+| Datos de la web | `store.ts` (alcance público) + `public_home`, `catalog`, `my_bootstrap` | Catálogo en un pedido; con sesión, "todo lo mío" en un pedido |
+| Acciones | `src/lib/data/supabase/*.ts` | Una función por acción que llama a su RPC |
+| Reglas puras | `src/lib/domain/` | Tandas, permisos, estados, QR, reportes (con pruebas) |
+| Sin señal | `src/lib/door/` | Lista bajada al celular, cola de escaneos y cobros, sincronización cada 20 s |
+| Tiempo real | `src/lib/realtime/` | Un canal por pestaña; avisa qué tabla cambió |
+| Errores | `src/lib/monitoring.tsx`, `src/lib/errorLog.ts` | Guarda errores en el navegador; manda a Sentry si hay DSN |
+
+## Seguridad
+- RLS en todas las tablas; las escrituras importantes solo por funciones del servidor que validan rol y fecha.
+- Claves de QR en `ticket_secrets`, nunca en el navegador salvo las de su dueño. Un QR solo pasa en su fiesta.
+- Cabeceras de seguridad y CSP en `public/_headers`. Las Edge Functions validan su propio acceso (`verify_jwt = false`).
+
+## Pruebas
+- `npm test` (Vitest, reglas puras y datos), `npm run e2e` (Playwright contra Supabase simulado, `e2e/mock.ts`),
+  `npm run test:db` / `scripts/test-db-local.ps1` (todas las migraciones + `supabase/tests/` en un Postgres descartable).
+- CI en `.github/workflows/ci.yml` (hoy no arranca por la facturación de GitHub).
