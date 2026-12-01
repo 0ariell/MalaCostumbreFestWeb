@@ -32,7 +32,7 @@ las decisiones del dueño, a una ficha nueva en `docs/decisiones/`.
 ## Recordatorios para el dueño (avisale vos, sin que te lo pida)
 Cada vez que el dueño pida otra tarea, al terminarla o al empezar, recordale en una línea los pendientes de esta lista que
 sigan abiertos. Sacá un ítem solo cuando esté hecho o él lo descarte.
-- **Borrar una fecha terminada aunque tenga ventas** (pedido 24/11/2026, ej. Sucht 20/11). Hoy `owner_delete_event` se
+ Hoy `owner_delete_event` se
   niega si hay ventas o cobros. Antes de hacerlo: proponerle el diseño (confirmación reforzada, solo fechas terminadas, qué
   pasa con pagos de Mercado Pago, comprobantes, devoluciones pendientes —Sucht tiene 15 compras sin devolver— y la
   obligación de guardar registros de cobros) y cambiar la regla 2 de `AGENTS.md` solo con su OK explícito.
