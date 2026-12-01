@@ -24,7 +24,19 @@ const TICKETS = [0, 1].map((i) => ({ id: `dddddddd-0000-0000-0000-00000000000${i
 type Persona = keyof typeof USERS;
 interface Opts { persona?: Persona; latency?: number; orderStatus?: string[]; log?: string[]; settings?: Record<string, unknown> }
 
-export function install(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log, settings }: Opts = {}) {
+/**
+ * Reloj de las pruebas: la fiesta de ejemplo es el vie 20/11/2026. Sin esto, desde esa fecha todas las pruebas de compra
+ * ven "La venta está cerrada". El reloj arranca el 15/11 a las 15 h (Argentina) y sigue corriendo normal.
+ */
+export const TEST_NOW = new Date('2026-11-15T15:00:00-03:00');
+
+export async function install(page: Page, opts: Opts & { realClock?: boolean } = {}) {
+  // `realClock`: pantallas que no dependen de la venta abierta y calculan con la hora real (escaneos en vivo).
+  if (!opts.realClock) await page.clock.install({ time: TEST_NOW });
+  return routes(page, opts);
+}
+
+function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log, settings }: Opts = {}) {
   const ev = settings ? { ...EVENT_ROW, settings: { ...EVENT_ROW.settings, ...settings } } : EVENT_ROW;
   let statusCalls = 0;
   const user = USERS[persona];

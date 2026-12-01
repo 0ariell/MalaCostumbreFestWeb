@@ -16,7 +16,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { PageHeader } from './shared';
 import { useConfirmDelete } from '@/components/ui/useConfirm';
-import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
+import { GoalTrack, goalCount, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
 
 /**
  * Públicas (plan 14 · §4), vista del dueño. De arriba abajo, en el orden en que se mira:
@@ -25,7 +25,7 @@ import { GoalTrack, goalLine, milestonesFor, useBoard, useGoals } from './Rankin
  */
 export default function Publicas() {
   const { board, error, reload } = useBoard();
-  const { goals, reload: reloadGoals } = useGoals();
+  const { goals, error: goalsError, reload: reloadGoals } = useGoals();
   const db = useDB();
   const [paying, setPaying] = useState<BoardRow | null>(null);
 
@@ -42,6 +42,7 @@ export default function Publicas() {
       <Button size="sm" onClick={exportCsv} disabled={!board?.rows.length}>Exportar liquidación</Button>
     </PageHeader>
   );
+  // Si ya hay datos y falla una actualización, se sigue mostrando lo último con un aviso (no se cierra un pago a medias).
   if (error && !board) return <>{header}<ErrorState message={error} retry={reload} /></>;
   if (!board) return <>{header}<SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-24 rounded-[var(--radius-box)]" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</SkeletonGroup></>;
 
@@ -52,6 +53,7 @@ export default function Publicas() {
   return (
     <>
       {header}
+      {error && <ErrorState className="mb-4" title="No pudimos actualizar la liquidación." message={`Se muestra lo último que cargó. ${error}`} retry={reload} />}
       {!board.rows.length ? (
         <EmptyState title="Todavía no hay públicas" action={<a className="underline underline-offset-4" href="/panel/usuarios">Ir a Accesos del equipo</a>}>
           Sumá a cada pública desde Accesos del equipo con el rol Pública: le llega su link de venta y aparece acá.
@@ -65,18 +67,18 @@ export default function Publicas() {
 
           <SalesPermissions db={db} board={board} />
 
-          <GoalsProgress board={board} goals={goals} />
+          {goalsError ? <ErrorState title="No pudimos cargar los objetivos." message={goalsError} retry={reloadGoals} /> : <GoalsProgress board={board} goals={goals} />}
           <Ranking board={board} onPay={setPaying} />
-          <GoalsSettings goals={goals} board={board} onChange={refresh} />
+          {!goalsError && <GoalsSettings goals={goals} board={board} onChange={refresh} />}
         </div>
       )}
-      <PayModal row={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); void reload(); }} />
+      <PayModal reload={reload} row={paying ? board.rows.find((r) => r.promoterId === paying.promoterId) ?? null : null} onClose={() => setPaying(null)} onDone={() => { setPaying(null); void reload(); }} />
     </>
   );
 }
 
 /** Objetivos: una línea de recorrido por pública, con la escala de hitos arriba. */
-function GoalsProgress({ board, goals }: { board: Board; goals: Goal[] | null }) {
+export function GoalsProgress({ board, goals }: { board: Board; goals: Goal[] | null }) {
   const general = milestonesFor(goals?.filter((g) => !g.promoterId) ?? null, { promoterId: '', nextGoal: null, nextReward: null });
   const rows = board.rows.map((r) => ({ r, ms: milestonesFor(goals, r) })).filter((x) => x.ms.length);
   return (
@@ -99,10 +101,10 @@ function GoalsProgress({ board, goals }: { board: Board; goals: Goal[] | null })
             <div key={r.promoterId} className="grid gap-x-4 gap-y-1 border-b border-line py-3.5 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)_14rem] md:items-center">
               <span className="flex min-w-0 items-baseline justify-between gap-2 md:block">
                 <b className="block truncate">{r.name}</b>
-                <span className="num text-[13px] text-muted">{r.entries} {r.entries === 1 ? 'entrada' : 'entradas'}</span>
+                <span className="num text-[13px] text-muted">{goalCount(board.basis, r)} {board.basis === 'ingresadas' ? 'ingresadas' : 'pagadas'}</span>
               </span>
-              <GoalTrack entries={r.entries} milestones={ms} name={r.name} labels={!general.length} />
-              <span className={`text-[13px] md:text-right ${ms.find((m) => m.count > r.entries && m.count - r.entries <= 2) ? 'font-semibold text-warn-ink' : 'text-muted'}`}>{goalLine(r.entries, ms)}</span>
+              <GoalTrack entries={goalCount(board.basis, r)} milestones={ms} name={r.name} labels={!general.length} />
+              <span className={`text-[13px] md:text-right ${ms.find((m) => m.count > goalCount(board.basis, r) && m.count - goalCount(board.basis, r) <= 2) ? 'font-semibold text-warn-ink' : 'text-muted'}`}>{goalLine(goalCount(board.basis, r), ms)}</span>
             </div>
           ))}
         </ListBox>
@@ -168,6 +170,7 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
   const db = useDB();
   const [f, setF] = useState({ minCount: 10, reward: 20000, promoterId: '', rewardTicketTypeId: '', rewardQuantity: 1 });
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Record<string, string> | null>(null);
   const name = (id: string | null) => (id ? board.rows.find((r) => r.promoterId === id)?.name ?? db.profiles.find((p) => p.id === id)?.name ?? 'Pública' : 'Todas');
   const promoters = board.rows;
 
@@ -185,8 +188,11 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
     setToggling(null);
     if (report(r, g.active ? 'Objetivo pausado' : 'Objetivo activo')) onChange();
   }
-  async function setSetting(patch: Record<string, string>) {
-    if (report(await api.updateSettings(patch), 'Guardado')) onChange();
+  async function setSetting() {
+    if (!pending || busy) return;
+    setBusy(true);
+    if (report(await api.updateSettings(pending), 'Guardado')) { setPending(null); onChange(); }
+    setBusy(false);
   }
   // Borrar un objetivo: solo si nadie lo ganó (si no, el servidor se niega y se pausa con el interruptor).
   const { confirmDelete, dialog } = useConfirmDelete();
@@ -239,12 +245,12 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
           </summary>
           <div className="mt-3 flex flex-col gap-4">
             <Field label="Con varios objetivos" hint="Ej. llegó a 25: ¿cobra solo el de 25 o el de 10 + el de 25?">
-              <select id="goal-mode" className="input" value={board.mode} onChange={(e) => setSetting({ goalMode: e.target.value })}>
+              <select id="goal-mode" className="input" value={board.mode} disabled={busy} onChange={(e) => setPending({ goalMode: e.target.value })}>
                 <option value="mayor">Se paga el más alto alcanzado</option><option value="acumulado">Se suman todos los alcanzados</option>
               </select>
             </Field>
             <Field label="Para cobrar cuentan" hint="Ingresadas evita compras falsas para inflar.">
-              <select id="goal-basis" className="input" value={board.basis} onChange={(e) => setSetting({ goalBasis: e.target.value })}>
+              <select id="goal-basis" className="input" value={board.basis} disabled={busy} onChange={(e) => setPending({ goalBasis: e.target.value })}>
                 <option value="pagadas">Las entradas pagadas</option><option value="ingresadas">Solo las que ingresaron</option>
               </select>
             </Field>
@@ -252,33 +258,58 @@ function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board
         </details>
       </div>
       {dialog}
+      <Modal open={!!pending} busy={busy} onClose={() => setPending(null)} title="Cambiar reglas de objetivos">
+        <p className="text-sm text-muted">{pending?.goalMode ? 'Vas a cambiar si se paga el objetivo más alto o la suma de todos.' : 'Vas a cambiar si cuentan las entradas pagadas o solo las ingresadas.'} Esto recalcula los objetivos y cambia lo que se le debe a todas las públicas, también por las ventas anteriores.</p>
+        <Button variant="primary" loading={busy} onClick={setSetting}>Confirmar cambio</Button>
+        <Button disabled={busy} onClick={() => setPending(null)}>Cancelar</Button>
+      </Modal>
     </section>
   );
 }
 
-function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () => void; onDone: () => void }) {
+function PayModal({ row, onClose, onDone, reload }: { row: BoardRow | null; onClose: () => void; onDone: () => void; reload: () => Promise<Board | null> }) {
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
   const [how, setHow] = useState<'plata' | 'consumo'>('plata');
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
-  useEffect(() => { setAmount(row?.owed ?? 0); setNote(''); setHow('plata'); setLink(null); }, [row]);
+  // Si un pago no se pudo confirmar, la liquidación se vuelve a leer antes de dejar registrar otro (evita pagar dos veces).
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
+  useEffect(() => { setAmount(row?.owed ?? 0); setNote(''); setHow('plata'); setLink(null); setNeedsRefresh(false); setRefreshError(''); setOwedNow(null); }, [row?.promoterId]);
+  // Tras un pago sin confirmar: se relee lo que se debe y el monto queda en 0, para que el dueño revise si el pago
+  // anterior entró antes de registrar otro (si no, podría pagar el resto de la deuda creyendo que reintenta).
+  const [owedNow, setOwedNow] = useState<number | null>(null);
+  async function refreshBoard() {
+    setBusy(true);
+    try {
+      const fresh = await reload();
+      setNeedsRefresh(!fresh);
+      setRefreshError(fresh ? '' : 'No pudimos actualizar la liquidación. Reintentá antes de registrar otro pago.');
+      if (fresh) { setOwedNow(fresh.rows.find((r) => r.promoterId === row?.promoterId)?.owed ?? 0); setAmount(0); }
+    } catch {
+      setNeedsRefresh(true);
+      setRefreshError('No pudimos actualizar la liquidación. Reintentá antes de registrar otro pago.');
+    } finally { setBusy(false); }
+  }
   async function save() {
-    if (!row) return;
+    if (!row || busy || needsRefresh) return;
     if (amount <= 0) { report({ ok: false, error: how === 'consumo' ? 'Poné cuánto le cargás de consumo.' : 'Poné cuánto le pagaste.' }, ''); return; }
     if (amount > (row.owed ?? 0)) { report({ ok: false, error: `No podés pagar más de lo que se le debe (${money(row.owed ?? 0)}).` }, ''); return; }
     setBusy(true);
+    const unknown = () => ({ ok: false as const, error: 'No pudimos confirmar el pago. Actualizamos la liquidación antes de reintentar.' });
     if (how === 'consumo') {
-      const r = await sales.payPromoterCredit(row.promoterId, amount, note);
-      setBusy(false);
-      if (!r.ok) { report(r, ''); return; }
+      const r = await sales.payPromoterCredit(row.promoterId, amount, note).catch(unknown);
+      if (!r.ok) { report(r, ''); setNeedsRefresh(true); await refreshBoard(); return; }
+      setBusy(false); setOwedNow(null);
       toast(`${money(amount)} de consumo para ${row.name}`);
       setLink(benefitLink(r.value.token));
       return;
     }
-    const r = await sales.payPromoter(row.promoterId, amount, note);
-    setBusy(false);
-    if (report(r, `Pago a ${row.name} registrado`)) onDone();
+    const r = await sales.payPromoter(row.promoterId, amount, note).catch(unknown);
+    setOwedNow(null);
+    if (report(r, `Pago a ${row.name} registrado`)) { setBusy(false); onDone(); }
+    else { setNeedsRefresh(true); await refreshBoard(); }
   }
   if (link) return (
     <Modal open={!!row} onClose={onDone} title={`Consumo para ${row?.name ?? ''}`}>
@@ -292,7 +323,7 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
     </Modal>
   );
   return (
-    <Modal open={!!row} onClose={onClose} title={`Pagar a ${row?.name ?? ''}`}>
+    <Modal open={!!row} busy={busy} onClose={onClose} title={`Pagar a ${row?.name ?? ''}`}>
       <p className="text-sm text-muted">Se le debe {money(row?.owed ?? 0)}. No se puede registrar más de eso. Queda en la liquidación y en la auditoría, y no se puede borrar.</p>
       <Choice name="pay-how" label="¿Cómo le pagás?" value={how} onChange={setHow}
         options={[
@@ -301,7 +332,10 @@ function PayModal({ row, onClose, onDone }: { row: BoardRow | null; onClose: () 
         ]} />
       <Field label={how === 'consumo' ? 'Consumo a cargar' : 'Monto pagado'}><MoneyInput id="pay-amount" className="input num" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
       <Field label="Nota (opcional)"><input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={how === 'consumo' ? 'Ej. comisión de mesas' : 'Transferencia, efectivo…'} /></Field>
-      <Button variant="primary" loading={busy} onClick={save}>{how === 'consumo' ? `Cargar ${money(amount || 0)} de consumo` : 'Registrar pago'}</Button>
+      <p role="status" className="text-sm text-muted">{busy ? 'Guardando o actualizando la liquidación… No cierres esta ventana.' : ''}</p>
+      {refreshError && <ErrorState message={refreshError} retry={refreshBoard} />}
+      {owedNow !== null && !refreshError && <p role="alert" className="text-sm text-warn-ink">El pago anterior no se pudo confirmar. Ahora se le debe {money(owedNow)}: revisá si ese pago ya entró antes de registrar otro.</p>}
+      <Button variant="primary" disabled={needsRefresh || (row?.owed ?? 0) <= 0} loading={busy} onClick={save}>{how === 'consumo' ? `Cargar ${money(amount || 0)} de consumo` : 'Registrar pago'}</Button>
     </Modal>
   );
 }

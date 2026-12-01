@@ -34,7 +34,7 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `mail_set_reply_to` | Con sesión | sí | 0 |
 | `owner_guest_set_scopes` | Con sesión | sí | 0 |
 | `owner_health` | Con sesión | sí | Inicio del panel (dueño): "Para resolver" (`src/lib/data/supabase/health.ts`) |
-| `promoter_public` | Anónimo + Con sesión | sí | 0 |
+| `promoter_public` | Anónimo + Con sesión | sí | portada y checkout: "De parte de Juana" y aviso de código inválido (`usePromoterPublic.ts`, desde 01/12) |
 | `receive_cash` | Con sesión | sí | 0 |
 | `reconcile_cash` | Con sesión | sí | 0 |
 | `remove_guest` | Con sesión | sí | 0 |

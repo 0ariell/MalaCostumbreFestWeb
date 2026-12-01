@@ -153,7 +153,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
 }
 
 /** Modal: en el celular sube desde abajo (hoja), en la compu queda centrado. */
-export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Modal({ open, onClose, title, children, busy = false }: { busy?: boolean; open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   // Si el navegador la cerró por su cuenta (Escape repetido) pero quien la usa decidió dejarla abierta
@@ -170,10 +170,11 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       aria-labelledby={titleId}
       // Escape no cierra solo: avisa, y quien la usa decide (así puede pedir confirmación si hay cambios).
-      onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose(); } }}
+      // Mientras guarda (`busy`) no se cierra: si no, quedaría a medias sin aviso.
+      onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); if (!busy) onClose(); } }}
       // Una ventana abierta encima de otra: al cerrarse, React pasa su aviso también a la de atrás. Solo cuenta el propio.
-      onClose={(e) => { if (e.target === ref.current) { onClose(); setClosedByBrowser((n) => n + 1); } }}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onClose={(e) => { if (e.target === ref.current) { if (!busy) onClose(); setClosedByBrowser((n) => n + 1); } }}
+      onClick={(e) => !busy && e.target === ref.current && onClose()}
       className="ui-modal mt-auto mb-0 w-full max-w-none rounded-t-[20px] border border-line-strong bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70 sm:m-auto sm:w-[min(520px,calc(100%-32px))] sm:rounded-[var(--radius-box)]"
     >
       {open && (
@@ -181,7 +182,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
           <div className="mx-auto -mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-            <button type="button" onClick={onClose} className="ui-modal-close grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
+            <button type="button" disabled={busy} onClick={onClose} className="ui-modal-close grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink" aria-label="Cerrar"><Icon name="close" /></button>
           </div>
           {children}
         </div>

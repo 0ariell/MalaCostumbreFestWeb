@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { install, login } from './mock';
+import { TEST_NOW, install, login } from './mock';
 
 const cors = { 'access-control-allow-origin': '*' };
 const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const ago = (min: number) => new Date(TEST_NOW.getTime() - min * 60_000).toISOString();
 
 /** Servidor de barra simulado: una caja, ventas y lo que el encargado ve. */
 async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; board?: unknown; stock?: unknown[]; left?: unknown[] } = {}) {
@@ -16,11 +16,11 @@ async function barServer(page: Page, opts: { lead?: boolean; sales?: unknown[]; 
     return r.fulfill(ok(handler(b)));
   });
   await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([
-    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: new Date().toISOString() },
-    { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: new Date().toISOString() },
+    { id: 'p1', event_id: EVENT, name: 'Fernet Branca', category: 'tragos', price: 10000, active: true, updated_at: TEST_NOW.toISOString() },
+    { id: 'p2', event_id: EVENT, name: 'Cerveza', category: 'cervezas', price: 5000, active: true, updated_at: TEST_NOW.toISOString() },
   ])));
   await track('bar_me', () => ({ encargado: !!opts.lead, caja, pedidos: [], por_resolver: opts.lead ? 1 : 0 }));
-  await track('bar_shift_open', (b) => (caja = { id: 'shift-1', station: b.p_station, opening_float: b.p_float, opened_at: new Date().toISOString(), ventas: 0, retiros: [] }));
+  await track('bar_shift_open', (b) => (caja = { id: 'shift-1', station: b.p_station, opening_float: b.p_float, opened_at: TEST_NOW.toISOString(), ventas: 0, retiros: [] }));
   await track('bar_charge_v2', (b) => ({ sale_id: 's1', total: 20000, discount: 0, from_wallet: 0, extra: 20000, balance: null, _m: b.p_method }));
   await track('bar_void_v2', () => ({ estado: 'anulada' }));
   await track('bar_my_sales', () => opts.sales ?? []);
@@ -180,7 +180,7 @@ test('el cobro flota abajo a la derecha, angosto, y la carta usa todo el ancho',
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 });
   await barServer(page);
-  const now = new Date().toISOString();
+  const now = TEST_NOW.toISOString();
   const menu: [string, string, number][] = [
     ['Fernet con Coca', 'tragos', 15000], ['Destornillador', 'tragos', 10000], ['Gin Tonic', 'tragos', 10000], ['Vodka c/ speed', 'tragos', 10000], ['Campari', 'tragos', 10000], ['Fernet Branca', 'tragos', 10000],
     ['2 Tragos a elección', 'promos', 15000],
@@ -212,7 +212,7 @@ test('el cobro flota abajo a la derecha, angosto, y la carta usa todo el ancho',
   await page.screenshot({ path: process.env.OUT ? `${process.env.OUT}/barra-flotante-390.png` : 'test-results/barra-flotante-390.png' });
 });
 
-const row = (x: Record<string, unknown>) => ({ id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: 10, apertura_a: new Date().toISOString(), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 4, deberia: 6, faltan: null, ...x });
+const row = (x: Record<string, unknown>) => ({ id: 'p1', nombre: 'Fernet Branca', categoria: 'botellas', precio: 30000, unidades: 1, apertura: 10, apertura_a: TEST_NOW.toISOString(), cierre: null, cierre_a: null, reposiciones: 0, mermas: 0, vendidas: 4, deberia: 6, faltan: null, ...x });
 
 async function openInventory(page: Page) {
   await openCaja(page);
@@ -258,7 +258,7 @@ test('el cierre es a ciegas y al guardar muestra qué falta', async ({ page, con
   await barServer(page, { lead: true });
   await page.route(/rpc\/bar_stock_count$/, (r) => { closed = true; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ guardados: 1 }) }); });
   await page.route(/rpc\/bar_stock_status$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-    body: JSON.stringify([closed ? row({ cierre: 4, cierre_a: new Date().toISOString(), faltan: 2 }) : row({})]) }));
+    body: JSON.stringify([closed ? row({ cierre: 4, cierre_a: TEST_NOW.toISOString(), faltan: 2 }) : row({})]) }));
   await openInventory(page);
   await page.getByRole('radio', { name: 'Al cerrar' }).click();
   await expect(page.getByText('Contá las que quedan')).toBeVisible();

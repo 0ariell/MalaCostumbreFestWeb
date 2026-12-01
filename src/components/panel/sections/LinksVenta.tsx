@@ -21,7 +21,10 @@ export default function LinksVenta() {
   const [generating, setGenerating] = useState(false);
   const [generated, setGenerated] = useState({ fingerprint: '', url: '' });
   const promoters = db.promoters.filter((p) => p.userId === session.user?.id || session.can('sales.view_all') || session.can('team.manage'));
+  const isPromoter = promoters.some((p) => p.userId === session.user?.id);
+  const showSelector = !isPromoter || promoters.length > 1;
   const promoter = promoters.find((p) => p.userId === promoterId) ?? promoters.find((p) => p.userId === session.user?.id) ?? promoters[0];
+  const selector = <Field label="Pública"><select id="link-promoter" className="input" value={promoter?.userId || ''} disabled={!promoters.length} onChange={(e) => setPromoterId(e.target.value)}>{!promoters.length && <option value="">No hay públicas disponibles</option>}{promoters.map((p) => <option key={p.userId} value={p.userId}>{db.profiles.find((x) => x.id === p.userId)?.name ?? p.code}</option>)}</select></Field>;
 
   const types = typesSorted(db).filter((t) => !t.archivedAt && t.sellable !== false);
   const items = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => {
@@ -62,6 +65,7 @@ export default function LinksVenta() {
     return (
       <>
         <PageHeader title="Links de venta" />
+        {showSelector && selector}
         <Card>
           <CardTitle>Tus ventas están deshabilitadas</CardTitle>
           <p className="text-sm text-muted">Por ahora no tenés permiso para generar links de compra, reserva o seña. Cuando los dueños habiliten tus ventas, vas a poder volver a utilizarlos. Tu historial y estadísticas se conservan.</p>
@@ -71,14 +75,14 @@ export default function LinksVenta() {
   }
 
   if (!promoter) return (
-    <Card><CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card>
+    <Card>{showSelector && selector}<CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card>
   );
   return <>
     <PageHeader title="Links de venta" />
-    {!promoter ? <Card><CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card> : <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
+    {!promoter ? <Card>{showSelector && selector}<CardTitle>Falta tu código de venta</CardTitle><p className="text-sm text-muted">Pedile a un dueño que active tu acceso como pública para armar links.</p></Card> : <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
       <Card>
         <CardTitle>Armá la compra</CardTitle>
-        {promoters.length > 1 && <Field label="Pública"><select id="link-promoter" className="input" value={promoter.userId} onChange={(e) => setPromoterId(e.target.value)}>{promoters.map((p) => <option key={p.userId} value={p.userId}>{db.profiles.find((x) => x.id === p.userId)?.name ?? p.code}</option>)}</select></Field>}
+        {showSelector && selector}
         <div role="group" aria-label="Tipo de producto" className="my-4 flex gap-2">
           <Button variant={category === 'general' ? 'primary' : 'secondary'} aria-pressed={category === 'general'} onClick={() => setCategory('general')}>General</Button>
           <Button variant={category === 'vip' ? 'primary' : 'secondary'} aria-pressed={category === 'vip'} onClick={() => setCategory('vip')}>Mesas y VIP</Button>

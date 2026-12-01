@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { install, login } from './mock';
+import { TEST_NOW, install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
 import { txSummary } from './fixtures/insights';
 
 const cors = { 'access-control-allow-origin': '*' };
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const ago = (min: number) => new Date(TEST_NOW.getTime() - min * 60_000).toISOString();
 const barra = [
   { id: 'v1', at: ago(5), who: 'Ana Gómez', detail: '2× Fernet Branca', method: 'transferencia', amount: 20000, state: 'verificada', recon: 'conciliada', note: null, payment_id: 'T-1', mp_amount: 20000, mp_fee: 0, mp_net: 20000, mp_method: 'account_money', mp_payer: 'Juan Pérez', mp_at: ago(4), extra: { barra: 'Barra 1', efectivo: 0, transferencia: 20000, saldo: 0, beneficio: 0 } },
   { id: 'v2', at: ago(25), who: 'Beto Ruiz', detail: '1× Cerveza', method: 'transferencia', amount: 5000, state: 'verificada', recon: 'error', note: 'No encontramos un pago de ese monto en Mercado Pago. Puede que la plata todavía no haya llegado o que se haya cargado mal.', payment_id: null, extra: { barra: 'Barra 2', transferencia: 5000 } },

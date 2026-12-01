@@ -19,6 +19,7 @@ import { Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { LoadingGlyph, LoadingState } from '@/components/ui/LoadingState';
 import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
 import { isResumable, PendingPurchase } from './PendingPurchase';
+import { usePromoterPublic } from './usePromoterPublic';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -123,8 +124,14 @@ function CheckoutForm() {
   const allFree = items.length > 0 && items.every((i) => i.b.free);
   const transferOn = !!db.settings.transferAlias;
   const method: 'mp' | 'transferencia' = transferOn ? picked ?? 'transferencia' : 'mp';
-  const promoter = f.code ? db.promoters.find((p) => p.slug.toLowerCase() === f.code.toLowerCase() || p.code?.toLowerCase() === f.code.toLowerCase()) : undefined;
-  const promoterName = promoter && db.profiles.find((p) => p.id === promoter.userId)?.name;
+  const { name: promoterName, invalid: invalidPromoter } = usePromoterPublic(f.code);
+  // Un link de seña se cobra aunque la pública ya no venda (el servidor no lo atribuye): no se bloquea.
+  const codeBlocked = invalidPromoter && !reservation;
+  const removeCodeClass = 'inline-flex min-h-11 cursor-pointer items-center text-white underline underline-offset-4';
+  function removeCode() {
+    clearRef(); setLockedRef(false); setF((x) => ({ ...x, code: '' }));
+    if (reservation) { setReservation(null); setLinkError('Elegí nuevamente tus entradas para continuar sin el código de esta reserva.'); }
+  }
   const count = items.reduce((a, i) => a + i.q, 0);
   // Volvió de Mercado Pago sin pagar: su compra anterior sigue reservando lugar y cupón hasta que venza.
   const pendingMine = user ? db.orders.filter((o) => o.buyerId === user.id && isResumable(o)) : [];
@@ -140,7 +147,7 @@ function CheckoutForm() {
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
-    if (linkError || unavailable || saleClosed) return;
+    if (busy || linkError || unavailable || saleClosed || codeBlocked) return;
     setError('');
     setTouched({ name: true, dni: true, email: true });
     const bad = (Object.keys(issues) as Key[]).find((k) => issues[k]);
@@ -242,6 +249,11 @@ function CheckoutForm() {
   return (
     <WebPage wide>
       <div className="max-w-md"><ChapterRail items={['Tus datos', 'Pago', 'Listo']} current={0} label="Pasos de la compra" /></div>
+      {/* Quitar el código no es una acción principal: solo se destaca cuando el código no sirve. */}
+      {(promoterName || codeBlocked) && <div className="mt-6">
+        {promoterName && <p className="text-[15px] text-muted">De parte de {promoterName}.</p>}
+        {codeBlocked && <p role="alert" className="text-[15px] text-bad-ink">Ese código no existe o no está activo. Podés continuar sin código. <button type="button" onClick={removeCode} className={removeCodeClass}>Quitar código</button></p>}
+      </div>}
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="min-w-0">
           <Flyer size="lg">{allFree ? 'Tu QR gratis' : 'Tu compra'}</Flyer>
@@ -278,7 +290,7 @@ function CheckoutForm() {
                 </div>
                 {lockedRef ? (
                   <>
-                    <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{promoterName && <span className="block">De parte de {promoterName}.</span>}</p>
+                    <p className="text-[15px] text-muted">Código de pública: <b className="text-white">{f.code}</b>{!codeBlocked && !reservation && <> · <button type="button" onClick={removeCode} className={removeCodeClass}>Quitar código</button></>}</p>
                     {!reservation && <details open={!!f.coupon}><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold">¿Tenés un cupón?</summary><Field label="Cupón"><input id="co-coupon" className="input uppercase" spellCheck={false} value={f.coupon} onChange={(e) => setF({ ...f, coupon: e.target.value })} /></Field></details>}
                   </>
                 ) : (
@@ -325,7 +337,7 @@ function CheckoutForm() {
                 </Check>
                 {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
                 {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
-                <Pill type="submit" loading={busy} className="w-full">
+                <Pill type="submit" disabled={codeBlocked} loading={busy} className="w-full">
                   {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
                 </Pill>
                 {allFree && <p className="text-center text-[14px] text-muted">Uno por persona. Va a tu cuenta con su QR.</p>}

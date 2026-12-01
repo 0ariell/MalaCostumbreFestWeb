@@ -28,7 +28,7 @@ async function server(page: import('@playwright/test').Page) {
 for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test(`escaneos de QR: válidos, rechazados y por qué (${size.width}px)`, async ({ page, context }) => {
     await login(context, 'owner');
-    await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+    await install(page, { persona: 'owner', latency: 0, realClock: true }); await realCatalog(page);
     await server(page);
     await page.setViewportSize(size);
     await page.goto('/panel/escaneos');
@@ -50,7 +50,7 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
 
 test('abrir un escaneo muestra todo y lleva al historial de esa entrada', async ({ page, context }) => {
   await login(context, 'owner');
-  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await install(page, { persona: 'owner', latency: 0, realClock: true }); await realCatalog(page);
   const log = await server(page);
   await page.goto('/panel/escaneos');
   await page.getByRole('button', { name: /Ana Gómez.*Ya había entrado/ }).click();
@@ -65,7 +65,7 @@ test('abrir un escaneo muestra todo y lleva al historial de esa entrada', async 
 
 test('filtrar por lugar y resultado pide al servidor con los filtros', async ({ page, context }) => {
   await login(context, 'owner');
-  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await install(page, { persona: 'owner', latency: 0, realClock: true }); await realCatalog(page);
   const log = await server(page);
   await page.goto('/panel/escaneos');
   await page.getByRole('tab', { name: 'Barra' }).click();
@@ -78,7 +78,7 @@ test('filtrar por lugar y resultado pide al servidor con los filtros', async ({ 
 
 test('el gráfico se recorre con el teclado y muestra el detalle; se ve bien en modo claro', async ({ page, context }) => {
   await login(context, 'owner');
-  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await install(page, { persona: 'owner', latency: 0, realClock: true }); await realCatalog(page);
   await server(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/panel/escaneos');
@@ -95,7 +95,7 @@ test('el gráfico se recorre con el teclado y muestra el detalle; se ve bien en 
 
 test('sin datos y con error: dice qué pasa y deja reintentar', async ({ page, context }) => {
   await login(context, 'owner');
-  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await install(page, { persona: 'owner', latency: 0, realClock: true }); await realCatalog(page);
   let fail = true;
   await page.route(/rpc\/qr_scans_overview$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ filas: [], totales: { total: 0, validos: 0, invalidos: 0, filas: 0, motivos: {} } }) }));
   await page.route(/rpc\/qr_scans_summary$/, (r) => fail

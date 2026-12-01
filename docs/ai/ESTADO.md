@@ -14,8 +14,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 ### Fase actual: F1 · Control y alarmas (lo que no depende del dueño)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
-  Quedan **abiertos los PR #154 y #171** con cambios de pantallas y una parte de SQL que nunca se aplicó (decidir si se
-  rehacen sobre `main` o se cierran).
+  PR #154: sus arreglos de pantalla se trajeron a `main` el 01/12 (con revisión independiente) → **cerrarlo** en GitHub.
+  PR #171: chocan 13 archivos; queda decidir (su SQL `privacidad_publicas_2` nunca se aplicó).
 - [x] F1.2 Edge Functions: `mp-webhook` idéntica por contenido; las demás publicadas minutos antes de su último cambio
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños) y en Inicio del panel (`owner_health`).
@@ -31,8 +31,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
-- [x] Pruebas de portada al día (public_home, link de pago con fecha, techos de peso documentados: JS 390 KB, total 800 KB).
-  Intermitentes conocidas (también en `main` sin cambios): `editor-web` "edición directa…" y `dashboard-ui` "movimiento reducido".
+- [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`); de 26 en rojo a 6, que ya fallaban antes: anuncio,
+  avisos, carrito-pagado, links "PC muestra…", mesas-vendidas-sesion, varias-fechas "nueva fecha". Intermitentes:
+  `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…" (con carga).
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [ ] F2.2 Medido 01/12: ~7.600 corridas/día de 12–38 ms (alarmas: 2 s cada 10 min). Bajo costo hoy; se hace con revisión.
 - [ ] F3.5 No hace falta pantalla nueva: Sucht tiene 11 compras pagadas ($170.000) sin anotar como devueltas; el dueño
@@ -48,7 +49,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 ## Copias de trabajo y ramas activas
 - `D:/MalaCostumbre/wt-f1` (rama `0ariell/f1-control`): fase F1.
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
-- PR #154 (`0ariell/rrpp`, desde el 26/10) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): abiertos, ver F1.1.
+- PR #154 (ya traído a `main`, falta cerrarlo) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): ver F1.1.
 - Codex: ninguno corriendo.
 
 ## Herramientas
@@ -70,5 +71,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Lo del dueño (Bloqueos). Después: F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
-decidir los PR #154 y #171.
+Lo del dueño (Bloqueos). Después: arreglar las 6 pruebas de pantalla en rojo; decidir el PR #171;
+F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12).

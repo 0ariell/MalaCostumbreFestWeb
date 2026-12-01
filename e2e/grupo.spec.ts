@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { install, login } from './mock';
+import { TEST_NOW, install, login } from './mock';
 import { realCatalog, EVENT_ROW, TYPES } from './fixtures/catalog';
 
 // Plan 14 §3: un QR por grupo. Transferir y repartir cierran juntos, 24 h antes de la fiesta.
@@ -7,7 +7,7 @@ const cors = { 'access-control-allow-origin': '*' };
 const U = '11111111-1111-1111-1111-111111111111', E = 'd7138412-78d0-4091-831a-7864c674dc00', LEAD = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 async function groupOf3(page: Page, startsAt: string) {
-  const now = new Date().toISOString();
+  const now = TEST_NOW.toISOString();
   const tk = (id: string, extra: Record<string, unknown> = {}) => ({ id, order_id: 'o1', event_id: E, ticket_type_id: 't-ent', batch_id: 't-ent-b2', owner_id: U, holder_name: 'Lucía Fernández', holder_dni: '40123456', status: 'valida', transfers: 0, pass_id: null, wallet_id: null, updated_at: now, ...extra });
   const tickets = [tk(LEAD), ...[2, 3].map((i) => tk(`aaaaaaaa-0000-0000-0000-00000000000${i}`, { pass_id: LEAD, holder_name: 'Acompañante', holder_dni: '—' }))];
   await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
@@ -29,7 +29,7 @@ test('antes del límite: se puede repartir o transferir el grupo, y dice hasta c
 test('pasado el límite: no se ofrece transferir ni repartir', async ({ page, context }) => {
   await login(context, 'cliente');
   await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
-  await groupOf3(page, new Date(Date.now() + 10 * 3600e3).toISOString());
+  await groupOf3(page, new Date(TEST_NOW.getTime() + 10 * 3600e3).toISOString());
   await page.goto('/mi-cuenta');
   await expect(page.getByText(/cerraron 24 horas antes/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Transferir|Repartir/ })).toHaveCount(0);

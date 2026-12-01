@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (F1.1, arreglos de pantalla del PR #154 que nunca se publicaron): checkout y portada muestran "De parte de
+  <pública>" con `promoter_public`; un código inexistente o inactivo avisa antes de pagar y se puede quitar (no en links de
+  seña); links `/r/juani/` con barra final; Públicas pide confirmar al cambiar las reglas de objetivos; el pago a una pública
+  no se puede repetir si no se confirmó (relee la liquidación y deja el monto en 0); las ventanas no se cierran mientras
+  guardan. Revisión independiente: 5 hallazgos, todos arreglados. Volver atrás: revertir el commit.
+  Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW` en `e2e/mock.ts`); de 26 en rojo en `main` a 6 (ya fallaban).
 - 2026-12-01 (plan F4.2): Términos, Privacidad y 404 sin React: la cuenta de arriba es un link simple ("Acceder" o la
   inicial si hay sesión guardada). JS de Términos 98 → 16 KB comprimido. Solo interfaz. Volver atrás: sacar `lite` de esas páginas.
 - 2026-12-01 (plan F1.7, panel): Inicio del dueño muestra las alarmas de `owner_health` en "Para resolver" (las mismas que
