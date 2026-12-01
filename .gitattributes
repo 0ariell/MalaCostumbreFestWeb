@@ -1,2 +1,4 @@
 visuales/entregas/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 visuales/public/audio/*.mp3 filter=lfs diff=lfs merge=lfs -text
+# Las migraciones y pruebas SQL comparan texto exacto de funciones: siempre con saltos de línea Unix.
+*.sql text eol=lf

@@ -18,6 +18,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   rehacen sobre `main` o se cierran).
 - [ ] F1.2 Comparar las 12 Edge Functions publicadas con el repo.
 - [ ] F1.6 Mediciones de partida. F1.7 Alarmas de negocio.
+- [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días). Falta F2.1b:
+  resumen diario de la analítica antes de purgar `page_events`.
+- [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
 
 ## Fechas y congelamiento
@@ -51,4 +54,4 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-F2.1 (retención de registros técnicos, decisión 007), después F1.2 y F1.7.
+F1.2 (Edge Functions publicadas = repo), F1.7 (alarmas de negocio) y F2.3 (versiones por tabla para `sync_markers`).

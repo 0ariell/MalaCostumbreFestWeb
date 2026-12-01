@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (plan de escalado F2.1, decisión 007): `20261201003936_retencion_registros_tecnicos`. Función
+  `private.purge_technical_logs()` y tarea `purgar-registros-tecnicos` (todos los días 07:17 UTC): borra historial de tareas
+  programadas de más de 7 días y corridas de conciliación de más de 30 días (las fallidas, 90). Primera corrida a mano:
+  197.161 filas de `cron.job_run_details` (quedan 45.367) y 631 de `recon_runs`. Ventas y entradas sin cambios (479/760).
+  El espacio se reutiliza; el tamaño de la base baja recién con un `vacuum full`. Riesgo: bajo (solo registros técnicos).
+  Volver atrás: `select cron.unschedule('purgar-registros-tecnicos')`; lo purgado no vuelve.
 - 2026-11-30 (plan de escalado F1.1): registradas en `supabase_migrations.schema_migrations` las migraciones
   `20261124000100_borrar_como_accion` y `20261124000200_borrar_cuentas`, aplicadas a mano el 24/11 (solo el registro;
   no se ejecutó nada). Volver atrás: `delete from supabase_migrations.schema_migrations where version in ('20261124000100','20261124000200')`.
