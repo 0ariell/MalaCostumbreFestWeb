@@ -77,7 +77,8 @@ export function startTracking() {
     });
   }, { passive: true });
 
-  setInterval(() => { void flush(); }, 5000);
+  // Cada 20 s (antes 5 s): menos pedidos a la base; al salir de la página o tocar un link se manda igual (plan F4.7).
+  setInterval(() => { void flush(); }, 20000);
   setTimeout(() => { void flush(); }, 1200);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flush(true); });
   window.addEventListener('pagehide', () => { void flush(true); });
