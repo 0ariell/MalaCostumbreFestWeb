@@ -36,7 +36,7 @@ select pg_temp.check((select (r->>'entries')::int >= 4 and (r->>'vip_units')::in
   from jsonb_array_elements(:'b'::jsonb->'rows') r where r->>'promoter_id' = :'rp'), 'cuenta entradas, objetivo alcanzado y 10% del voucher');
 select pg_temp.as_user(:'rp2');
 select promoter_board(:'ev') as b2 \gset
-select pg_temp.check((select (r->>'entries')::int >= 4 and not r ? 'owed' from jsonb_array_elements(:'b2'::jsonb->'rows') r where r->>'promoter_id' = :'rp'), 'otro pública ve cantidades, no la plata ajena');
+select pg_temp.check(not exists(select 1 from jsonb_array_elements(:'b2'::jsonb->'rows') r where r->>'promoter_id' = :'rp'), 'otra pública no ve cantidades ni dinero ajenos');
 select pg_temp.check(pg_temp.err(format('insert into promoter_payouts (event_id, promoter_id, amount) values (%L, %L, 1000)', :'ev', :'rp')) like '%permission denied%', 'nadie inserta pagos directo en la tabla');
 select pg_temp.check(pg_temp.err(format('select owner_pay_promoter(%L, %L, 1000)', :'ev', :'rp')) like 'Solo un dueño%', 'una pública no se paga a sí misma');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000008');

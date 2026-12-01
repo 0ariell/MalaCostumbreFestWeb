@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-11-30 (plan de escalado F1.1): registradas en `supabase_migrations.schema_migrations` las migraciones
+  `20261124000100_borrar_como_accion` y `20261124000200_borrar_cuentas`, aplicadas a mano el 24/11 (solo el registro;
+  no se ejecutó nada). Volver atrás: `delete from supabase_migrations.schema_migrations where version in ('20261124000100','20261124000200')`.
+  Además quedaron en `main` los archivos de tres migraciones que ya estaban aplicadas (rrpp_arreglos, privacidad_publicas_catalogo,
+  compatibilidad_catalogo_antes_cierre); su contenido es idéntico al aplicado.
 - 2026-11-29 (PR #222, "Gestiona la web y las ventas por fiesta"): migraciones `20261129155613_portada_vigente`
   (`public_home`: la base elige la próxima fiesta vigente), `…155632_ajustes_parciales_evento` (guardado parcial de
   ajustes con bloqueo de fila), `…155637_intentos_checkout` (intentos de compra con clave), `…155643_historial_fiestas`,
