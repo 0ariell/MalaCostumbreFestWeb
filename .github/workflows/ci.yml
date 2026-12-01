@@ -16,6 +16,7 @@ jobs:
       - run: npm ci
       - run: npm run build      # astro check (tipos) + build estático
       - run: npm test           # reglas de negocio
+      - run: npm run check:docs # guías: links, largos y menciones vencidas
       - run: npm audit --omit=dev --audit-level=high
 
   database:
