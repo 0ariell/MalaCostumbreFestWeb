@@ -11,6 +11,7 @@
     "check": "astro check",
     "test:db": "scripts/test-db.sh",
     "e2e": "playwright test",
+    "medir": "node scripts/medir.mjs",
     "check:docs": "node scripts/check-docs.mjs"
   },
   "dependencies": {
