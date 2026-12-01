@@ -1,0 +1,171 @@
+# API de la base: funciones que se pueden llamar desde afuera
+
+Inventario generado el 01/12/2026 (plan de escalado F2.5) desde producción (`has_function_privilege`) y cruzado con el
+código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funciones de `public` que `anon` (sin sesión) o
+`authenticated` (con sesión) pueden ejecutar por `/rest/v1/rpc/<nombre>`. Cada una valida adentro quién la llama
+(rol y fecha). "Definer" = corre con permisos de su dueño, así que su validación interna es la única barrera.
+
+**Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
+se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
+
+Resumen: 147 funciones; 14 se pueden llamar sin sesión; 21 no aparecen en el código.
+
+## Sin uso en el código (candidatas a cerrar)
+
+La mayoría son versiones viejas reemplazadas por una `_v2` (`door_list` → `door_list_v2`, `bar_charge` → `bar_charge_v2`)
+o se nombran solo en comentarios. Las que tienen llamadas pueden venir de celulares con la app vieja en caché o de
+funciones de la base que las llaman por dentro: revisar antes de cerrar.
+
+| Función | Quién puede llamarla | Definer | Llamadas registradas (desde el último reinicio de estadísticas) |
+|---|---|---|---|
+| `add_guest` | Con sesión | sí | 0 |
+| `bar_charge` | Con sesión | sí | 6 |
+| `bar_close` | Con sesión | sí | 0 |
+| `bar_lookup` | Con sesión | sí | 0 |
+| `bar_void` | Con sesión | sí | 0 |
+| `cash_void` | Con sesión | sí | 0 |
+| `catalog_batches` | Anónimo + Con sesión | sí | 0 |
+| `check_in_token` | Con sesión | sí | 0 |
+| `create_benefit` | Con sesión | sí | 9 |
+| `data_version` | Con sesión | no | 0 |
+| `door_guests` | Con sesión | sí | 6 |
+| `door_list` | Con sesión | sí | 3 |
+| `guest_admit` | Con sesión | sí | 0 |
+| `mail_set_reply_to` | Con sesión | sí | 0 |
+| `owner_guest_set_scopes` | Con sesión | sí | 0 |
+| `owner_health` | Con sesión | sí | nueva (alarmas, 01/12): la va a usar el Inicio del panel |
+| `promoter_public` | Anónimo + Con sesión | sí | 0 |
+| `receive_cash` | Con sesión | sí | 0 |
+| `reconcile_cash` | Con sesión | sí | 0 |
+| `remove_guest` | Con sesión | sí | 0 |
+| `ticket_catalog` | Anónimo + Con sesión | no | 1 |
+
+## En uso
+| Función | Quién puede llamarla | Definer | Dónde se usa |
+|---|---|---|---|
+| `backup_export` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `bar_board` | Con sesión | sí | lib/door/bar.ts |
+| `bar_charge_v2` | Con sesión | sí | lib/door/bar.ts |
+| `bar_control` | Con sesión | sí | lib/door/bar.ts |
+| `bar_lookup_v2` | Con sesión | sí | lib/door/bar.ts |
+| `bar_margin` | Con sesión | sí | lib/data/supabase/barMargin.ts |
+| `bar_me` | Con sesión | sí | lib/door/bar.ts |
+| `bar_my_sales` | Con sesión | sí | lib/door/bar.ts |
+| `bar_shift_close` | Con sesión | sí | lib/door/bar.ts |
+| `bar_shift_open` | Con sesión | sí | lib/door/bar.ts |
+| `bar_shift_review` | Con sesión | sí | lib/door/bar.ts |
+| `bar_stock_count` | Con sesión | sí | lib/door/bar.ts |
+| `bar_stock_left` | Con sesión | sí | lib/door/bar.ts |
+| `bar_stock_status` | Con sesión | sí | lib/door/bar.ts |
+| `bar_summary` | Con sesión | sí | lib/door/bar.ts |
+| `bar_void_decide` | Con sesión | sí | lib/door/bar.ts |
+| `bar_void_v2` | Con sesión | sí | lib/door/bar.ts |
+| `bar_withdraw` | Con sesión | sí | lib/door/bar.ts |
+| `benefit_preview` | Anónimo + Con sesión | sí | lib/data/supabase/benefits.ts |
+| `cancel_pending_order` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `claim_benefit` | Con sesión | sí | lib/data/supabase/benefits.ts |
+| `claim_goal_reward` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `confirm_transfer` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `coupon_preview` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `create_benefit_v2` | Con sesión | sí | lib/data/supabase/benefits.ts |
+| `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
+| `create_ticket_type_with_batch` | Anónimo + Con sesión | no | lib/data/supabase/catalog.ts |
+| `door_admit` | Con sesión | sí | lib/door/door.ts |
+| `door_list_v2` | Con sesión | sí | lib/door/door.ts |
+| `door_sync` | Con sesión | sí | lib/door/door.ts |
+| `event_sale_offer` | Anónimo + Con sesión | sí | lib/data/supabase/eventOffer.ts |
+| `guest_buyers` | Con sesión | sí | lib/data/supabase/guests.ts |
+| `guest_view` | Con sesión | sí | lib/data/supabase/guests.ts |
+| `mail_status` | Con sesión | sí | lib/data/supabase/mail.ts |
+| `mail_test` | Con sesión | sí | lib/data/supabase/mail.ts |
+| `my_bootstrap` | Con sesión | no | lib/data/supabase/store.ts |
+| `my_events` | Con sesión | sí | panel/sections/Fechas.tsx, lib/data/supabase/events.ts |
+| `my_purchase_events` | Con sesión | no | lib/data/supabase/purchaseEvents.ts |
+| `my_ticket_secrets` | Con sesión | sí | lib/data/supabase/payments.ts |
+| `order_mail_history` | Con sesión | sí | lib/data/supabase/mail.ts |
+| `outside_sales_list` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `owner_account_deletable` | Con sesión | sí | lib/data/supabase/accounts.ts |
+| `owner_cancel_invitation` | Con sesión | sí | lib/data/supabase/accounts.ts |
+| `owner_close_event` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
+| `owner_create_event` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_delete_bar_product` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_delete_batch` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_delete_benefit` | Con sesión | sí | lib/data/supabase/benefits.ts |
+| `owner_delete_event` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_delete_goal` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `owner_delete_ticket_type` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_event_devices` | Con sesión | sí | lib/data/supabase/eventDevices.ts |
+| `owner_event_options` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_guest_list` | Con sesión | sí | lib/data/supabase/guests.ts |
+| `owner_guest_set_access` | Con sesión | sí | lib/data/supabase/guests.ts |
+| `owner_inbound_mail_mark_read` | Con sesión | sí | lib/data/supabase/inbox.ts |
+| `owner_incident_create` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
+| `owner_incident_resolve` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
+| `owner_operations` | Con sesión | sí | lib/data/supabase/ownerOperations.ts, lib/errorLog.ts |
+| `owner_pay_promoter` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `owner_pay_promoter_credit` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `owner_reinvite_team_member` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_reminder_complete` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
+| `owner_reminder_create` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
+| `owner_remove_team_member` | Con sesión | sí | lib/data/supabase/accounts.ts |
+| `owner_resend_team_invitation` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_set_promoter_sales` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_set_web_visible` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_web_discard` | Con sesión | sí | lib/data/supabase/webContent.ts |
+| `owner_web_get` | Con sesión | sí | lib/data/supabase/webContent.ts |
+| `owner_web_publish` | Con sesión | sí | lib/data/supabase/webContent.ts |
+| `owner_web_restore` | Con sesión | sí | lib/data/supabase/webContent.ts |
+| `owner_web_save` | Con sesión | sí | lib/data/supabase/webContent.ts |
+| `pass_admit` | Con sesión | sí | lib/door/door.ts |
+| `pass_check` | Con sesión | sí | lib/door/door.ts |
+| `patch_event_settings` | Con sesión | no | lib/data/supabase/catalog.ts |
+| `promoter_board` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `public_home` | Anónimo + Con sesión | sí | lib/domain/publicHome.ts |
+| `public_promoter_ref` | Anónimo + Con sesión | sí | web/PublicHome.tsx |
+| `push_public_key` | Con sesión | sí | lib/data/supabase/push.ts |
+| `push_subscribe` | Con sesión | sí | lib/data/supabase/push.ts |
+| `push_test` | Con sesión | sí | lib/data/supabase/push.ts |
+| `push_unsubscribe` | Con sesión | sí | lib/data/supabase/push.ts |
+| `qr_scans_overview` | Con sesión | sí | lib/data/supabase/scans.ts |
+| `qr_scans_summary` | Con sesión | sí | lib/data/supabase/scans.ts |
+| `recon_accept` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `recon_ignore_payment` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `recon_link` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `recon_status` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `recon_unmatched_payments` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `record_outside_sale` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `redeem_benefit` | Con sesión | sí | lib/data/supabase/benefits.ts |
+| `refunds_pending` | Con sesión | sí | lib/data/supabase/payments.ts |
+| `registered_users` | Con sesión | sí | lib/data/supabase/audience.ts |
+| `regret_request` | Anónimo + Con sesión | sí | lib/data/supabase/regret.ts |
+| `regret_resolve` | Con sesión | sí | lib/data/supabase/regret.ts |
+| `reject_transfer` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `reorder_ticket_types` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `report_event_device` | Con sesión | sí | lib/data/supabase/eventDevices.ts |
+| `report_transfer` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `resend_ticket_mail` | Con sesión | sí | lib/data/supabase/mail.ts |
+| `revoke_benefit_link` | Con sesión | sí | lib/data/supabase/benefits.ts |
+| `sales_link_preview` | Anónimo + Con sesión | sí | lib/data/supabase/salesLinks.ts |
+| `sandbox_current` | Anónimo + Con sesión | sí | lib/data/supabase/sandbox.ts, pages/prueba/index.astro |
+| `sandbox_mark_paid` | Con sesión | sí | lib/data/supabase/sandbox.ts |
+| `sandbox_overview` | Con sesión | sí | lib/data/supabase/sandbox.ts |
+| `sandbox_qr_list` | Con sesión | sí | lib/data/supabase/sandbox.ts |
+| `sandbox_reset` | Con sesión | sí | lib/data/supabase/sandbox.ts |
+| `sandbox_simulate_payment` | Con sesión | sí | lib/data/supabase/sandbox.ts |
+| `set_bar_lead` | Con sesión | sí | lib/door/bar.ts |
+| `set_bar_product_cost` | Con sesión | sí | lib/data/supabase/barMargin.ts |
+| `set_bar_stock_tracking` | Con sesión | sí | lib/door/bar.ts |
+| `set_sale_status` | Con sesión | sí | lib/data/supabase/events.ts, lib/data/supabase/sales.ts |
+| `set_sold_outside` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `settle_order_balance` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `site_analytics` | Con sesión | sí | lib/data/supabase/audience.ts |
+| `split_pass` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `sync_markers` | Con sesión | no | lib/data/supabase/store.ts |
+| `track_page_events` | Anónimo + Con sesión | sí | lib/analytics/track.ts |
+| `transactions_overview` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `transactions_summary` | Con sesión | sí | lib/data/supabase/transactions.ts |
+| `transfer_suggestions` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `transfer_ticket` | Con sesión | sí | lib/data/supabase/operations.ts |
+| `vibe_counts` | Anónimo + Con sesión | sí | web/VibeCounter.tsx, lib/data/supabase/sales.ts |
+| `void_order` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `web_public` | Anónimo + Con sesión | sí | web/webLook.ts, lib/data/supabase/webContent.ts |

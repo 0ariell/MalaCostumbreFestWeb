@@ -20,6 +20,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños; `owner_health` para el panel).
 - [ ] F1.6 Mediciones de partida (Lighthouse 4G).
+- [x] F2.5 (parte 1) Inventario `docs/api.md`: 147 funciones llamables desde afuera, 14 sin sesión, 20 sin uso en el
+  código (casi todas versiones viejas reemplazadas por `_v2`). Parte 2: mirar 7 días y cerrar las que nadie llame.
 - [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
 - [x] F2.3 medida: `sync_markers` suma ~28 ms para un dueño (ninguna de las 20 partes pasa de 2,6 ms). No es urgente con
   este volumen: se rehace junto con el panel por consultas (F5), cuando cambie el formato que usa `store.ts`.
@@ -59,5 +61,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Mostrar `owner_health` (alarmas) en Inicio del panel; F1.6 mediciones; F2.5 inventario de funciones públicas (un `api.md` nuevo en `docs/`);
+Mostrar `owner_health` (alarmas) en Inicio del panel; F1.6 mediciones; F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
 decidir los PR #154 y #171.
