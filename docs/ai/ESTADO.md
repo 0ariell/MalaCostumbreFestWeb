@@ -15,7 +15,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
   PR #154: sus arreglos de pantalla se trajeron a `main` el 01/12 (con revisión independiente) → **cerrarlo** en GitHub.
-  PR #171: chocan 13 archivos; queda decidir (su SQL `privacidad_publicas_2` nunca se aplicó).
+  PR #171: chocan 13 archivos. Verificado 01/12: **cualquiera sin cuenta lee `sold`/`reserved`/`quota` de `batches`**
+  por REST (política "tandas visibles" + permisos de columna). Arreglo = traer de #171 el cambio de `store.ts` (los que
+  no son dueños leen `catalog_batches`) + `privacidad_publicas_2.sql` como migración, con `test:db` y revisión Opus.
+  Tarea crítica (permisos): próxima en la lista. Después, cerrar #171.
 - [x] F1.2 Edge Functions: `mp-webhook` idéntica por contenido; las demás publicadas minutos antes de su último cambio
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños) y en Inicio del panel (`owner_health`).
@@ -72,5 +75,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Lo del dueño (Bloqueos y la portada del anuncio). Después: decidir el PR #171;
+Lo del dueño (Bloqueos y la portada del anuncio). Después: privacidad de tandas (PR #171, ver F1.1);
 F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12).
