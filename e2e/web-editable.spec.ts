@@ -49,7 +49,7 @@ test.describe('web editable', () => {
     await page.getByRole('group', { name: 'Tipo de entrada' }).getByRole('button', { name: 'Mesas y VIP' }).click();
     await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Reservar LA MALA', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Pagar', exact: true })).toHaveAttribute('href', '/checkout');
+    await expect(page.getByRole('link', { name: 'Pagar', exact: true })).toHaveAttribute('href', /^\/checkout\?fecha=/);
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByText('Solo en celular')).toHaveCount(0);
     if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/composicion-publica-computadora.png` });
