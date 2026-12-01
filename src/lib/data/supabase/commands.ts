@@ -7,6 +7,7 @@ import { catalog } from './catalog';
 import { payments } from './payments';
 import { operations } from './operations';
 import { mail } from './mail';
+import { health } from './health';
 import { inbox } from './inbox';
 
 /** Todo lo que la interfaz puede pedirle al sistema. Permisos y reglas los valida siempre la base. */
@@ -18,6 +19,7 @@ export const supabaseApi = {
   // Transferir entradas.
   ...operations,
   ...mail,
+  ...health,
   ...inbox,
   async loginWithEmail(email: string, password: string, captchaToken?: string) {
     try {

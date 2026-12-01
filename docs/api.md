@@ -33,7 +33,7 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `guest_admit` | Con sesión | sí | 0 |
 | `mail_set_reply_to` | Con sesión | sí | 0 |
 | `owner_guest_set_scopes` | Con sesión | sí | 0 |
-| `owner_health` | Con sesión | sí | nueva (alarmas, 01/12): la va a usar el Inicio del panel |
+| `owner_health` | Con sesión | sí | Inicio del panel (dueño): "Para resolver" (`src/lib/data/supabase/health.ts`) |
 | `promoter_public` | Anónimo + Con sesión | sí | 0 |
 | `receive_cash` | Con sesión | sí | 0 |
 | `reconcile_cash` | Con sesión | sí | 0 |

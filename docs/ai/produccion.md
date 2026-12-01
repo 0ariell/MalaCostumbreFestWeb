@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (plan F1.7, panel): Inicio del dueño muestra las alarmas de `owner_health` en "Para resolver" (las mismas que
+  llegan al celular), sin repetir las de mails y compras sin QR. Se consulta al abrir y cada 2 min. Solo interfaz. Volver atrás:
+  revertir el PR.
 - 2026-12-01 (plan F2.4 y parte de F2.5): `20261201005947_avisos_supabase_rendimiento`. Tres políticas (`benefits_read`,
   `benefit_links_read`, `payouts_read`) evalúan `auth.uid()` una vez por consulta (mismo resultado); `search_path` fijo en
   `bucket_of`, `client_event`, `dni_of_cuil`, `incoming_transfer_from`; 13 índices de claves foráneas. Advisors de

@@ -18,7 +18,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   rehacen sobre `main` o se cierran).
 - [x] F1.2 Edge Functions: `mp-webhook` idéntica por contenido; las demás publicadas minutos antes de su último cambio
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
-- [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños; `owner_health` para el panel).
+- [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños) y en Inicio del panel (`owner_health`).
 - [ ] F1.6 Mediciones de partida (Lighthouse 4G).
 - [x] F2.5 (parte 1) Inventario `docs/api.md`: 147 funciones llamables desde afuera, 14 sin sesión, 20 sin uso en el
   código (casi todas versiones viejas reemplazadas por `_v2`). Parte 2: mirar 7 días y cerrar las que nadie llame.
@@ -61,5 +61,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Mostrar `owner_health` (alarmas) en Inicio del panel; F1.6 mediciones; F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
+F1.6 mediciones; F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
 decidir los PR #154 y #171.

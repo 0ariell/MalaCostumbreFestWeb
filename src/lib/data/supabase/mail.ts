@@ -8,7 +8,7 @@ export interface MailStatus {
   last_failure: { to: string; error: string; at: string } | null;
 }
 export interface MailLog { kind: string; to_email: string; status: string; attempts: number; last_error: string | null; created_at: string; sent_at: string | null }
-async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
+export async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
   const token = await auth.accessToken();
   if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
   try {

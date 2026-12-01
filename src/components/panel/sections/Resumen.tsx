@@ -46,7 +46,7 @@ function StaffOverview() {
 
 const daysLeft = (db: DB) => Math.max(0, Math.ceil((new Date(db.event.date).getTime() - Date.now()) / 864e5));
 
-interface Todo { title: ReactNode; detail?: ReactNode; href: string; icon: IconName; tone?: 'warn' | 'vio' }
+interface Todo { key?: string; title: ReactNode; detail?: ReactNode; href: string; icon: IconName; tone?: 'warn' | 'vio' }
 
 /** "Para hacer": lo que el owner tiene que resolver hoy. Cada uno es un botón que lleva a hacerlo. */
 function ownerTodos(db: DB): Todo[] {
@@ -57,7 +57,7 @@ function ownerTodos(db: DB): Todo[] {
   // Cobradas sin QR: el cliente pagó y no tiene con qué entrar.
   const withTickets = new Set(db.tickets.map((t) => t.orderId));
   const noTicket = db.orders.filter((o) => o.status === 'pagada' && !withTickets.has(o.id));
-  if (noTicket.length) todos.push({ icon: 'alert', tone: 'warn', title: `${noTicket.length} ${noTicket.length === 1 ? 'compra pagada' : 'compras pagadas'} sin entrada`, detail: 'Abrí la compra en Compradores y reenviá o emití el QR', href: '/panel/compradores' });
+  if (noTicket.length) todos.push({ key: 'pagadas_sin_qr', icon: 'alert', tone: 'warn', title: `${noTicket.length} ${noTicket.length === 1 ? 'compra pagada' : 'compras pagadas'} sin entrada`, detail: 'Abrí la compra en Compradores y reenviá o emití el QR', href: '/panel/compradores' });
   // Avisa cuando una tanda se está por terminar. Las mesas no: cada una es única (cupo 1), así que "queda 1" es lo normal.
   for (const t of db.ticketTypes) {
     if (t.kind === 'mesa' || t.archivedAt || t.active === false || t.sellable === false || t.soldOutside) continue;
@@ -69,6 +69,19 @@ function ownerTodos(db: DB): Todo[] {
   return todos;
 }
 
+/**
+ * Junta las alarmas de la base con lo que el panel calcula solo, sin repetir lo mismo dos veces:
+ * si la base ya avisa de mails o de compras pagadas sin QR, se deja su versión (es la que llega al celular).
+ */
+function mergeTodos(health: Todo[], mailTodos: Todo[], local: Todo[]): Todo[] {
+  const has = (prefix: string) => health.some((t) => t.key?.startsWith(prefix));
+  return [
+    ...health,
+    ...(has('mails:') ? [] : mailTodos),
+    ...(has('pagadas_sin_qr:') ? local.filter((t) => t.key !== 'pagadas_sin_qr') : local),
+  ];
+}
+
 /** Mails que no salieron: se consulta al proveedor una vez al abrir el resumen. */
 function useMailTodos(): Todo[] {
   const [failed, setFailed] = useState(0);
@@ -77,6 +90,23 @@ function useMailTodos(): Todo[] {
   // Si no se pudo consultar, no se muestra "todo al día": puede haber mails sin salir.
   if (unknown) return [{ icon: 'mail', tone: 'warn', title: 'No pudimos revisar los mails', detail: 'Mirá en Puesta en marcha si están saliendo', href: '/panel/estado' }];
   return failed ? [{ icon: 'mail', tone: 'warn', title: `${failed} ${failed === 1 ? 'mail no salió' : 'mails no salieron'}`, detail: 'Revisá el motivo en Puesta en marcha y reenvialos', href: '/panel/estado' }] : [];
+}
+
+/**
+ * Alarmas de la base (owner_health): las mismas que llegan al celular. Se consultan al abrir y cada 2 minutos
+ * mientras la pantalla está a la vista. Si la consulta falla no se muestra nada: los avisos al celular siguen.
+ */
+function useHealthTodos(): Todo[] {
+  const [rows, setRows] = useState<{ key: string; titulo: string; detalle: string; url: string }[]>([]);
+  useEffect(() => {
+    let on = true;
+    const load = () => { if (document.visibilityState !== 'visible') return; void api.ownerHealth().then((r) => { if (on && r.ok && Array.isArray(r.value) && r.value.length) setRows((prev) => (JSON.stringify(prev) === JSON.stringify(r.value) ? prev : r.value)); else if (on && r.ok) setRows((prev) => (prev.length ? [] : prev)); }); };
+    load();
+    const id = setInterval(load, 120_000);
+    document.addEventListener('visibilitychange', load);
+    return () => { on = false; clearInterval(id); document.removeEventListener('visibilitychange', load); };
+  }, []);
+  return rows.map((p) => ({ key: p.key, icon: 'alert' as IconName, tone: 'warn' as const, title: p.titulo.replace(/^\W+\s*/u, ''), detail: p.detalle, href: p.url || '/panel' }));
 }
 
 function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { todos: Todo[]; empty?: string }) {
@@ -96,6 +126,7 @@ function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { t
 
 function OwnerOverview() {
   const mailTodos = useMailTodos();
+  const healthTodos = useHealthTodos();
   const db = useDB();
   const { user, can } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
@@ -153,7 +184,7 @@ function OwnerOverview() {
         </section>
 
         <div className="overview-workgrid">
-          <TodoList todos={[...mailTodos, ...ownerTodos(db)]} />
+          <TodoList todos={mergeTodos(healthTodos, mailTodos, ownerTodos(db))} />
           <div className="overview-side">
             <section aria-labelledby="quick-actions"><SectionLabel id="quick-actions">A mano</SectionLabel><div className="overview-shortcuts">
               {can('config.edit') && <><a href="/panel/entradas"><Icon name="ticket" size={20} /><span>Precios y entradas<small>Tandas, cupos y disponibilidad</small></span><Icon name="chevron" size={16} /></a>{(f.door || f.bar) && <a href="/panel/escaneos"><Icon name="scan" size={20} /><span>Escaneos de QR<small>{f.door && f.bar ? 'El movimiento de puerta y barra' : f.door ? 'El movimiento de la puerta' : 'El movimiento de la barra'}</small></span><Icon name="chevron" size={16} /></a>}</>}
