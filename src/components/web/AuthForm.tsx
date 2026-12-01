@@ -12,7 +12,7 @@ import { withBoundary } from '@/lib/monitoring';
 import { Turnstile, useTurnstile } from './Turnstile';
 
 /**
- * Ingreso, registro y recuperación de contraseña (docs/11-investigacion-ux.md §3):
+ * Ingreso, registro y recuperación de contraseña (docs/historico/11-investigacion-ux.md §3):
  *  - se valida al salir de cada campo, no mientras se escribe (Wroblewski 2009);
  *  - el error va pegado al campo y dice cómo arreglarlo;
  *  - lo importante ("revisá tu mail") es una pantalla, no un aviso que se va solo.

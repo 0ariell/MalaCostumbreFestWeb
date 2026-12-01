@@ -183,7 +183,7 @@ function NoAccess({ section }: { section: string }) {
 
 
 /**
- * Shell del panel (docs/08-plan-ux.md §8.3):
+ * Shell del panel (docs/historico/08-plan-ux.md §8.3):
  *  - compu: barra lateral con las secciones agrupadas;
  *  - celular: barra superior mínima + barra inferior con 3 accesos del rol y "Más".
  */

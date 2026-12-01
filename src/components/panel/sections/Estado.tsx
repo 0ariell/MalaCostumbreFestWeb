@@ -20,7 +20,7 @@ export function useReadiness() {
   return readiness(db, { ...FEATURES, contactEmail: Boolean(EVENT_CONTENT.contactEmail) });
 }
 
-/** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/12-plan-maestro.md). */
+/** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/historico/12-plan-maestro.md). */
 export default function Estado() {
   const r = useReadiness();
   const audit = useDB((db) => db.audit, []);

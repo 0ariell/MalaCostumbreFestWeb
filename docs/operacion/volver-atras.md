@@ -1,0 +1,26 @@
+# Cómo volver atrás
+
+Cada cambio en producción tiene anotada su vuelta atrás en [docs/ai/produccion.md](../ai/produccion.md). Esta es la guía
+general por tipo de cambio. Ante la duda: primero frenar el daño (cerrar la venta, apagar un interruptor), después arreglar.
+
+| Qué se rompió | Cómo se vuelve atrás | Cuánto tarda |
+|---|---|---|
+| **Una pantalla o la web** | Revertir el PR en GitHub (botón "Revert") y unir el revert; Cloudflare publica la versión anterior. Si Builds no anda: Cloudflare → Workers → Deployments → la versión anterior → "Rollback". | 2–10 min |
+| **Una función de la base** (`create or replace`) | Buscar la definición anterior (`grep -l "function public.<nombre>" supabase/migrations/*.sql`: la anteúltima migración que la define, o la que indica el encabezado de la nueva), copiar ese `create or replace function` en una migración nueva, probarla con `test:db` y aplicarla. | 10 min |
+| **Una tabla o columna nueva** | No se borra: se deja de usar (la web vieja no la lee). Borrarla es una decisión aparte. | — |
+| **Un disparador** | `alter table <tabla> disable trigger <nombre>` y después corregir. | 1 min |
+| **Una tarea programada** | `select cron.unschedule('<nombre>')` (la lista: `select jobname, schedule from cron.job`). | 1 min |
+| **Una Edge Function** | Publicar la versión anterior del archivo (historia de git) con el mismo nombre. | 5 min |
+| **Un permiso revocado** | `grant execute on function <firma> to authenticated` (o `anon`). | 1 min |
+| **Un ajuste de una fecha** | Panel → la fecha → el mismo ajuste (todo lo del negocio se cambia desde el panel). | 1 min |
+| **La venta en problemas** | Panel → Inicio → cerrar la venta. La gente ve "Venta cerrada"; nada se pierde. | 10 s |
+
+## Lo que no tiene vuelta atrás
+- Datos borrados (por eso un agente no borra datos del negocio, [decisión 003](../decisiones/003-borrar-como-accion.md)).
+- Mails y avisos enviados.
+- Devoluciones de Mercado Pago ya hechas.
+- Registros técnicos purgados ([decisión 007](../decisiones/007-limpieza-registros-tecnicos.md)).
+
+## Respaldos
+Hay un respaldo diario dentro de la base (`private.backups`, tarea `respaldo-diario`, 9 h UTC). Todavía no hay copia
+fuera de Supabase (plan de escalado, F2.8).

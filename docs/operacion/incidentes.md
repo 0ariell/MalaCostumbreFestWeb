@@ -1,0 +1,35 @@
+# Qué hacer si algo falla
+
+Primero frenar el daño, después entender, después arreglar. Todo incidente con plata o gente afectada se anota en
+`docs/operacion/incidentes/AAAA-MM-DD-<tema>.md` (qué pasó, a quién afectó, qué se hizo, qué cambia para que no vuelva).
+Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fiesta: [noche.md](noche.md).
+
+## La web no carga o no vende
+1. Abrir `https://malacostumbrefest.com.ar` en el celular con datos (no wifi) y en una ventana privada.
+2. Si la página no carga: Cloudflare → Workers → `malacostumbrefestweb` → último despliegue; volver al anterior.
+3. Si carga pero no muestra entradas: Panel → Inicio → ¿la venta está abierta? ¿la fecha está visible en la web?
+4. Si la base no responde: estado de Supabase (status.supabase.com) y el panel del proyecto.
+
+## Pagos con tarjeta que no se confirman
+1. Panel → Transacciones → "Para revisar": pagos esperando o sueltos en Mercado Pago.
+2. La conciliación corre sola cada 2 minutos y recupera pagos sin webhook; "Conciliar ahora" la fuerza.
+3. Si el webhook rechaza (`mp_webhook_rechazado` en los logs de la función `mp-webhook`): volver a copiar la clave
+   secreta del webhook (`MP_WEBHOOK_SECRET`) en Supabase y probar con "Simular notificación" en Mercado Pago.
+   **No borrar el secreto para "destrabar":** dejaría entrar avisos falsos.
+4. Un pago aprobado sin compra confirmada: unirlo a mano desde Transacciones (queda auditado).
+
+## Transferencias
+Se confirman solas si entra una transferencia con el DNI (del CUIL) o el mail del comprador y el mismo monto; si no,
+Panel → Ventas → transferencias por confirmar. Nunca confirmar sin ver el dinero en la cuenta.
+
+## Mails que no salen
+1. Panel → Bandeja / Historial de mails: ¿están en cola, fallaron o salieron?
+2. Tarea `enviar-mails` (cada minuto) y logs de la función `enviar-mails`. Límite del plan de Resend.
+3. El QR siempre está en Mi cuenta: la persona puede entrar con su cuenta aunque el mail no llegue.
+
+## Puerta o barra sin señal
+Siguen funcionando: validan con la lista bajada y suben la cola al volver la señal. Si un celular se quedó sin lista
+(nunca la bajó), conectarlo a otra red un minuto. Detalle en [noche.md](noche.md).
+
+## Incidentes anteriores
+- [2026-11-16 · Pagos](incidentes/2026-11-16-pagos.md) (compras Gasolina y General entregadas a mano; scripts al lado).

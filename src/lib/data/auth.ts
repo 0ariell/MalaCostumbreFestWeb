@@ -74,7 +74,7 @@ class AuthError extends Error { constructor(message: string, readonly status: nu
 
 /**
  * Los mensajes de Supabase llegan en inglés y en lenguaje técnico.
- * Acá se traducen a qué pasó y qué hacer (docs/11-investigacion-ux.md §3).
+ * Acá se traducen a qué pasó y qué hacer (docs/historico/11-investigacion-ux.md §3).
  */
 export function humanAuthError(status: number, raw: string, code = ''): string {
   const m = `${code} ${raw}`.toLowerCase();

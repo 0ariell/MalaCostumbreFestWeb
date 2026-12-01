@@ -1,6 +1,7 @@
 # Historial de misiones con IA
 
-Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`.
+Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
+Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
 ## 2026-10-23 · Misión 1: verificar la orquestación
 Delegación Claude → Codex por Orca con tarea de solo lectura (mapa del repo). Funcionó al segundo intento:
@@ -34,7 +35,7 @@ Panel por fecha ("¿Qué fecha?", "Nueva fecha", "Cambiar de fecha", puesta en m
 QR válido solo en su fiesta, transferencias y conciliación entre fechas, equipo y públicas compartidos, web con selector de
 noche y link `/fecha/dd-mm`, vista previa por fecha (worker). PR #175–#182. Detalle original:
 
-Plan: `docs/ai/plan-multifiesta.md`. Decisiones del dueño: todo separado por fiesta en el panel; públicas y equipo
+Plan: `docs/historico/plan-multifiesta.md`. Decisiones del dueño: todo separado por fiesta en el panel; públicas y equipo
 compartidos entre fechas; un QR vale solo en su fiesta. Panel con "¿Qué fecha?" + "Nueva fecha"; Puesta en marcha
 fuera del menú (aparece al crear una fecha). La web (próximas fechas) se planea y hace después.
 - [x] Servidor: `supabase/pendientes/20261118120000_qr_y_pagos_por_fecha.sql` y `20261118120100_nueva_fecha_y_equipo_compartido.sql`,
@@ -59,34 +60,23 @@ fuera del menú (aparece al crear una fecha). La web (próximas fechas) se plane
   Builds (fallan en los PR) y que la ruta del dominio use el worker; y en el dominio, Caching → Cache Rules (que "/" no se
   cachee antes del worker). Probado el 19/11: una Pages Function no aplica (el sitio es Workers); se quitó.
 
+## 2026-10-26 → 11/2026 · Misión 6: auditar y arreglar el sistema de RRPP (cerrada sin integrar del todo)
+Auditoría servidor (Codex, 15 hallazgos) y navegador (Sonnet, 13), filtro del director, arreglos y revisión Opus.
+El servidor se aplicó en producción (`20261026175708_rrpp_arreglos`); el navegador quedó en el **PR #154, abierto**
+(rama `0ariell/rrpp`, que también trae el archivo de la migración). Pendiente: traer la migración a `main` y decidir el PR
+(plan de escalado, F1.1). Decisiones de negocio que quedaron para el dueño (sin tocar): B2 contracargo o ajuste manual
+sigue comisionando; B5 premio canjeado y después ventas devueltas; B8 cambiar el % de comisión cambia lo histórico
+(recomendado: guardar el % al vender); B9 devolución parcial no descuenta comisión; B10 reportes sin el saldo de la seña;
+B12 seña vencida pierde comisión; B13 organizador con código vende pero no se liquida; F5 autocompra con el propio código;
+B11 fallo al preparar el pago deja cupo retenido (en parte resuelto por los intentos de compra del 29/11).
+Informes en `docs/ai/tareas/` (specs) y en la rama `0ariell/director-claude`.
 
-## Cambios en producción, archivo (antes del 15/11/2026)
-- 2026-10-27 (sesión en la nube, pedido directo del dueño): secciones "Usuarios registrados" y "Analíticas de la web"
-  del panel (solo dueños). Migraciones `20261027185556_analiticas` (tabla `page_events` + `track_page_events` +
-  `site_analytics`) y `20261027185616_usuarios_registrados` (`registered_users`). Solo agregan; no tocan datos.
-  La web pública mide visitas/clics/scroll sin Google (src/lib/analytics). Volver atrás: sacar el `<script>` de
-  `WebLayout.astro` deja de medir; las funciones nuevas no las usa nada más.
-  Ese día también `20261027200555_usuarios_cornudos_infieles` (agrega "cornudo o infiel" a `registered_users`).
-- 2026-10-31 (pedido directo del dueño): tiempo real en todo el panel y apps de staff. `20261031074621_tiempo_real`:
-  disparador `zz_avisar_cambio` en 39 tablas que manda `realtime.send` al canal privado `cambios:<fiesta>` (solo el nombre
-  de la tabla; escucha el equipo, política `cambios_read`). `20261031074626_stock_en_vivo`: `bar_stock_left`.
-  Ojo: Realtime crea las tablas diarias de mensajes solo cuando hay alguien conectado; si nadie entra por días, el
-  primer panel que se abre las crea (comprobado). Volver atrás: el front sigue con su sondeo si no hay canal; los
-  avisos nunca hacen fallar un cambio.
-- 2026-11-03: `20261103043145_mp_detalle_transferencias` (columna `mp_payments.detail` + `recon_ingest`) y
-  `conciliar-auto` v2 guardan el detalle completo de las transferencias que entran (solo dueños). Hallazgo: entre
-  cuentas de Mercado Pago llega el CUIL y el mail de quien manda; desde un banco al CVU llega el CUIL de la cuenta
-  receptora (el dueño), sin el que manda ni el motivo, solo monto, hora y un ID de operación (e2e_id).
-- 2026-11-03: `20261103050137_transferencias_automaticas`: la conciliación (ahora cada 2 min) confirma sola las compras
-  por transferencia cuando entra una transferencia de Mercado Pago con el DNI (del CUIL) o el mail del comprador y el
-  mismo monto; `transfer_suggestions` sugiere el pago probable en el panel. Función `mp-reporte` (diagnóstico,
-  solo con la clave interna) y en Mercado Pago quedaron creadas las configuraciones de reportes de liquidaciones y
-  movimientos, sin programación automática. Volver atrás: `recon_finish` anterior (sin `auto_confirm_transfers`).
-- 2026-11-03: el dueño cargó `MP_WEBHOOK_SECRET` en Supabase (clave secreta del webhook de Mercado Pago). Desde ahora
-  `mp-webhook` rechaza con 401 los avisos sin firma válida (comprobado con un aviso falso). Si la clave estuviera mal,
-  los avisos reales también darían 401. Corrección 16/11: esa versión de la conciliación solo confirmaba transferencias;
-  no recuperaba compras MP sin webhook. No borrar el secreto para resolver un rechazo: diagnosticar la firma.
-- 2026-11-10 (pedido del dueño, con plano): mesas rearmadas en la base. RAKATA, GASOLINA y REPLAY a $250.000 con
-  $200.000 de consumo; ROMPE, PERREO y SAFAERA a $200.000 con $150.000. RAKATA marcada "vendida por fuera" (ya se vendió
-  una detrás del DJ). LA MALA archivada (no se vende ni aparece en el mapa); su pase regalado MC-90856 se redujo
-  de 25 a 10 ingresos (15 lugares de invitado anulados, ninguno usado; saldo de barra sin tocar). Volver atrás: Panel → Precios y entradas (restaurar LA MALA y editar precios).
+## 2026-11-19 · Misión 7: revisión general antes del 20/11
+Datos de producción sanos (sin sobreventa, reservas trabadas ni pagadas sin QR). Code review sobre 3428624..HEAD:
+8 hallazgos arreglados (`20261119151446_revision_general` y front). Quedaron para el dueño: webhook de Mercado Pago con
+`firma_no_coincide`, caché de "/" en Cloudflare y MC-57814 (confirmada sin transferencia). Siguen en `ESTADO.md`.
+La fiesta del 20/11 en Sucht se canceló por fuerza mayor (ver `produccion.md`).
+
+## 2026-11-30 · Misión 8: plan de escalado y reconstrucción
+Relevamiento completo (código, base en solo lectura, producción) y plan en `docs/plan-escalado.md`. El dueño decidió
+empezar por reescribir las guías (fase F0) y dejar de usar Orca. Sigue en `ESTADO.md`.

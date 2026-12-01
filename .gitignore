@@ -30,3 +30,8 @@ visuales/timeline/letra.txt
 visuales/timeline/letra.web.txt
 visuales/timeline/letra.borrador.json
 visuales/timeline/.cache/
+
+# Skills de Codex: el binario que descarga impeccable y la caché de Python no van al repo (decisión 006)
+.agents/skills/impeccable/scripts/bin/
+__pycache__/
+*.pyc
