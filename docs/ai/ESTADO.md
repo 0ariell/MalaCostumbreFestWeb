@@ -31,9 +31,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
-- [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`); de 26 en rojo a 6, que ya fallaban antes: anuncio,
-  avisos, carrito-pagado, links "PC muestra…", mesas-vendidas-sesion, varias-fechas "nueva fecha". Intermitentes:
-  `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…" (con carga).
+- [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`) y 5 pruebas viejas al día: de 26 en rojo a **1**.
+  La que queda es real: `anuncio` — en el celular "Comprar" está a 596 px (la vista previa de anuncios de Instagram
+  muestra 360) porque el logo grande quedó entre la fecha y el precio. **Decisión del dueño** (diseño de la portada).
+  Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [ ] F2.2 Medido 01/12: ~7.600 corridas/día de 12–38 ms (alarmas: 2 s cada 10 min). Bajo costo hoy; se hace con revisión.
 - [ ] F3.5 No hace falta pantalla nueva: Sucht tiene 11 compras pagadas ($170.000) sin anotar como devueltas; el dueño
@@ -71,5 +72,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Lo del dueño (Bloqueos). Después: arreglar las 6 pruebas de pantalla en rojo; decidir el PR #171;
+Lo del dueño (Bloqueos y la portada del anuncio). Después: decidir el PR #171;
 F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12).

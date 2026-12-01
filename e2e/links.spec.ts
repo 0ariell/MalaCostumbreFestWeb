@@ -62,8 +62,9 @@ test('PC muestra entradas junto al flyer y el celular no lleva encuesta ni esqui
   await expect(page.getByRole('button', { name: 'Reservar GASOLINA', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Encuesta', exact: true })).toHaveCount(0);
-  const corners = await page.locator('.board-frame').first().evaluate((el) => getComputedStyle(el, '::before').display);
-  expect(corners).toBe('none');
+  // La portada actual ya no usa el marco con esquinas; si vuelve a aparecer, en el celular no lleva esquinas.
+  const frames = page.locator('.board-frame');
+  if (await frames.count()) expect(await frames.first().evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
   await page.getByText('Acceder', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'Iniciar sesión', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Registrarme', exact: true })).toBeVisible();

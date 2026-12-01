@@ -13,9 +13,12 @@ for (const [estado, vacia] of [['pagada', true], ['pendiente', false]] as const)
     await install(page, { persona: 'cliente', latency: 0 });
     await realCatalog(page);
     await page.route(/rest\/v1\/orders\?id=eq/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ status: estado, total: 20000, buyer_email: 'lucia@example.com', pay_method: 'mp', short_code: 'MC-00009', reserved_until: null, transfer_reported_at: null }]) }));
+    // Se espera a que la portada pregunte por la compra (no un tiempo fijo: la portada tarda distinto según la carga).
+    const asked = page.waitForResponse(/rest\/v1\/orders\?id=eq/);
     await page.goto('/');
-    await page.waitForTimeout(1000);
-    const cart = await page.evaluate(() => sessionStorage.getItem('mc-cart'));
-    if (vacia) expect(JSON.parse(cart || '{}')).toEqual({}); else expect(JSON.parse(cart || '{}')).toEqual({ 't-ent': 1 });
+    await asked;
+    const cart = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('mc-cart') || '{}'));
+    if (vacia) await expect.poll(cart).toEqual({});
+    else { await page.waitForTimeout(300); expect(await cart()).toEqual({ 't-ent': 1 }); }
   });
 }

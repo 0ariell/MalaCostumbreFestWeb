@@ -66,7 +66,8 @@ test('nueva fecha: datos, qué copiar y crear', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Crear fecha' }).click();
   await expect(page).toHaveURL(/\/panel\/estado$/);
   expect(created.body.p_data.starts_at).toBe(MINE[1].starts_at);
-  expect(created.body.p_copy).toEqual({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: false });
+  // Desde cero el equipo no se copia (PR #222): solo cuando la fecha se arma a partir de otra (?desde=).
+  expect(created.body.p_copy).toEqual({ entradas: true, barra: true, equipo: false, comisiones: true, bloqueados: false });
   expect(await page.evaluate(() => localStorage.getItem('mc-fecha'))).toBe(E27);
 });
 

@@ -6,6 +6,8 @@ if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height
 
 test('el dueño ve "Avisos al celular" y puede activarlos', async ({ page, context }) => {
   await login(context, 'owner');
+  // El navegador de pruebas arranca con las notificaciones bloqueadas: se simula que la persona todavía no decidió.
+  await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'default' }));
   await install(page, { persona: 'owner', latency: 20 });
   await page.addInitScript(() => localStorage.setItem('mc-fecha-elegida', '1'));
   await page.goto('/panel/avisos');

@@ -22,11 +22,12 @@ test('con sesión: Gasolina (agotada en la web) y Rakata (vendida por fuera) se 
     orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
   }) }));
   await page.goto('/');
-  const labels = page.locator('[aria-label^="Mesa "]');
-  await expect(labels.filter({ hasText: '' }).first()).toBeAttached();
-  const all = await labels.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  expect(all.some((l) => /GASOLINA, vendida/.test(l ?? ''))).toBe(true);
-  expect(all.some((l) => /RAKATA, vendida/.test(l ?? ''))).toBe(true);
-  expect(all.some((l) => /no disponible/.test(l ?? ''))).toBe(false);
-  await expect(page.getByText('No disponible')).toHaveCount(0);
+  // El mapa solo sale con el plano de Sucht cargado (settings.venuePlan): se revisa la lista de mesas del VIP.
+  await page.getByRole('button', { name: 'VIP', exact: true }).click();
+  const sold = page.getByRole('region', { name: /vendidas/i });
+  await expect(sold.getByText('GASOLINA')).toBeVisible();
+  await expect(sold.getByText('RAKATA')).toBeVisible();
+  await expect(sold.getByText('Vendida')).toHaveCount(2);
+  await expect(sold.getByText('REPLAY')).toHaveCount(0);
+  await expect(page.getByText(/no disponible/i)).toHaveCount(0);
 });
