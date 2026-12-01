@@ -20,6 +20,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños; `owner_health` para el panel).
 - [ ] F1.6 Mediciones de partida (Lighthouse 4G).
+- [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
+- [x] F2.3 medida: `sync_markers` suma ~28 ms para un dueño (ninguna de las 20 partes pasa de 2,6 ms). No es urgente con
+  este volumen: se rehace junto con el panel por consultas (F5), cuando cambie el formato que usa `store.ts`.
 - [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días). Falta F2.1b:
   resumen diario de la analítica antes de purgar `page_events`.
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
@@ -56,5 +59,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-F2.3 versiones por tabla para `sync_markers` (la consulta más cara del panel); mostrar `owner_health` en Inicio del panel;
-F1.6 mediciones; decidir los PR #154 y #171.
+Mostrar `owner_health` (alarmas) en Inicio del panel; F1.6 mediciones; F2.5 inventario de funciones públicas (un `api.md` nuevo en `docs/`);
+decidir los PR #154 y #171.

@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (plan F2.4 y parte de F2.5): `20261201005947_avisos_supabase_rendimiento`. Tres políticas (`benefits_read`,
+  `benefit_links_read`, `payouts_read`) evalúan `auth.uid()` una vez por consulta (mismo resultado); `search_path` fijo en
+  `bucket_of`, `client_event`, `dni_of_cuil`, `incoming_transfer_from`; 13 índices de claves foráneas. Advisors de
+  rendimiento: 0 avisos de nivel WARN (antes 3). Volver atrás: políticas con `auth.uid()` sin `select`; `drop index`.
+  Web: la analítica se manda cada 20 s en vez de 5 s (al salir o tocar un link, igual se manda).
 - 2026-12-01 (plan de escalado F1.7): `20261201005539_alarmas_de_negocio`. Tarea `alarmas-de-negocio` cada 10 min:
   `private.health_check()` revisa compras pagadas sin QR, reservas vencidas sin liberar, mails trabados o con error,
   conciliación detenida con la venta abierta, pagos con error de conciliación y tareas que fallan; avisa al celular de los
