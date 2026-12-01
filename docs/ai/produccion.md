@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (plan de escalado F1.7): `20261201005539_alarmas_de_negocio`. Tarea `alarmas-de-negocio` cada 10 min:
+  `private.health_check()` revisa compras pagadas sin QR, reservas vencidas sin liberar, mails trabados o con error,
+  conciliación detenida con la venta abierta, pagos con error de conciliación y tareas que fallan; avisa al celular de los
+  dueños de esa fecha (cola `push_outbox`), cada alarma como mucho cada 6 h. `owner_health(fecha)` para el panel.
+  Primera corrida: sin problemas. Riesgo: bajo (solo agrega). Volver atrás: `select cron.unschedule('alarmas-de-negocio')`.
 - 2026-12-01 (plan de escalado F2.1, decisión 007): `20261201003936_retencion_registros_tecnicos`. Función
   `private.purge_technical_logs()` y tarea `purgar-registros-tecnicos` (todos los días 07:17 UTC): borra historial de tareas
   programadas de más de 7 días y corridas de conciliación de más de 30 días (las fallidas, 90). Primera corrida a mano:

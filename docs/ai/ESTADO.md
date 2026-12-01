@@ -16,8 +16,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
   Quedan **abiertos los PR #154 y #171** con cambios de pantallas y una parte de SQL que nunca se aplicó (decidir si se
   rehacen sobre `main` o se cierran).
-- [ ] F1.2 Comparar las 12 Edge Functions publicadas con el repo.
-- [ ] F1.6 Mediciones de partida. F1.7 Alarmas de negocio.
+- [x] F1.2 Edge Functions: `mp-webhook` idéntica por contenido; las demás publicadas minutos antes de su último cambio
+  en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
+- [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños; `owner_health` para el panel).
+- [ ] F1.6 Mediciones de partida (Lighthouse 4G).
 - [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días). Falta F2.1b:
   resumen diario de la analítica antes de purgar `page_events`.
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
@@ -54,4 +56,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-F1.2 (Edge Functions publicadas = repo), F1.7 (alarmas de negocio) y F2.3 (versiones por tabla para `sync_markers`).
+F2.3 versiones por tabla para `sync_markers` (la consulta más cara del panel); mostrar `owner_health` en Inicio del panel;
+F1.6 mediciones; decidir los PR #154 y #171.
