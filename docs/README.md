@@ -28,6 +28,7 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 | Cómo está armado | [arquitectura/README.md](arquitectura/README.md) |
 | Varias fiestas | [arquitectura/varias-fiestas.md](arquitectura/varias-fiestas.md) |
 | Tablas y retención | [datos.md](datos.md) |
+| Funciones que se llaman desde afuera | [api.md](api.md) |
 
 ## Operación
 | Tema | Documento |

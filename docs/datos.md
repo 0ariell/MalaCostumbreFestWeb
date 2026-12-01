@@ -2,7 +2,7 @@
 
 Inventario de la base (esquema `public`, 53 tablas, todas con RLS) al 30/11/2026. Para cada tabla: qué guarda, de quién
 son los datos y cuánto tiempo se guardan. La autoridad es la base: RLS y las funciones deciden quién ve qué.
-Lo que falta (quién llama a cada función y sus errores) va en un `api.md` nuevo en `docs/` (plan de escalado, F2.5).
+Quién puede llamar cada función y desde dónde se usa: [api.md](api.md).
 
 **Retención:** *Siempre* = datos del negocio, nunca los borra un agente ([decisión 003](decisiones/003-borrar-como-accion.md)).
 *Técnico* = se purga con retención automática ([decisión 007](decisiones/007-limpieza-registros-tecnicos.md)).
