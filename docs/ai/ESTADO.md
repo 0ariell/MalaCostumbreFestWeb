@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-11-30 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-01 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -30,6 +30,13 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   resumen diario de la analítica antes de purgar `page_events`.
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
+- [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
+- [x] Pruebas de portada al día (public_home, link de pago con fecha, techos de peso documentados: JS 390 KB, total 800 KB).
+  Intermitentes conocidas (también en `main` sin cambios): `editor-web` "edición directa…" y `dashboard-ui` "movimiento reducido".
+- [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
+- [ ] F2.2 Medido 01/12: ~7.600 corridas/día de 12–38 ms (alarmas: 2 s cada 10 min). Bajo costo hoy; se hace con revisión.
+- [ ] F3.5 No hace falta pantalla nueva: Sucht tiene 11 compras pagadas ($170.000) sin anotar como devueltas; el dueño
+  las marca desde Ventas → compra → "Anular: ya devolví la plata" (o "Devolver por Mercado Pago" si no las devolvió).
 
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
@@ -40,6 +47,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Copias de trabajo y ramas activas
 - `D:/MalaCostumbre/wt-f1` (rama `0ariell/f1-control`): fase F1.
+- Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
 - PR #154 (`0ariell/rrpp`, desde el 26/10) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): abiertos, ver F1.1.
 - Codex: ninguno corriendo.
 
@@ -58,10 +66,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **Sentry:** crear el proyecto (plan gratis) y cargar el DSN (`PUBLIC_SENTRY_DSN` en Cloudflare y en las funciones).
 - **`claude -p` sin sesión:** "OAuth session expired": el dueño tiene que volver a iniciar sesión en Claude por consola
   (`claude` en una terminal → `/login`). Mientras, las revisiones independientes las hace Codex o un subagente.
-- **Plata:** 15 compras de Sucht sin devolver ($470.000) y MC-57814 confirmada sin transferencia (cobrar o anular).
+- **Plata:** Sucht: 11 compras pagadas ($170.000) sin anotar como devueltas (el dueño dijo que ya devolvió todo) y MC-57814 confirmada sin transferencia (cobrar o anular).
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-Unir la rama `f1-alarmas-en-inicio` (alarmas en Inicio + mediciones; sin permiso de GitHub en la sesión de la nube);
-F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
+Lo del dueño (Bloqueos). Después: F2.5 parte 2 (cerrar las funciones sin uso, desde el 08/12);
 decidir los PR #154 y #171.
