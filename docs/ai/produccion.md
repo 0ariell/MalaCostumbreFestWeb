@@ -5,6 +5,8 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-01 (plan F4.2): Términos, Privacidad y 404 sin React: la cuenta de arriba es un link simple ("Acceder" o la
+  inicial si hay sesión guardada). JS de Términos 98 → 16 KB comprimido. Solo interfaz. Volver atrás: sacar `lite` de esas páginas.
 - 2026-12-01 (plan F1.7, panel): Inicio del dueño muestra las alarmas de `owner_health` en "Para resolver" (las mismas que
   llegan al celular), sin repetir las de mails y compras sin QR. Se consulta al abrir y cada 2 min. Solo interfaz. Volver atrás:
   revertir el PR.

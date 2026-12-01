@@ -5,7 +5,8 @@ import Star from '@/components/ui/Star.astro';
 import { DEFAULT_GENRES_KEY } from '@/components/web/webLook';
 import { SITE_SEED } from '@/config/siteIdentity';
 
-interface Props { title: string; description?: string; noindex?: boolean; marquee?: boolean; home?: boolean }
+/** `lite`: páginas de solo texto (términos, privacidad, 404). Sin React: la cuenta es un link simple (plan F4.2). */
+interface Props { title: string; description?: string; noindex?: boolean; marquee?: boolean; home?: boolean; lite?: boolean }
 const props = Astro.props;
 const { identity } = SITE_SEED;
 const marqueeGenres = SITE_SEED.genres;
@@ -25,7 +26,7 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
       <a href="/" data-web-home hidden={!identity.name && !identity.showMark} class="display flex min-h-11 min-w-0 items-center gap-2 text-[13px]" aria-label={identity.name ? `${identity.name}, inicio` : 'Inicio'}>
         <span data-web-brand class="flex min-w-0 items-center gap-2"><span hidden={!identity.showMark} data-web-mark><Star size={20} class="shrink-0 text-chrome drop-shadow-[0_0_8px_var(--color-violet)]" /></span><span hidden={!identity.name} data-web-name class="flyer truncate text-[17px] leading-none tracking-[.04em]">{identity.name}</span></span>
       </a>
-      <nav class="ml-auto flex shrink-0 items-center gap-5 text-sm" aria-label="Cuenta">{props.home ? <span data-home-account></span> : <AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink>}</nav>
+      <nav class="ml-auto flex shrink-0 items-center gap-5 text-sm" aria-label="Cuenta">{props.home ? <span data-home-account></span> : props.lite ? <a href="/login" data-lite-account class="account-enter web-action flex min-h-11 items-center"><span class="account-enter-face">Acceder</span></a> : <AccountLink client:only="react"><span slot="fallback" aria-hidden="true" class="ui-skeleton block h-11 w-28 rounded-full bg-surface-2"></span></AccountLink>}</nav>
     </div>
   </header>
   <main id="contenido">
@@ -57,6 +58,18 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
     // Se baja lo que hace falta solo si hay algo publicado (o había, para volver a la web de siempre).
     if (!editor && location.pathname !== '/') void fetchPublished(activeEventId).then((p) => { if (p && (!isEmptyPub(p) || !isEmptyPub(cached))) show(p); });
   </script>
+  {props.lite && <script is:inline>
+    // Con sesión guardada en este dispositivo, el link lleva a Mis entradas con la inicial (como el menú de cuenta).
+    try {
+      var s = JSON.parse(localStorage.getItem('mc-auth-session') || 'null');
+      var a = document.querySelector('[data-lite-account]');
+      if (a && s && s.user && s.user.id) {
+        var n = ((s.user.user_metadata && s.user.user_metadata.name) || s.user.email || '?').trim().charAt(0).toUpperCase() || '?';
+        a.setAttribute('href', '/mi-cuenta'); a.setAttribute('aria-label', 'Mis entradas'); a.className = 'account-avatar web-action';
+        a.textContent = ''; var i = document.createElement('span'); i.setAttribute('aria-hidden', 'true'); i.textContent = n; a.appendChild(i);
+      }
+    } catch (e) { /* sin almacenamiento: queda "Acceder" */ }
+  </script>}
   <!-- Aparecer al llegar (también al deslizar los capítulos en el celular). Solo se esconde algo si esto ya anda. -->
   <script>
     import { startReveal } from '@/lib/reveal';
