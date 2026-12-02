@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (F2.2): `20261202170000_tarea_unica`. Las 5 tareas por minuto (liberar-reservas, enviar-mails,
+  enviar-avisos, recordatorios-evento, conciliar-mp) pasan a ser una sola, `tick` (`private.tick()`): mails, avisos,
+  conciliación cada ~2 min según su última corrida (sigue siendo lo que confirma tarjetas) y reservas al final. Si una
+  parte falla, las demás siguen; el error queda en `private.tick_errors` y la alarma "tareas fallando" lo cuenta.
+  ~7.200 → 1.440 ejecuciones por día. Verificado: 4 corridas, 0 fallas, 73 ms, conciliación corriendo.
+  Revisión independiente (Opus): sin bloqueos; ajustes aplicados. Volver atrás: ver el encabezado de la migración.
 - 2026-12-02 (F2.1b, decisión 007): `20261202150000_resumen_analitica`. Tabla `page_stats` (un resumen por fecha y día:
   visitantes, sesiones, vistas, clics, páginas, fuentes, dispositivos, clics por botón y hasta dónde bajan; solo dueños) y
   tarea diaria `resumir-analitica` (07:27 UTC): resume los días completos y borra el detalle de `page_events` de más de
