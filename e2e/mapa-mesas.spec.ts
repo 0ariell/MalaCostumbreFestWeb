@@ -31,7 +31,7 @@ test('todas las mesas vendidas: el mapa se apaga y dice sold out', async ({ page
   await install(page, { latency: 0 }); await realCatalog(page);
   const sold = TYPES.flatMap((t) => t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })));
   await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(sold) }));
-  await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: { venue_plan: { layout: 'legacy_sucht' } }, ticket_types: TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) })) }]) }));
+  await page.route(/rest\/v1\/(events|rpc\/ticket_catalog)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: { venue_plan: { layout: 'legacy_sucht' } }, ticket_types: TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) })) }]) }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
@@ -82,7 +82,7 @@ test('un plano configurado usa el ID de la mesa aunque cambien los nombres', asy
     ...EVENT_ROW.settings,
     venue_plan: { layout: 'image', image: '/brand/mapa-vinicius.jpg', tables: [{ ticketTypeId: mesa.id, x: 50, y: 30 }] },
   } };
-  await page.route(/rest\/v1\/events\?/, (route) => route.fulfill({ json: [row], headers: cors }));
+  await page.route(/rest\/v1\/(events\?|rpc\/ticket_catalog)/, (route) => route.fulfill({ json: [row], headers: cors }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();

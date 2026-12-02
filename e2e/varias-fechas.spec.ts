@@ -114,7 +114,7 @@ test('la fecha elegida en el panel no cambia la web pública de ese celular', as
   await install(page, { latency: 20 });
   await page.addInitScript((id) => { localStorage.setItem('mc-fecha', id); localStorage.setItem('mc-fecha-elegida', '1'); }, E27);
   const asked: string[] = [];
-  page.on('request', (r) => { const u = r.url(); if (u.includes('/rest/v1/events') && r.method() === 'GET') asked.push(u); });
+  page.on('request', (r) => { const u = r.url(); if (u.includes('/rpc/ticket_catalog') && r.method() === 'GET') asked.push(u); });
   await page.goto('/');
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   expect(asked.every((u) => u.includes(E20) && !u.includes(E27))).toBe(true);

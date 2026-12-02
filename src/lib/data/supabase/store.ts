@@ -247,7 +247,9 @@ export function catalogUrl(eventId = activeEventId): string {
 export function publicBatch(b: any): any {
   if (b.available_units == null && b.remaining == null) return b;
   const left = Number(b.remaining ?? b.available_units ?? 0);
-  return b.has_capacity && left <= 0 ? { ...b, quota: 1, sold: 1, reserved: 0 } : { ...b, quota: left, sold: 0, reserved: 0 };
+  if (b.has_capacity && left <= 0) return { ...b, quota: 1, sold: 1, reserved: 0 };
+  // has_sales: la tanda ya vendió algo (sirve para el "vendida a $X"); se suma 1 al cupo para no tocar lo disponible.
+  return b.has_sales ? { ...b, quota: left + 1, sold: 1, reserved: 0 } : { ...b, quota: left, sold: 0, reserved: 0 };
 }
 declare global { interface Window { __mcCatalog?: Promise<Response>; __mcCatalogId?: string } }
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
