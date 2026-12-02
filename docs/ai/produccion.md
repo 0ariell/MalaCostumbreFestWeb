@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (F2.1b, decisión 007): `20261202150000_resumen_analitica`. Tabla `page_stats` (un resumen por fecha y día:
+  visitantes, sesiones, vistas, clics, páginas, fuentes, dispositivos, clics por botón y hasta dónde bajan; solo dueños) y
+  tarea diaria `resumir-analitica` (07:27 UTC): resume los días completos y borra el detalle de `page_events` de más de
+  90 días ya resumido. Primera corrida: 47 días resumidos (27/10–30/11), 0 borrado. El panel sigue leyendo el detalle
+  (últimos 90 días). Revisión independiente: sin riesgo de borrar sin resumir; ajustes aplicados.
+  Volver atrás: `select cron.unschedule('resumir-analitica')`; lo borrado no vuelve (queda su resumen).
 - 2026-12-02 (F1.1, resto del PR #171): `20261202120000_tandas_privadas`. La tabla `batches` (con vendidas, reservadas y
   cupo) la lee solo el equipo de la fecha (`private.my_team_events`: dueño, organizador, pública, puerta, barra); la web
   sin sesión usa `ticket_catalog` (sin contadores). Antes cualquiera sin cuenta podía leer cuánto se vendió de cada

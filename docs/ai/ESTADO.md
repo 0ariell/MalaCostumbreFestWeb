@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-01 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-02 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -28,8 +28,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
 - [x] F2.3 medida: `sync_markers` suma ~28 ms para un dueño (ninguna de las 20 partes pasa de 2,6 ms). No es urgente con
   este volumen: se rehace junto con el panel por consultas (F5), cuando cambie el formato que usa `store.ts`.
-- [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días). Falta F2.1b:
-  resumen diario de la analítica antes de purgar `page_events`.
+- [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días) y F2.1b (02/12):
+  resumen diario de la analítica (`page_stats`) y borrado del detalle de más de 90 días ya resumido.
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
@@ -72,4 +72,4 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos) y la portada del anuncio. Con su OK (02/12) se sigue con F2 en
-orden: F2.1b, F2.2, F2.5 parte 2 (desde el 08/12), F2.6, F2.7, F2.8.
+orden: F2.2, F2.5 parte 2 (desde el 08/12), F2.6, F2.7, F2.8.
