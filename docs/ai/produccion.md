@@ -5,6 +5,16 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (falsa alarma): `20261202230000_alarma_conciliacion`. "La conciliación no corre" llegó al celular a las 22:20
+  sin ser un problema: sin compras en 3 días la conciliación corre cada 6 h a propósito. Ahora la alarma sigue esa regla
+  (con movimiento: 20 min; sin movimiento: 7 h). Volver atrás: health_problems como en `20261202220000`.
+- 2026-12-02 (F2.8): respaldo. **Arreglo:** cada fecha pisaba el respaldo de la otra (clave solo por día); desde el 19/11
+  solo había de Vinicius. Ahora la clave es (día, fecha) y solo se respaldan fechas reales (`20261202210000_respaldo_fuera`).
+  **Copia fuera de la base:** función `respaldo-archivo` v2 (la llama la base con clave propia) guarda cada respaldo del
+  día en el almacenamiento privado `respaldos` (`<fecha>/<AAAA-MM-DD>.json`, 30 días). Verificado: 2 archivos de ~600 KB.
+  `20261202220000_respaldo_alarma`: alarma si la copia se atrasa más de 26 h; una fecha que falla no frena a las demás.
+  Revisión independiente (Opus): sin accesos indebidos; ajustes aplicados. Nota: tras crear funciones nuevas que llama
+  una Edge Function, hace falta `notify pgrst, 'reload schema'`. Volver atrás: ver encabezados de las migraciones.
 - 2026-12-02 (F2.7): línea base de migraciones. Las 150 migraciones pasaron a `supabase/archivo/`; las reemplaza
   `supabase/migrations/00000000000000_baseline.sql` (generada y comparada por `scripts/baseline.sh`: esquema, permisos y
   datos idénticos a aplicar las 150). En producción **no se aplicó nada**: solo se registró `00000000000000 baseline` en

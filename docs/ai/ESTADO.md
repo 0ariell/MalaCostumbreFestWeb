@@ -40,6 +40,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Sigue: pasar el resto de las funciones de a una (49 con 'Sin permiso' sin código).
+- [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
+  (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
+  bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
 - [x] F2.7 (02/12) Línea base de migraciones (`00000000000000_baseline.sql`, las 150 viejas en `supabase/archivo/`);
   `scripts/baseline.sh` la genera y comprueba que la base quede idéntica. Pruebas de base en ~9 s (82 grupos).
 - [x] F2.2 (02/12) Una sola tarea por minuto (`tick`): ~7.200 → 1.440 ejecuciones por día, fallas aisladas y contadas.
@@ -76,4 +79,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos) y la portada del anuncio. Con su OK (02/12) se sigue con F2 en
-orden: F2.8 (respaldo fuera de la base), F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función.
+orden: F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función. Después, F3 (pagos) en cuanto el dueño copie
+la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).
