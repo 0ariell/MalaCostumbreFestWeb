@@ -28,5 +28,13 @@ update private.backup_state set last_ok_at = now() - interval '2 days';
 select pg_temp.check(exists (select 1 from private.health_problems() where key = 'respaldo_atrasado:' || :'ev'), 'avisa si la copia está atrasada');
 update private.backup_state set last_ok_at = now();
 select pg_temp.check(not exists (select 1 from private.health_problems() where key like 'respaldo_atrasado:%'), 'no avisa con la copia al día');
+-- Conciliación: sin compras recientes, una corrida de hace 1 h no es alarma; de hace 8 h, sí.
+delete from recon_runs;
+insert into recon_runs (event_id, started_at, ok, source) values (:'ev', now() - interval '1 hour', true, 'auto');
+update orders set created_at = now() - interval '10 days' where created_at > now() - interval '3 days';
+update bar_sales set at = now() - interval '10 days' where at > now() - interval '3 days';
+select pg_temp.check(not exists (select 1 from private.health_problems() where key like 'conciliacion_detenida:%'), 'sin movimiento, 1 h sin conciliar no es alarma');
+update recon_runs set started_at = now() - interval '8 hours';
+select pg_temp.check(exists (select 1 from private.health_problems() where key = 'conciliacion_detenida:' || :'ev'), 'sin movimiento, 8 h sin conciliar sí');
 rollback;
 \echo 'OK: respaldo por fecha y copia fuera de la base'
