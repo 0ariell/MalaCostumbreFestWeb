@@ -20,7 +20,7 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts:
       body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
     });
     const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
+    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'), typeof data?.code === 'string' ? data.code : undefined);
     if (!opts.anon && opts.sync !== false) void remoteStore.sync();
     return ok(data as T);
   } catch {

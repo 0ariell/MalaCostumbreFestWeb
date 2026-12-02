@@ -121,7 +121,9 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const msg = String((data as { message?: string })?.message || '');
-    throw Object.assign(new Error(msg || 'Error'), { kind: /permiso/i.test(msg) ? 'auth' : 'server' });
+    // MC201: sin permiso en la puerta (docs/errores.md). El texto queda de respaldo para funciones todavía sin código.
+    const code = String((data as { code?: string })?.code || '');
+    throw Object.assign(new Error(msg || 'Error'), { kind: code === 'MC201' || /permiso/i.test(msg) ? 'auth' : 'server' });
   }
   return data as T;
 }

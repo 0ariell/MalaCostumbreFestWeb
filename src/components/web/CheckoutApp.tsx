@@ -168,7 +168,8 @@ function CheckoutForm() {
     if (!res.ok) {
       setBusy(false);
       // La pública a la que llegó por link dejó de vender: el código queda fijo 7 días y no se podía sacar. Se suelta y puede seguir sin código.
-      if (f.code && /ventas deshabilitadas|continuar sin c[oó]digo/i.test(res.error)) {
+      // MC101: código de pública no disponible (docs/errores.md). El texto queda de respaldo para respuestas viejas.
+      if (f.code && ((!res.ok && res.code === 'MC101') || /ventas deshabilitadas|continuar sin c[oó]digo/i.test(res.error))) {
         clearRef(); setLockedRef(false); setF((x) => ({ ...x, code: '' }));
         setError('Ese código de pública ya no está activo. Lo sacamos: tocá de nuevo el botón para seguir sin código, o escribí otro.');
         return;

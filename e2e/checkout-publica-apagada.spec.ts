@@ -5,7 +5,13 @@ import { realCatalog } from './fixtures/catalog';
 const cors = { 'access-control-allow-origin': '*' };
 
 // Llegó por el link de una pública a la que después le apagaron las ventas: no puede quedar atrapado con ese código.
-test('checkout: si la pública ya no vende, se suelta el código y se puede comprar sin él', async ({ page, context }) => {
+// La web lo reconoce por el código MC101 (docs/errores.md); el texto viejo queda de respaldo.
+const RESPUESTAS = {
+  'por el código MC101': { error: 'Un texto cualquiera que la web no tiene que leer.', code: 'MC101' },
+  'por el texto (respuesta vieja)': { error: 'Este codigo de publica tiene las ventas deshabilitadas. Podes continuar sin codigo.' },
+};
+for (const [caso, respuesta] of Object.entries(RESPUESTAS))
+test(`checkout: si la pública ya no vende, se suelta el código y se puede comprar sin él (${caso})`, async ({ page, context }) => {
   await login(context, 'cliente');
   await context.addInitScript(([id]) => {
     sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 }));
@@ -17,7 +23,7 @@ test('checkout: si la pública ya no vende, se suelta el código y se puede comp
   await page.route(/functions\/v1\/crear-pago/, (r) => {
     const body = JSON.parse(r.request().postData() || '{}');
     sent.push(body);
-    if (body.promoterCode) return r.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Este codigo de publica tiene las ventas deshabilitadas. Podes continuar sin codigo.' }) });
+    if (body.promoterCode) return r.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: JSON.stringify(respuesta) });
     return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ orderId: 'cccccccc-0000-0000-0000-0000000000b1', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=x', total: 20000 }) });
   });
   await page.route(/mercadopago\.com\.ar\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'MP' }));

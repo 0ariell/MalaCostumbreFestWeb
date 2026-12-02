@@ -321,9 +321,10 @@ export interface DB {
   settings: Settings;
 }
 
-export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string };
+/** `code`: código estable del error de la base (MC###, ver docs/errores.md) para decidir sin leer el texto. */
+export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string; code?: string };
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
-export const fail = (error: string): Result<never> => ({ ok: false, error });
+export const fail = (error: string, code?: string): Result<never> => (code ? { ok: false, error, code } : { ok: false, error });
 
 /** Categorías de la carta, en el orden en que se muestran (las que no estén acá van al final). */
 /** Secciones de la carta, en el orden en que se ven en la barra (una columna cada una). */

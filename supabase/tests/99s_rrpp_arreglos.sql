@@ -110,19 +110,20 @@ select pg_temp.check((pg_temp.row_for(:'ev',:'rp')->>'vip_commission')::int=6700
 reset role;
 
 \echo 'B6: código inválido se rechaza y checkout sin código sigue disponible'
+-- 02/12/2026 (F2.6): los tres casos usan el código estable MC101 (docs/errores.md).
 select pg_temp.expect_error(format('select create_order_for(%L,%L,%L::jsonb,%L::jsonb,%L)', :'buyer',:'ev',
   jsonb_build_array(jsonb_build_object('ticket_type_id',:'general','quantity',1)),
-  '{"name":"Sin Codigo","dni":"30999004","email":"codigo@example.test"}','no-existe'), '%Podés continuar sin código.%','22023');
+  '{"name":"Sin Codigo","dni":"30999004","email":"codigo@example.test"}','no-existe'), '%Podés continuar sin código.%','MC101');
 update event_roles set active=false where event_id=:'ev' and user_id=:'rp' and role='rrpp';
 insert into event_roles(user_id,event_id,role) values (:'rp',:'ev','cliente'),(:'rp',:'ev','puerta');
 select pg_temp.expect_error(format('select create_order_for(%L,%L,%L::jsonb,%L::jsonb,%L)', :'buyer',:'ev',
   jsonb_build_array(jsonb_build_object('ticket_type_id',:'general','quantity',1)),
-  '{"name":"Rol No Comercial","dni":"30999005","email":"rol@example.test"}','arreglos-a'), '%Podés continuar sin código.%','22023');
+  '{"name":"Rol No Comercial","dni":"30999005","email":"rol@example.test"}','arreglos-a'), '%Podés continuar sin código.%','MC101');
 update event_roles set active=true where event_id=:'ev' and user_id=:'rp' and role='rrpp';
 update promoters set can_sell=false where event_id=:'ev' and user_id=:'rp';
 select pg_temp.expect_error(format('select create_order_for(%L,%L,%L::jsonb,%L::jsonb,%L)', :'buyer',:'ev',
   jsonb_build_array(jsonb_build_object('ticket_type_id',:'general','quantity',1)),
-  '{"name":"Ventas Pausadas","dni":"30999006","email":"pausa@example.test"}','arreglos-a'), '%Podés continuar sin código.%','42501');
+  '{"name":"Ventas Pausadas","dni":"30999006","email":"pausa@example.test"}','arreglos-a'), '%Podés continuar sin código.%','MC101');
 update promoters set can_sell=true where event_id=:'ev' and user_id=:'rp';
 select pg_temp.buy(:'ev',jsonb_build_array(jsonb_build_object('ticket_type_id',:'general','quantity',1)),null) as no_code \gset
 select pg_temp.buy(:'ev',jsonb_build_array(jsonb_build_object('ticket_type_id',:'general','quantity',1)),'   ') as blank_code \gset

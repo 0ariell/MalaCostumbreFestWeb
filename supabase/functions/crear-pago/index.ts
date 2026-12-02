@@ -71,7 +71,11 @@ Deno.serve(async (req) => {
       sales_link_token: input.salesLinkToken || null,
     },
   });
-  if (!created.ok) return json({ error: (created.data as { message?: string })?.message || 'No se pudo crear la compra.' }, 400, origin);
+  if (!created.ok) {
+    // Se reenvía el código estable del error (MC###, docs/errores.md) para que la web decida sin leer el texto.
+    const d = created.data as { message?: string; code?: string };
+    return json({ error: d?.message || 'No se pudo crear la compra.', code: typeof d?.code === 'string' && /^MC\d{3}$/.test(d.code) ? d.code : undefined }, 400, origin);
+  }
   const result = created.data as { orderId: string; free?: boolean; transfer?: unknown };
   const orderId = result.orderId;
   const order = await db(`orders?id=eq.${orderId}&select=id,total,status,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name))`);

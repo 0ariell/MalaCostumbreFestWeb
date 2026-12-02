@@ -29,6 +29,7 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 | Varias fiestas | [arquitectura/varias-fiestas.md](arquitectura/varias-fiestas.md) |
 | Tablas y retención | [datos.md](datos.md) |
 | Funciones que se llaman desde afuera | [api.md](api.md) |
+| Códigos de error de la base (MC###) | [errores.md](errores.md) |
 
 ## Operación
 | Tema | Documento |
