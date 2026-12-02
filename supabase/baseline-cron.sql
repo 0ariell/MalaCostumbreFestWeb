@@ -9,6 +9,6 @@ begin
     perform cron.schedule('alarmas-de-negocio', '*/10 * * * *', $job$select private.health_check()$job$);
     perform cron.schedule('purgar-registros-tecnicos', '17 7 * * *', $job$select private.purge_technical_logs()$job$);
     perform cron.schedule('resumir-analitica', '27 7 * * *', $job$select private.rollup_page_events()$job$);
-    perform cron.schedule('respaldo-diario', '0 9 * * *', $job$select private.take_backup(id) from public.events$job$);
+    perform cron.schedule('respaldo-diario', '0 9 * * *', $job$select private.backup_daily()$job$);
   end if;
 end $do$;

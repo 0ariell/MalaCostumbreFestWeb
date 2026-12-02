@@ -1,0 +1,26 @@
+\set ON_ERROR_STOP on
+\set ev 'e0000000-0000-0000-0000-000000000001'
+create or replace function pg_temp.check(c boolean,m text) returns void language plpgsql as $$
+begin if not coalesce(c,false) then raise exception 'FALLÓ: %',m; end if; end $$;
+-- 02/12/2026 (F2.8): un respaldo por fecha (antes se pisaban) y lo que usa la copia fuera de la base.
+begin;
+insert into events (id, name, starts_at, venue, status, is_sandbox, capacity)
+  values ('e0000000-0000-0000-0000-0000000000f8', 'Otra fecha', now() + interval '30 days', 'Lugar', 'borrador', false, 100);
+delete from private.backups where taken_at > now() - interval '1 day';
+select private.backup_daily() as n \gset
+select pg_temp.check((select count(distinct event_id) from private.backups where taken_at > now() - interval '1 minute')
+  = (select count(*) from events where not is_sandbox), 'cada fecha real tiene su respaldo del día (no se pisan)');
+select pg_temp.check(not exists (select 1 from private.backups b join events e on e.id = b.event_id where e.is_sandbox and b.taken_at > now() - interval '1 minute'),
+  'la fiesta de prueba no se respalda');
+select pg_temp.check(jsonb_array_length(public.backup_worker_list()) >= 2, 'la función de copia ve los respaldos del día');
+select pg_temp.check(public.backup_worker_data(:'ev', (select slot from private.backups where event_id = :'ev' order by taken_at desc limit 1)) ? 'orders',
+  'trae el contenido del respaldo');
+select pg_temp.check(public.backup_worker_authorize((select worker_token from private.backup_state)), 'la clave propia sirve');
+select pg_temp.check(not public.backup_worker_authorize(repeat('a', 64)), 'otra clave no sirve');
+set role authenticated;
+create or replace function pg_temp.err(q text) returns text language plpgsql as $$
+begin execute q; return 'SIN ERROR'; exception when others then return sqlerrm; end $$;
+select pg_temp.check(pg_temp.err('select public.backup_worker_list()') like '%permission denied%', 'una persona con sesión no puede leer respaldos');
+reset role;
+rollback;
+\echo 'OK: respaldo por fecha y copia fuera de la base'
