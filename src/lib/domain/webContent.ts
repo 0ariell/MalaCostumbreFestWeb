@@ -1,7 +1,7 @@
 /**
  * Editor de la web (Panel → Entradas y web → Editar la web). Contrato común entre el editor y la web pública.
  *
- * Dos alcances, guardados en la tabla web_content (ver supabase/migrations/20261122212320_editor_web.sql):
+ * Dos alcances, guardados en la tabla web_content (ver supabase/archivo/20261122212320_editor_web.sql):
  * - "marca": lo de Mala Costumbre para todas las fechas (estilo base, logo, preguntas, Instagram, mail, avisos).
  * - cada fecha (por id): lineup, frase, géneros, textos de mesas/VIP, secciones, galería, video y colores propios.
  *

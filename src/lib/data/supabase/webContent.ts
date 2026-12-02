@@ -1,6 +1,6 @@
 /**
  * Editor de la web: leer y guardar el borrador, publicar, descartar, volver a una versión y subir fotos/videos.
- * La base decide quién puede (solo dueños; ver supabase/migrations/20261122212320_editor_web.sql).
+ * La base decide quién puede (solo dueños; ver supabase/archivo/20261122212320_editor_web.sql).
  * La web pública lee lo publicado con webPublic (sin sesión). Lo que vuelve SIEMPRE pasa por sanitizeBrand/sanitizeEvent.
  */
 import { supabaseKey, supabaseUrl } from '@/config/supabase';

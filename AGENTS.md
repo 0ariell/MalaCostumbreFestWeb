@@ -37,7 +37,8 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
   plan sin su OK explícito; si aparece algo útil o urgente fuera del plan, se propone y se espera la respuesta.
 - **Una tarea, una rama y una copia de trabajo** (`git worktree`). No se edita la carpeta principal si otra sesión la usa;
   no se cambia de rama ni se hace `stash` en una carpeta compartida. Commits solo de los archivos propios.
-- **Base de datos:** cada cambio es una migración nueva en `supabase/migrations/` con su prueba en `supabase/tests/`;
+- **Base de datos:** cada cambio es una migración nueva en `supabase/migrations/` (después de la línea base
+  `00000000000000_baseline.sql`; las viejas están en `supabase/archivo/`) con su prueba en `supabase/tests/`;
   se corre `npm run test:db`; se aplica en Supabase y se registra en `schema_migrations` con el mismo nombre de archivo.
   Una función redefinida lleva arriba de la migración cómo volver a la versión anterior. Cómo volver atrás cada tipo de
   cambio (función, disparador, tarea, web, Edge Function): [docs/operacion/volver-atras.md](docs/operacion/volver-atras.md).

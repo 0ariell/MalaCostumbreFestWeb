@@ -1,5 +1,5 @@
 /**
- * Modelo de dominio. Refleja 1:1 las tablas de supabase/migrations/0001_init.sql
+ * Modelo de dominio. Refleja las tablas de la base (supabase/migrations/00000000000000_baseline.sql)
  * (con nombres en camelCase). Si cambiás algo acá, cambialo también en el SQL.
  * Montos en pesos argentinos enteros (sin centavos).
  */

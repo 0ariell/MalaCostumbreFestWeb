@@ -281,13 +281,13 @@ select pg_temp.check((select scopes = '{}' and details = '{}' from guest_access 
 update guest_access set scopes = '{ventas,compradores}', details = '{}' where user_id = :'g' and event_id = :'ev';
 insert into guest_access (event_id, user_id, scopes) values (:'ev2', :'g', '{}');
 alter table guest_access rename column details to details_antes;
-\ir ../migrations/20261123191620_invitado_detalles.sql
+\ir ../archivo/20261123191620_invitado_detalles.sql
 select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev') = '{ventas_plata,comp_nombre,comp_dni,comp_mail,comp_tel}',
   'compatibilidad: quien veía ventas y compradores sigue viendo todo');
 select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev2') = '{}', 'compatibilidad: sin bloques, sin detalles');
 -- Volver a correrla no vuelve a prender nada.
 update guest_access set details = '{}' where user_id = :'g' and event_id = :'ev';
-\ir ../migrations/20261123191620_invitado_detalles.sql
+\ir ../archivo/20261123191620_invitado_detalles.sql
 select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev') = '{}', 'la compatibilidad corre una sola vez');
 rollback;
 \echo 'OK: rol invitado'

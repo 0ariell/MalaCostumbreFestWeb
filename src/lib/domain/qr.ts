@@ -6,7 +6,7 @@
  *   firma   = primeros 12 hex de HMAC-SHA256(K, "<ticketId>.<ventana>")
  *   K       = clave de verificación = sha256(secreto de la entrada) en hex. La base se la da al dueño de la
  *             entrada (para mostrar el QR) y a la puerta (para verificar sin señal); el secreto crudo no sale.
- *             En línea verifica la base: check_in_token (supabase/migrations/*_qr_verificable.sql).
+ *             En línea verifica la base: check_in_token (supabase/archivo/*_qr_verificable.sql).
  *
  * Hoy la web y el mail muestran el mismo QR fijo ("S"). La puerta sigue aceptando el dinámico (ventana actual
  * y anterior) por compatibilidad, pero ya no se genera.

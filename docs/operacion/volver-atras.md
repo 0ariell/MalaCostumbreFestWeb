@@ -6,7 +6,7 @@ general por tipo de cambio. Ante la duda: primero frenar el daño (cerrar la ven
 | Qué se rompió | Cómo se vuelve atrás | Cuánto tarda |
 |---|---|---|
 | **Una pantalla o la web** | Revertir el PR en GitHub (botón "Revert") y unir el revert; Cloudflare publica la versión anterior. Si Builds no anda: Cloudflare → Workers → Deployments → la versión anterior → "Rollback". | 2–10 min |
-| **Una función de la base** (`create or replace`) | Buscar la definición anterior (`grep -l "function public.<nombre>" supabase/migrations/*.sql`: la anteúltima migración que la define, o la que indica el encabezado de la nueva), copiar ese `create or replace function` en una migración nueva, probarla con `test:db` y aplicarla. | 10 min |
+| **Una función de la base** (`create or replace`) | Buscar la definición anterior (`grep -l "function public.<nombre>" supabase/archivo/*.sql supabase/migrations/*.sql`: la anteúltima migración que la define, o la que indica el encabezado de la nueva), copiar ese `create or replace function` en una migración nueva, probarla con `test:db` y aplicarla. | 10 min |
 | **Una tabla o columna nueva** | No se borra: se deja de usar (la web vieja no la lee). Borrarla es una decisión aparte. | — |
 | **Un disparador** | `alter table <tabla> disable trigger <nombre>` y después corregir. | 1 min |
 | **Una tarea programada** | `select cron.unschedule('<nombre>')` (la lista: `select jobname, schedule from cron.job`). | 1 min |

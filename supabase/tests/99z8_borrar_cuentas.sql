@@ -1,4 +1,4 @@
--- Borrar cuentas, quitar del equipo y cancelar invitaciones (supabase/migrations/20261124000200_borrar_cuentas.sql).
+-- Borrar cuentas, quitar del equipo y cancelar invitaciones (supabase/archivo/20261124000200_borrar_cuentas.sql).
 \set ON_ERROR_STOP on
 \set ev 'e0000000-0000-0000-0000-000000000001'
 \set owner '00000000-0000-0000-0000-000000000001'

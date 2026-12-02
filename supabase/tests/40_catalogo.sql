@@ -14,8 +14,8 @@ insert into batches (ticket_type_id, name, sort_order, price, quota) values
   ('72000000-0000-0000-0000-000000000001', 'Preventa 3', 3, 14500, 100), ('72000000-0000-0000-0000-000000000002', 'Tanda 1', 1, 35000, 88),
   ('72000000-0000-0000-0000-000000000003', '6 Personas', 1, 100000, 2);
 insert into bar_products (event_id, name, category, price) values ('d7138412-78d0-4091-831a-7864c674dc00', 'Fernet Branca', 'tragos', 9000);
-\i supabase/migrations/20261014025105_catalogo_mala_costumbre.sql
-\i supabase/migrations/20261014025105_catalogo_mala_costumbre.sql
+\i supabase/archivo/20261014025105_catalogo_mala_costumbre.sql
+\i supabase/archivo/20261014025105_catalogo_mala_costumbre.sql
 select pg_temp.check((select sum(b.quota * t.people_per_unit) from batches b join ticket_types t on t.id = b.ticket_type_id
   where t.event_id = 'd7138412-78d0-4091-831a-7864c674dc00' and t.active and t.sector = 'comun') = 300, 'sala común: 300 (50 + 135 + 100 + 15 premios)');
 select pg_temp.check((select sum(b.quota * t.people_per_unit) from batches b join ticket_types t on t.id = b.ticket_type_id

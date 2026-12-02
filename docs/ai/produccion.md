@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (F2.7): línea base de migraciones. Las 150 migraciones pasaron a `supabase/archivo/`; las reemplaza
+  `supabase/migrations/00000000000000_baseline.sql` (generada y comparada por `scripts/baseline.sh`: esquema, permisos y
+  datos idénticos a aplicar las 150). En producción **no se aplicó nada**: solo se registró `00000000000000 baseline` en
+  `schema_migrations` para que ninguna herramienta intente correrla. Pruebas de base: de minutos a ~9 s.
+  Volver atrás: devolver las migraciones a `supabase/migrations/` y borrar el registro `00000000000000`.
 - 2026-12-02 (F2.6, parte 1): códigos de error estables ([docs/errores.md](../errores.md)). Orden: web (decide por código
   y entiende el texto viejo) → `crear-pago` v21 (reenvía `code` si es `MC###`) → base `20261202190000_codigos_de_error`
   (`create_order_for`: código de pública no disponible o sin ventas = `MC101`; `check_in`: 'Sin permiso' con `42501`).
