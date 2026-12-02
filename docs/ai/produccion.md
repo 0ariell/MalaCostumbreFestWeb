@@ -5,6 +5,13 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (F1.1, resto del PR #171): `20261202120000_tandas_privadas`. La tabla `batches` (con vendidas, reservadas y
+  cupo) la lee solo el equipo de la fecha (`private.my_team_events`: dueño, organizador, pública, puerta, barra); la web
+  sin sesión usa `ticket_catalog` (sin contadores). Antes cualquiera sin cuenta podía leer cuánto se vendió de cada
+  tanda. Orden: primero la web (verificado que el sitio servía el código nuevo), después la base. Verificado: sin cuenta
+  `batches` devuelve `[]` y `ticket_catalog` anda. Revisión independiente (Opus): sin bloqueos, 2 ajustes aplicados.
+  Riesgo: una pantalla de cliente que leyera la tabla vería las tandas vacías (no se encontró ninguna).
+  Volver atrás: ver el encabezado de la migración (política anterior con `catalog_visible`).
 - 2026-12-01 (F1.1, arreglos de pantalla del PR #154 que nunca se publicaron): checkout y portada muestran "De parte de
   <pública>" con `promoter_public`; un código inexistente o inactivo avisa antes de pagar y se puede quitar (no en links de
   seña); links `/r/juani/` con barra final; Públicas pide confirmar al cambiar las reglas de objetivos; el pago a una pública
