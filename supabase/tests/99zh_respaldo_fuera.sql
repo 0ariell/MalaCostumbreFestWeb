@@ -22,5 +22,11 @@ create or replace function pg_temp.err(q text) returns text language plpgsql as 
 begin execute q; return 'SIN ERROR'; exception when others then return sqlerrm; end $$;
 select pg_temp.check(pg_temp.err('select public.backup_worker_list()') like '%permission denied%', 'una persona con sesión no puede leer respaldos');
 reset role;
+-- Alarma: sin copia afuera en 26 h, avisa en las fechas abiertas; con copia reciente, no.
+update events set status = 'en_venta' where id = :'ev';
+update private.backup_state set last_ok_at = now() - interval '2 days';
+select pg_temp.check(exists (select 1 from private.health_problems() where key = 'respaldo_atrasado:' || :'ev'), 'avisa si la copia está atrasada');
+update private.backup_state set last_ok_at = now();
+select pg_temp.check(not exists (select 1 from private.health_problems() where key like 'respaldo_atrasado:%'), 'no avisa con la copia al día');
 rollback;
 \echo 'OK: respaldo por fecha y copia fuera de la base'

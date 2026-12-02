@@ -75,6 +75,10 @@ verify_jwt = false
 [functions.conciliar-auto]
 verify_jwt = false
 
+# Copia del respaldo fuera de la base: la llama la base con su clave propia (no un JWT de Supabase).
+[functions.respaldo-archivo]
+verify_jwt = false
+
 [functions.mp-reporte]
 verify_jwt = false
 

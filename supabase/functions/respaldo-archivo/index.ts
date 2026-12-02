@@ -48,25 +48,30 @@ Deno.serve(async (req) => {
         if (up.ok) saved.push(path); else problems.push(`${path}: ${up.status}`);
       } catch (e) { problems.push(`${path}: ${(e as Error).message}`); }
 
-      // Retención: se borran los archivos de esa fecha de más de KEEP_DAYS días.
-      try {
-        const ls = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`, {
-          method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prefix: b.event_id, limit: 1000, offset: 0 }), signal: AbortSignal.timeout(30000),
-        });
-        const files = ls.ok ? await ls.json() as { name: string }[] : [];
-        const limit = Date.now() - KEEP_DAYS * 864e5;
-        const old = files.map((f) => f.name).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && Date.parse(n.slice(0, 10)) < limit)
-          .map((n) => `${b.event_id}/${n}`);
-        if (old.length) {
-          const del = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
-            method: 'DELETE', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: old }),
-          });
-          if (del.ok) removed += old.length; else problems.push(`borrar viejos: ${del.status}`);
-        }
-      } catch (e) { problems.push(`listar: ${(e as Error).message}`); }
     }
   } catch (e) { problems.push((e as Error).message); }
+
+  // Retención: en TODAS las carpetas (también de fechas que ya no se respaldan) se borran los archivos de más de KEEP_DAYS días.
+  const list = async (prefix: string) => {
+    const ls = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`, {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix, limit: 1000, offset: 0 }), signal: AbortSignal.timeout(30000),
+    });
+    return ls.ok ? await ls.json() as { name: string }[] : [];
+  };
+  try {
+    const limit = Date.now() - KEEP_DAYS * 864e5;
+    const folders = (await list('')).map((f) => f.name).filter((n) => /^[0-9a-f-]{36}$/.test(n));
+    for (const folder of folders) {
+      const old = (await list(folder)).map((f) => f.name)
+        .filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && Date.parse(n.slice(0, 10)) < limit).map((n) => `${folder}/${n}`);
+      if (!old.length) continue;
+      const del = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
+        method: 'DELETE', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: old }),
+      });
+      if (del.ok) removed += old.length; else problems.push(`borrar viejos: ${del.status}`);
+    }
+  } catch (e) { problems.push(`limpieza: ${(e as Error).message}`); }
 
   const ok = problems.length === 0 && saved.length > 0;
   const result = `${saved.length} guardados, ${removed} viejos borrados${problems.length ? `; problemas: ${problems.join(' | ')}` : ''}`;
