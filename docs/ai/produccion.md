@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-02 (F2.6, parte 1): códigos de error estables ([docs/errores.md](../errores.md)). Orden: web (decide por código
+  y entiende el texto viejo) → `crear-pago` v21 (reenvía `code` si es `MC###`) → base `20261202190000_codigos_de_error`
+  (`create_order_for`: código de pública no disponible o sin ventas = `MC101`; `check_in`: 'Sin permiso' con `42501`).
+  Solo cambia el código del error; mensajes iguales. Volver atrás: `crear-pago` v20 y el reemplazo inverso (encabezado).
 - 2026-12-02 (F2.2): `20261202170000_tarea_unica`. Las 5 tareas por minuto (liberar-reservas, enviar-mails,
   enviar-avisos, recordatorios-evento, conciliar-mp) pasan a ser una sola, `tick` (`private.tick()`): mails, avisos,
   conciliación cada ~2 min según su última corrida (sigue siendo lo que confirma tarjetas) y reservas al final. Si una
