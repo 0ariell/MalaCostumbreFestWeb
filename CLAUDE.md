@@ -21,8 +21,14 @@ OBJETIVO → PLAN → EJECUCIÓN → VERIFICACIÓN → SIGUIENTE ACCIÓN.
    [docs/operacion/codex.md](docs/operacion/codex.md): siempre con sandbox y en su propia copia de trabajo.
 5. Verificá con evidencia propia: leé el diff, corré las pruebas, mirá las pantallas. "Ya está" sin evidencia no se acepta.
 6. Actualizá `ESTADO.md` (y `produccion.md` si tocó producción) y decidí la siguiente acción.
-7. Seguí hasta cumplir los criterios. Parás solo por objetivo cumplido, bloqueo real o límite operativo (cupo, herramienta).
-   Lo que necesita al dueño o una web externa sin acceso se saltea y se junta en un resumen al final.
+7. Seguí hasta cumplir los criterios. Parás por objetivo cumplido, límite operativo (cupo, herramienta) o una tarea
+   trabada por el dueño (ver abajo).
+
+**Seguir el plan al pie de la letra** (pedido del dueño, 02/12/2026). Las fases y tareas del plan vigente se hacen
+en su orden. Si una tarea queda trabada por algo que depende del dueño (que él haga clic, entre a una web externa como
+GitHub, Cloudflare, Mercado Pago o Sentry, cree una cuenta, copie una clave o tome una decisión), se para: se le dice
+exactamente qué tiene que hacer y dónde, y se espera. No se adelantan tareas de otras fases ni se hace nada fuera del
+plan sin su OK explícito; si aparece algo útil o urgente fuera del plan, se propone y se espera la respuesta.
 
 ## Mantener el estado
 `docs/ai/ESTADO.md` sigue su plantilla y no pasa de 120 líneas: misión, criterios, en curso, bloqueos, próximo paso.

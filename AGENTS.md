@@ -30,6 +30,11 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
 10. **Modelos.** Nunca `gpt-6-astra` ([decisión 002](docs/decisiones/002-nunca-astra.md)).
 
 ## Cómo se trabaja
+- **Seguir el plan al pie de la letra** (pedido del dueño, 02/12/2026). Las fases y tareas del plan vigente se hacen
+  en su orden. Si una tarea queda trabada por algo que depende del dueño (que él haga clic, entre a una web externa como
+  GitHub, Cloudflare, Mercado Pago o Sentry, cree una cuenta, copie una clave o tome una decisión), se para: se le dice
+  exactamente qué tiene que hacer y dónde, y se espera. No se adelantan tareas de otras fases ni se hace nada fuera del
+  plan sin su OK explícito; si aparece algo útil o urgente fuera del plan, se propone y se espera la respuesta.
 - **Una tarea, una rama y una copia de trabajo** (`git worktree`). No se edita la carpeta principal si otra sesión la usa;
   no se cambia de rama ni se hace `stash` en una carpeta compartida. Commits solo de los archivos propios.
 - **Base de datos:** cada cambio es una migración nueva en `supabase/migrations/` con su prueba en `supabase/tests/`;

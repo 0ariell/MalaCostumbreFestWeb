@@ -6,7 +6,8 @@ las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
 ## Misión vigente: plan de escalado y reconstrucción
 Hoja de ruta: [docs/plan-escalado.md](../plan-escalado.md) (fases F0 a F10). Pedido del dueño (30/11/2026): "empezá a
-desarrollar"; tiene todo permitido; lo que necesite de él o de webs externas se saltea y se junta al final.
+desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende del dueño, se para y se le avisa
+(regla en `CLAUDE.md`, 02/12).
 
 ### Hecho: F0 · Guías nuevas (PR #224, unido el 30/11)
 Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12 con Codex.
