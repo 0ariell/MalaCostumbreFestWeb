@@ -23,7 +23,7 @@ test.describe('web pública', () => {
     await expect(page.getByRole('button', { name: /Sacá tu entrada a partir de|Sacar mi QR|^Comprar$/i })).toBeVisible();
     expect(log.filter((l) => l.startsWith('OPTIONS'))).toHaveLength(0);
     // Un pedido para el catálogo y uno chiquito para la lista de fechas (selector de noche).
-    expect(log.filter((l) => l.includes('/rest/v1/events') && l.includes('ticket_types('))).toHaveLength(1);
+    expect(log.filter((l) => l.includes('/rpc/ticket_catalog'))).toHaveLength(1);
     // La lista de fechas llega en public_home (PR #222); si no viniera, se pide aparte una sola vez.
     await expect.poll(() => log.some((l) => l.includes('/rpc/public_home')) || log.filter((l) => l.includes('/rest/v1/events')).length === 2).toBe(true);
     expect(log.filter((l) => l.includes('/rest/v1/events')).length).toBeLessThanOrEqual(2);

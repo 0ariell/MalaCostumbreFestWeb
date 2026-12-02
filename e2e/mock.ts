@@ -58,6 +58,8 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
     if (p === '/rest/v1/rpc/refunds_pending') return json([]);
+    // Catálogo público (sin sesión): evento + tipos + tandas, como lo arma ticket_catalog.
+    if (p === '/rest/v1/rpc/ticket_catalog') return json([{ ...ev, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }]);
     if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
     const table = p.replace('/rest/v1/', '');
     const sel = u.searchParams.get('select');

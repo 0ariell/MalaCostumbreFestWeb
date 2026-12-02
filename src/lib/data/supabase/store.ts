@@ -235,8 +235,19 @@ function clearCache() {
  * es un GET "simple" y sale apenas carga la página. La misma URL sirve para pedirlo desde el HTML.
  */
 export function catalogUrl(eventId = activeEventId): string {
-  const q = new URLSearchParams({ id: `eq.${eventId}`, select: '*,ticket_types(*,batches(*))', apikey: supabaseKey });
-  return `${supabaseUrl}/rest/v1/events?${q}`;
+  // ticket_catalog: evento + tipos + tandas, sin cuántas se vendieron ni reservaron (eso lo ve solo el equipo).
+  const q = new URLSearchParams({ p_event: eventId, apikey: supabaseKey });
+  return `${supabaseUrl}/rest/v1/rpc/ticket_catalog?${q}`;
+}
+/**
+ * Tanda del catálogo público (catalog_batches): trae lugares disponibles, no los contadores. Se arma un cupo equivalente:
+ * con "Decir cuántas quedan" llega `remaining` (lugares reales); si no, `available_units` (tope de una compra).
+ * Una tanda que tenía cupo y se agotó (una mesa vendida) se marca vendida, para que la web diga "vendida".
+ */
+export function publicBatch(b: any): any {
+  if (b.available_units == null && b.remaining == null) return b;
+  const left = Number(b.remaining ?? b.available_units ?? 0);
+  return b.has_capacity && left <= 0 ? { ...b, quota: 1, sold: 1, reserved: 0 } : { ...b, quota: left, sold: 0, reserved: 0 };
 }
 declare global { interface Window { __mcCatalog?: Promise<Response>; __mcCatalogId?: string } }
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
@@ -258,7 +269,7 @@ async function anonCatalog(): Promise<PublicData> {
   const event = Array.isArray(rows) ? rows[0] : null;
   if (!event) return { event: null, ticketTypes: [], batches: [] };
   const types = (event.ticket_types || []) as any[];
-  const batches = types.flatMap((t) => t.batches || []);
+  const batches = types.flatMap((t) => t.batches || []).map(publicBatch);
   delete event.ticket_types;
   return { event, ticketTypes: types.map(({ batches: _b, ...t }) => t), batches };
 }
@@ -273,8 +284,7 @@ async function myBootstrap(token: string): Promise<PublicData> {
     // (una mesa vendida) llega con 0: se marca como vendida para que la web diga "vendida" y no "no disponible".
     // Si la fecha dice cuántas quedan, la base suma 'remaining' (lugares reales): se usa ese, no el tope por persona
     // (con tope 1 la web decía "Queda 1" aunque quedaran cientos). El tope por persona lo sigue poniendo la compra.
-    batches: (data?.batches ?? []).map((b: any) => (b.remaining != null ? { ...b, quota: Number(b.remaining) } : b))
-      .map((b: any) => (b.has_capacity && Number(b.quota) <= 0 ? { ...b, quota: 1, sold: 1 } : b)),
+    batches: (data?.batches ?? []).map(publicBatch),
     orders: (data?.orders ?? []).map((o: any) => ({ ...o, items: (o.items ?? []).map(camelRow) })),
     tickets: data?.tickets ?? [], wallets: data?.wallets ?? [], secrets: data?.secrets ?? {},
   };

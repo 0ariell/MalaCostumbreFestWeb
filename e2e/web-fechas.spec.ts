@@ -31,6 +31,8 @@ async function twoNights(page: Page, current = () => [EV20, EV27]) {
     const event = fecha ? events.find((e) => e.id === fecha || e.slug === fecha) : events[0];
     return route.fulfill({ json: { brand: null, event: event ?? null, events, server_now: new Date().toISOString() }, headers: cors });
   });
+  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
+    body: JSON.stringify([new URL(r.request().url()).searchParams.get('p_event') === E27 ? EV27 : EV20]) }));
   await page.route(/rest\/v1\/events\?/, (r) => {
     const u = new URL(r.request().url());
     const sel = u.searchParams.get('select') ?? '';

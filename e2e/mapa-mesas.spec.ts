@@ -64,6 +64,7 @@ test('en otra sede no hay mapa de mesas', async ({ page }) => {
   const row = { ...EVENT_ROW, venue: 'Vinicius', settings: { ...EVENT_ROW.settings, venue_plan: { layout: 'legacy_vinicius' } } };
   await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
     body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...row, ticket_types: TYPES }] : [row]) }));
+  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ ...row, ticket_types: TYPES }]) }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();

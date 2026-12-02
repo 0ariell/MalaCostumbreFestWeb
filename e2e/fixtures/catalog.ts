@@ -32,6 +32,7 @@ export async function realCatalog(page: Page, types = TYPES) {
   await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(types.flatMap((t) => t.batches)) }));
   await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
     body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...EVENT_ROW, ticket_types: types }] : [EVENT_ROW]) }));
+  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ ...EVENT_ROW, ticket_types: types }]) }));
   // Con sesión, los datos llegan juntos por my_bootstrap
   await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
     event: EVENT_ROW, ticket_types: types.map(({ batches, ...t }) => t), batches: types.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
