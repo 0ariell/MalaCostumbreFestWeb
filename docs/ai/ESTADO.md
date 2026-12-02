@@ -40,13 +40,11 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [ ] F2.2 Medido 01/12: ~7.600 corridas/día de 12–38 ms (alarmas: 2 s cada 10 min). Bajo costo hoy; se hace con revisión.
-- [ ] F3.5 No hace falta pantalla nueva: Sucht tiene 11 compras pagadas ($170.000) sin anotar como devueltas; el dueño
-  las marca desde Ventas → compra → "Anular: ya devolví la plata" (o "Devolver por Mercado Pago" si no las devolvió).
 
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
-| Sucht Castelar | vie 20/11/2026 | Cancelada (15 compras por devolver) | — |
+| Sucht Castelar | vie 20/11/2026 | Cancelada | — |
 | Vinicius | vie 27/11/2026 (sáb 28 01:15) | Terminada | — |
 | Próxima | sin cargar | — | 72 h antes |
 
@@ -71,7 +69,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **Sentry:** crear el proyecto (plan gratis) y cargar el DSN (`PUBLIC_SENTRY_DSN` en Cloudflare y en las funciones).
 - **`claude -p` sin sesión:** "OAuth session expired": el dueño tiene que volver a iniciar sesión en Claude por consola
   (`claude` en una terminal → `/login`). Mientras, las revisiones independientes las hace Codex o un subagente.
-- **Plata:** Sucht: 11 compras pagadas ($170.000) sin anotar como devueltas (el dueño dijo que ya devolvió todo) y MC-57814 confirmada sin transferencia (cobrar o anular).
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
