@@ -24,6 +24,8 @@ se sigue mostrando tal cual.
 | Código | Dónde | Cuándo | Qué hace la web |
 |---|---|---|---|
 | `MC101` | `create_order_for` (vía `crear-pago`) | El código de pública no existe, no es de una pública activa o tiene las ventas pausadas | Saca el código y deja seguir la compra sin código (`CheckoutApp.tsx`) |
+| `MC301` | `bar_charge`, `bar_charge_v2` | Hay un producto que ya no está en la carta (lo sacaron mientras la venta esperaba señal) | La app de barra saca esa venta de la cola y la deja para revisar, sin reintentar (`bar.ts`) |
+| `42501` | Funciones de barra (`bar_*`, `set_bar_lead`, `set_bar_stock_tracking`) | Quien usa la barra no tiene permiso de barra en esa fecha | La app muestra "Tu usuario no tiene permiso de barra." |
 | `42501` | `check_in`, `check_in_token`, `pass_check_core`, `pass_enter` | Quien escanea no tiene permiso en la puerta de esa fecha | El escáner lo trata como "sin permiso", no como falla de red (`door.ts`) |
 
 ## Cómo llega a la web
@@ -32,5 +34,5 @@ se sigue mostrando tal cual.
 - Por Edge Functions: la función reenvía `code` solo si es `MC###` (hoy `crear-pago`).
 
 ## Pendiente (F2.6, se migra función por función)
-Muchas funciones todavía usan `raise exception 'Sin permiso'` sin código (HTTP 400) o `22023` para casos que la web
+Funciones de panel y caja (`cash_*`, `recon_*`, `transactions_*`, `sandbox_*` y otras) todavía usan `raise exception 'Sin permiso'` sin código (HTTP 400) o `22023` para casos que la web
 podría querer distinguir. Se pasan a esta convención de a una, empezando por las que la web hoy distingue leyendo el texto.

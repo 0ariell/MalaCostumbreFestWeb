@@ -66,7 +66,8 @@ async function rpc(fn: string, body: unknown, timeout = 10000, expectedUserId = 
     body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(new Error(String(data?.message || 'No se pudo completar.').replace(/^Sin permiso$/, 'Tu usuario no tiene permiso de barra.')), { kind: 'server' });
+  // `code`: código estable de la base (docs/errores.md), para decidir sin leer el texto.
+  if (!res.ok) throw Object.assign(new Error(String(data?.message || 'No se pudo completar.').replace(/^Sin permiso$/, 'Tu usuario no tiene permiso de barra.')), { kind: 'server', code: typeof data?.code === 'string' ? data.code : undefined });
   return data;
 }
 /** Quién está logueado ahora (para lo que se hace desde el panel, sin una barra "abierta" atada a la cuenta). */
@@ -153,7 +154,8 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
       if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
       // Un producto que ya no está en la carta (lo borraron mientras esta venta esperaba señal) no se arregla reintentando:
       // se saca de la cola para que no frene al resto ni bloquee el cierre de caja, y queda anotada para que un dueño la cargue.
-      if ((e as { kind?: string }).kind === 'server' && /no est[aá] en la carta/i.test((e as Error).message)) {
+      // MC301 (docs/errores.md); el texto queda de respaldo para respuestas viejas.
+      if ((e as { kind?: string }).kind === 'server' && ((e as { code?: string }).code === 'MC301' || /no est[aá] en la carta/i.test((e as Error).message))) {
         const removed = removeQueued(q.ref, key);
         if (removed) writeReview([...readReview(), { ref: q.ref, message: `Una venta${q.total ? ` de ${money(q.total)}` : ''} no se pudo cargar: un producto ya no está en la carta.`, at: Date.now() }]);
         return { started: true, uploaded: false, storageOk: removed, stop: !removed };

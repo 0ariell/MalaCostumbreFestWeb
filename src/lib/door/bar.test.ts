@@ -174,7 +174,10 @@ describe('cola de barra sin señal', () => {
     expect(bar.reviewCount()).toBe(0);
   });
 
-  it('una venta con un producto que ya no está en la carta no frena al resto ni bloquea el cierre', async () => {
+  it.each([
+    ['por el código MC301', { message: 'Un texto cualquiera', code: 'MC301' }],
+    ['por el texto (respuesta vieja)', { message: 'Hay un producto que no está en la carta' }],
+  ])('una venta con un producto que ya no está en la carta no frena al resto ni bloquea el cierre (%s)', async (_caso, respuesta) => {
     const huerfana = { ...sale, total: 4500 };
     const otra = { ...sale, ref: 'venta-2', at: '2026-10-14T23:10:00.000Z' };
     const saved = storage([huerfana, otra]);
@@ -183,7 +186,7 @@ describe('cola de barra sin señal', () => {
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
       const ref = JSON.parse(String(init?.body || '{}')).p_ref;
       calls.push(ref);
-      if (ref === 'venta-1') return new Response(JSON.stringify({ message: 'Hay un producto que no está en la carta' }), { status: 400 });
+      if (ref === 'venta-1') return new Response(JSON.stringify(respuesta), { status: 400 });
       return new Response(JSON.stringify({ sale_id: 's2', total: 1000, from_wallet: 0, extra: 1000 }));
     }));
 
