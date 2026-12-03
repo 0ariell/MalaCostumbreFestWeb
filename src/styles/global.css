@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/* Plan de escalado F4.3: esta hoja (la cargan todas las páginas) trae la base, las fuentes y los componentes, sin clases
+   de Tailwind. Cada página carga UNA sola hoja de clases: web.css (páginas públicas, WebLayout) o tw-app.css (panel y staff).
+   Si una misma clase estuviera en dos hojas, la segunda pisaría reglas por tamaño de pantalla de la primera. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/preflight" layer(base);
+@import "./theme.css";
 
 /* Tipografía propia (plan 13 · A.8.6): Archivo variable (peso 400–900, ancho 62–125 %),
    recortada a los caracteres del castellano. Se sirve desde la web y se precarga: no bloquea el primer pintado. */
@@ -23,52 +29,6 @@
  * Negro con humo violeta, cromo lila en la acción, Archivo variable (el ancho es la firma).
  * Un solo tema oscuro, a propósito. Colores de estado solo para estados.
  */
-@theme {
-  --color-bg: #060409;
-  --color-surface: #120c1c;
-  --color-surface-2: #1a1228;
-  --color-surface-3: #251a38;
-  --color-line: rgb(214 204 255 / 0.09);
-  --color-line-strong: rgb(214 204 255 / 0.2);
-  --color-chrome: #d6ccff;
-  --color-chrome-press: #bfb0f7;
-  --color-violet: #8b5cf6;
-  --color-violet-deep: #3b1f7a;
-  --color-violet-hi: #c4b5fd;
-  --color-lilac: #a78bfa;
-  --color-ink: #f1edfa;
-  --color-muted: #a79fba;
-  --color-faint: #8a829f;   /* ≥ 4,6:1 sobre todos los fondos oscuros (WCAG AA, plan 13 · A.6) */
-  --color-ok: #22c55e;
-  --color-ok-soft: #08250f;
-  --color-bad: #ef4444;
-  --color-bad-soft: #2b080c;
-  --color-warn: #f5b544;
-  /* Texto sobre el botón primario y texto de estado: cambian con el tema (WCAG AA) */
-  --color-on-chrome: #120a1f;
-  --color-chrome-hover: #ffffff;
-  --color-ok-ink: #86efac;
-  --color-bad-ink: #fca5a5;
-  --color-warn-ink: #fcd38a;
-  /* Gráficos (validados con la skill dataviz: banda de luz, croma y daltonismo sobre la superficie oscura). */
-  --color-chart: #8f6ef0;
-  --color-chart-bad: #e5484d;
-
-  --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-
-  --radius-ctl: 10px;
-  --radius-box: 16px;
-  --shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.5);
-  /* v4 escala de espacios: juntos dentro de un grupo, aire entre grupos */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-}
 
 @layer base {
   :root { color-scheme: dark; --bottom-nav: 0px; --top-marquee: 0px; }

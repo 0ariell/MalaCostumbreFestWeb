@@ -37,6 +37,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   La que queda es real: `anuncio` — en el celular "Comprar" está a 596 px (la vista previa de anuncios de Instagram
   muestra 360) porque el logo grande quedó entre la fecha y el precio. **Decisión del dueño** (diseño de la portada).
   Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
+- [x] F4.3 (03/12) Estilos en capas: CSS público 30 → 20 KB comprimido (meta < 12: el resto es base y componentes
+  compartidos; se puede seguir recortando). 93 capturas idénticas antes/después.
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.

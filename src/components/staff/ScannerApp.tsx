@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import '@/styles/tw-app.css';
 import '@/styles/staff.css';
 import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';

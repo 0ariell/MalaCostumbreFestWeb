@@ -1,0 +1,12 @@
+/* Plan de escalado F4.3: clases de Tailwind del panel y de las apps de staff (puerta, barra, escáner). Ver global.css. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "./theme.css";
+@import "tailwindcss/utilities" layer(utilities) source(none);
+@source "../components/panel";
+@source "../components/staff";
+@source "../components/ui";
+@source "../layouts";
+@source "../pages";
+@source "../lib";
+@source "../config";

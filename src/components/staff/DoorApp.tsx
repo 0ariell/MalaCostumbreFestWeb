@@ -1,5 +1,6 @@
 import { DeviceSync } from './DeviceSync';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import '@/styles/tw-app.css';
 import '@/styles/staff.css';
 import { door } from '@/lib/door/door';
 import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';

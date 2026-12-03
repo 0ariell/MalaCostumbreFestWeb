@@ -1,0 +1,11 @@
+/* Plan de escalado F4.3: clases de Tailwind de las páginas públicas (las carga WebLayout). Ver global.css. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "./theme.css";
+@import "tailwindcss/utilities" layer(utilities) source(none);
+@source "../components/web";
+@source "../components/ui";
+@source "../layouts";
+@source "../pages";
+@source "../lib";
+@source "../config";

@@ -1,5 +1,6 @@
 import { DeviceSync } from './DeviceSync';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import '@/styles/tw-app.css';
 import '@/styles/staff.css';
 import { useDB, useSession } from '@/lib/data';
 import { bar, perkDiscount, type BarClient, type BarMe, type BarMethod, type BarPerk, type BarShift } from '@/lib/door/bar';

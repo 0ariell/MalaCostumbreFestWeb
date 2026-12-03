@@ -17,6 +17,7 @@ import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
 import { useSlidingSelection } from './useSlidingSelection';
+import '@/styles/tw-app.css';
 import '@/styles/panel.css';
 import { navigate, usePanelSection } from './router';
 import { LoadError, SectionHelp, SectionSkeleton } from './sections/shared';
