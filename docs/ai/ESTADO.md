@@ -39,7 +39,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
-  código. Sigue: pasar el resto de las funciones de a una (49 con 'Sin permiso' sin código).
+  código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -79,5 +79,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos) y la portada del anuncio. Con su OK (02/12) se sigue con F2 en
-orden: F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función. Después, F3 (pagos) en cuanto el dueño copie
+orden: F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función. F4.1 espera F1.4 (Cloudflare: "/" sale de
+la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).

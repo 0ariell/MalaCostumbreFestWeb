@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-03 (F2.6, parte 2): `20261203100000_codigos_barra`. Barra: "producto que no está en la carta" = `MC301` (la app
+  de barra lo decide por código; entiende el texto viejo) y 'Sin permiso' con `42501` en todas las `bar_*`. La app trata
+  igual cualquier error, así que no cambia su comportamiento. Volver atrás: reemplazo inverso (encabezado).
 - 2026-12-02 (falsa alarma): `20261202230000_alarma_conciliacion`. "La conciliación no corre" llegó al celular a las 22:20
   sin ser un problema: sin compras en 3 días la conciliación corre cada 6 h a propósito. Ahora la alarma sigue esa regla
   (con movimiento: 20 min; sin movimiento: 7 h). Volver atrás: health_problems como en `20261202220000`.
