@@ -5,7 +5,7 @@ import { SITE_SEED, type SiteIdentity } from '@/config/siteIdentity';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { readPublicHome, type PublicHome as Home } from '@/lib/domain/publicHome';
 import { setHomeEvents } from '@/lib/data/supabase/publicEvents';
-import { isEditorPreview } from './webLook';
+import { isEditorPreview, type Published } from './webLook';
 import { takeBoot, type Boot } from '@/lib/domain/boot';
 
 export default function PublicHome() {
@@ -20,8 +20,13 @@ export default function PublicHome() {
     const preview = isEditorPreview();
     let snapshot: Home | undefined;
     // F4.4: la portada, el catálogo y lo publicado ya vienen en la página (si son de esta fecha y recientes).
-    let boot: Boot | null = preview || sandboxEventId ? null : takeBoot();
-    if (boot?.home.event) primeEvent(boot);
+    // Si la página se recargó porque cambió la fecha, el bloque puede ser el viejo (caché): esa vez se ignora.
+    let skipBoot = false;
+    try { skipBoot = sessionStorage.getItem(RELOADED) === '1'; sessionStorage.removeItem(RELOADED); } catch { /* sin almacenamiento */ }
+    let boot: Boot | null = preview || sandboxEventId || skipBoot ? null : takeBoot();
+    if (boot?.home.event) primeEvent(boot.home.event.id, boot);
+    // Cuánto tiene el dato de la página: corrige el aviso de fin de fecha (el caché lo pudo guardar unos segundos).
+    let bootAge = boot ? Math.max(0, Date.now() - Date.parse(boot.home.server_now)) : 0;
     let nextEnd = Infinity;
 
     async function mountEvent(id: string) {
@@ -51,7 +56,8 @@ export default function PublicHome() {
 
     function schedule(home: Home, retry = false) {
       window.clearTimeout(timer);
-      const until = home.event ? Date.parse(home.event.ends_at) - Date.parse(home.server_now) : Infinity;
+      const until = home.event ? Date.parse(home.event.ends_at) - Date.parse(home.server_now) - bootAge : Infinity;
+      bootAge = 0;
       if (!retry) nextEnd = Date.now() + until;
       const delay = retry ? 15000 : Math.min(60000, Math.max(1000, until));
       timer = window.setTimeout(refresh, delay);
@@ -66,7 +72,10 @@ export default function PublicHome() {
         boot = null;
         if (!live) return;
         if (snapshot) {
-          if (snapshot.event?.id !== home.event?.id) return location.reload();
+          if (snapshot.event?.id !== home.event?.id) {
+            try { sessionStorage.setItem(RELOADED, '1'); } catch { /* sin almacenamiento */ }
+            return location.reload();
+          }
           setError(false);
           schedule(home);
           return;
@@ -123,18 +132,19 @@ export default function PublicHome() {
   </>;
 }
 
+const RELOADED = 'mc-portada-recargada';
+
 /** Deja listos, para la fecha que vino en la página, el catálogo (store.ts) y lo publicado (webLook.ts). */
-function primeEvent(boot: Boot) {
-  const id = boot.home.event!.id;
+function primeEvent(id: string, boot: Boot) {
   if (boot.catalog !== undefined) {
     window.__mcCatalogId = id;
     window.__mcCatalog = Promise.resolve(new Response(JSON.stringify(boot.catalog), { headers: { 'Content-Type': 'application/json' } }));
   }
   if (boot.published !== undefined) {
-    const d = (boot.published ?? null) as Parameters<typeof Promise.resolve>[0];
+    const d = (boot.published ?? null) as Published | null;
     window.__mcWebId = id;
-    window.__mcWebDone = { d } as Window['__mcWebDone'];
-    window.__mcWeb = Promise.resolve(d) as Window['__mcWeb'];
+    window.__mcWebDone = { d };
+    window.__mcWeb = Promise.resolve(d);
   }
 }
 

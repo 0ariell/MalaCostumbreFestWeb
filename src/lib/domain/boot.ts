@@ -21,8 +21,8 @@ export interface Boot {
 }
 
 export const BOOT_ID = 'mc-boot';
-/** Hasta cuánto puede tener el dato metido en la página (el caché lo guarda 30 s; el resto es margen de reloj). */
-export const BOOT_MAX_AGE_MS = 120_000;
+/** Hasta cuánto puede tener el dato metido en la página (el caché lo guarda hasta 30 s; el resto es margen de reloj). Corto a propósito: si el dueño activa la pantalla de espera o se agota una tanda, la página vieja deja de usarse enseguida. */
+export const BOOT_MAX_AGE_MS = 60_000;
 
 const norm = (fecha: string | null | undefined) => fecha?.trim() || null;
 

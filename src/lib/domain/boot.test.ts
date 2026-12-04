@@ -18,7 +18,7 @@ describe('datos de la portada en la página', () => {
     expect(validBoot(boot('20-11'), '?fecha=27-11', NOW)).toBeNull();
   });
   it('no sirven viejos, con ?ssr=0 ni con forma rara', () => {
-    expect(validBoot(boot(null, NOW - 121_000), '', NOW)).toBeNull();
+    expect(validBoot(boot(null, NOW - 61_000), '', NOW)).toBeNull();
     expect(validBoot(boot(null), '?ssr=0', NOW)).toBeNull();
     expect(validBoot({ v: 2 }, '', NOW)).toBeNull();
     expect(validBoot(null, '', NOW)).toBeNull();

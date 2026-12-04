@@ -38,11 +38,11 @@ function pageIdentity(html: string, identity: Partial<MetadataBrand> | undefined
   return { name: val('name', 80), description: val('description', 300), shareImage };
 }
 
-/** Lectura pública corta para meter en la página: si tarda o falla, la web la pide sola (undefined = no se mete). */
+/** Lectura pública corta para meter en la página: si tarda más de 0,8 s o falla, la web la pide sola (undefined = no se mete). */
 async function readRpc(env: Env, name: string, eventId: string): Promise<unknown> {
   try {
     const q = new URLSearchParams({ p_event: eventId });
-    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}?${q}`, { headers: { apikey: env.SUPABASE_KEY }, signal: AbortSignal.timeout(2500) });
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}?${q}`, { headers: { apikey: env.SUPABASE_KEY }, signal: AbortSignal.timeout(800) });
     return r.ok ? await r.json() : undefined;
   } catch { return undefined; }
 }
@@ -83,7 +83,7 @@ export default {
       headers.delete('content-length');
       headers.delete('etag');
       // Esta versión depende de la hora, de la fecha pedida y de lo que queda a la venta: que ningún caché la guarde más
-      // de 30 segundos (la web descarta los datos de la página si tienen más de 2 minutos).
+      // de 30 segundos (la web descarta los datos de la página si tienen más de 1 minuto).
       const seconds = ev ? Math.floor((Date.parse(ev.ends_at) - Date.parse(home.server_now)) / 1000) : 30;
       headers.set('cache-control', `public, max-age=0, s-maxage=${Math.max(0, Math.min(30, seconds))}`);
       return new Response(html, { status: asset.status, headers });
