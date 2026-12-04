@@ -44,6 +44,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   segundo. La meta < 80 KB comprimido no se alcanza con React (solo React pesa ~65 KB): cambiarlo sería una biblioteca
   nueva → **decisión del dueño**. Purga del caché al publicar: necesita un permiso de Cloudflare (dueño); hoy vence en 30 s.
   Capturas de compu del recorrido (`portada-d`, `web-anton-d`) fallan esperando fuentes también en `main`.
+- [x] F4.5 (04/12) Mi cuenta sin salto sin sesión (CLS 0,129 por el esqueleto más alto que "Ingresá") y checkout
+  adelantado al elegir entradas. Login y registro ya daban 0; checkout 0,009.
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.

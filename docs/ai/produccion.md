@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-04 (F4.5): Mi cuenta sin sesión guardada muestra "Ingresá" desde el primer dibujo (antes un esqueleto alto que
+  hacía saltar la página: CLS 0,129 → 0 en la prueba). Con algo en el carrito, la portada baja de antemano el checkout
+  (HTML y su código, sin ejecutarlo; no con ahorro de datos). Solo web. Revisión independiente (Sonnet): sin hallazgos
+  graves; 2 ajustes menores aplicados. Volver atrás: revertir el commit.
 - 2026-12-04 (F4.4, parte 2): la portada baja el mapa de mesas y la pantalla de espera solo cuando se usan (JS 390 → 381 KB
   sin comprimir) y, con espera programada, ya no se redibuja entera cada segundo (solo al terminar la espera). Solo web.
   Verificado: pruebas de pantalla y capturas del celular iguales. Volver atrás: revertir el commit.

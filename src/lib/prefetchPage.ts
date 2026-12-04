@@ -17,10 +17,12 @@ export function prefetchPage(href: string): void {
       const link = document.createElement('link');
       link.rel = 'prefetch';
       link.as = 'script';
+      // Los módulos se piden en modo CORS: el adelanto tiene que ir igual para que el navegador lo reutilice.
+      link.crossOrigin = 'anonymous';
       link.href = url;
       document.head.appendChild(link);
     }
-  }).catch(() => { /* la página carga igual al tocar el link */ });
+  }).catch(() => { done.delete(href); /* se puede reintentar; la página carga igual al tocar el link */ });
 }
 
 /** Los scripts propios que carga una página de Astro: islas (component-url, renderer-url), módulos y modulepreload. */
