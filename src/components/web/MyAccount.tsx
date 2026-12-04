@@ -76,14 +76,7 @@ function MyAccount() {
 
   if (!ready) return <AccountSkeleton />;
 
-  if (!user)
-    return (
-      <WebPage><Moment>
-        <Flyer size="lg">Tus entradas</Flyer>
-        <p className="text-muted">Ingresá con el mail con el que compraste.</p>
-        <PillLink href="/login?next=/mi-cuenta" className="w-full">Ingresar</PillLink>
-      </Moment></WebPage>
-    );
+  if (!user) return <SignedOut />;
 
   // Regla de los cuatro estados (plan 13 · A.1.2): nunca "no tenés entradas" antes de tener los datos.
   if (!load.ready)
@@ -201,6 +194,17 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
 }
 
 /** Esqueleto con la forma de la entrada (talón con QR + datos): sin saltos al cargar. */
+/** Sin sesión. Lo usa también mi-cuenta.astro como primer dibujo cuando el navegador no tiene sesión guardada (F4.5). */
+export function SignedOut() {
+  return (
+    <WebPage><Moment>
+      <Flyer size="lg">Tus entradas</Flyer>
+      <p className="text-muted">Ingresá con el mail con el que compraste.</p>
+      <PillLink href="/login?next=/mi-cuenta" className="w-full">Ingresar</PillLink>
+    </Moment></WebPage>
+  );
+}
+
 export function AccountSkeleton() {
   return (
     <WebPage wide>

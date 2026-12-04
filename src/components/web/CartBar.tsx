@@ -3,6 +3,7 @@ import { money } from '@/lib/domain/money';
 import type { useTickets } from './useTickets';
 import { Icon } from '@/components/ui/Icon';
 import { Pill, PillLink } from './ui';
+import { prefetchPage } from '@/lib/prefetchPage';
 
 /**
  * Barra de pago: aparece apenas hay algo elegido y queda fija abajo en toda la portada.
@@ -15,6 +16,13 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
     document.documentElement.classList.toggle('has-bottom-nav', count > 0);
     return () => document.documentElement.classList.remove('has-bottom-nav');
   }, [count]);
+  const href = `/checkout?fecha=${encodeURIComponent(tk.db.event.id)}`;
+  // F4.5: con algo elegido, lo más probable es pagar: se baja el checkout de antemano (en un momento libre).
+  useEffect(() => {
+    if (!count || closed) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => prefetchPage(href));
+  }, [count > 0, closed, href]);
   if (!count) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] lg:pb-5">
@@ -23,7 +31,7 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
           <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{total ? money(total) : 'Gratis'}</span>
           <span className="block text-[14px] text-muted">{count} {count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
         </p>
-        {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={`/checkout?fecha=${encodeURIComponent(tk.db.event.id)}`}>Pagar <Icon name="chevron" size={18} /></PillLink>}
+        {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={href} onPointerDown={() => prefetchPage(href)}>Pagar <Icon name="chevron" size={18} /></PillLink>}
       </div>
     </div>
   );

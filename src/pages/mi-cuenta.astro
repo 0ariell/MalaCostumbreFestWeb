@@ -1,9 +1,16 @@
 ---
 import WebLayout from '@/layouts/WebLayout.astro';
-import MyAccount, { AccountSkeleton } from '@/components/web/MyAccount';
+import MyAccount, { AccountSkeleton, SignedOut } from '@/components/web/MyAccount';
 ---
 <WebLayout title="Mis entradas" noindex>
+  <!-- F4.5: sin sesión guardada en este navegador, el primer dibujo ya es "Ingresá" (antes iba el esqueleto, mucho más
+       alto, y al cambiar la página saltaba: CLS 0,129). Con sesión, el esqueleto de siempre. -->
+  <script is:inline>try { if (!localStorage.getItem('mc-auth-session')) document.documentElement.classList.add('mc-sin-sesion'); } catch (e) {}</script>
+  <style is:inline>.mc-sin-sesion [data-cuenta-esqueleto]{display:none}html:not(.mc-sin-sesion) [data-cuenta-sin-sesion]{display:none}</style>
   <MyAccount client:only="react">
-    <AccountSkeleton slot="fallback" />
+    <div slot="fallback">
+      <div data-cuenta-esqueleto><AccountSkeleton /></div>
+      <div data-cuenta-sin-sesion><SignedOut /></div>
+    </div>
   </MyAccount>
 </WebLayout>
