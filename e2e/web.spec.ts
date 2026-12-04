@@ -50,7 +50,9 @@ test.describe('web pública', () => {
     // 23/11/2026: 360 → 365 KB por el rol invitado (permisos compartidos con la web); +0,03 % real, margen para el editor.
     // 25/11/2026: 365 → 390 KB por el PR #219 (mapa de mesas de Vinicius, barra de arriba nueva, animaciones): 384 KB.
     // Es un techo para que no siga creciendo; el objetivo del plan de escalado (F4.4) es bajarlo a < 80 KB comprimido.
-    expect(sizes.script, 'JS de la portada').toBeLessThan(390_000);
+    // 04/12/2026: 390 → 391 KB por F4.4 parte 1 (leer los datos que mete el Worker en la página): 390,4 KB. La parte 2 de
+    // F4.4 (partir StoryLanding y diferir mapa y carrito) es la que lo baja.
+    expect(sizes.script, 'JS de la portada').toBeLessThan(391_000);
     // 25/11/2026: 700 → 800 KB por el logo nuevo de la portada (135 KB contra 20 del anterior) y el PR #219: 793 KB.
     // Desde el 01/12 el logo de carga y el de portada son el mismo archivo (antes se bajaban dos: 216 KB).
     expect(sizes.total, 'peso total de la portada').toBeLessThan(800_000);

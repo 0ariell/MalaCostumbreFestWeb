@@ -1,4 +1,5 @@
 import { readPublicHome } from '../src/lib/domain/publicHome';
+import { injectBoot, type Boot } from '../src/lib/domain/boot';
 import { brandedPreview, eventPreview, isGateActiveRaw, neutralizePreview, type MetadataBrand } from '../src/lib/domain/gatePreview';
 
 /**
@@ -6,6 +7,9 @@ import { brandedPreview, eventPreview, isGateActiveRaw, neutralizePreview, type 
  *  - Si la web está cerrada (pantalla de espera), no dice la fecha ni el lugar.
  *  - Si no, dice la fecha y el lugar de la noche del link (`/fecha/27-11` → `/?fecha=27-11`) o de la próxima fiesta,
  *    con su portada si tiene. Así cada fecha se publicita con su propia vista previa y, cuando termina una, pasa sola a la siguiente.
+ *
+ * Además (F4.4) mete en la página, como JSON, la portada, el catálogo y lo publicado de esa fecha: la web arranca sin
+ * pedirlos (ver src/lib/domain/boot.ts). `?ssr=0` no los mete.
  *
  * Solo corre para "/" (ver wrangler.jsonc). Si algo falla (Supabase lento, error, lo que sea), responde la
  * página tal cual está publicada: nunca puede dejar la web caída.
@@ -34,30 +38,54 @@ function pageIdentity(html: string, identity: Partial<MetadataBrand> | undefined
   return { name: val('name', 80), description: val('description', 300), shareImage };
 }
 
+/** Lectura pública corta para meter en la página: si tarda o falla, la web la pide sola (undefined = no se mete). */
+async function readRpc(env: Env, name: string, eventId: string): Promise<unknown> {
+  try {
+    const q = new URLSearchParams({ p_event: eventId });
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}?${q}`, { headers: { apikey: env.SUPABASE_KEY }, signal: AbortSignal.timeout(2500) });
+    return r.ok ? await r.json() : undefined;
+  } catch { return undefined; }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const asset = await env.ASSETS.fetch(request);
     try {
       const type = asset.headers.get('content-type') || '';
       if (request.method !== 'GET' || !asset.ok || !type.includes('text/html')) return asset;
+      const params = new URL(request.url).searchParams;
+      const fecha = params.get('fecha');
       const [home, source] = await Promise.all([
-        readPublicHome(env.SUPABASE_URL, env.SUPABASE_KEY, new URL(request.url).searchParams.get('fecha')),
+        readPublicHome(env.SUPABASE_URL, env.SUPABASE_KEY, fecha),
         asset.clone().text(),
       ]);
+      // Con la pantalla de espera no se mete nada: la página no tiene que decir la fecha ni el lugar.
+      const gated = !!home.event && isGateActiveRaw(home.event.settings, Date.parse(home.server_now));
+      const withBoot = params.get('ssr') !== '0' && !gated;
+      const [catalog, publishedWeb] = withBoot && home.event
+        ? await Promise.all([readRpc(env, 'ticket_catalog', home.event.id), readRpc(env, 'web_public', home.event.id)])
+        : [undefined, undefined];
       const published = (home.brand as { identity?: Partial<MetadataBrand> } | null)?.identity;
       const brand = pageIdentity(source, published, new URL(request.url).origin);
       const ev = home.event;
       let html: string;
-      if (ev && isGateActiveRaw(ev.settings, Date.parse(home.server_now))) html = neutralizePreview(source, brand);
+      if (ev && gated) html = neutralizePreview(source, brand);
       else if (ev) html = eventPreview(source, ev, brand, ev.status === 'en_venta');
       else if (brand) html = brandedPreview(source, brand);
-      else return asset;
+      else html = source;
+      if (withBoot) {
+        const boot: Boot = { v: 1, fecha, home };
+        if (catalog !== undefined) boot.catalog = catalog;
+        if (publishedWeb !== undefined) boot.published = publishedWeb;
+        html = injectBoot(html, boot);
+      } else if (!ev && !brand) return asset;
       const headers = new Headers(asset.headers);
       headers.delete('content-length');
       headers.delete('etag');
-      // Esta versión depende de la hora y de la fecha pedida: que ningún caché la guarde más de un minuto.
-      const seconds = ev ? Math.floor((Date.parse(ev.ends_at) - Date.parse(home.server_now)) / 1000) : 60;
-      headers.set('cache-control', `public, max-age=0, s-maxage=${Math.max(0, Math.min(60, seconds))}`);
+      // Esta versión depende de la hora, de la fecha pedida y de lo que queda a la venta: que ningún caché la guarde más
+      // de 30 segundos (la web descarta los datos de la página si tienen más de 2 minutos).
+      const seconds = ev ? Math.floor((Date.parse(ev.ends_at) - Date.parse(home.server_now)) / 1000) : 30;
+      headers.set('cache-control', `public, max-age=0, s-maxage=${Math.max(0, Math.min(30, seconds))}`);
       return new Response(html, { status: asset.status, headers });
     } catch {
       return asset;

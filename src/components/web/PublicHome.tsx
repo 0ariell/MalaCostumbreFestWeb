@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { readPublicHome, type PublicHome as Home } from '@/lib/domain/publicHome';
 import { setHomeEvents } from '@/lib/data/supabase/publicEvents';
 import { isEditorPreview } from './webLook';
+import { takeBoot, type Boot } from '@/lib/domain/boot';
 
 export default function PublicHome() {
   const [content, setContent] = useState<ReactNode>(null);
@@ -18,6 +19,9 @@ export default function PublicHome() {
     const date = new URLSearchParams(location.search).get('fecha');
     const preview = isEditorPreview();
     let snapshot: Home | undefined;
+    // F4.4: la portada, el catálogo y lo publicado ya vienen en la página (si son de esta fecha y recientes).
+    let boot: Boot | null = preview || sandboxEventId ? null : takeBoot();
+    if (boot?.home.event) primeEvent(boot);
     let nextEnd = Infinity;
 
     async function mountEvent(id: string) {
@@ -58,7 +62,8 @@ export default function PublicHome() {
       if (refreshing) return;
       refreshing = true;
       try {
-        const home = await readPublicHome(supabaseUrl, supabaseKey, date);
+        const home = boot?.home ?? await readPublicHome(supabaseUrl, supabaseKey, date);
+        boot = null;
         if (!live) return;
         if (snapshot) {
           if (snapshot.event?.id !== home.event?.id) return location.reload();
@@ -116,6 +121,21 @@ export default function PublicHome() {
       </section>
     ) : content ?? <LoadingState fullPage brand identity={SITE_SEED.identity} label="Cargando la portada…" />}
   </>;
+}
+
+/** Deja listos, para la fecha que vino en la página, el catálogo (store.ts) y lo publicado (webLook.ts). */
+function primeEvent(boot: Boot) {
+  const id = boot.home.event!.id;
+  if (boot.catalog !== undefined) {
+    window.__mcCatalogId = id;
+    window.__mcCatalog = Promise.resolve(new Response(JSON.stringify(boot.catalog), { headers: { 'Content-Type': 'application/json' } }));
+  }
+  if (boot.published !== undefined) {
+    const d = (boot.published ?? null) as Parameters<typeof Promise.resolve>[0];
+    window.__mcWebId = id;
+    window.__mcWebDone = { d } as Window['__mcWebDone'];
+    window.__mcWeb = Promise.resolve(d) as Window['__mcWeb'];
+  }
 }
 
 function ComingSoon({ identity, direct }: { identity: SiteIdentity; direct: boolean }) {

@@ -19,6 +19,8 @@ const SERVER_NOW = '2098-01-01T00:00:00Z';
 function db(gate = false, fail = false, brand: unknown = null, onlySecondGate = false, empty = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) throw new Error('caída');
+    if (url.includes('/rpc/ticket_catalog')) return Response.json([{ id: new URL(url).searchParams.get('p_event'), name: 'x</script><b>' }]);
+    if (url.includes('/rpc/web_public')) return Response.json(null);
     const date = new URL(url).searchParams.get('p_fecha');
     const selected = date === '27-11' ? LIST[1] : LIST[0];
     const settings = gate || (onlySecondGate && date === '27-11')
@@ -51,7 +53,7 @@ describe('worker de la portada', () => {
     const html = await res.text();
     expect(html).toContain('<title>Mala Costumbre · 27/11 · Vinicius</title>');
     expect(html).toContain('content="https://x.example/p.jpg"');
-    expect(res.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=30');
   });
   it('con la web cerrada no dice fecha ni lugar', async () => {
     db(true);
@@ -75,5 +77,33 @@ describe('worker de la portada', () => {
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();
     expect(html).toBe(HTML);
   });
-});
 
+  it('mete la portada, el catálogo y lo publicado de esa fecha en la página (F4.4)', async () => {
+    db();
+    const html = await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text();
+    const raw = html.match(/<script type="application\/json" id="mc-boot">(.*?)<\/script>/)?.[1];
+    expect(raw).toBeTruthy();
+    expect(raw).not.toContain('</script');
+    const boot = JSON.parse(raw!);
+    expect(boot).toMatchObject({ v: 1, fecha: '27-11', home: { event: { id: 'e27' } }, catalog: [{ id: 'e27' }], published: null });
+    expect(boot.catalog[0].name).toBe('x</script><b>');
+    expect(html.indexOf('id="mc-boot"')).toBeLessThan(html.indexOf('</head>'));
+  });
+  it('con la web cerrada o con ?ssr=0 no mete datos en la página', async () => {
+    db(true);
+    expect(await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text()).not.toContain('mc-boot');
+    db();
+    expect(await (await worker.fetch(new Request('https://w.example/?ssr=0'), env())).text()).not.toContain('mc-boot');
+  });
+  it('si el catálogo falla, mete igual la portada (la web pide el catálogo sola)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!url.includes('/rpc/public_home')) throw new Error('lento');
+      return Response.json({ brand: null, event: { ...LIST[0], status: 'en_venta', ends_at: '2099-11-28T10:00:00Z' }, events: [], server_now: SERVER_NOW });
+    }));
+    const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();
+    const boot = JSON.parse(html.match(/id="mc-boot">(.*?)<\/script>/)![1]);
+    expect(boot.home.event.id).toBe('e20');
+    expect('catalog' in boot).toBe(false);
+    expect('published' in boot).toBe(false);
+  });
+});
