@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-04 (F4.4, parte 1): el Worker de "/" mete en la página (JSON `mc-boot`) la portada, el catálogo y lo publicado
+  de la fecha; la web arranca sin esos 3 pedidos. Los usa solo si son de la fecha pedida y tienen menos de 1 min (el caché
+  de Cloudflare no mira el "?"); si no, los pide como antes. Con pantalla de espera no se mete nada. Caché de "/" 60 → 30 s.
+  Riesgo: datos de hasta 30 s (la compra se valida igual en la base). Revisión independiente (Opus): 5 menores, corregidos.
+  Volver atrás: `?ssr=0` en el link para probar sin esto; revertir los commits de F4.4.
 - 2026-12-03 (F4.3): estilos en capas. `global.css` (todas las páginas) queda con base, fuentes y componentes; las clases de
   Tailwind van en `web.css` (páginas públicas) o `tw-app.css` (panel y staff), una sola por página. CSS de la web pública:
   30 → 20 KB comprimido. Verificado: 93 capturas del recorrido idénticas antes/después (solo cambian horas y números

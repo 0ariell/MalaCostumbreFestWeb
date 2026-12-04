@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-02 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-04 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -39,6 +39,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
 - [x] F4.3 (03/12) Estilos en capas: CSS público 30 → 20 KB comprimido (meta < 12: el resto es base y componentes
   compartidos; se puede seguir recortando). 93 capturas idénticas antes/después.
+- [x] F4.4 parte 1 (04/12) La portada trae sus datos en la página (Worker); vale solo si es de la fecha pedida y reciente.
+  Falta parte 2: partir `StoryLanding` (mapa y carrito diferidos) para bajar el JS (techo e2e 391 KB) y purga del caché
+  al publicar (necesita un permiso de Cloudflare: dueño).
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.
