@@ -5,8 +5,9 @@ import type { KeyboardEvent } from 'react';
  * Las mesas salen por nombre: si la mesa existe en el catálogo, se puede tocar para reservarla.
  * Vendida: el neón de esa mesa se apaga. Todas vendidas: se apaga el mapa y en la pista se prende "Sold out".
  */
-export type TableState = 'libre' | 'elegida' | 'vendida' | 'cerrada';
-export interface MapTable { state: TableState; label: string }
+import type { MapTable, TableState } from './venueKeys';
+export type { MapTable, TableState } from './venueKeys';
+export { tableKey } from './venueKeys';
 
 /** Posición de cada mesa en el plano (coordenadas del dibujo original, 1024 × 1536). */
 const TABLES: { key: string; n: string; x: number; y: number; w: number; h: number }[] = [
@@ -18,7 +19,6 @@ const TABLES: { key: string; n: string; x: number; y: number; w: number; h: numb
   { key: 'REPLAY', n: '06', x: 716, y: 788, w: 88, h: 88 },
 ];
 export const MAP_TABLES = TABLES.map((t) => t.key);
-export const tableKey = (name: string) => name.trim().toUpperCase();
 
 /** Plano original de Vinicius, entregado por la organización; los estados están en la lista de mesas. */
 export function ViniciusMap() {

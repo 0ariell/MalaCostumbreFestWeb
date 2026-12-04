@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
-import { install } from './mock';
+import { install, TEST_NOW } from './mock';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
@@ -12,6 +12,17 @@ test.describe('web pública', () => {
     await expect(page).toHaveTitle('Mala Costumbre');
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Mala Costumbre');
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'Mala Costumbre by TTF. Muy pronto.');
+  });
+
+  test('cuando termina la espera, la portada se abre sola (sin redibujar todo cada segundo)', async ({ page }) => {
+    const until = new Date(TEST_NOW.getTime() + 90_000).toISOString();
+    await install(page, { latency: 20, settings: { site_gate_enabled: true, site_gate_until: until } });
+    await page.goto('/');
+    const buy = page.getByRole('button', { name: /Sacá tu entrada a partir de|Sacar mi QR|^Comprar$/i });
+    await expect(page.getByRole('heading', { name: 'Ya casi.' })).toBeVisible();
+    await expect(buy).toHaveCount(0);
+    await page.clock.fastForward(95_000);
+    await expect(buy).toBeVisible();
   });
 
   test('la portada carga el catálogo con un solo pedido y sin errores', async ({ page }) => {
@@ -50,9 +61,9 @@ test.describe('web pública', () => {
     // 23/11/2026: 360 → 365 KB por el rol invitado (permisos compartidos con la web); +0,03 % real, margen para el editor.
     // 25/11/2026: 365 → 390 KB por el PR #219 (mapa de mesas de Vinicius, barra de arriba nueva, animaciones): 384 KB.
     // Es un techo para que no siga creciendo; el objetivo del plan de escalado (F4.4) es bajarlo a < 80 KB comprimido.
-    // 04/12/2026: 390 → 391 KB por F4.4 parte 1 (leer los datos que mete el Worker en la página): 390,4 KB. La parte 2 de
-    // F4.4 (partir StoryLanding y diferir mapa y carrito) es la que lo baja.
-    expect(sizes.script, 'JS de la portada').toBeLessThan(391_000);
+    // 04/12/2026 (F4.4): +0,4 KB por leer los datos que mete el Worker y −9 KB por bajar el mapa de mesas y la pantalla de
+    // espera solo cuando se usan: 381 KB. Lo que queda es casi todo React (209 KB) y la capa de datos (40 KB).
+    expect(sizes.script, 'JS de la portada').toBeLessThan(385_000);
     // 25/11/2026: 700 → 800 KB por el logo nuevo de la portada (135 KB contra 20 del anterior) y el PR #219: 793 KB.
     // Desde el 01/12 el logo de carga y el de portada son el mismo archivo (antes se bajaban dos: 216 KB).
     expect(sizes.total, 'peso total de la portada').toBeLessThan(800_000);

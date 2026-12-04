@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import type { MapTable, TableState } from './VenueMap';
+import type { MapTable, TableState } from './venueKeys';
 
 /**
  * Plano de Vinicius con las mesas vivas, arriba de la lista del VIP.

@@ -14,9 +14,7 @@ import { remoteStore } from '@/lib/data/supabase/store';
 import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
-import WebGateScreen from './WebGateScreen';
-import { VenueMap, ViniciusMap, tableKey, type MapTable } from './VenueMap';
-import { ViniciusTables } from './ViniciusTables';
+import { tableKey, type MapTable } from './venueKeys';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 import { eventMetadata, gateMetadata } from '@/lib/domain/gatePreview';
 import { activeEventId } from '@/config/supabase';
@@ -24,6 +22,14 @@ import { BASE_AGE, BASE_TEXTS, baseLook, cachedPublished, defaultChapters, fetch
 import { longDate } from '@/lib/data/supabase/events';
 import { NightPicker, flyerDate, usePublicEvents } from './NightPicker';
 import type { PublicEvent } from '@/lib/data/supabase/publicEvents';
+
+// F4.4 parte 2: el mapa de mesas y la pantalla de espera se bajan solo cuando se usan (no en cada visita a la portada).
+const loadMap = () => import('./VenueMap');
+const loadTables = () => import('./ViniciusTables');
+const VenueMap = lazy(() => loadMap().then((m) => ({ default: m.VenueMap })));
+const ViniciusMap = lazy(() => loadMap().then((m) => ({ default: m.ViniciusMap })));
+const ViniciusTables = lazy(() => loadTables().then((m) => ({ default: m.ViniciusTables })));
+const WebGateScreen = lazy(() => import('./WebGateScreen'));
 
 // Solo con contenido de "Editar la web": se bajan cuando se usan (la portada de siempre no las paga).
 const extras = () => import('./WebExtras');
@@ -123,11 +129,13 @@ function StoryLanding() {
   const web = useWebLook(activeEventId);
   const gateUntil = siteGateDeadline(db.settings);
   const [now, setNow] = useState(() => Date.now());
+  // La cuenta regresiva vive en WebGateScreen: acá solo hace falta enterarse cuando la espera termina (antes la portada
+  // entera se volvía a dibujar cada segundo). Se re-arma como mucho cada hora (los temporizadores largos no son fiables).
   useEffect(() => {
-    if (!gateUntil) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [gateUntil]);
+    if (!gateUntil || gateUntil <= now) return;
+    const id = window.setTimeout(() => setNow(Date.now()), Math.min(gateUntil - Date.now() + 50, 3_600_000));
+    return () => window.clearTimeout(id);
+  }, [gateUntil, now]);
   // En la vista previa del editor la pantalla de espera no tapa la web.
   const gateActive = !web.editor && isSiteGateActive(db.settings, now);
   useEffect(() => {
@@ -156,7 +164,7 @@ function StoryLanding() {
   // Entradas listas y lo publicado todavía en camino (poco común: se pide junto con el catálogo): la misma pantalla,
   // sin volver a pedir el logo (con la base vacía la portada no paga ni un byte más).
   if (!web.settled && !tk.load.error) return <EntryLoading identity={web.look.brand.identity} />;
-  if (gateActive) return <WebGateScreen until={db.settings.siteGateUntil!} />;
+  if (gateActive) return <Suspense fallback={<EntryLoading identity={web.look.brand.identity} />}><WebGateScreen until={db.settings.siteGateUntil!} /></Suspense>;
   const composition = web.look.ev.composition;
   return composition?.enabled
     ? <Suspense fallback={<EntryLoading identity={web.look.brand.identity} />}><ComposedLanding tk={tk} w={web.look} layout={composition} inspect={web.inspect} /></Suspense>
@@ -687,7 +695,7 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
         </section>
       )}
       {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_sucht' && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
-      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_vinicius' && <ViniciusTables tables={tables} onPick={tk.closed ? undefined : pick} />}
+      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_vinicius' && <Suspense fallback={null}><ViniciusTables tables={tables} onPick={tk.closed ? undefined : pick} /></Suspense>}
       {tk.db.settings.venuePlan?.layout === 'image' && <MapButton tk={tk} />}
       </ScrollPane>
     </>
@@ -785,7 +793,7 @@ function MapDisclosure({ tables, onPick }: { tables: Record<string, MapTable>; o
         <span className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40 transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}><Icon name="chevron" size={18} /></span>
       </button>
       <div id="vip-map" aria-hidden={!open} inert={!open || undefined} className={`disclosure-motion ${open ? 'is-open' : ''}`}>
-        <div className="min-h-0 overflow-hidden"><VenueMap tables={tables} onPick={onPick} className="mx-auto max-w-[420px] pt-4" /></div>
+        <div className="min-h-0 overflow-hidden"><Suspense fallback={null}><VenueMap tables={tables} onPick={onPick} className="mx-auto max-w-[420px] pt-4" /></Suspense></div>
       </div>
     </div>
   );
@@ -824,9 +832,9 @@ function MapButton({ tk, label }: { tk: Tk; label?: string }) {
         </div> : vinicius ? <>
           <Pill tone="outline" size="head" aria-pressed={zoom} onClick={() => setZoom(!zoom)} className="mb-3">{zoom ? 'Ajustar a pantalla' : 'Ampliar plano'}</Pill>
           <div className="overflow-x-auto overscroll-contain rounded-[var(--radius-box)]" tabIndex={zoom ? 0 : undefined} role="region" aria-label="Plano de Vinicius">
-            <div className={zoom ? 'w-[757px]' : 'w-full'}><ViniciusMap /></div>
+            <div className={zoom ? 'w-[757px]' : 'w-full'}><Suspense fallback={null}><ViniciusMap /></Suspense></div>
           </div>
-        </> : <VenueMap tables={mapTables(tk.lines)} />}
+        </> : <Suspense fallback={null}><VenueMap tables={mapTables(tk.lines)} /></Suspense>}
       </dialog>, document.body)}
     </>
   );

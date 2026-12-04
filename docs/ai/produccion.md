@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-04 (F4.4, parte 2): la portada baja el mapa de mesas y la pantalla de espera solo cuando se usan (JS 390 → 381 KB
+  sin comprimir) y, con espera programada, ya no se redibuja entera cada segundo (solo al terminar la espera). Solo web.
+  Verificado: pruebas de pantalla y capturas del celular iguales. Volver atrás: revertir el commit.
 - 2026-12-04 (F4.4, parte 1): el Worker de "/" mete en la página (JSON `mc-boot`) la portada, el catálogo y lo publicado
   de la fecha; la web arranca sin esos 3 pedidos. Los usa solo si son de la fecha pedida y tienen menos de 1 min (el caché
   de Cloudflare no mira el "?"); si no, los pide como antes. Con pantalla de espera no se mete nada. Caché de "/" 60 → 30 s.
