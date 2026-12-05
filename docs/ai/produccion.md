@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-05 (decisión 015): con "Botón de compra en celular: Arriba del logo" (Editar la web, por fecha) la portada
+  del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
+  anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
+  Volver atrás: revertir el commit.
 - 2026-12-05 (F3.2, `20261205140000_webhook_events` + `mp-webhook` versión 17): cada aviso de Mercado Pago se guarda
   primero en `private.webhook_events`; uno ya procesado no se vuelve a procesar; uno con error se reintenta; los de firma
   inválida quedan con el motivo y sin cuerpo. Si el registro falla, el pago se confirma igual. Limpieza: 90/30 días.

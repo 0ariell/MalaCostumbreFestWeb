@@ -488,7 +488,8 @@ function Cover({ tk, w, common, vip, nights, next }: { tk: Tk; w: WebLook; commo
       {w.ev.heroVideo && <Suspense fallback={null}><HeroMedia video={w.ev.heroVideo} poster={coverOf(tk)} /></Suspense>}
       <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto pt-1 pb-5">
         <NightPicker list={nights} className="mb-3 w-full justify-center" />
-        <h1 className="flyer mt-[clamp(0px,calc(100svh-780px),54px)] grid min-h-14 shrink-0 place-items-center text-center text-[clamp(38px,11.5vw,52px)] leading-none text-white">{flyerDate(ev.date)} · {ev.venue}</h1>
+        {/* Con la compra arriba (fechas con anuncios, decisión 015) sin el aire de arriba: fecha, precio y "Comprar" entran en la vista previa de Instagram (360 px). */}
+        <h1 className={`flyer ${buyFirst ? 'mt-2' : 'mt-[clamp(0px,calc(100svh-780px),54px)]'} grid min-h-14 shrink-0 place-items-center text-center text-[clamp(38px,11.5vw,52px)] leading-none text-white`}>{flyerDate(ev.date)} · {ev.venue}</h1>
         {buyFirst && purchase}
         <CoverLogo hero={w.ev.hero} identity={w.brand.identity} mobile />
         {!buyFirst && purchase}

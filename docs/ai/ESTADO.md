@@ -34,8 +34,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
 - [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`) y 5 pruebas viejas al día: de 26 en rojo a **1**.
-  La que queda es real: `anuncio` — en el celular "Comprar" está a 596 px (la vista previa de anuncios de Instagram
-  muestra 360) porque el logo grande quedó entre la fecha y el precio. **Decisión del dueño** (diseño de la portada).
+  `anuncio` resuelta (05/12, [decisión 015](../decisiones/015-boton-comprar-por-fecha.md)): el botón queda debajo del
+  logo y el dueño elige "Arriba del logo" por fecha cuando hace anuncios; la prueba verifica esa opción.
   Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
 - [x] F4.3 (03/12) Estilos en capas: CSS público 30 → 20 KB comprimido (meta < 12: el resto es base y componentes
   compartidos; se puede seguir recortando). 93 capturas idénticas antes/después.
@@ -98,7 +98,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-F1 terminada salvo lo que depende del dueño (Bloqueos) y la portada del anuncio. Con su OK (02/12) se sigue con F2 en
+F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
 orden: F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función. F4.1 espera F1.4 (Cloudflare: "/" sale de
 la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).
