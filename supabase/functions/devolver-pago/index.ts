@@ -2,7 +2,8 @@
  * devolver-pago: el dueño devuelve un pago desde el panel.
  *  1. Verifica la sesión y reserva la compra contra nuevos consumos de barra.
  *  2. Pide la devolución total a Mercado Pago (idempotente: repetir no devuelve dos veces).
- *  3. mark_order_refunded: anula las entradas, libera el cupo y anota quién lo hizo.
+ *  3. mark_order_refunded: anula las entradas, libera el cupo y anota quién lo hizo (la fila de `refunds` se crea sola).
+ *  4. refund_mp_detail: guarda el número y estado de la devolución que contestó MP (plan de escalado F3.3).
  */
 import { UUID_RE } from '../_shared/mp.ts';
 
@@ -74,10 +75,17 @@ Deno.serve(async (req) => {
     body: '{}',
     signal: AbortSignal.timeout(20000),
   }).catch(() => null);
+  // Lo que contestó MP (número y estado de la devolución); si ya estaba devuelto, se anota así.
+  let mpRefund: { id: string | null; status: string | null } = { id: null, status: null };
+  if (mp?.ok) {
+    const r = await mp.clone().json().catch(() => null) as { id?: unknown; status?: unknown } | null;
+    mpRefund = { id: r?.id != null ? String(r.id) : null, status: typeof r?.status === 'string' ? r.status : null };
+  }
   if (!mp?.ok) {
     // ¿Ya estaba devuelto (por ejemplo, desde la app de Mercado Pago)? Entonces solo falta anotarlo.
     const check = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, { headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
     const payment = check?.ok ? await check.json() as { status?: string } : null;
+    if (payment?.status === 'refunded') mpRefund = { id: null, status: 'ya_devuelto' };
     if (payment?.status !== 'refunded') {
       const detail = mp ? await mp.text().catch(() => '') : 'sin respuesta';
       console.error('devolución rechazada', paymentId, mp?.status, detail);
@@ -104,5 +112,8 @@ Deno.serve(async (req) => {
     }
     return json({ error: 'La plata se devolvió, pero no se pudo anotar. La compra quedó reservada para revisión manual; verificá el pago de Mercado Pago.' }, 500, origin);
   }
+  // Solo es el detalle: si falla, la devolución ya quedó anotada igual.
+  const detail = await rpc('refund_mp_detail', { p_order: input.orderId, p_refund_id: mpRefund.id, p_status: mpRefund.status }).catch(() => null);
+  if (!detail?.ok) console.error('refund_mp_detail', input.orderId);
   return json({ ok: true }, 200, origin);
 });

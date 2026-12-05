@@ -16,7 +16,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
         │
         ▼
  Supabase (proyecto tdjcdjnonufvieicazxz) ───────────────────────────────────────────────
-  Postgres: 53 tablas con RLS; lógica de negocio en funciones (RPC, ~300) en public y private
+  Postgres: 54 tablas con RLS; lógica de negocio en funciones (RPC, ~300) en public y private
   Tareas programadas (pg_cron): liberar-reservas, enviar-mails, recordatorios-evento, enviar-avisos (cada minuto),
                                 conciliar-mp (cada 2 min), respaldo-diario (9 h UTC)
   Edge Functions (Deno): crear-pago, mp-webhook, conciliar-mp, conciliar-auto, devolver-pago, mp-reporte,
@@ -39,6 +39,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 | Reglas puras | `src/lib/domain/` | Tandas, permisos, estados, QR, reportes (con pruebas) |
 | Sin señal | `src/lib/door/` | Lista bajada al celular, cola de escaneos y cobros, sincronización cada 20 s |
 | Tiempo real | `src/lib/realtime/` | Un canal por pestaña; avisa qué tabla cambió |
+| Plata de una compra | `public.refunds`, `order_money` (base) | Cada devolución o contracargo queda en `refunds` (lo anota un disparador al pasar a reembolsada, con quién, cómo y el número de MP); `order_money` da cobrado, devuelto y neto |
 | Errores | `src/lib/monitoring.tsx`, `src/lib/errorLog.ts` | Guarda errores en el navegador; manda a Sentry si hay DSN |
 
 ## Seguridad
