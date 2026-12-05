@@ -49,7 +49,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] (05/12) Borrar una fecha terminada con ventas ([decisión 013](../decisiones/013-borrar-fecha-con-ventas.md)), en
   producción; React se queda ([decisión 014](../decisiones/014-react-se-queda.md)). Para borrar Sucht falta resolver su
   pago de MP en Transacciones; para Vinicius, cerrar su caja de barra.
-- [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
+- [x] F4.6 (05/12) Logo de portada en AVIF/WebP a 3 anchos; carga y portada piden el mismo archivo: 221 KB (dos
+  tamaños) → uno solo de 39–72 KB. Las portadas que sube el dueño ya se pasan a WebP al subirlas (hoy no es la imagen
+  principal: solo la vista previa del video); los 2 tamaños para esas se hacen cuando alguna fecha la muestre grande.
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base

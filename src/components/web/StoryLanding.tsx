@@ -1,3 +1,4 @@
+import { BrandLogoSources, brandLogoSizes, isBrandLogo } from '@/components/ui/BrandLogo';
 import { Suspense, lazy, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
@@ -178,7 +179,7 @@ function EntryLoading({ error, identity }: { error?: string; identity: SiteIdent
     <main className="relative flex min-h-[calc(100svh-56px-var(--top-marquee))] items-center justify-center overflow-hidden px-5 py-16">
       <div className="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true" />
       <div className="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
-        {identity.loadingLogo && <img src={identity.loadingLogo} alt={identity.name} width="1705" height="922" className="w-full max-w-[320px] object-contain" />}
+        {identity.loadingLogo && <picture>{isBrandLogo(identity.loadingLogo) && <BrandLogoSources />}<img src={identity.loadingLogo} alt={identity.name} width="1705" height="922" className="w-full max-w-[320px] object-contain" /></picture>}
         {error ? (
           <>
             <p className="mt-6 text-[17px] text-chrome">No pudimos comprobar si la web está disponible.</p>
@@ -432,16 +433,14 @@ function NightStrip({ tk, w, compact = false }: { tk: Tk; w: WebLook; compact?: 
 const coverOf = (tk: Tk) => tk.db.settings.cover;
 
 function CoverLogo({ hero, identity, mobile = false, override, alt }: { hero?: WebHero; identity: SiteIdentity; mobile?: boolean; override?: string; alt?: string }) {
-  const max = mobile ? { compact: 240, normal: 320, large: 375 } : { compact: 410, normal: 540, large: 650 };
-  const width = max[hero?.logoSize ?? 'normal'];
+  const size = hero?.logoSize ?? 'normal';
+  const phone = { compact: 240, normal: 320, large: 375 }[size], desktop = { compact: 410, normal: 540, large: 650 }[size];
+  const width = mobile ? phone : desktop;
   const logo = override || hero?.logo || identity.coverLogo;
   if (!logo) return null;
-  const original = logo === '/brand/logo-alfa-840.webp';
+  const original = isBrandLogo(logo);
   return <picture data-hero-logo="" data-reveal="" data-reveal-kind="logo" className={mobile ? 'mt-7 block w-full shrink-0 px-2' : undefined}>
-    {original && <>
-      <source type="image/webp" srcSet="/brand/logo-alfa-620.webp 620w, /brand/logo-alfa-840.webp 840w" sizes={mobile ? `(max-width: ${width + 56}px) calc(100vw - 56px), ${width}px` : `(min-width:1280px) ${width}px, 50vw`} />
-      <source type="image/png" srcSet="/brand/logo-alfa.png" />
-    </>}
+    {original && <BrandLogoSources sizes={brandLogoSizes(phone, desktop)} />}
     <img src={logo} alt={alt ?? identity.name} width="1705" height="922" style={{ maxWidth: width }}
       className={`${mobile ? 'mx-auto ' : ''}w-full ${!original ? 'aspect-[1705/922] object-contain' : ''}`} fetchPriority="high" />
   </picture>;

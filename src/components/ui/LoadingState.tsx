@@ -1,3 +1,4 @@
+import { BrandLogoSources, isBrandLogo } from './BrandLogo';
 import { SITE_SEED } from '@/config/siteIdentity';
 
 /** Indicador compartido, con movimiento solo mientras espera. */
@@ -17,7 +18,7 @@ export function LoadingState({ label = 'Cargando información…', detail, brand
 }) {
   return (
     <div role="status" aria-live="polite" aria-busy="true" className={`loading-state ${fullPage ? 'loading-state-page' : ''} ${brand ? 'loading-state-brand' : ''} ${className}`}>
-      {brand && identity.loadingLogo && <img src={identity.loadingLogo} alt={identity.name} width="1705" height="922" className="loading-state-logo object-contain" />}
+      {brand && identity.loadingLogo && <picture className="contents">{isBrandLogo(identity.loadingLogo) && <BrandLogoSources />}<img src={identity.loadingLogo} alt={identity.name} width="1705" height="922" className="loading-state-logo object-contain" fetchPriority="high" /></picture>}
       <div className="loading-state-message"><LoadingGlyph /><p>{label}</p></div>
       {detail && <p className="loading-state-detail">{detail}</p>}
     </div>

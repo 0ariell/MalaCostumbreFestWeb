@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-05 (F4.6): logo de la portada en AVIF y WebP a 480/640/960 px (archivos nuevos en `/brand`; los viejos
+  quedan por si algo publicado los usa). La pantalla de carga, la portada de celular y la de compu declaran el mismo
+  ancho, así se baja un solo archivo (antes 620 + 840 = 221 KB). Solo web. Prueba nueva `e2e/logo-unico`.
+  Volver atrás: revertir el commit.
 - 2026-12-05 (decisión 013): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
   Nuevas `owner_retire_event`, `owner_retired_events`, `owner_restore_event` y la tabla `private.retired_events`; la fecha
   borrada se oculta del panel y la web (roles e invitaciones apagados, pasa a terminada), sus registros quedan y se puede

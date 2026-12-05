@@ -1,3 +1,4 @@
+import { BrandLogoSources, isBrandLogo } from '@/components/ui/BrandLogo';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { activeEventId, sandboxEventId, selectPublicHomeEvent, supabaseKey, supabaseUrl } from '@/config/supabase';
@@ -153,7 +154,7 @@ function ComingSoon({ identity, direct }: { identity: SiteIdentity; direct: bool
     <section className="relative isolate grid min-h-[65svh] place-items-center overflow-hidden px-6 py-16 text-center">
       <div className="smoke pointer-events-none absolute inset-0 -z-10 opacity-65" aria-hidden="true" />
       <div>
-        {identity.coverLogo && <img className="mx-auto mb-8 w-[min(70vw,420px)]" src={identity.coverLogo} alt={identity.name} />}
+        {identity.coverLogo && <picture>{isBrandLogo(identity.coverLogo) && <BrandLogoSources sizes="min(70vw, 420px)" />}<img className="mx-auto mb-8 w-[min(70vw,420px)]" src={identity.coverLogo} alt={identity.name} /></picture>}
         <h1 className="flyer text-[clamp(3.25rem,12vw,9rem)] leading-[.88]">{direct ? 'Fecha no disponible' : 'Próximamente'}</h1>
         {direct
           ? <a className="mt-5 inline-flex min-h-11 items-center underline" href="/">Volver al inicio</a>
