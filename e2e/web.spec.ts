@@ -66,7 +66,8 @@ test.describe('web pública', () => {
     expect(sizes.script, 'JS de la portada').toBeLessThan(385_000);
     // 25/11/2026: 700 → 800 KB por el logo nuevo de la portada (135 KB contra 20 del anterior) y el PR #219: 793 KB.
     // Desde el 01/12 el logo de carga y el de portada son el mismo archivo (antes se bajaban dos: 216 KB).
-    expect(sizes.total, 'peso total de la portada').toBeLessThan(800_000);
+    // 05/12/2026 (F4.6): logo en AVIF de 72 KB en vez del WebP de 135 KB: 666 KB → techo 700 KB.
+    expect(sizes.total, 'peso total de la portada').toBeLessThan(700_000);
   });
 
   test('la barra de compra queda a mano en el celular', async ({ page }) => {

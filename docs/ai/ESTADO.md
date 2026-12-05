@@ -52,6 +52,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F4.6 (05/12) Logo de portada en AVIF/WebP a 3 anchos; carga y portada piden el mismo archivo: 221 KB (dos
   tamaños) → uno solo de 39–72 KB. Las portadas que sube el dueño ya se pasan a WebP al subirlas (hoy no es la imagen
   principal: solo la vista previa del video); los 2 tamaños para esas se hacen cuando alguna fecha la muestre grande.
+- [x] F4.8 (05/12) Presupuesto de peso: `npm run peso` (sobre el build local) falla si una página pasa su techo de JS o
+  CSS comprimido (`scripts/medir.mjs`, BUDGETS); paso agregado en CI (correrá cuando GitHub Actions arranque).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base

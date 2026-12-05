@@ -36,6 +36,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run e2e
+      - name: Presupuesto de peso (plan de escalado F4.8)
+        run: |
+          npx astro preview --port 4399 > /dev/null 2>&1 &
+          until curl -sf http://localhost:4399/ > /dev/null; do sleep 1; done
+          npm run peso
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

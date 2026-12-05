@@ -10,6 +10,7 @@
 //   node scripts/medir.mjs --runs 5 --out docs/metricas/x.md # más corridas y guardar la tabla
 //   node scripts/medir.mjs --storage sesion.json             # con una sesión guardada (storageState de Playwright) para medir el panel con datos
 //   node scripts/medir.mjs --pages /,/login                  # solo esas páginas
+//   node scripts/medir.mjs --base http://localhost:4399 --runs 1 --budget   # falla (sale con 1) si una página pasa su peso (F4.8, CI)
 //
 // Qué mide por página:
 //   TTFB   primer byte del HTML        FCP  primer dibujo        LCP  el elemento más grande dibujado
@@ -24,6 +25,18 @@ const BASE = (arg('base', 'https://malacostumbrefest.com.ar')).replace(/\/$/, ''
 const RUNS = Math.max(1, Number(arg('runs', '3')));
 const OUT = arg('out', '');
 const STORAGE = arg('storage', '');
+const BUDGET = process.argv.includes('--budget');
+
+// Presupuesto de peso (plan de escalado F4.8 y §7), en KB comprimidos con gzip: techos para que no crezca sin querer
+// (lo medido el 05/12 + ~5 %), no las metas del plan. Si un cambio necesita más, se sube acá con el motivo y la fecha.
+const BUDGETS = {
+  '/': { js: 100, css: 21 },
+  '/login': { js: 116, css: 21 },
+  '/checkout': { js: 132, css: 21 },
+  '/mi-cuenta': { js: 144, css: 25 },
+  '/terminos': { js: 17, css: 21 },
+  '/panel': { js: 128, css: 39 },
+};
 
 // Página → lo que tiene que estar a la vista para considerarla "lista".
 const ALL = {
@@ -113,3 +126,16 @@ const table = [
 ].join('\n');
 console.log(table);
 if (OUT) writeFileSync(OUT, table);
+
+if (BUDGET) {
+  const over = rows.flatMap((r) => ['js', 'css'].flatMap((k) => {
+    const max = BUDGETS[r.path]?.[k];
+    return max != null && r[k] / 1024 > max ? [`${r.path}: ${k.toUpperCase()} ${kb(r[k])} > ${max} KB`] : [];
+  }));
+  const blind = rows.filter((r) => !(r.js > 0)).map((r) => `${r.path}: no se pudo medir`);
+  if (over.length || blind.length) {
+    console.error(`Presupuesto de peso superado (scripts/medir.mjs, BUDGETS):\n  ${[...over, ...blind].join('\n  ')}`);
+    process.exit(1);
+  }
+  console.error('Presupuesto de peso: todas las páginas dentro del límite.');
+}
