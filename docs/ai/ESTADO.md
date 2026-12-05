@@ -70,6 +70,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Lo usan los 30 módulos de datos y el pago simulado; 2 revisiones Opus sin bloqueantes (arreglos aplicados).
   Excepciones a propósito: `store.ts` (se retira en F5.5), puerta y barra (cola sin señal, F7), `auth.ts`,
   `startCheckout` (lee el cuerpo entero del error) y las lecturas públicas tempranas de la portada (sin cargar la sesión: F4.4).
+- [ ] F5.2 (05/12) Consultas por pantalla: hook propio `useQuery` (`src/lib/data/query.ts`, D4 opción b, sin
+  biblioteca): comparte pedidos, copia en IndexedDB por cuenta y fecha (`persist`), refresco por tablas en vivo,
+  cancela si nadie mira, borra al cambiar de cuenta; 10 pruebas; revisión Opus (2 bloqueantes arreglados y
+  confirmados). Piloto: Escaneos. Las demás secciones pasan en F5.4.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

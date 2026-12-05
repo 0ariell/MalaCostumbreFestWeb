@@ -9,6 +9,10 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F5.2): hook de consultas por pantalla (`src/lib/data/query.ts`) y Escaneos lo usa (vuelve a pedir
+  cuando cambian sus tablas, cancela al salir). `useLiveRefresh` sin tablas ya no abre el canal. Solo web. e2e 311/316
+  (intermitentes `editor-web` y `motion`, que pasa 6/6 al repetir); Escaneos 7/7 tras los últimos arreglos.
+  Riesgo: bajo. Volver atrás: revertir el commit.
 - 2026-12-05 (F5.1 cierre): el pago simulado de la fiesta de prueba lee la compra por el cliente único. Solo web.
   Compilación, 404 pruebas y e2e de cuenta/avisos/barra/borrar 27/27. Riesgo: bajo. Volver atrás: revertir el commit.
 - 2026-12-05 (F5.1 paso 6): metas de públicas (`rest` de ventas), "Conciliar ahora", lo publicado de la web y la subida

@@ -37,6 +37,7 @@ interface Entry {
   promise?: Promise<void>;
   ctrl?: AbortController;
   again?: boolean;
+  gc?: ReturnType<typeof setTimeout>;
 }
 
 const EMPTY: QueryState<never> = { error: '', loading: false, at: 0, fromDisk: false };
@@ -148,13 +149,15 @@ export function invalidate(prefix = ''): Promise<void> {
 export function subscribeQuery(key: string, fn: () => void) {
   const e = entry(key);
   e.subs.add(fn);
+  if (e.gc) { clearTimeout(e.gc); e.gc = undefined; }
   return () => {
     e.subs.delete(fn);
     if (e.subs.size) return;
     // Nadie la mira: se cancela y se suelta el pedido (si alguien vuelve, pide de nuevo en vez de sumarse al cancelado).
     if (e.ctrl) { release(e); e.snap = { ...e.snap, loading: false }; }
     // Y si nadie vuelve en 5 min, se libera la memoria.
-    setTimeout(() => { if (!e.subs.size && !e.promise && entries.get(key) === e) entries.delete(key); }, 5 * 60e3);
+    if (e.gc) clearTimeout(e.gc);
+    e.gc = setTimeout(() => { e.gc = undefined; if (!e.subs.size && !e.promise && entries.get(key) === e) entries.delete(key); }, 5 * 60e3);
   };
 }
 
@@ -167,7 +170,8 @@ export function clearQueries() {
     release(e);
     if (!e.subs.size) { entries.delete(key); continue; }
     patchEntry(e, EMPTY);
-    if (e.fn) void fetchQuery(key, e.fn, { persist: e.persist });
+    // Sin sesión (salió) no se vuelve a pedir: la pantalla se va igual.
+    if (e.fn && userId()) void fetchQuery(key, e.fn, { persist: e.persist });
   }
   void disk?.clear().catch(() => undefined);
 }

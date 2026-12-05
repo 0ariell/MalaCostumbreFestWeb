@@ -83,12 +83,19 @@ describe('consultas por pantalla (F5.2)', () => {
   });
 
   it('al cambiar de cuenta, una respuesta en vuelo de la anterior se descarta', async () => {
-    const d = deferred<{ ok: true; value: string }>();
-    const p = fetchQuery('k', () => d.p);       // pedido que no respeta la señal
-    clearQueries();
-    d.resolve({ ok: true, value: 'de la cuenta vieja' });
-    await p;
+    const vieja = deferred<{ ok: true; value: string }>();
+    const nueva = deferred<{ ok: true; value: string }>();
+    const fn = vi.fn().mockReturnValueOnce(vieja.p).mockReturnValueOnce(nueva.p); // no respetan la señal
+    const off = subscribeQuery('k', () => undefined);   // pantalla abierta: la entrada sigue viva
+    void fetchQuery('k', fn);
+    clearQueries();                                     // suelta el pedido viejo y vuelve a pedir
+    vieja.resolve({ ok: true, value: 'de la cuenta vieja' });
+    await vieja.p; await Promise.resolve();
     expect(getQuery('k').data).toBeUndefined();
+    nueva.resolve({ ok: true, value: 'de la cuenta nueva' });
+    await vi.waitFor(() => expect(getQuery('k').data).toBe('de la cuenta nueva'));
+    expect(fn).toHaveBeenCalledTimes(2);
+    off();
   });
 
   it('al borrar todo, la pantalla abierta queda vacía y vuelve a pedir', async () => {

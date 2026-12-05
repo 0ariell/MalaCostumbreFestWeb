@@ -35,6 +35,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 | Sesión | `src/lib/data/auth.ts` | Login, renovación, roles verificados (caché local, gracia de 48 h sin red para staff) |
 | Datos del panel | `src/lib/data/supabase/store.ts` | Baja las tablas según el rol, guarda copia en el celular y trae solo lo que cambió (`sync_markers` + tiempo real) |
 | Datos de la web | `store.ts` (alcance público) + `public_home`, `catalog`, `my_bootstrap` | Catálogo en un pedido; con sesión, "todo lo mío" en un pedido |
+| Consultas | `src/lib/data/query.ts` | `useQuery`: cada pantalla pide lo suyo, con caché y refresco por tablas (F5.2) |
 | Cliente de datos | `src/lib/data/client.ts` | Única puerta a Supabase: sesión, tiempo, errores con código, paginación (F5.1) |
 | Acciones | `src/lib/data/supabase/*.ts` | Una función por acción que llama a su RPC por el cliente de datos |
 | Reglas puras | `src/lib/domain/` | Tandas, permisos, estados, QR, reportes (con pruebas) |
