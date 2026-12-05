@@ -60,6 +60,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [ ] F3.1 Webhook: espera que el dueño vuelva a copiar `MP_WEBHOOK_SECRET` (Bloqueos).
 - [x] F3.2 (05/12) Avisos de MP guardados primero (`private.webhook_events`): repetido no hace nada, error se reintenta,
   firma inválida queda anotada con el motivo (sin el cuerpo). Prueba de la función con Deno simulado (`mpWebhook.test.ts`).
+- [x] F3.3 (05/12) Devoluciones propias (`refunds`, se llena sola, con quién y el número de MP) y `order_money`
+  (cobrado, devuelto, neto, pendiente) en producción. Falta mostrarlo en el detalle de una compra (panel, F5).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

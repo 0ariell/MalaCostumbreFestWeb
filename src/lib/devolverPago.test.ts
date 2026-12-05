@@ -42,7 +42,7 @@ describe('devolver-pago', () => {
     const res = await refund();
     expect(res.status).toBe(200);
     expect(calls.map((c) => c.fn)).toEqual(['reserve_order_refund', 'mp_refund', 'mark_order_refunded', 'refund_mp_detail']);
-    expect(calls[3].body).toEqual({ p_order: ORDER, p_refund_id: '4455', p_status: 'approved' });
+    expect(calls[3].body).toEqual({ p_order: ORDER, p_payment_id: '9001', p_refund_id: '4455', p_status: 'approved' });
   });
 
   it('si ya estaba devuelto en MP, lo anota como "ya_devuelto"', async () => {

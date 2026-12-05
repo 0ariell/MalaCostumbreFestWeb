@@ -9,6 +9,16 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F3.3, `20261205160000_devoluciones` + `devolver-pago` versión 19): tabla propia `public.refunds` (una
+  fila por pago devuelto: monto, devolución o contracargo, Mercado Pago o a mano, motivo, quién, número y estado de MP).
+  Se llena sola con disparadores en `orders` (pasa a reembolsada) y `payment_attempts` (cobro devuelto o contracargo,
+  también duplicados); `mark_order_refunded`, `confirm_mp_payment` y `void_order` solo agregan su contexto (quién y
+  cómo). Anotar nunca frena una devolución (si falla queda `devolucion.sin_fila` en audit_log). Nueva `order_money`
+  (estado de plata de una compra, solo dueños) y `refund_mp_detail` (solo servicio). Respaldo por fecha y borrar cuenta
+  incluyen `refunds`. Cargadas las 4 devoluciones anteriores ($300.000, todas desde el panel, con quién). Ninguna venta
+  cambió. Dos revisiones independientes (Opus): sin bloqueantes; arreglados duplicados, neto, carga histórica y fallas.
+  Riesgo: bajo-medio (toca funciones de plata, pero solo agrega una línea antes de cambiar el estado). Volver atrás: el
+  encabezado de la migración; `devolver-pago`, publicar la versión del commit anterior (18).
 - 2026-12-05 (F3.2, `20261205140000_webhook_events` + `mp-webhook` versión 17): cada aviso de Mercado Pago se guarda
   primero en `private.webhook_events`; uno ya procesado no se vuelve a procesar; uno con error se reintenta; los de firma
   inválida quedan con el motivo y sin cuerpo. Si el registro falla, el pago se confirma igual. Limpieza: 90/30 días.

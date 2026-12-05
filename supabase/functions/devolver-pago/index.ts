@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     return json({ error: 'La plata se devolvió, pero no se pudo anotar. La compra quedó reservada para revisión manual; verificá el pago de Mercado Pago.' }, 500, origin);
   }
   // Solo es el detalle: si falla, la devolución ya quedó anotada igual.
-  const detail = await rpc('refund_mp_detail', { p_order: input.orderId, p_refund_id: mpRefund.id, p_status: mpRefund.status }).catch(() => null);
+  const detail = await rpc('refund_mp_detail', { p_order: input.orderId, p_payment_id: paymentId, p_refund_id: mpRefund.id, p_status: mpRefund.status }).catch(() => null);
   if (!detail?.ok) console.error('refund_mp_detail', input.orderId);
   return json({ ok: true }, 200, origin);
 });
