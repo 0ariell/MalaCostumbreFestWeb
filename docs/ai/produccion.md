@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-05 (F2.6 parte 3, `20261205120000_codigos_panel`): solo cambia el **código** de algunos errores, no cuándo
+  saltan ni su texto. Caja (`receive_cash`, `reconcile_cash`) y editor web (`web_guard`): "sin permiso" con 42501
+  (HTTP 403 en vez de 400). "Tiene que quedar al menos un dueño": 23514 → `MC401`. La web decide por código; `borrar-cuenta`
+  (versión 2) también muestra los mensajes `MC###`. Revisión independiente (Sonnet): sin bloqueantes. Riesgo: bajo.
+  Volver atrás: el encabezado de la migración; `borrar-cuenta`, publicar la versión anterior del commit previo.
 - 2026-12-05 (F4.6): logo de la portada en AVIF y WebP a 480/640/960 px (archivos nuevos en `/brand`; los viejos
   quedan por si algo publicado los usa). La pantalla de carga, la portada de celular y la de compu declaran el mismo
   ancho, así se baja un solo archivo (antes 620 + 840 = 221 KB). Solo web. Prueba nueva `e2e/logo-unico`.
