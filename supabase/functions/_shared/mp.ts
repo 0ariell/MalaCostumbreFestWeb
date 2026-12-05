@@ -97,3 +97,16 @@ export async function verifySignature(input: SignatureInput): Promise<boolean> {
 }
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Clave para no procesar dos veces el mismo aviso (F3.2): el id de la notificación que manda MP en el cuerpo (se repite
+ * igual en cada reintento) junto con la acción y el pago, para que un cambio de estado distinto nunca cuente como
+ * repetido; o, si no viene (avisos viejos por query), el x-request-id. Sin ninguno: null (no se deduplica; igual es
+ * seguro porque confirmar un pago es idempotente). Solo se usa con la firma verificada (la firma no cubre el cuerpo).
+ */
+export function webhookEventKey(body: { id?: unknown; action?: unknown } | null | undefined, requestId: string | null, dataId: string | null = null): string | null {
+  const ok = (v: unknown): v is string | number => (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && /^[\w.-]{1,100}$/.test(v));
+  const id = body?.id;
+  if (ok(id)) return `n:${id}:${ok(body?.action) ? body.action : ''}:${ok(dataId) ? dataId : ''}`;
+  return requestId && /^[\w-]{1,100}$/.test(requestId) ? `r:${requestId}` : null;
+}

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildPreference, parseSignature, signatureManifest, verifySignature, signatureFailure } from '../../supabase/functions/_shared/mp';
+import { buildPreference, parseSignature, signatureManifest, verifySignature, signatureFailure, webhookEventKey } from '../../supabase/functions/_shared/mp';
 
 const order = { id: '6f1c2a8e-1111-4222-8333-944455556666', total: 31500, reservedUntil: '2026-11-01T20:15:00.000Z', buyerEmail: 'ana@mail.com', buyerName: 'Ana Pérez', lines: [{ title: 'General', quantity: 2 }] };
 
@@ -49,5 +49,15 @@ describe('Mercado Pago', () => {
     expect(await signatureFailure({ ...base, xSignature: null })).toBe('sin_firma');
     expect(await signatureFailure({ ...base, xSignature: 'basura' })).toBe('firma_malformada');
     expect(await signatureFailure({ ...base, xSignature: 'ts=NaN,v1=abc' })).toBe('timestamp_invalido');
+  });
+  it('clave del aviso para no procesarlo dos veces (F3.2)', () => {
+    expect(webhookEventKey({ id: 12345, action: 'payment.updated' }, 'req-1', '99')).toBe('n:12345:payment.updated:99');
+    expect(webhookEventKey({ id: '12345' }, null)).toBe('n:12345::');
+    // Otro cambio de estado del mismo pago nunca cuenta como repetido.
+    expect(webhookEventKey({ id: 1, action: 'payment.created' }, null, '99')).not.toBe(webhookEventKey({ id: 1, action: 'payment.updated' }, null, '99'));
+    expect(webhookEventKey({}, 'a1b2-c3')).toBe('r:a1b2-c3');
+    expect(webhookEventKey(null, null)).toBeNull();
+    expect(webhookEventKey({ id: { raro: 1 } }, 'x y')).toBeNull();
+    expect(webhookEventKey({ id: 'x'.repeat(200) }, null)).toBeNull();
   });
 });

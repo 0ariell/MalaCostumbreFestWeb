@@ -57,6 +57,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Parte 3 (05/12): caja y editor web `42501`, último dueño `MC401`;
   ningún "sin permiso" sin código y la web ya no decide por texto. El resto, cuando una pantalla lo necesite.
+- [ ] F3.1 Webhook: espera que el dueño vuelva a copiar `MP_WEBHOOK_SECRET` (Bloqueos).
+- [x] F3.2 (05/12) Avisos de MP guardados primero (`private.webhook_events`): repetido no hace nada, error se reintenta,
+  firma inválida queda anotada con el motivo (sin el cuerpo). Prueba de la función con Deno simulado (`mpWebhook.test.ts`).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

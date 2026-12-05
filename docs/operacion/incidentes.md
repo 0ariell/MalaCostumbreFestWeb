@@ -16,6 +16,8 @@ Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fies
 3. Si el webhook rechaza (`mp_webhook_rechazado` en los logs de la función `mp-webhook`): volver a copiar la clave
    secreta del webhook (`MP_WEBHOOK_SECRET`) en Supabase y probar con "Simular notificación" en Mercado Pago.
    **No borrar el secreto para "destrabar":** dejaría entrar avisos falsos.
+   Cada aviso queda guardado en `private.webhook_events` (desde el 05/12) con su firma y resultado:
+   `select received_at, signature, status, error from private.webhook_events order by id desc limit 20;`
 4. Un pago aprobado sin compra confirmada: unirlo a mano desde Transacciones (queda auditado).
 
 ## Transferencias
