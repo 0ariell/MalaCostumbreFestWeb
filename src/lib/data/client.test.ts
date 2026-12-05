@@ -40,7 +40,8 @@ describe('cliente de datos (F5.1)', () => {
     vi.stubGlobal('fetch', f);
     expect((await rpc('publica', {}, { anon: true })).ok).toBe(true);
     const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer sb_publishable_/);
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    expect((init.headers as Record<string, string>).apikey).toMatch(/^sb_publishable_/);
   });
 
   it('error de la base: su mensaje y su código', async () => {
@@ -59,8 +60,10 @@ describe('cliente de datos (F5.1)', () => {
     expect(await rpc('algo')).toEqual({ ok: false, error: 'No se pudo completar. Probá de nuevo.' });
   });
 
-  it('401: sesión vencida', async () => {
+  it('401 o PGRST303: sesión vencida', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res(401, { message: 'JWT expired' })));
+    expect(await rpc('algo')).toEqual({ ok: false, error: SESSION_EXPIRED, code: 'PGRST301' });
+    vi.stubGlobal('fetch', vi.fn(async () => res(401, { code: 'PGRST303', message: 'JWT expired' })));
     expect(await rpc('algo')).toEqual({ ok: false, error: SESSION_EXPIRED, code: 'PGRST301' });
   });
 
@@ -112,5 +115,8 @@ describe('cliente de datos (F5.1)', () => {
     expect((init.headers as Record<string, string>).Range).toBe('0-1');
     vi.stubGlobal('fetch', vi.fn(async () => res(200, [{ id: 5 }], { 'Content-Range': '4-4/5' })));
     expect(await select('orders', 'select=id', { from: 4, size: 2 })).toEqual({ ok: true, value: { rows: [{ id: 5 }], total: 5, next: null } });
+    // La base cortó antes (su propio máximo): con el total, igual sigue.
+    vi.stubGlobal('fetch', vi.fn(async () => res(200, [{ id: 1 }], { 'Content-Range': '0-0/5' })));
+    expect(await select('orders', 'select=id', { size: 3 })).toMatchObject({ ok: true, value: { next: 1 } });
   });
 });

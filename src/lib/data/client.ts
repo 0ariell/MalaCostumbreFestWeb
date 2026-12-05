@@ -47,14 +47,19 @@ function signalFor(timeoutMs: number, signal?: AbortSignal): AbortSignal {
   const any = (AbortSignal as unknown as { any?: (s: AbortSignal[]) => AbortSignal }).any;
   if (any) return any([signal, timeout]);
   const ctrl = new AbortController();
-  const abort = () => ctrl.abort();
+  const abort = () => {
+    ctrl.abort();
+    signal.removeEventListener('abort', abort);
+    timeout.removeEventListener('abort', abort);
+  };
   signal.addEventListener('abort', abort, { once: true });
   timeout.addEventListener('abort', abort, { once: true });
   return ctrl.signal;
 }
 
 async function headers(opts: CallOptions): Promise<Record<string, string> | null> {
-  if (opts.anon) return { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json' };
+  // Anónimo: solo la clave pública en `apikey`, sin `Authorization` (como el resto de la web pública).
+  if (opts.anon) return { apikey: supabaseKey, 'Content-Type': 'application/json' };
   const token = await auth.accessToken();
   if (!token) return null;
   return { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -75,7 +80,11 @@ async function once(path: string, init: RequestInit, opts: CallOptions): Promise
     void e;
     return { ok: false, result: fail(opts.offlineMessage ?? OFFLINE, 'OFFLINE'), retryable: true };
   }
-  const text = await res.text().catch(() => '');
+  let text: string;
+  try { text = await res.text(); } catch {
+    // Se cortó mientras llegaba la respuesta: no es una respuesta vacía.
+    return { ok: false, result: fail(opts.offlineMessage ?? OFFLINE, 'OFFLINE'), retryable: true };
+  }
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (res.ok) return { ok: true, res, data };
@@ -83,8 +92,10 @@ async function once(path: string, init: RequestInit, opts: CallOptions): Promise
   const body = (data && typeof data === 'object' ? data : {}) as { code?: string; message?: string; error?: unknown };
   // Sin código de la base: 401 = sesión vencida, 403 = sin permiso, servidor caído o saturado = SERVER.
   const server = res.status >= 500 || res.status === 408 || res.status === 429;
-  const code = body.code || (res.status === 401 ? 'PGRST301' : res.status === 403 ? '42501' : server ? 'SERVER' : undefined);
-  const message = res.status === 401 ? SESSION_EXPIRED
+  // Toda sesión vencida o inválida (401, PGRST301/302/303) llega como PGRST301.
+  const expired = res.status === 401 || /^PGRST30\d$/.test(body.code ?? '');
+  const code = expired ? 'PGRST301' : body.code || (res.status === 403 ? '42501' : server ? 'SERVER' : undefined);
+  const message = expired ? SESSION_EXPIRED
     : body.message || (typeof body.error === 'string' && body.error) || (res.status === 403 && opts.forbiddenMessage) || opts.failMessage || FAIL;
   return { ok: false, result: fail(String(message), code), retryable: res.status >= 500 };
 }
@@ -130,6 +141,7 @@ export async function select<T = unknown>(table: string, query: string, page: { 
   const m = /\/(\d+|\*)$/.exec(r.res.headers.get('Content-Range') ?? '');
   const total = m && m[1] !== '*' ? Number(m[1]) : null;
   const end = from + rows.length;
-  const next = rows.length === size && (total === null || end < total) ? end : null;
+  // Con total, sigue mientras falten filas (aunque la base corte antes por su propio máximo); sin total, si vino llena.
+  const next = total !== null ? (end < total && rows.length > 0 ? end : null) : (rows.length === size ? end : null);
   return ok({ rows, total, next });
 }

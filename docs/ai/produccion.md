@@ -9,6 +9,9 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F5.1 arreglos de revisión): lo anónimo vuelve a ir sin `Authorization` (como antes); 401 y `PGRST30x`
+  = sesión vencida; respuesta cortada = sin conexión; paginación sigue si la base corta antes. Solo web. e2e 312/316
+  (intermitente `editor-web`). Riesgo: bajo. Volver atrás: revertir el commit.
 - 2026-12-05 (F5.1 paso 4): catálogo (con sus mensajes de `humanDbError`, ahora con código), bandeja de mails, fechas
   (incluida la subida de portada) y fiesta de prueba por el cliente único. Solo web. e2e 311/316 (intermitentes
   `editor-web` y `dashboard-ui`). Riesgo: bajo. Volver atrás: revertir el commit.

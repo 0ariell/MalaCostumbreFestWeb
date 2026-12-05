@@ -26,10 +26,10 @@ async function rpc(name: string, body: Record<string, unknown>): Promise<GuestRe
   if (r.ok) return r;
   const code = r.code ?? '';
   const own = OWN_CODES.has(code) ? r.error : '';
-  if (code.startsWith('PGRST30')) return failAs('sesion', SESSION_EXPIRED);
+  if (code === 'PGRST301') return failAs('sesion', SESSION_EXPIRED);
   if (code === 'OFFLINE') return failAs('red', 'No hay conexión. Revisá tu internet.');
   if (code === '42501') return failAs('acceso', own || 'No tenés acceso a esta fecha.');
-  if (code === 'SERVER' || code === '57014') return failAs('red', 'El sistema no respondió. Probá de nuevo en un rato.');
+  if (code === 'SERVER' || code === '57014' || code.startsWith('PGRST00')) return failAs('red', 'El sistema no respondió. Probá de nuevo en un rato.');
   return failAs('otro', own || 'No se pudo cargar. Probá de nuevo en un rato.');
 }
 
