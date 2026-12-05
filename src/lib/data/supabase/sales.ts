@@ -4,6 +4,7 @@
  */
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
+import { rpc as call } from '@/lib/data/client';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
@@ -11,21 +12,9 @@ import { remoteStore } from './store';
 export interface TransferSuggestion { orderId: string; paymentId: string; amount: number; at: string; from: 'mercado_pago' | 'banco'; sameDni: boolean }
 
 async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts: { anon?: boolean; sync?: boolean } = { sync: true }): Promise<Result<T>> {
-  const token = opts.anon ? null : await auth.accessToken();
-  if (!opts.anon && !token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      headers: { apikey: supabaseKey, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'), typeof data?.code === 'string' ? data.code : undefined);
-    if (!opts.anon && opts.sync !== false) void remoteStore.sync();
-    return ok(data as T);
-  } catch {
-    return fail('No hay conexión. Probá de nuevo.');
-  }
+  const r = await call<T>(fn, body, { anon: opts.anon, timeoutMs: 15000 });
+  if (r.ok && !opts.anon && opts.sync !== false) void remoteStore.sync();
+  return r;
 }
 
 export interface BoardRow {

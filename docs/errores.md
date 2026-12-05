@@ -33,6 +33,9 @@ se sigue mostrando tal cual.
 ## Cómo llega a la web
 - Funciones llamadas directo (`/rest/v1/rpc/...`): el código viene en `code` del cuerpo del error; los helpers lo pasan en
   `Result.code` (`fail(mensaje, código)`, `src/lib/domain/types.ts`).
+- El cliente único (`src/lib/data/client.ts`, F5.1) agrega sus propios códigos cuando la base no manda uno: `PGRST301`
+  (sesión vencida o 401), `42501` (403), `SERVER` (5xx, 408 o 429 sin explicación), `OFFLINE` (sin conexión o sin
+  respuesta a tiempo) y `ABORT` (la pantalla canceló el pedido).
 - Por Edge Functions: la función reenvía `code` solo si es `MC###` (hoy `crear-pago`).
 
 ## Estado (F2.6)

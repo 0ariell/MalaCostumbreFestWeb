@@ -9,6 +9,9 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F5.1 paso 2): invitados, links de venta, operaciones del cliente y ventas usan el cliente único (código
+  `SERVER` si el servidor falla sin explicar; 403 sin código = `42501`). Solo web. e2e 311/316 (intermitentes
+  `dashboard-ui` y `barra-en-vivo`, que pasa al repetir). Riesgo: bajo. Volver atrás: revertir el commit.
 - 2026-12-05 (F5.1 paso 1): cliente de datos único (`src/lib/data/client.ts`); transacciones, editor web, audiencia,
   avisos y operaciones del dueño lo usan en vez de su propio `fetch`. Mismos mensajes y tiempos; ahora los errores
   traen su código. Solo web. e2e 312/316 (falla la intermitente conocida de `editor-web`). Riesgo: bajo.

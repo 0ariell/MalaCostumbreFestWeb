@@ -52,7 +52,11 @@ describe('cliente de datos (F5.1)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => res(403, { code: '42501' })));
     expect(await rpc('algo', {}, { forbiddenMessage: 'Sin permiso.' })).toEqual({ ok: false, error: 'Sin permiso.', code: '42501' });
     vi.stubGlobal('fetch', vi.fn(async () => res(500, 'x')));
-    expect(await rpc('algo', {}, { failMessage: 'No se pudo cargar.' })).toEqual({ ok: false, error: 'No se pudo cargar.' });
+    expect(await rpc('algo', {}, { failMessage: 'No se pudo cargar.' })).toEqual({ ok: false, error: 'No se pudo cargar.', code: 'SERVER' });
+    vi.stubGlobal('fetch', vi.fn(async () => res(403, '')));
+    expect(await rpc('algo')).toMatchObject({ ok: false, code: '42501' });
+    vi.stubGlobal('fetch', vi.fn(async () => res(400, {})));
+    expect(await rpc('algo')).toEqual({ ok: false, error: 'No se pudo completar. Probá de nuevo.' });
   });
 
   it('401: sesión vencida', async () => {

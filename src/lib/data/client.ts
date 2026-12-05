@@ -7,6 +7,8 @@
  *  - El mensaje de error que devuelve la base ya está escrito para la persona; si no viene, se usa `failMessage`.
  *  - El `code` del error (sqlstate de Postgres, `MC###` o `PGRST###`) viaja en el Result: la pantalla decide por código,
  *    nunca por texto.
+ *  - Códigos propios del cliente: `OFFLINE` (sin conexión o sin respuesta a tiempo), `SERVER` (el servidor falló sin
+ *    explicar), `ABORT` (la pantalla canceló).
  *  - Solo se reintenta lo que se pide con `retry` (lecturas): una escritura nunca se repite sola.
  */
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
@@ -78,7 +80,9 @@ async function once(path: string, init: RequestInit, opts: CallOptions): Promise
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (res.ok) return { ok: true, res, data };
   const body = (data && typeof data === 'object' ? data : {}) as { code?: string; message?: string };
-  const code = body.code || (res.status === 401 ? 'PGRST301' : undefined);
+  // Sin código de la base: 401 = sesión vencida, 403 = sin permiso, servidor caído o saturado = SERVER.
+  const server = res.status >= 500 || res.status === 408 || res.status === 429;
+  const code = body.code || (res.status === 401 ? 'PGRST301' : res.status === 403 ? '42501' : server ? 'SERVER' : undefined);
   const message = res.status === 401 ? SESSION_EXPIRED
     : body.message || (res.status === 403 && opts.forbiddenMessage) || opts.failMessage || FAIL;
   return { ok: false, result: fail(String(message), code), retryable: res.status >= 500 };
