@@ -65,6 +65,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F3.4 (05/12) Conciliación como red: 1 min la noche, 2 min si alguien espera o el webhook falla, 10 min si no,
   6 h sin movimiento; historial solo con novedades (latido en `recon_heartbeat`); alarma "webhook perdido" si recupera
   un pago. F3.5 (tablero de Sucht) se saltea por pedido del dueño.
+- [ ] F5.1 Cliente de datos único `src/lib/data/client.ts` (05/12): `rpc`/`select` con sesión, tiempo máximo,
+  cancelación, reintento de lecturas, código de error y paginación (11 pruebas). Pasados: transacciones, editor web,
+  audiencia, avisos y operaciones del dueño. Faltan los demás módulos, de a uno.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

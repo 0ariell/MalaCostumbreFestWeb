@@ -3,6 +3,7 @@
  * La base decide quién puede (solo dueños; ver supabase/archivo/20261122212320_editor_web.sql).
  * La web pública lee lo publicado con webPublic (sin sesión). Lo que vuelve SIEMPRE pasa por sanitizeBrand/sanitizeEvent.
  */
+import { rpc } from '@/lib/data/client';
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
 import { SITE_CACHE_SCOPE } from '@/config/siteIdentity';
 import { auth } from '@/lib/data/auth';
@@ -22,19 +23,6 @@ export interface WebEditorState {
 }
 export interface WebPublished { marca: Record<string, unknown> | null; fecha: Record<string, unknown> | null }
 
-async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
 
 const WEB_CACHE = `${SITE_CACHE_SCOPE}mc_web_publicado`;
 

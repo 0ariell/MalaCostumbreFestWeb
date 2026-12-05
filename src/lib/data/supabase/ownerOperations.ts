@@ -1,5 +1,5 @@
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { rpc as call } from '@/lib/data/client';
+import { activeEventId } from '@/config/supabase';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
@@ -36,23 +36,8 @@ export interface OwnerOperationsSnapshot {
   pendingInvitations: number;
 }
 
-async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST',
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch {
-    return fail('No hay conexión. No se guardó nada: probá de nuevo.');
-  }
-}
+const rpc = <T,>(name: string, body: Record<string, unknown>) =>
+  call<T>(name, body, { timeoutMs: 15000, offlineMessage: 'No hay conexión. No se guardó nada: probá de nuevo.' });
 
 function camel<T>(value: unknown): T {
   if (Array.isArray(value)) return value.map((item) => camel(item)) as T;

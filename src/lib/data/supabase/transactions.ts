@@ -2,25 +2,13 @@
  * Transacciones y conciliación con Mercado Pago (solo dueños). Los números los arma la base:
  * acá solo se piden, se leen y se mandan las decisiones del dueño (conciliar a mano, dar por buena, descartar).
  */
+import { rpc } from '@/lib/data/client';
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { parseTxSummary, type Bucket, type TxSummary } from '@/lib/domain/insights';
 import { parseRows, parseStatus, parseTotals, parseUnmatched, type MpPayment, type OutsideSale, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxTotals } from '@/lib/domain/transactions';
 
-async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
 
 export interface TxFilters { recon?: ReconState | null; method?: string | null; q?: string; from?: string | null; to?: string | null; limit?: number; offset?: number }
 

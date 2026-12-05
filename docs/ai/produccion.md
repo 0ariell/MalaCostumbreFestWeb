@@ -9,7 +9,11 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
-- 2026-12-05 (F3.4, `20261205180000_conciliacion_red` + `conciliar-auto` versión 6): la conciliación corre cada minuto
+- 2026-12-05 (F5.1 paso 1): cliente de datos único (`src/lib/data/client.ts`); transacciones, editor web, audiencia,
+  avisos y operaciones del dueño lo usan en vez de su propio `fetch`. Mismos mensajes y tiempos; ahora los errores
+  traen su código. Solo web. e2e 312/316 (falla la intermitente conocida de `editor-web`). Riesgo: bajo.
+  Volver atrás: revertir el commit.
+ `20261205180000_conciliacion_red` + `conciliar-auto` versión 6): la conciliación corre cada minuto
   la noche de la fiesta (3 h antes a 2 h después del cierre), cada 2 min si alguien espera su compra o el webhook falla
   (firmas inválidas o pagos recuperados en 24 h: hoy es el caso), cada 10 min si no y cada 6 h sin movimiento. Cada
   corrida actualiza `private.recon_heartbeat`; `recon_runs` guarda solo las que encontraron algo (columna nueva
