@@ -2,10 +2,9 @@
  * Transacciones y conciliación con Mercado Pago (solo dueños). Los números los arma la base:
  * acá solo se piden, se leen y se mandan las decisiones del dueño (conciliar a mano, dar por buena, descartar).
  */
-import { rpc } from '@/lib/data/client';
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
-import { fail, ok, type Result } from '@/lib/domain/types';
+import { request, rpc } from '@/lib/data/client';
+import { activeEventId } from '@/config/supabase';
+import { ok, type Result } from '@/lib/domain/types';
 import { parseTxSummary, type Bucket, type TxSummary } from '@/lib/domain/insights';
 import { parseRows, parseStatus, parseTotals, parseUnmatched, type MpPayment, type OutsideSale, type ReconState, type ReconStatus, type TxRow, type TxScope, type TxTotals } from '@/lib/domain/transactions';
 
@@ -43,19 +42,14 @@ export const transactions = {
   },
   /** "Conciliar ahora": le pide a la función que traiga los pagos de Mercado Pago y haga el cruce. */
   async reconcileNow(days = 3): Promise<Result<{ fetched: number; matched: number; errors: number }>> {
-    const token = await auth.accessToken();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const res = await fetch(`${supabaseUrl}/functions/v1/conciliar-auto`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: activeEventId, days, source: 'manual' }), signal: AbortSignal.timeout(90000),
-      });
-      const data = await res.json().catch(() => ({}));
-      return res.ok ? ok({ fetched: data.fetched ?? 0, matched: data.matched ?? 0, errors: data.errors ?? 0 }) : fail(data.error || 'No se pudo conciliar.');
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'TimeoutError') return fail('La conciliación tardó más de 90 segundos. Probá de nuevo en un rato.');
-      return fail('No se pudo conectar con la conciliación. Revisá tu conexión y volvé a intentar.');
-    }
+    const r = await request<{ fetched?: number; matched?: number; errors?: number } | null>('/functions/v1/conciliar-auto', {
+      method: 'POST', body: JSON.stringify({ eventId: activeEventId, days, source: 'manual' }),
+    }, {
+      timeoutMs: 90000, failMessage: 'No se pudo conciliar.',
+      timeoutMessage: 'La conciliación tardó más de 90 segundos. Probá de nuevo en un rato.',
+      offlineMessage: 'No se pudo conectar con la conciliación. Revisá tu conexión y volvé a intentar.',
+    });
+    return r.ok ? ok({ fetched: r.value?.fetched ?? 0, matched: r.value?.matched ?? 0, errors: r.value?.errors ?? 0 }) : r;
   },
   async link(kind: 'orden' | 'barra', ref: string, paymentId: string, note?: string): Promise<Result> {
     const r = await rpc<null>('recon_link', { p_event: activeEventId, p_kind: kind, p_ref: ref, p_payment: paymentId, p_note: note?.trim() || null });

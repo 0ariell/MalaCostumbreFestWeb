@@ -9,6 +9,9 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F5.1 paso 6): metas de públicas (`rest` de ventas), "Conciliar ahora", lo publicado de la web y la subida
+  de fotos y videos del editor por el cliente único. Solo web. e2e 312/316 (intermitente `editor-web`). Riesgo: bajo.
+  Volver atrás: revertir el commit.
 - 2026-12-05 (F5.1 paso 5): pagos por el cliente único: estado de la compra, claves de QR, devoluciones (sin reintento;
   si corta la plataforma, pide revisar si quedó devuelto), pagos a devolver y conciliación (mensaje propio a los 90 s).
   `startCheckout` sigue con su pedido propio. Revisión Opus sin bloqueantes. e2e 312/316 (intermitente

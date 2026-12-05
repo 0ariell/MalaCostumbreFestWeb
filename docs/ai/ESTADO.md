@@ -72,7 +72,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   barra, cuentas, historial y dispositivos. Paso 4: catálogo, bandeja, fechas (y subir portada) y fiesta de prueba.
   Revisión independiente (Opus, 05/12): nada bloqueante; arreglados lo anónimo sin `Authorization`, toda sesión
   vencida como `PGRST301`, respuesta cortada = sin conexión y paginación. Paso 5: pagos (menos `startCheckout`, que
-  necesita el cuerpo entero del error), con revisión Opus. Faltan store, `rest` de ventas y los componentes.
+  necesita el cuerpo entero del error), con revisión Opus. Paso 6: metas de públicas, "Conciliar ahora", web publicada
+  y subida de fotos del editor. Faltan store (sincronización), puerta y barra (cola sin señal) y componentes.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

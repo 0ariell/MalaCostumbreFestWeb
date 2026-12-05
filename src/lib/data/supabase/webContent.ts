@@ -3,10 +3,9 @@
  * La base decide quién puede (solo dueños; ver supabase/archivo/20261122212320_editor_web.sql).
  * La web pública lee lo publicado con webPublic (sin sesión). Lo que vuelve SIEMPRE pasa por sanitizeBrand/sanitizeEvent.
  */
-import { rpc } from '@/lib/data/client';
-import { supabaseKey, supabaseUrl } from '@/config/supabase';
+import { request, rpc } from '@/lib/data/client';
+import { supabaseUrl } from '@/config/supabase';
 import { SITE_CACHE_SCOPE } from '@/config/siteIdentity';
-import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { shrink } from './events';
 
@@ -40,16 +39,10 @@ export const webContent = {
 
   /** Lo publicado (marca + fecha), para la web. Sin sesión. Guarda una copia para la próxima visita. */
   async published(eventId: string | null): Promise<WebPublished | null> {
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/web_public`, {
-        method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_event: eventId }), signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as WebPublished;
-      try { localStorage.setItem(`${WEB_CACHE}:${eventId ?? ''}`, JSON.stringify(data)); } catch { /* sin almacenamiento */ }
-      return data;
-    } catch { return null; }
+    const r = await rpc<WebPublished>('web_public', { p_event: eventId }, { anon: true, timeoutMs: 8000 });
+    if (!r.ok) return null;
+    try { localStorage.setItem(`${WEB_CACHE}:${eventId ?? ''}`, JSON.stringify(r.value)); } catch { /* sin almacenamiento */ }
+    return r.value;
   },
   /** La copia de la última visita (al instante, sin red). */
   cachedPublished(eventId: string | null): WebPublished | null {
@@ -66,18 +59,13 @@ export const webContent = {
     if (!isImage && !isVideo) return fail('Subí una foto (JPG, PNG, WEBP) o un video (MP4, WEBM).');
     const file = isImage ? await shrink(original, maxSide) : original;
     if (file.size > 25 * 1024 * 1024) return fail(isVideo ? 'El video pesa más de 25 MB. Probá con uno más corto.' : 'La foto pesa demasiado. Probá con una más chica.');
-    const token = await auth.accessToken();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     const ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm' } as Record<string, string>)[file.type] ?? 'bin';
     const path = `${crypto.randomUUID()}.${ext}`;
-    try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/object/web/${path}`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': file.type, 'cache-control': '31536000' },
-        body: file, signal: AbortSignal.timeout(180000),
-      });
-      if (res.status === 401 || res.status === 403) return fail('Solo un dueño puede subir fotos y videos.');
-      if (!res.ok) return fail('No se pudo subir el archivo. Probá de nuevo.');
-      return ok(`${supabaseUrl}/storage/v1/object/public/web/${path}`);
-    } catch { return fail('No hay conexión. Probá de nuevo.'); }
+    const r = await request(`/storage/v1/object/web/${path}`, {
+      method: 'POST', headers: { 'Content-Type': file.type, 'cache-control': '31536000' }, body: file,
+    }, { timeoutMs: 180000 });
+    if (!r.ok && (r.code === 'PGRST301' || r.code === '42501')) return fail('Solo un dueño puede subir fotos y videos.', r.code);
+    if (!r.ok) return fail(r.code === 'OFFLINE' ? 'No hay conexión. Probá de nuevo.' : 'No se pudo subir el archivo. Probá de nuevo.', r.code);
+    return ok(`${supabaseUrl}/storage/v1/object/public/web/${path}`);
   },
 };

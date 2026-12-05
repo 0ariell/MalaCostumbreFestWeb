@@ -2,9 +2,9 @@
  * Plan 14 · N1: venta abierta/cerrada, transferencias bancarias, grupos (repartir) y el contador
  * "¿cornudo o infiel?". Todo por funciones seguras de la base, que validan permisos.
  */
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth, authStore } from '@/lib/data/auth';
-import { rpc as call } from '@/lib/data/client';
+import { activeEventId } from '@/config/supabase';
+import { authStore } from '@/lib/data/auth';
+import { request, rpc as call } from '@/lib/data/client';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
 
@@ -27,17 +27,9 @@ export interface Board { mode: 'mayor' | 'acumulado'; basis: 'pagadas' | 'ingres
 export interface Goal { id: string; minCount: number; reward: number; promoterId: string | null; active: boolean; rewardTicketTypeId?: string | null; rewardQuantity?: number }
 
 async function rest<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-      method, headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(/row-level/i.test(String(data?.message)) ? 'Solo un dueño puede hacer esto.' : String(data?.message || 'No se pudo guardar.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
+  const r = await request<T>(`/rest/v1/${path}`, { method, headers: { Prefer: 'return=representation' }, body: body === undefined ? undefined : JSON.stringify(body) },
+    { timeoutMs: 15000, failMessage: 'No se pudo guardar.' });
+  return !r.ok && /row-level/i.test(r.error) ? fail('Solo un dueño puede hacer esto.', r.code) : r;
 }
 
 export const sales = {
