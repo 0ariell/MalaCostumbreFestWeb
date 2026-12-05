@@ -29,12 +29,14 @@ select pg_temp.check(exists (select 1 from private.health_problems() where key =
 update private.backup_state set last_ok_at = now();
 select pg_temp.check(not exists (select 1 from private.health_problems() where key like 'respaldo_atrasado:%'), 'no avisa con la copia al día');
 -- Conciliación: sin compras recientes, una corrida de hace 1 h no es alarma; de hace 8 h, sí.
-delete from recon_runs;
-insert into recon_runs (event_id, started_at, ok, source) values (:'ev', now() - interval '1 hour', true, 'auto');
+-- (F3.4: la alarma mira el latido de la conciliación, no el historial; la fiesta no es esta noche.)
+update events set starts_at = now() + interval '20 days', ends_at = now() + interval '20 days 6 hours' where id = :'ev';
+delete from private.recon_heartbeat;
+insert into private.recon_heartbeat (event_id, last_run_at, ok, source) values (:'ev', now() - interval '1 hour', true, 'auto');
 update orders set created_at = now() - interval '10 days' where created_at > now() - interval '3 days';
 update bar_sales set at = now() - interval '10 days' where at > now() - interval '3 days';
 select pg_temp.check(not exists (select 1 from private.health_problems() where key like 'conciliacion_detenida:%'), 'sin movimiento, 1 h sin conciliar no es alarma');
-update recon_runs set started_at = now() - interval '8 hours';
+update private.recon_heartbeat set last_run_at = now() - interval '8 hours';
 select pg_temp.check(exists (select 1 from private.health_problems() where key = 'conciliacion_detenida:' || :'ev'), 'sin movimiento, 8 h sin conciliar sí');
 rollback;
 \echo 'OK: respaldo por fecha y copia fuera de la base'

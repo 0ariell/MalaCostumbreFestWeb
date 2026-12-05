@@ -9,6 +9,16 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-05 (F3.4, `20261205180000_conciliacion_red` + `conciliar-auto` versión 6): la conciliación corre cada minuto
+  la noche de la fiesta (3 h antes a 2 h después del cierre), cada 2 min si alguien espera su compra o el webhook falla
+  (firmas inválidas o pagos recuperados en 24 h: hoy es el caso), cada 10 min si no y cada 6 h sin movimiento. Cada
+  corrida actualiza `private.recon_heartbeat`; `recon_runs` guarda solo las que encontraron algo (columna nueva
+  `recovered`). `recon_status` y la alarma "La conciliación no corre" leen el latido (umbrales 5/20/30 min y 7 h, con 15
+  min de gracia al cambiar de ritmo). Alarma nueva "El aviso de Mercado Pago no llegó" si en la última hora se recuperó un
+  pago aprobado hace más de 3 min. Orden: migración y después la función. Verificado: `tick` sin errores, 0 alarmas.
+  Revisión independiente (Opus): sin bloqueantes; arreglados transferencias (2 min si alguien espera), avisos falsos al
+  empezar la noche y al ganarle al webhook. Riesgo: bajo. Volver atrás: el encabezado de la migración; `conciliar-auto`,
+  publicar la versión del commit anterior (5).
 - 2026-12-05 (F3.3, `20261205160000_devoluciones` + `devolver-pago` versión 19): tabla propia `public.refunds` (una
   fila por pago devuelto: monto, devolución o contracargo, Mercado Pago o a mano, motivo, quién, número y estado de MP).
   Se llena sola con disparadores en `orders` (pasa a reembolsada) y `payment_attempts` (cobro devuelto o contracargo,

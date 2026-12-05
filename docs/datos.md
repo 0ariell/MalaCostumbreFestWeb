@@ -27,7 +27,7 @@ Quién puede llamar cada función y desde dónde se usa: [api.md](api.md).
 | `tickets`, `ticket_secrets` | Entradas (QR, ingresos, dueño, fecha) y sus claves de QR (nunca salen al navegador salvo a su dueño) | Siempre |
 | `wallets`, `wallet_txns` | Saldo de consumo de cada QR y sus movimientos | Siempre |
 | `recon_items` | Diferencias de conciliación para revisar | Siempre |
-| `recon_runs` | Una fila por corrida de la conciliación (cada 2 min) | Técnico: 30 días |
+| `recon_runs` | Corridas de la conciliación que encontraron algo (falla, errores, novedades, pagos recuperados, a mano); la última de cada fecha está en `private.recon_heartbeat` | Técnico: 30 días |
 
 ## Personas y equipo
 | Tabla | Qué guarda | Retención |

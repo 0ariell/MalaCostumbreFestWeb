@@ -18,7 +18,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
  Supabase (proyecto tdjcdjnonufvieicazxz) ───────────────────────────────────────────────
   Postgres: 54 tablas con RLS; lógica de negocio en funciones (RPC, ~300) en public y private
   Tareas programadas (pg_cron): liberar-reservas, enviar-mails, recordatorios-evento, enviar-avisos (cada minuto),
-                                conciliar-mp (cada 2 min), respaldo-diario (9 h UTC)
+                                conciliar-auto (1 min la noche, 2–10 min, 6 h sin movimiento), respaldo-diario (9 h UTC)
   Edge Functions (Deno): crear-pago, mp-webhook, conciliar-mp, conciliar-auto, devolver-pago, mp-reporte,
                          enviar-mails, send-auth-email, recibir-mail, enviar-avisos, borrar-cuenta, entorno-prueba
   Realtime: canal privado "cambios:<fiesta>" avisa qué tabla cambió (nunca los datos)

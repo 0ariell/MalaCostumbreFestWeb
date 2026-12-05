@@ -31,6 +31,13 @@ describe('recuperación de pagos cuyo aviso falló', () => {
     expect(await recoverPayments(event, [payment], async () => [{ ...order, ...patch }], confirm)).toBe(0);
     expect(confirm).not.toHaveBeenCalled();
   });
+  it('un pago aprobado hace segundos se confirma, pero no cuenta como recuperado (el webhook puede venir en camino)', async () => {
+    const now = Date.parse('2026-12-05T22:00:00Z');
+    const confirm = vi.fn().mockResolvedValue('aprobado');
+    expect(await recoverPayments(event, [{ ...payment, date_approved: '2026-12-05T21:59:00Z' }], async () => [order], confirm, now)).toBe(0);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(await recoverPayments(event, [{ ...payment, date_approved: '2026-12-05T21:50:00Z' }], async () => [order], confirm, now)).toBe(1);
+  });
   it('conserva la idempotencia si el webhook confirma mientras corre la recuperación', async () => {
     expect(await recoverPayments(event, [payment], async () => [order], vi.fn().mockResolvedValue('repetido'))).toBe(0);
   });

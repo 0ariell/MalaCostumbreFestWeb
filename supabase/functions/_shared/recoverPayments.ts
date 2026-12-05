@@ -8,12 +8,16 @@ export interface RecoverableOrder {
 export interface ApiPayment {
   id: string | number; status: string; external_reference?: string;
   transaction_amount: number; transaction_amount_refunded?: number; currency_id: string;
-  operation_type?: string;
+  operation_type?: string; date_approved?: string | null;
 }
 type Confirm = (input: { p_order: string; p_payment_id: string; p_status: string; p_amount: number; p_currency: string }) => Promise<unknown>;
 
+/** Un pago aprobado hace menos de esto puede estar todavía en camino por el webhook: se confirma igual, pero no cuenta
+ * como "recuperado" (la alarma de webhook perdido no salta porque la conciliación le ganó por segundos). */
+export const RECOVER_GRACE_MS = 3 * 60_000;
+
 /** Se ejecuta solo con respuestas autenticadas de la API de MP, nunca con el cuerpo de un webhook. */
-export async function recoverPayments(eventId: string, payments: ApiPayment[], findOrders: (ids: string[]) => Promise<RecoverableOrder[]>, confirm: Confirm): Promise<number> {
+export async function recoverPayments(eventId: string, payments: ApiPayment[], findOrders: (ids: string[]) => Promise<RecoverableOrder[]>, confirm: Confirm, now = Date.now()): Promise<number> {
   const approved = payments.filter(p => p.status === 'approved' && p.currency_id === 'ARS'
     && p.operation_type === 'regular_payment' && p.transaction_amount_refunded === 0
     && Number.isFinite(p.transaction_amount) && p.transaction_amount > 0
@@ -31,7 +35,8 @@ export async function recoverPayments(eventId: string, payments: ApiPayment[], f
       if (!o || p.transaction_amount !== o.total) continue;
       const result = await confirm({ p_order: o.id, p_payment_id: String(p.id), p_status: p.status, p_amount: p.transaction_amount, p_currency: p.currency_id });
       // La RPC vuelve a comprobar estado, monto, moneda, identidad e inventario bajo bloqueo.
-      if (result === 'aprobado') recovered++;
+      const approvedAt = p.date_approved ? Date.parse(p.date_approved) : NaN;
+      if (result === 'aprobado' && !(now - approvedAt < RECOVER_GRACE_MS)) recovered++;
       // Otros cobros para la misma orden pasan también por la RPC: los registra como duplicados, sin emitir de nuevo.
       if (!['aprobado', 'repetido', 'sin_cupo', 'pago_duplicado', 'estado_anulada', 'estado_reembolsada'].includes(String(result))) {
         throw new Error('No se pudo recuperar un pago de Mercado Pago.');

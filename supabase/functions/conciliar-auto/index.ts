@@ -1,8 +1,10 @@
 /**
  * conciliar-auto: trae los pagos de Mercado Pago, los guarda y le pide a la base que los cruce con las compras y las ventas de barra.
- *  - Cada 2 minutos lo despierta la base (pg_cron + pg_net) con una clave propia.
+ *  - Lo despierta la base (pg_cron + pg_net) con una clave propia: cada minuto la noche de la fiesta, cada 10 min con
+ *    movimiento y cada 6 h sin movimiento (private.recon_tick).
  *  - Un dueño lo puede pedir desde el panel ("Conciliar ahora") con su sesión.
  * Solo lee de Mercado Pago. Recupera pagos aprobados cuyo webhook no confirmó la compra.
+ * Le pasa a la base cuántos recuperó: si fueron más de cero, el webhook no anduvo y se avisa a los dueños (F3.4).
  * La base decide la emisión y verifica el cupo (confirm_mp_payment), y después concilia.
  */
 import { failureMessage, mapPayment, windowDays } from '../_shared/recon.ts';
@@ -68,7 +70,7 @@ async function reconcile(eventId: string, source: 'auto' | 'manual', days: numbe
     await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: payments.length, p_since: since, p_message: message });
     return { ok: false, error: message };
   }
-  const result = await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: true, p_fetched: payments.length, p_since: since, p_message: null }) as { conciliadas?: number; errores?: number } | null;
+  const result = await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: true, p_fetched: payments.length, p_since: since, p_message: null, p_recovered: recovered }) as { conciliadas?: number; errores?: number } | null;
   return { ok: true, fetched: payments.length, matched: result?.conciliadas ?? 0, errors: result?.errores ?? 0, recovered };
 }
 

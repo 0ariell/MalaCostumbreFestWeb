@@ -62,6 +62,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   firma inválida queda anotada con el motivo (sin el cuerpo). Prueba de la función con Deno simulado (`mpWebhook.test.ts`).
 - [x] F3.3 (05/12) Devoluciones propias (`refunds`, se llena sola, con quién y el número de MP) y `order_money`
   (cobrado, devuelto, neto, pendiente) en producción. Falta mostrarlo en el detalle de una compra (panel, F5).
+- [x] F3.4 (05/12) Conciliación como red: 1 min la noche, 2 min si alguien espera o el webhook falla, 10 min si no,
+  6 h sin movimiento; historial solo con novedades (latido en `recon_heartbeat`); alarma "webhook perdido" si recupera
+  un pago. F3.5 (tablero de Sucht) se saltea por pedido del dueño.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -93,7 +96,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **Cloudflare:** `main` publica bien (verificado el 30/11), pero las vistas previas de **todos los PR** fallan (configuración
   de builds que no son de producción) y "/" sale de la caché antes del Worker: revisar Builds y Caching → Cache Rules.
 - **Webhook de Mercado Pago** rechaza con `firma_no_coincide` desde el 19/11: volver a copiar `MP_WEBHOOK_SECRET` en
-  Supabase y probar con "Simular notificación". Mientras, la conciliación confirma en 1–2 min.
+  Supabase y probar con "Simular notificación". Mientras, la conciliación confirma en 1–2 min (y avisa "webhook perdido").
 - **Sentry:** crear el proyecto (plan gratis) y cargar el DSN (`PUBLIC_SENTRY_DSN` en Cloudflare y en las funciones).
 - **`claude -p` sin sesión:** "OAuth session expired": el dueño tiene que volver a iniciar sesión en Claude por consola
   (`claude` en una terminal → `/login`). Mientras, las revisiones independientes las hace Codex o un subagente.

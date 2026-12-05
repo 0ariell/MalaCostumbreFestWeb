@@ -12,7 +12,10 @@ Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fies
 
 ## Pagos con tarjeta que no se confirman
 1. Panel → Transacciones → "Para revisar": pagos esperando o sueltos en Mercado Pago.
-2. La conciliación corre sola cada 2 minutos y recupera pagos sin webhook; "Conciliar ahora" la fuerza.
+2. La conciliación corre sola (cada minuto la noche de la fiesta; cada 2 min si alguien espera su compra o el webhook
+   falla; cada 10 min si no; cada 6 h sin movimiento) y recupera pagos sin webhook; "Conciliar ahora" la fuerza. Si
+   recupera un pago, avisa al celular "El aviso de Mercado Pago no llegó" (webhook roto). Última corrida:
+   `private.recon_heartbeat`.
 3. Si el webhook rechaza (`mp_webhook_rechazado` en los logs de la función `mp-webhook`): volver a copiar la clave
    secreta del webhook (`MP_WEBHOOK_SECRET`) en Supabase y probar con "Simular notificación" en Mercado Pago.
    **No borrar el secreto para "destrabar":** dejaría entrar avisos falsos.
