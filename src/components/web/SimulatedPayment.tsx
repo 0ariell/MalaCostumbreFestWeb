@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { sandboxEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { sandboxEventId } from '@/config/supabase';
+import { request } from '@/lib/data/client';
 import { sandbox } from '@/lib/data/supabase/sandbox';
 import { money } from '@/lib/domain/money';
 import { Flyer, Pill, PillLink, WebPage } from './ui';
@@ -20,14 +20,11 @@ export default function SimulatedPayment() {
     if (!sandboxEventId) { setError('Esta página solo funciona en la fiesta de prueba.'); return; }
     if (!/^[0-9a-f-]{36}$/i.test(orderId)) { setError('Falta la compra a pagar.'); return; }
     (async () => {
-      const token = await auth.accessToken();
-      if (!token) { setError('Tu sesión venció. Volvé a ingresar.'); return; }
-      try {
-        const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${orderId}&select=total,short_code,status,order_items(quantity,ticket_types(name))`, { headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` } });
-        const row = res.ok ? (await res.json())[0] : null;
-        if (!row) { setError('No encontramos esa compra.'); return; }
-        setOrder({ total: Number(row.total) || 0, code: row.short_code, status: row.status, items: (row.order_items ?? []).map((i: any) => ({ name: i.ticket_types?.name ?? 'Entrada', qty: i.quantity })) });
-      } catch { setError('No hay conexión. Probá de nuevo.'); }
+      const r = await request<any[]>(`/rest/v1/orders?id=eq.${orderId}&select=total,short_code,status,order_items(quantity,ticket_types(name))`, { method: 'GET' });
+      if (!r.ok && (r.code === 'PGRST301' || r.code === 'OFFLINE')) { setError(r.code === 'OFFLINE' ? 'No hay conexión. Probá de nuevo.' : r.error); return; }
+      const row = r.ok && Array.isArray(r.value) ? r.value[0] : null;
+      if (!row) { setError('No encontramos esa compra.'); return; }
+      setOrder({ total: Number(row.total) || 0, code: row.short_code, status: row.status, items: (row.order_items ?? []).map((i: any) => ({ name: i.ticket_types?.name ?? 'Entrada', qty: i.quantity })) });
     })();
   }, [orderId]);
 
