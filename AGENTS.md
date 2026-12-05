@@ -15,6 +15,8 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
    ([decisión 007](docs/decisiones/007-limpieza-registros-tecnicos.md)).
 2. **Borrar es una acción del dueño** desde el panel, por una función del servidor que exige dueño, pide escribir el nombre
    en lo importante, queda auditada y **se niega si hay ventas, cobros o historial de plata** (ofrece archivar).
+   Excepción: una fecha **terminada** con ventas se puede "borrar" (se oculta para todos, sus registros quedan y se puede
+   restaurar), confirmando que ya se devolvió todo ([decisión 013](docs/decisiones/013-borrar-fecha-con-ventas.md)).
    Una venta nunca se borra: se **anula** y queda en el historial.
    Borrar una cuenta borra su login y datos personales; sus compras quedan anónimas
    ([decisión 003](docs/decisiones/003-borrar-como-accion.md)).

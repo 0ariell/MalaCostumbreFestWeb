@@ -93,6 +93,9 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `owner_delete_benefit` | Con sesión | sí | lib/data/supabase/benefits.ts |
 | `owner_delete_event` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_delete_goal` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `owner_restore_event` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_retire_event` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_retired_events` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_delete_ticket_type` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `owner_event_devices` | Con sesión | sí | lib/data/supabase/eventDevices.ts |
 | `owner_event_options` | Con sesión | sí | lib/data/supabase/events.ts |

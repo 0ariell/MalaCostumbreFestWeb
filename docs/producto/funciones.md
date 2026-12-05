@@ -29,6 +29,9 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
 - **Borrar** (solo dueños, queda en la auditoría): una fecha, una entrada, una tanda, un producto de la carta, un
   beneficio o un objetivo se pueden borrar para siempre solo si no tienen ventas, cobros ni historial. Si los tienen, el
   panel lo dice y ofrece archivar, cerrar la venta, apagar o pausar. La fecha y la entrada piden escribir el nombre.
+  Una **fecha terminada con ventas** se puede borrar igual desde ¿Qué fecha? → ⋯ (nombre + "Ya devolví todo"): desaparece
+  del panel y de la web, sus ventas quedan guardadas y se restaura desde "Fechas borradas". Se niega mientras quede algo
+  pendiente (compras, arrepentimientos, pagos sin unir, cajas abiertas) ([decisión 013](../decisiones/013-borrar-fecha-con-ventas.md)).
 - **Mapa de Sucht:** en la web, en VIP (para elegir mesa) y en La noche. Cada mesa vendida se apaga y sigue mostrando el
   precio que tenía (el de la última tanda que vendió, o el de la primera si se vendió por fuera); con todas vendidas, el
   mapa dice "Sold out". Una mesa vendida por fuera de la web (en mano, por WhatsApp) se marca en Panel → Precios y

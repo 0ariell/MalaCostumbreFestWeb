@@ -3,7 +3,7 @@ import { activeEventId, chooseEvent, markEventChosen, realEventId, sandboxEventI
 import { navigate } from '../router';
 import { isGuestOnly } from '../nav';
 import { useSession } from '@/lib/data';
-import { events, hourOf, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
+import { events, hourOf, isPast, shortDate, type MyEvent, type RetiredEvent } from '@/lib/data/supabase/events';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
@@ -106,6 +106,7 @@ export default function Fechas() {
           </ul>
           {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">{guest ? 'No tenés fechas próximas para mirar. Si te invitaron a una, pedile a quien te invitó que lo revise.' : 'No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.'}</p>}
           {owner && (list ?? []).filter((e) => e.revenue != null).length > 1 && <Compare list={(list ?? []).filter((e) => e.revenue != null)} />}
+          {owner && !sandboxEventId && <RetiredList onRestored={() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }} />}
           {past.length > 0 && (
             <details className="fechas-past">
               <summary><span>Fechas pasadas ({past.length})</span><Icon name="chevron" size={16} /></summary>
@@ -189,10 +190,32 @@ function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (
     onChange(patch); toast(done);
   }
   // La fiesta principal es la que abre la web y el panel cuando nadie eligió fecha: no se ofrece borrarla.
-  const deleteBlock = e.id === realEventId ? 'Es la fiesta principal: la web y el panel arrancan en ella.' : e.deletable ? null : e.deleteBlock || 'Tiene ventas o historial: no se puede borrar.';
+  // Con ventas (decisión 013): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
+  // todos, los registros quedan y se puede restaurar). Si falta algo, el motivo es lo que hay que resolver.
+  const principal = e.id === realEventId;
+  const withSales = !principal && !e.deletable && e.retireBlock !== undefined;
+  const deleteBlock = principal ? 'Es la fiesta principal: la web y el panel arrancan en ella.'
+    : e.deletable ? null : withSales ? e.retireBlock ?? null : e.deleteBlock || 'Tiene ventas o historial: no se puede borrar.';
+  async function retire() {
+    const ok = await confirmDelete({
+      what: 'la fecha con sus ventas', name: e.name, okLabel: 'Borrar la fecha',
+      detail: <><b className="text-ink">{e.name}</b> · {shortDate(e.date)}{e.venue ? ` · ${e.venue}` : ''}{e.revenue ? <> · {money(e.revenue)} cobrados</> : null}.</>,
+      lead: 'Desaparece del panel para todo el equipo y de la web.',
+      note: 'Las compras, pagos y entradas quedan guardados (la ley obliga a conservar los registros de cobros) y la podés restaurar desde "Fechas borradas". Los compradores siguen viendo sus compras en Mi cuenta.',
+      ack: 'Ya devolví todo lo que había que devolver de esta fecha.',
+    });
+    if (!ok) { ref.current?.querySelector<HTMLButtonElement>('.fecha-menu-btn')?.focus(); return; }
+    setBusy('borrar');
+    const r = await events.retire(e.id, e.name);
+    setBusy('');
+    if (!r.ok) { toast(r.error || 'No se pudo borrar. Probá de nuevo.', 'bad'); return; }
+    toast(`${e.name} (${shortDate(e.date)}) borrada. Sus ventas quedan guardadas.`);
+    onRemoved();
+  }
   async function remove() {
     setOpenMenu(false);
     if (deleteBlock) return;
+    if (withSales) return retire();
     const ok = await confirmDelete({
       what: 'la fecha', name: e.name,
       detail: <><b className="text-ink">{e.name}</b> · {shortDate(e.date)}{e.venue ? ` · ${e.venue}` : ''}. Se borran también sus entradas y tandas, la carta, el equipo, las públicas, las invitaciones y lo que cargaste en Editar la web.</>,
@@ -256,7 +279,7 @@ function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (
             <Icon name="trash" size={18} />
             <span className="min-w-0">
               <span className="block font-semibold">{busy === 'borrar' ? 'Borrando…' : 'Borrar la fecha'}</span>
-              <span className="block text-[13px] text-muted">{deleteBlock ?? 'Para siempre. Se puede porque no tiene ventas ni cobros.'}</span>
+              <span className="block text-[13px] text-muted">{deleteBlock ?? (withSales ? 'Tiene ventas: se oculta para todos, las ventas quedan guardadas y se puede restaurar.' : 'Para siempre. Se puede porque no tiene ventas ni cobros.')}</span>
             </span>
           </button>
         </div>
@@ -292,6 +315,40 @@ function Compare({ list }: { list: MyEvent[] }) {
           </tbody>
         </table>
       </div>
+    </details>
+  );
+}
+
+/** Fechas borradas con ventas (decisión 013): siguen guardadas y un dueño de esa fecha la puede restaurar. */
+function RetiredList({ onRestored }: { onRestored: () => void }) {
+  const [rows, setRows] = useState<RetiredEvent[] | null>(null);
+  const [busy, setBusy] = useState('');
+  useEffect(() => { void events.retired().then((r) => setRows(r.ok ? r.value : [])); }, []);
+  if (!rows?.length) return null;
+  async function restore(e: RetiredEvent) {
+    setBusy(e.id);
+    const r = await events.restore(e.id);
+    setBusy('');
+    if (!r.ok) { toast(r.error || 'No se pudo restaurar. Probá de nuevo.', 'bad'); return; }
+    setRows((l) => l?.filter((x) => x.id !== e.id) ?? l);
+    toast(`${e.name} (${shortDate(e.date)}) restaurada: vuelve a estar en el panel.`);
+    onRestored();
+  }
+  return (
+    <details className="fechas-past">
+      <summary><span>Fechas borradas ({rows.length})</span><Icon name="chevron" size={16} /></summary>
+      <p className="mt-3 max-w-[60ch] text-[14px] text-muted">No aparecen en el panel ni en la web. Sus compras, pagos y entradas siguen guardados; si la restaurás, vuelve todo como estaba (también el equipo).</p>
+      <ul className="mt-3 flex flex-col divide-y divide-line rounded-[16px] border border-line" role="list">
+        {rows.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <span className="min-w-0">
+              <span className="block font-semibold">{shortDate(e.date)} · {e.venue || e.name}</span>
+              <span className="block text-[13px] text-muted">{e.paidOrders.toLocaleString('es-AR')} compras · {money(e.collected)} · borrada el {shortDate(e.retiredAt)}{e.retiredBy ? ` por ${e.retiredBy.split(' ')[0]}` : ''}</span>
+            </span>
+            <Button variant="secondary" size="sm" disabled={!!busy} onClick={() => void restore(e)}>{busy === e.id ? 'Restaurando…' : 'Restaurar'}</Button>
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }

@@ -57,6 +57,12 @@ interface DeleteAsk {
   detail?: ReactNode;
   /** Reemplaza "Si solo querés sacarlo de la vista, archivalo." cuando no hay archivar (ej. una cuenta). */
   note?: ReactNode;
+  /** Reemplaza "Se borra para siempre: no se puede deshacer." (ej. borrar una fecha con ventas, que se puede restaurar). */
+  lead?: ReactNode;
+  /** Casilla que hay que tildar además de escribir el nombre (ej. "Ya devolví todo lo que había que devolver"). */
+  ack?: string;
+  /** Texto del botón (por defecto "Borrar para siempre"). */
+  okLabel?: string;
 }
 
 /**
@@ -67,17 +73,18 @@ interface DeleteAsk {
 export function useConfirmDelete() {
   const [ask, setAsk] = useState<DeleteAsk | null>(null);
   const [typed, setTyped] = useState('');
+  const [acked, setAcked] = useState(false);
   const resolver = useRef<((v: boolean) => void) | null>(null);
-  const confirmDelete = useCallback((a: DeleteAsk) => new Promise<boolean>((resolve) => { resolver.current = resolve; setTyped(''); setAsk(a); }), []);
+  const confirmDelete = useCallback((a: DeleteAsk) => new Promise<boolean>((resolve) => { resolver.current = resolve; setTyped(''); setAcked(false); setAsk(a); }), []);
   const close = (v: boolean) => { resolver.current?.(v); resolver.current = null; setAsk(null); };
   const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
-  const ready = !ask?.name || norm(typed) === norm(ask.name);
+  const ready = (!ask?.name || norm(typed) === norm(ask.name)) && (!ask?.ack || acked);
   const dialog: ReactNode = (
     <Modal open={!!ask} onClose={() => close(false)} title={ask ? `¿Borrar ${ask.what}?` : ''}>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (ready) close(true); }}>
         <div className="flex flex-col gap-2 text-[15px] text-muted">
           {ask?.detail && <div>{ask.detail}</div>}
-          <p><b className="text-ink">Se borra para siempre: no se puede deshacer.</b> {ask?.note ?? 'Si solo querés sacarlo de la vista, archivalo.'}</p>
+          <p><b className="text-ink">{ask?.lead ?? 'Se borra para siempre: no se puede deshacer.'}</b> {ask?.note ?? 'Si solo querés sacarlo de la vista, archivalo.'}</p>
         </div>
         {ask?.name && (
           <label className="flex flex-col gap-1.5 text-sm">
@@ -85,9 +92,15 @@ export function useConfirmDelete() {
             <input autoFocus className="input" value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} aria-describedby={undefined} />
           </label>
         )}
+        {ask?.ack && (
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-bad" checked={acked} onChange={(e) => setAcked(e.target.checked)} />
+            <span>{ask.ack}</span>
+          </label>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => close(false)}>Cancelar</Button>
-          <Button type="submit" variant="danger" disabled={!ready}>Borrar para siempre</Button>
+          <Button type="submit" variant="danger" disabled={!ready}>{ask?.okLabel ?? 'Borrar para siempre'}</Button>
         </div>
       </form>
     </Modal>

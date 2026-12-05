@@ -32,6 +32,17 @@ export interface MyEvent {
   /** Solo dueños: ¿se puede borrar? Si no, por qué (tiene ventas, es la única fecha…). */
   deletable: boolean;
   deleteBlock: string | null;
+  /**
+   * Solo dueños, cuando no se puede borrar normal: undefined = no aplica; null = se puede "borrar con ventas" (terminó y no
+   * queda plata en el aire); texto = qué falta resolver antes (decisión 013).
+   */
+  retireBlock?: string | null;
+}
+
+/** Una fecha borrada con ventas: sus registros quedan guardados y un dueño de esa fecha la puede restaurar. */
+export interface RetiredEvent {
+  id: string; name: string; date: string; venue: string; retiredAt: string; retiredBy: string | null;
+  paidOrders: number; collected: number;
 }
 
 export interface NewEventInput {
@@ -99,6 +110,7 @@ async function fetchMine(): Promise<Result<MyEvent[]>> {
     bar: e.bar !== false, door: e.door !== false, web: e.web !== false, showRemaining: e.show_remaining === true,
     revenue: e.revenue == null ? null : Number(e.revenue), inside: e.inside == null ? null : Number(e.inside),
     deletable: e.deletable === true, deleteBlock: typeof e.delete_block === 'string' ? e.delete_block : null,
+    retireBlock: 'retire_block' in e && e.delete_block ? (typeof e.retire_block === 'string' ? e.retire_block : null) : undefined,
   }));
   try { localStorage.setItem(MINE_CACHE, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
   return ok(list);
@@ -146,6 +158,32 @@ export const events = {
     if (r.ok) {
       try { localStorage.setItem(MINE_CACHE, JSON.stringify((events.cached() ?? []).filter((e) => e.id !== id))); } catch { /* sin almacenamiento */ }
     }
+    return r.ok ? ok(undefined) : r;
+  },
+
+  /**
+   * Borrar una fecha terminada que tiene ventas (solo dueños, decisión 013): desaparece del panel para todo el equipo y de
+   * la web; compras, pagos y entradas quedan guardados y se puede restaurar. Hay que confirmar que ya se devolvió todo.
+   */
+  async retire(id: string, confirmName: string): Promise<Result<void>> {
+    const r = await rpc<unknown>('owner_retire_event', { p_event: id, p_confirm_name: confirmName, p_refunds_done: true });
+    inflight = null;
+    if (r.ok) {
+      try { localStorage.setItem(MINE_CACHE, JSON.stringify((events.cached() ?? []).filter((e) => e.id !== id))); } catch { /* sin almacenamiento */ }
+    }
+    return r.ok ? ok(undefined) : r;
+  },
+  async retired(): Promise<Result<RetiredEvent[]>> {
+    const r = await rpc<any[]>('owner_retired_events', {});
+    if (!r.ok) return r;
+    return ok((r.value ?? []).map((e) => ({
+      id: e.id, name: e.name ?? '', date: e.starts_at, venue: e.venue ?? '', retiredAt: e.retired_at, retiredBy: e.retired_by ?? null,
+      paidOrders: Number(e.summary?.compras_pagadas) || 0, collected: Number(e.summary?.cobrado) || 0,
+    })));
+  },
+  async restore(id: string): Promise<Result<void>> {
+    const r = await rpc<unknown>('owner_restore_event', { p_event: id });
+    inflight = null;
     return r.ok ? ok(undefined) : r;
   },
 
