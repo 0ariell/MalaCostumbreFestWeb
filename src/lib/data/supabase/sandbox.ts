@@ -2,23 +2,13 @@
  * Entorno de pruebas: abrir/reiniciar la fiesta de prueba, usuarios de prueba, pagos simulados y mails que no salieron.
  * Todo lo verifica la base (solo dueños y solo en la fiesta de prueba).
  */
-import { activeEventId, realEventId, sandboxEventId, SANDBOX_KEY, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { activeEventId, realEventId, sandboxEventId, SANDBOX_KEY } from '@/config/supabase';
+import { request, rpc } from '@/lib/data/client';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
-async function call<T>(path: string, body: Record<string, unknown>, timeout = 20000): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}${path}`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || data?.error || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
+const call = <T,>(path: string, body: Record<string, unknown>, timeout = 20000) =>
+  request<T>(path, { method: 'POST', body: JSON.stringify(body) }, { timeoutMs: timeout });
 
 export type SandboxRole = 'cliente' | 'puerta' | 'barra' | 'rrpp' | 'organizador' | 'owner';
 export const SANDBOX_ROLES: { id: SandboxRole; label: string; hint: string }[] = [
@@ -45,12 +35,10 @@ const SESSION_KEY = 'mc-auth-session';
 
 export const sandbox = {
   inSandbox: !!sandboxEventId,
-  async current(): Promise<Result<string | null>> {
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/sandbox_current`, { method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' }, body: '{}' });
-      return res.ok ? ok((await res.json()) as string | null) : fail('No se pudo consultar la fiesta de prueba.');
-    } catch { return fail('No hay conexión. Probá de nuevo.'); }
+  current(): Promise<Result<string | null>> {
+    return rpc<string | null>('sandbox_current', {}, { anon: true, failMessage: 'No se pudo consultar la fiesta de prueba.' });
   },
+
   /** Crea (o reinicia) la fiesta de prueba copiando la real. Devuelve el id nuevo. */
   reset: () => call<string>('/rest/v1/rpc/sandbox_reset', { p_from: realEventId }),
   async overview(): Promise<Result<SandboxOverview>> {

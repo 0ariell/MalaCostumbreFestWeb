@@ -2,8 +2,8 @@
  * Varias fechas: las fechas a las que entra cada persona, crear una fecha nueva y subir su portada.
  * La base decide quién puede qué (my_events, owner_create_event y la carpeta "portadas").
  */
-import { eventEnded, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { eventEnded, supabaseUrl } from '@/config/supabase';
+import { request, rpc as call } from '@/lib/data/client';
 import { fail, ok, type EventInfo, type Result, type Role } from '@/lib/domain/types';
 
 export interface MyEvent {
@@ -63,19 +63,7 @@ export interface NewEventInput {
 }
 export interface CopyOptions { entradas: boolean; barra: boolean; equipo: boolean; comisiones: boolean; bloqueados: boolean }
 
-async function rpc<T>(name: string, body: Record<string, unknown>): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
+const rpc = <T,>(name: string, body: Record<string, unknown>) => call<T>(name, body);
 
 /**
  * Fecha de la noche: una fiesta que empieza de madrugada (antes de las 8) es de la noche anterior.
@@ -208,19 +196,14 @@ export const events = {
     if (!/^image\/(jpeg|png|webp)$/.test(original.type)) return fail('La portada tiene que ser una foto JPG, PNG o WEBP.');
     const file = await shrink(original);
     if (file.size > 5 * 1024 * 1024) return fail('La foto pesa más de 5 MB. Probá con una más chica.');
-    const token = await auth.accessToken();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
     const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
     const path = `${crypto.randomUUID()}.${ext}`;
-    try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/object/portadas/${path}`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': file.type, 'cache-control': '31536000' },
-        body: file, signal: AbortSignal.timeout(60000),
-      });
-      if (res.status === 401 || res.status === 403) return fail('Solo un dueño puede subir la portada.');
-      if (!res.ok) return fail('No se pudo subir la foto. Probá de nuevo.');
-      return ok(`${supabaseUrl}/storage/v1/object/public/portadas/${path}`);
-    } catch { return fail('No hay conexión. Probá de nuevo.'); }
+    const r = await request(`/storage/v1/object/portadas/${path}`, {
+      method: 'POST', headers: { 'Content-Type': file.type, 'cache-control': '31536000' }, body: file,
+    }, { timeoutMs: 60000, failMessage: 'No se pudo subir la foto. Probá de nuevo.' });
+    if (!r.ok && (r.code === 'PGRST301' || r.code === '42501')) return fail('Solo un dueño puede subir la portada.', r.code);
+    if (!r.ok) return fail('No se pudo subir la foto. Probá de nuevo.', r.code);
+    return ok(`${supabaseUrl}/storage/v1/object/public/portadas/${path}`);
   },
 };
 

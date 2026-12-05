@@ -4,8 +4,8 @@
  * con RLS (solo el owner del evento puede escribir) y cada cambio queda en la
  * auditoría por triggers (migración 20261013135713_owner_configura_desde_panel).
  */
-import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { activeEventId } from '@/config/supabase';
+import { request } from '@/lib/data/client';
 import { remoteStore } from './store';
 import { accounts } from './accounts';
 import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
@@ -48,23 +48,24 @@ export function humanDbError(status: number, body: { code?: string; message?: st
   return 'No se pudo guardar. Probá de nuevo en un momento.';
 }
 
+/** Código del cliente único → estado HTTP que entiende `humanDbError`. */
+const STATUS_OF: Record<string, number> = { PGRST301: 401, '42501': 403, OFFLINE: 0 };
+
+/** Llamada por el cliente único con los mensajes del panel (`humanDbError`); conserva el código. */
+async function db<T>(path: string, init: RequestInit, table = '', timeoutMs = 15000): Promise<Result<T>> {
+  const r = await request<T>(path, init, { timeoutMs });
+  if (r.ok) return r;
+  return fail(humanDbError(STATUS_OF[r.code ?? ''] ?? 400, { code: r.code, message: r.error }, table), r.code);
+}
+const post = <T,>(fn: string, body: Record<string, unknown>, table = '', timeoutMs = 15000) =>
+  db<T>(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body) }, table, timeoutMs);
+
 async function rest(method: 'POST' | 'PATCH' | 'DELETE', table: string, query: Record<string, string>, body?: unknown): Promise<Result<unknown[]>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  let response: Response;
-  try {
-    response = await fetch(`${supabaseUrl}/rest/v1/${table}?${new URLSearchParams(query)}`, {
-      method,
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch {
-    return fail(humanDbError(0, {}));
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) return fail(humanDbError(response.status, data, table));
-  const rows = Array.isArray(data) ? data : [];
+  const r = await db<unknown>(`/rest/v1/${table}?${new URLSearchParams(query)}`, {
+    method, headers: { Prefer: 'return=representation' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }, table);
+  if (!r.ok) return r;
+  const rows = Array.isArray(r.value) ? r.value : [];
   // Con RLS, un cambio sin permiso no da error: simplemente no toca ninguna fila.
   if (rows.length === 0) return fail('No se guardó: no tenés permiso o el dato ya no existe. Recargá la página.');
   return ok(rows);
@@ -81,22 +82,10 @@ async function done(r: Result<unknown[]>): Promise<Result> {
 }
 
 async function rpc(fn: string, body: Record<string, unknown>, table = ''): Promise<Result> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) return fail(humanDbError(response.status, data, table));
-    await remoteStore.sync();
-    return ok(undefined);
-  } catch {
-    return fail(humanDbError(0, {}));
-  }
+  const r = await post(fn, body, table);
+  if (!r.ok) return r;
+  await remoteStore.sync();
+  return ok(undefined);
 }
 
 const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
@@ -224,19 +213,11 @@ export const catalog = {
     const res = await rest('POST', 'event_invitations', { select: 'id,accepted_at' },
       { event_id: activeEventId, email, name: input.name.trim(), role: input.role, parent_id: input.role === 'rrpp' ? input.parentId || null : null });
     if (!res.ok && res.error === DUPLICATE.event_invitations) {
-      const token = await auth.accessToken();
-      if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-      try {
-        const response = await fetch(`${supabaseUrl}/rest/v1/rpc/owner_reinvite_team_member`, {
-          method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_event: activeEventId, p_email: email, p_role: input.role, p_name: input.name.trim(), p_parent: input.role === 'rrpp' ? input.parentId || null : null }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) return fail(humanDbError(response.status, data));
-        await remoteStore.sync();
-        return ok({ applied: !!data.applied });
-      } catch { return fail(humanDbError(0, {})); }
+      const r = await post<{ applied?: boolean }>('owner_reinvite_team_member', { p_event: activeEventId, p_email: email, p_role: input.role,
+        p_name: input.name.trim(), p_parent: input.role === 'rrpp' ? input.parentId || null : null });
+      if (!r.ok) return r;
+      await remoteStore.sync();
+      return ok({ applied: !!r.value?.applied });
     }
     if (!res.ok) return res;
     // El trigger la aplica al instante si la persona ya tenía cuenta: se vuelve a leer para saberlo.
@@ -251,23 +232,12 @@ export const catalog = {
   cancelInvitation: (id: string): Promise<Result> => accounts.cancelInvitation(id),
 
   async resendInvitation(invitationId: string): Promise<Result<{ email: string; role?: string }>> {
-    const token = await auth.accessToken();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const response = await fetch(`${supabaseUrl}/rest/v1/rpc/owner_resend_team_invitation`, {
-        method: 'POST',
-        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_invitation: invitationId }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) return fail(humanDbError(response.status, data));
-      await remoteStore.sync();
-      return ok({ email: data?.email || '', role: data?.role });
-    } catch {
-      return fail(humanDbError(0, {}));
-    }
+    const r = await post<{ email?: string; role?: string } | null>('owner_resend_team_invitation', { p_invitation: invitationId });
+    if (!r.ok) return r;
+    await remoteStore.sync();
+    return ok({ email: r.value?.email || '', role: r.value?.role });
   },
+
 
   async setUserActive(userId: string, active: boolean): Promise<Result> {
     return done(await rest('PATCH', 'event_roles', { user_id: `eq.${userId}`, event_id: `eq.${activeEventId}`, role: 'neq.cliente', select: 'role' }, { active }));
@@ -328,18 +298,8 @@ export const catalog = {
     return rpc('owner_delete_bar_product', { p_product: id });
   },
   // --- Respaldo ----------------------------------------------------------------
-  async backupExport(): Promise<Result<unknown>> {
-    const token = await auth.accessToken();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const response = await fetch(`${supabaseUrl}/rest/v1/rpc/backup_export`, {
-        method: 'POST',
-        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_event: activeEventId }),
-        signal: AbortSignal.timeout(30000),
-      });
-      const data = await response.json().catch(() => ({}));
-      return response.ok ? ok(data) : fail(humanDbError(response.status, data));
-    } catch { return fail(humanDbError(0, {})); }
+  backupExport(): Promise<Result<unknown>> {
+    return post<unknown>('backup_export', { p_event: activeEventId }, '', 30000);
   },
+
 };

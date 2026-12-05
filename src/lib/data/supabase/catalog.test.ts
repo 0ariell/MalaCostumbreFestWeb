@@ -4,7 +4,7 @@ import { auth } from '../auth';
 import { remoteStore } from './store';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-const res = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data });
+const res = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
 describe('escrituras del catálogo', () => {
   it('solo manda columnas permitidas, en snake_case', () => {
