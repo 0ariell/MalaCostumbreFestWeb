@@ -5,6 +5,7 @@
  */
 import { supabaseUrl, supabaseKey, activeEventId } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
+import { request, rpc } from '@/lib/data/client';
 import { remoteStore } from './store';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import type { CheckoutStart, OrderStatusInfo, PurchaseInput, RefundPending } from '@/lib/data/api';
@@ -27,6 +28,8 @@ async function checkoutAttempt(payload: object) {
 }
 
 export const payments = {
+  // Queda con su propio `fetch` (excepción a F5.1): necesita el cuerpo entero del error (`expired`, `code`) para
+  // decidir si se descarta el intento guardado, y el cliente único solo devuelve mensaje y código.
   async startCheckout(input: PurchaseInput): Promise<Result<CheckoutStart>> {
     const token = await authed();
     if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
@@ -57,16 +60,11 @@ export const payments = {
   },
 
   async orderStatus(orderId: string): Promise<Result<OrderStatusInfo>> {
-    const token = await authed();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,mp_payment_id,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid,balance_due_at`, {
-        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000),
-      });
-      const rows = await res.json().catch(() => []);
-      const o = Array.isArray(rows) ? rows[0] : null;
-      return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, mpPaid: !!o.mp_payment_id, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid, balanceDueAt: o.balance_due_at }) : fail('No encontramos esa compra en tu cuenta.');
-    } catch { return fail('No hay conexión.'); }
+    const r = await request<unknown>(`/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=status,total,buyer_email,pay_method,mp_payment_id,short_code,reserved_until,transfer_reported_at,contract_total,balance_paid,balance_due_at`,
+      { method: 'GET' }, { timeoutMs: 10000, offlineMessage: 'No hay conexión.' });
+    if (!r.ok && (r.code === 'OFFLINE' || r.code === 'PGRST301')) return r;
+    const o = r.ok && Array.isArray(r.value) ? r.value[0] : null;
+    return o ? ok({ status: o.status, total: o.total, buyerEmail: o.buyer_email, payMethod: o.pay_method, mpPaid: !!o.mp_payment_id, shortCode: o.short_code, reservedUntil: o.reserved_until, transferReportedAt: o.transfer_reported_at, contractTotal: o.contract_total, balancePaid: o.balance_paid, balanceDueAt: o.balance_due_at }) : fail('No encontramos esa compra en tu cuenta.');
   },
 
   /** Claves de las entradas propias (para dibujar su QR). */
@@ -74,72 +72,50 @@ export const payments = {
     // Con sesión, la web pública ya las trae en el mismo pedido que el resto (my_bootstrap).
     const cached = remoteStore.secrets();
     if (cached) return ok(cached);
-    const token = await authed();
-    if (!token) return fail('Sin sesión.');
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/my_ticket_secrets`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}',
-        signal: AbortSignal.timeout(10000),
-      });
-      const rows = await res.json().catch(() => []);
-      return res.ok && Array.isArray(rows) ? ok(Object.fromEntries(rows.map((r: { ticket_id: string; secret: string }) => [r.ticket_id, r.secret]))) : fail('No se pudieron cargar los QR.');
-    } catch { return fail('No hay conexión.'); }
+    const r = await rpc<{ ticket_id: string; secret: string }[]>('my_ticket_secrets', {}, { timeoutMs: 10000, offlineMessage: 'No hay conexión.' });
+    if (!r.ok) return fail(r.code === 'PGRST301' ? 'Sin sesión.' : r.code === 'OFFLINE' ? r.error : 'No se pudieron cargar los QR.', r.code);
+    return Array.isArray(r.value) ? ok(Object.fromEntries(r.value.map((x) => [x.ticket_id, x.secret]))) : fail('No se pudieron cargar los QR.');
   },
 
   /** Devolución total por Mercado Pago (solo dueños; lo verifica el servidor). */
   async refundOrder(orderId: string, paymentId?: string): Promise<Result> {
-    const token = await authed();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const res = await fetch(`${supabaseUrl}/functions/v1/devolver-pago`, {
-        method: 'POST',
-        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId, paymentId }),
-        signal: AbortSignal.timeout(40000),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) return fail(data.error || 'No se pudo devolver. Probá de nuevo.');
-      remoteStore.sync();
-      return ok(undefined);
-    } catch {
-      return fail('No hay conexión o Mercado Pago tardó demasiado. Revisá en unos minutos si quedó devuelto antes de reintentar.');
+    // Escritura: nunca se reintenta sola (la función ya es idempotente con Mercado Pago, pero igual decide la persona).
+    const r = await request('/functions/v1/devolver-pago', { method: 'POST', body: JSON.stringify({ orderId, paymentId }) }, {
+      timeoutMs: 40000, failMessage: 'No se pudo devolver. Probá de nuevo.',
+      offlineMessage: 'No hay conexión o Mercado Pago tardó demasiado. Revisá en unos minutos si quedó devuelto antes de reintentar.',
+    });
+    // La función contesta `{ error }` sin código. Un código acá es de la plataforma (corte por tiempo o límite, `SERVER`):
+    // la devolución pudo haber salido igual, así que se pide revisar antes de reintentar.
+    if (!r.ok && r.code && !['PGRST301', '42501', 'OFFLINE'].includes(r.code)) {
+      return fail('Mercado Pago o el sistema tardaron demasiado. Revisá en unos minutos si quedó devuelto antes de reintentar.', r.code);
     }
+    if (!r.ok) return r;
+    remoteStore.sync();
+    return ok(undefined);
   },
 
   /** Pagos que entraron sin entrada (pago tardío sin cupo o monto distinto): hay que devolverlos. */
   async refundsPending(): Promise<Result<RefundPending[]>> {
-    const token = await authed();
-    if (!token) return fail('Sin sesión.');
-    try {
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/refunds_pending`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_event: activeEventId }), signal: AbortSignal.timeout(10000),
-      });
-      const rows = await res.json().catch(() => []);
-      if (!res.ok || !Array.isArray(rows)) return fail('No se pudieron revisar los pagos.');
-      return ok(rows.map((r: { order_id: string; payment_id: string; motivo: string; total: number; buyer_name: string; at: string }) => ({
-        orderId: r.order_id, paymentId: r.payment_id, reason: ({ 'pago.sin_cupo': 'sin_cupo', 'pago.duplicado': 'duplicado', 'pago.sin_entrada': 'sin_entrada', 'pago.monto_distinto': 'monto_distinto' } as const)[r.motivo as 'pago.sin_cupo'] ?? 'sin_entrada' as const,
-        amount: r.total, buyerName: r.buyer_name, at: r.at,
+    const r = await rpc<unknown>('refunds_pending', { p_event: activeEventId }, { timeoutMs: 10000, offlineMessage: 'No hay conexión.' });
+    if (!r.ok && r.code === 'PGRST301') return fail('Sin sesión.', r.code);
+    if (!r.ok && r.code === 'OFFLINE') return r;
+    if (!r.ok || !Array.isArray(r.value)) return fail('No se pudieron revisar los pagos.', r.ok ? undefined : r.code);
+    const rows = r.value;
+    return ok(rows.map((x: { order_id: string; payment_id: string; motivo: string; total: number; buyer_name: string; at: string }) => ({
+        orderId: x.order_id, paymentId: x.payment_id, reason: ({ 'pago.sin_cupo': 'sin_cupo', 'pago.duplicado': 'duplicado', 'pago.sin_entrada': 'sin_entrada', 'pago.monto_distinto': 'monto_distinto' } as const)[x.motivo as 'pago.sin_cupo'] ?? 'sin_entrada' as const,
+        amount: x.total, buyerName: x.buyer_name, at: x.at,
       })));
-    } catch { return fail('No hay conexión.'); }
   },
 
   /** Conciliación con Mercado Pago (solo dueños; solo lee). */
-  async reconcileMp(days = 60): Promise<Result<Reconciliation>> {
-    const token = await authed();
-    if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-    try {
-      const res = await fetch(`${supabaseUrl}/functions/v1/conciliar-mp`, {
-        method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: activeEventId, days }), signal: AbortSignal.timeout(90000),
-      });
-      const data = await res.json().catch(() => ({}));
-      return res.ok ? ok(data as Reconciliation) : fail(data.error || 'No se pudo conciliar.');
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'TimeoutError') return fail('La conciliación tardó más de 90 segundos. Revisá los logs de Developer y volvé a intentar.');
-      return fail('No se pudo conectar con la conciliación. Revisá tu conexión y volvé a intentar.');
-    }
+  reconcileMp(days = 60): Promise<Result<Reconciliation>> {
+    return request<Reconciliation>('/functions/v1/conciliar-mp', { method: 'POST', body: JSON.stringify({ eventId: activeEventId, days }) }, {
+      timeoutMs: 90000, failMessage: 'No se pudo conciliar.',
+      timeoutMessage: 'La conciliación tardó más de 90 segundos. Revisá los logs de Developer y volvé a intentar.',
+      offlineMessage: 'No se pudo conectar con la conciliación. Revisá tu conexión y volvé a intentar.',
+    });
   },
+
 };
 
 export interface Reconciliation {

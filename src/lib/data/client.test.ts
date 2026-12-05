@@ -85,6 +85,14 @@ describe('cliente de datos (F5.1)', () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it('tiempo agotado: su propio mensaje, código OFFLINE', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => new Promise((_, rej) => {
+      init.signal!.addEventListener('abort', () => rej(new DOMException('timeout', 'TimeoutError')));
+    })));
+    expect(await rpc('algo', {}, { timeoutMs: 30, timeoutMessage: 'Tardó demasiado.', offlineMessage: 'Sin señal.' }))
+      .toEqual({ ok: false, error: 'Tardó demasiado.', code: 'OFFLINE' });
+  });
+
   it('cancelada por la pantalla: no es falta de conexión', async () => {
     const ctrl = new AbortController();
     // Como el fetch real: si ya está cancelada, falla en el acto; si no, al cancelar.

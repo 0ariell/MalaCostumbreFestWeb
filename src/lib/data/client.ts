@@ -30,6 +30,8 @@ export interface CallOptions {
   failMessage?: string;
   /** Mensaje si no hubo conexión. */
   offlineMessage?: string;
+  /** Mensaje si se acabó el tiempo máximo (por defecto, el de sin conexión). El código sigue siendo `OFFLINE`. */
+  timeoutMessage?: string;
   /** Mensaje para un 403 sin texto de la base. */
   forbiddenMessage?: string;
 }
@@ -71,14 +73,14 @@ async function once(path: string, init: RequestInit, opts: CallOptions): Promise
   const h = await headers(opts);
   if (!h) return { ok: false, result: fail(SESSION_EXPIRED, 'PGRST301'), retryable: false };
   let res: Response;
+  const signal = signalFor(opts.timeoutMs ?? 20000, opts.signal);
   try {
-    res = await fetch(`${supabaseUrl}${path}`, { ...init, headers: { ...h, ...(init.headers as Record<string, string> | undefined) },
-      signal: signalFor(opts.timeoutMs ?? 20000, opts.signal) });
-  } catch (e) {
+    res = await fetch(`${supabaseUrl}${path}`, { ...init, headers: { ...h, ...(init.headers as Record<string, string> | undefined) }, signal });
+  } catch {
     // Cancelada por la pantalla: no es un error de conexión y no se reintenta.
     if (opts.signal?.aborted) return { ok: false, result: fail('Cancelado.', 'ABORT'), retryable: false };
-    void e;
-    return { ok: false, result: fail(opts.offlineMessage ?? OFFLINE, 'OFFLINE'), retryable: true };
+    const message = signal.aborted && opts.timeoutMessage ? opts.timeoutMessage : opts.offlineMessage ?? OFFLINE;
+    return { ok: false, result: fail(message, 'OFFLINE'), retryable: true };
   }
   let text: string;
   try { text = await res.text(); } catch {
