@@ -29,6 +29,8 @@ export default function Fechas() {
   const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
   const [error, setError] = useState('');
   const [going, setGoing] = useState('');
+  // Sube al borrar una fecha: "Fechas borradas" se vuelve a pedir y aparece sin recargar.
+  const [retiredVersion, setRetiredVersion] = useState(0);
   const load = async () => {
     setError('');
     const r = await events.mine();
@@ -54,6 +56,7 @@ export default function Fechas() {
   const removed = (e: MyEvent) => {
     const rest = (list ?? []).filter((x) => x.id !== e.id);
     setList(rest);
+    setRetiredVersion((v) => v + 1);
     if (e.id === activeEventId) {
       const other = rest.find((x) => !isPast(x)) ?? rest[0];
       if (other) { setGoing(other.id); chooseEvent(other.id, '/panel/fechas'); }
@@ -106,7 +109,8 @@ export default function Fechas() {
           </ul>
           {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">{guest ? 'No tenés fechas próximas para mirar. Si te invitaron a una, pedile a quien te invitó que lo revise.' : 'No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.'}</p>}
           {owner && (list ?? []).filter((e) => e.revenue != null).length > 1 && <Compare list={(list ?? []).filter((e) => e.revenue != null)} />}
-          {owner && !sandboxEventId && <RetiredList onRestored={() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }} />}
+          {/* Sin "owner": quien era dueño solo de la fecha que borró igual tiene que poder restaurarla (la base decide). */}
+          {!guest && !sandboxEventId && <RetiredList key={retiredVersion} onRestored={() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }} />}
           {past.length > 0 && (
             <details className="fechas-past">
               <summary><span>Fechas pasadas ({past.length})</span><Icon name="chevron" size={16} /></summary>

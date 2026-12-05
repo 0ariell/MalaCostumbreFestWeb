@@ -8,9 +8,11 @@
 - **Cómo se confirma:** escribiendo el nombre y tildando "Ya devolví todo lo que había que devolver de esta fecha".
 - **Se niega si queda plata en el aire:** compras pendientes (reservas vigentes o transferencias avisadas), pedidos de
   arrepentimiento sin resolver, pagos de Mercado Pago sin unir a una compra o cajas de barra abiertas. Dice cuál.
-  Tampoco la fiesta principal, la de prueba ni la única que queda.
-- **Por dentro:** `owner_retire_event` apaga los roles del equipo en esa fecha (los guarda en `private.retired_events`) y la
-  oculta de la web; sin rol nadie la abre. `owner_restore_event` los vuelve a prender. Todo queda auditado. Los compradores
+  Tampoco la de prueba ni la única que queda; la fiesta principal no se ofrece en el panel.
+- **Por dentro:** `owner_retire_event` apaga los roles del equipo en esa fecha, revoca las invitaciones pendientes, la pasa a
+  terminada y la oculta de la web (todo guardado en `private.retired_events`); sin rol nadie la abre y deja de contar como
+  fecha abierta. `owner_restore_event` repone todo (también permisos de invitados); solo puede un dueño de esa fecha que
+  siga siendo dueño hoy. Las alarmas y el respaldo diario la siguen cubriendo. Todo queda auditado. Los compradores
   siguen viendo sus compras en Mi cuenta (son sus comprobantes). Una fecha **sin** ventas se sigue borrando de verdad.
 - **Por qué así y no borrar las ventas:** borrar compras y pagos rompería la conciliación con Mercado Pago, los
   comprobantes de los compradores y la obligación legal de guardar los cobros. Para el dueño el efecto es el mismo (no la ve
