@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-05 (F3.2, `20261205140000_webhook_events` + `mp-webhook` versión 17): cada aviso de Mercado Pago se guarda
+  primero en `private.webhook_events`; uno ya procesado no se vuelve a procesar; uno con error se reintenta; los de firma
+  inválida quedan con el motivo y sin cuerpo. Si el registro falla, el pago se confirma igual. Limpieza: 90/30 días.
+  Orden: primero la migración, después la función. Verificado: un aviso sin firma → 401 y anotado `sin_firma`.
+  Revisión independiente (Opus): sin bloqueantes; 3 menores aplicados. Riesgo: bajo (confirmar sigue igual de
+  idempotente). Volver atrás: publicar `mp-webhook` del commit anterior (versión 16); el encabezado de la migración.
 - 2026-12-05 (F2.6 parte 3, `20261205120000_codigos_panel`): solo cambia el **código** de algunos errores, no cuándo
   saltan ni su texto. Caja (`receive_cash`, `reconcile_cash`) y editor web (`web_guard`): "sin permiso" con 42501
   (HTTP 403 en vez de 400). "Tiene que quedar al menos un dueño": 23514 → `MC401`. La web decide por código; `borrar-cuenta`
