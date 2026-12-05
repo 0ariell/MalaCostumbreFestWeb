@@ -105,6 +105,8 @@ export function useLiveRefresh(tables: string[], reload: () => void, fallbackMs 
   fn.current = reload;
   const key = tables.join(',');
   useEffect(() => {
+    // Sin tablas no hay nada que escuchar: ni canal en vivo ni respaldo.
+    if (!key) return;
     let missed = false;
     const run = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { missed = true; return; }

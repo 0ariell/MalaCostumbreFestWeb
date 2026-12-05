@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { scans, type ScanFilters } from '@/lib/data/supabase/scans';
 import { useDB } from '@/lib/data';
 import { downloadCsv } from '@/lib/csv';
@@ -12,7 +12,7 @@ import { Badge, Card, CardTitle, EmptyState, Field, ListBox, Progress, SectionLa
 import { toast } from '@/components/ui/toast';
 import { RankBars, Segmented, TimeChart } from '../Charts';
 import { PageHeader, SectionSkeleton } from './shared';
-import { useLiveRefresh } from '@/lib/realtime/changes';
+import { useQuery } from '@/lib/data/query';
 
 const PLACES: { id: ScanPlace | ''; label: string }[] = [{ id: 'puerta', label: 'Puerta' }, { id: 'barra', label: 'Barra' }, { id: '', label: 'Todos' }];
 const RESULTS = [{ id: '' as const, label: 'Todos' }, { id: 'validos' as const, label: 'Válidos' }, { id: 'invalidos' as const, label: 'Rechazados' }];
@@ -38,14 +38,8 @@ export default function Escaneos() {
   const [query, setQuery] = useState('');
   const [ticket, setTicket] = useState<{ id: string; name: string } | null>(null);
   const [limit, setLimit] = useState(PAGE);
-  const [rows, setRows] = useState<Scan[] | null>(null);
-  const [totals, setTotals] = useState<ScanTotals | null>(null);
-  const [summary, setSummary] = useState<ScanSummary | null>(null);
-  const [error, setError] = useState('');
-  const [sumError, setSumError] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => { const id = setTimeout(() => setQuery(q), 300); return () => clearTimeout(id); }, [q]);
   useEffect(() => { setLimit(PAGE); setOpenId(null); }, [place, result, period, query, ticket]);
@@ -56,26 +50,19 @@ export default function Escaneos() {
     return { place: place || null, result: result || null, q: query, ticket: ticket?.id ?? null, from: ticket ? null : p.from, to: ticket ? null : p.to, limit, ...extra };
   }, [span, place, result, query, ticket, limit]);
 
-  const request = useRef(0);
-  const load = useCallback(async () => {
-    const mine = ++request.current;
-    const r = await scans.overview(filters());
-    if (mine !== request.current) return;
-    if (r.ok) { setRows(r.value.rows); setTotals(r.value.totals); setError(''); } else setError(r.error);
-    setNow(Date.now());
-  }, [filters]);
-  const sumRequest = useRef(0);
-  const loadSummary = useCallback(async () => {
-    const mine = ++sumRequest.current;
-    const p = span();
-    const r = await scans.summary(p.from, p.to, p.bucket);
-    if (mine !== sumRequest.current) return;
-    if (r.ok) { setSummary(r.value); setSumError(''); } else setSumError(r.error);
-  }, [span]);
-  useEffect(() => { setRows(null); void load(); }, [load]);
-  useEffect(() => { void loadSummary(); }, [loadSummary]);
-  // De noche se mira en vivo: cada QR leído aparece al instante (con respaldo cada 15 s si se corta la señal).
-  useLiveRefresh(['qr_scans', 'tickets', 'checkins'], () => { void load(); void loadSummary(); }, 15_000);
+  // Consultas por pantalla (F5.2): la clave describe el pedido; el período va por su nombre y las horas se calculan
+  // al pedir. De noche se mira en vivo: cada QR leído aparece al instante (respaldo cada 15 s si se corta la señal).
+  const live = { tables: ['qr_scans', 'tickets', 'checkins'], fallbackMs: 15_000 };
+  const list = useQuery(`escaneos:${place}:${result}:${period}:${query}:${ticket?.id ?? ''}:${limit}`, (signal) => scans.overview(filters(), signal), live);
+  const sum = useQuery(`escaneos-resumen:${period}`, (signal) => { const p = span(); return scans.summary(p.from, p.to, p.bucket, signal); }, live);
+  const rows: Scan[] | null = list.data?.rows ?? null;
+  const totals: ScanTotals | null = list.data?.totals ?? null;
+  const summary: ScanSummary | null = sum.data ?? null;
+  const { error } = list;
+  const sumError = sum.error;
+  const now = list.at || Date.now();
+  const load = list.refetch;
+  const loadSummary = sum.refetch;
 
   async function exportCsv() {
     setExporting(true);
