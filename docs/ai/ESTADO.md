@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-04 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-05 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -46,6 +46,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Capturas de compu del recorrido (`portada-d`, `web-anton-d`) fallan esperando fuentes también en `main`.
 - [x] F4.5 (04/12) Mi cuenta sin salto sin sesión (CLS 0,129 por el esqueleto más alto que "Ingresá") y checkout
   adelantado al elegir entradas. Login y registro ya daban 0; checkout 0,009.
+- [x] (05/12) Borrar una fecha terminada con ventas ([decisión 013](../decisiones/013-borrar-fecha-con-ventas.md)), en
+  producción; React se queda ([decisión 014](../decisiones/014-react-se-queda.md)). Para borrar Sucht falta resolver su
+  pago de MP en Transacciones; para Vinicius, cerrar su caja de barra.
 - [ ] F4.6 El logo de portada nuevo pesa 135 KB (el anterior 20) y en la primera visita se bajan dos tamaños (620 y 840).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.

@@ -5,6 +5,13 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-05 (decisión 013): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
+  Nuevas `owner_retire_event`, `owner_retired_events`, `owner_restore_event` y la tabla `private.retired_events`; la fecha
+  borrada se oculta del panel y la web (roles e invitaciones apagados, pasa a terminada), sus registros quedan y se puede
+  restaurar. Retocadas `my_events`, `open_events`, `event_delete_block`, `owner_delete_event` (candado) y
+  `trg_keep_one_owner`. Se niega con algo pendiente: hoy Sucht tiene 1 pago de MP para revisar y Vinicius 1 caja abierta.
+  Revisión independiente (Opus): 2 bloqueantes y 8 menores, corregidos y vueltos a revisar. Riesgo: bajo (funciones
+  nuevas; las retocadas solo excluyen fechas borradas, que hoy no hay). Volver atrás: el encabezado de la migración.
 - 2026-12-04 (F4.5): Mi cuenta sin sesión guardada muestra "Ingresá" desde el primer dibujo (antes un esqueleto alto que
   hacía saltar la página: CLS 0,129 → 0 en la prueba). Con algo en el carrito, la portada baja de antemano el checkout
   (HTML y su código, sin ejecutarlo; no con ahorro de datos). Solo web. Revisión independiente (Sonnet): sin hallazgos
