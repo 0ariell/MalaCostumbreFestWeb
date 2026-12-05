@@ -120,10 +120,9 @@ async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId
   if (res.status === 401 || res.status === 403) throw Object.assign(new Error('Sin permiso'), { kind: 'auth' });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    // Sin permiso en la puerta llega como 42501 = HTTP 403 (arriba). Cualquier otro error es del servidor.
     const msg = String((data as { message?: string })?.message || '');
-    // MC201: sin permiso en la puerta (docs/errores.md). El texto queda de respaldo para funciones todavía sin código.
-    const code = String((data as { code?: string })?.code || '');
-    throw Object.assign(new Error(msg || 'Error'), { kind: code === 'MC201' || /permiso/i.test(msg) ? 'auth' : 'server' });
+    throw Object.assign(new Error(msg || 'Error'), { kind: 'server' });
   }
   return data as T;
 }

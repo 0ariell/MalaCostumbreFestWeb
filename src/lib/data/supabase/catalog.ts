@@ -31,7 +31,7 @@ export function humanDbError(status: number, body: { code?: string; message?: st
   const msg = `${body.message || ''} ${body.details || ''}`;
   if (status === 401 || code === 'PGRST301') return 'Tu sesión venció. Volvé a ingresar.';
   if (status === 403 || code === '42501') return 'No tenés permiso para hacer este cambio. Solo el dueño puede configurar la fiesta.';
-  if (code === '23514' && /dueño/.test(msg)) return 'Tiene que quedar al menos un dueño con acceso.';
+  if (code === 'MC401') return 'Tiene que quedar al menos un dueño con acceso.'; // docs/errores.md
   if (code === '23514') {
     if (/sold|reserved|quota/.test(msg)) return 'El cupo no puede ser menor a lo que ya se vendió o está reservado.';
     if (/price/.test(msg)) return 'El precio tiene que ser mayor a 0.';

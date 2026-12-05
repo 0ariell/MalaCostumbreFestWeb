@@ -59,7 +59,7 @@ begin
   begin
     update event_roles set active = false where event_id = ev and role = 'owner';
     insert into r(paso, ok) values ('nunca quedarse sin dueño', false);
-  exception when check_violation then insert into r(paso, ok) values ('nunca quedarse sin dueño (bloqueado)', true); end;
+  exception when sqlstate 'MC401' then insert into r(paso, ok) values ('nunca quedarse sin dueño (bloqueado)', true); end;
   perform public.owner_delete_ticket_type(tt, 'Prueba General');
   insert into r(paso, ok) values ('borrar tipo de entrada sin ventas', not exists (select 1 from ticket_types where id = tt));
   begin

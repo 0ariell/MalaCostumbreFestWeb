@@ -35,7 +35,7 @@ update event_roles set active = false where user_id = '00000000-0000-0000-0000-0
 do $$ begin
   update event_roles set active = false where user_id = '00000000-0000-0000-0000-000000000001' and role = 'owner';
   raise exception 'FALLÓ: se quedó el evento sin dueño';
-exception when check_violation then null; end $$;
+exception when sqlstate 'MC401' then null; end $$;
 reset role;
 select pg_temp.check((select active from event_roles where user_id = '00000000-0000-0000-0000-000000000005' and role = 'puerta'), 'un organizador no quita accesos');
 select pg_temp.check((select guest_quota = 7 and cash_limit = 90000 from promoters where user_id = '00000000-0000-0000-0000-0000000000a9'), 'el dueño ajusta los límites de una pública');

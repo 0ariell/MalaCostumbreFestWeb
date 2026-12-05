@@ -14,8 +14,8 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>): Prom
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      const msg = String(data?.message || '');
-      return fail(/^Sin permiso$/.test(msg) ? 'Tu usuario no tiene permiso para hacer esto.' : msg || 'No se pudo completar. Probá de nuevo.');
+      // Los mensajes de la base ya están escritos para la persona (también los de permiso, 42501: docs/errores.md).
+      return fail(String(data?.message || '') || (res.status === 403 ? 'Tu usuario no tiene permiso para hacer esto.' : 'No se pudo completar. Probá de nuevo.'));
     }
     void remoteStore.sync();
     return ok(data as T);

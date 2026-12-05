@@ -82,7 +82,8 @@ Deno.serve(async (req) => {
   if (!anon.ok) {
     // Solo los mensajes escritos para la persona (motivos, permisos, cuenta inexistente); nunca un error crudo de la base.
     const err = (anon.data as { message?: string; code?: string } | null) ?? {};
-    const shown = ['23514', '42501', 'P0002'].includes(String(err.code)) ? err.message : null;
+    // MC###: errores de negocio con mensaje para la persona (docs/errores.md), como MC401 (último dueño).
+    const shown = ['23514', '42501', 'P0002'].includes(String(err.code)) || /^MC\d{3}$/.test(String(err.code)) ? err.message : null;
     console.error('borrar-cuenta: la base no borró los datos', anon.status, err.code ?? '');
     return json({ error: shown || 'No se pudo borrar la cuenta. Probá de nuevo en un rato.' }, err.code === 'P0002' ? 404 : 409, origin);
   }

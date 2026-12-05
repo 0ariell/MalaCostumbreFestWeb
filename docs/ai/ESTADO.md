@@ -55,7 +55,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F4.8 (05/12) Presupuesto de peso: `npm run peso` (sobre el build local) falla si una página pasa su techo de JS o
   CSS comprimido (`scripts/medir.mjs`, BUDGETS); paso agregado en CI (correrá cuando GitHub Actions arranque).
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
-  código. Parte 2 (03/12): barra (`MC301`, `42501`). Sigue: panel y caja, de a una.
+  código. Parte 2 (03/12): barra (`MC301`, `42501`). Parte 3 (05/12): caja y editor web `42501`, último dueño `MC401`;
+  ningún "sin permiso" sin código y la web ya no decide por texto. El resto, cuando una pantalla lo necesite.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

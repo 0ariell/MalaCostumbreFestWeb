@@ -149,7 +149,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000004');
 do $$ begin
   perform receive_cash('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', 1000);
   raise exception 'debió fallar';
-exception when raise_exception then if sqlerrm not like '%permiso%' then raise; end if; end $$;
+exception when insufficient_privilege then if sqlerrm not like '%permiso%' then raise; end if; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000002');
 select receive_cash(:ev, '00000000-0000-0000-0000-000000000003', 20000);
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');

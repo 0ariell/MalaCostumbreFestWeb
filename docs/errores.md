@@ -27,12 +27,15 @@ se sigue mostrando tal cual.
 | `MC301` | `bar_charge`, `bar_charge_v2` | Hay un producto que ya no está en la carta (lo sacaron mientras la venta esperaba señal) | La app de barra saca esa venta de la cola y la deja para revisar, sin reintentar (`bar.ts`) |
 | `42501` | Funciones de barra (`bar_*`, `set_bar_lead`, `set_bar_stock_tracking`) | Quien usa la barra no tiene permiso de barra en esa fecha | La app muestra "Tu usuario no tiene permiso de barra." |
 | `42501` | `check_in`, `check_in_token`, `pass_check_core`, `pass_enter` | Quien escanea no tiene permiso en la puerta de esa fecha | El escáner lo trata como "sin permiso", no como falla de red (`door.ts`) |
+| `MC401` | `trg_keep_one_owner`, `trg_keep_one_owner_on_delete` (apagar o borrar un rol) | Se quedaría la fecha sin ningún dueño con acceso | El panel muestra "Tiene que quedar al menos un dueño con acceso." (`catalog.ts`) |
+| `42501` | `receive_cash`, `reconcile_cash`, editor de la web (`private.web_guard`) | No tiene permiso para esa caja o no es dueño | Muestra el mensaje de la base |
 
 ## Cómo llega a la web
 - Funciones llamadas directo (`/rest/v1/rpc/...`): el código viene en `code` del cuerpo del error; los helpers lo pasan en
   `Result.code` (`fail(mensaje, código)`, `src/lib/domain/types.ts`).
 - Por Edge Functions: la función reenvía `code` solo si es `MC###` (hoy `crear-pago`).
 
-## Pendiente (F2.6, se migra función por función)
-Funciones de panel y caja (`cash_*`, `recon_*`, `transactions_*`, `sandbox_*` y otras) todavía usan `raise exception 'Sin permiso'` sin código (HTTP 400) o `22023` para casos que la web
-podría querer distinguir. Se pasan a esta convención de a una, empezando por las que la web hoy distingue leyendo el texto.
+## Estado (F2.6)
+Desde el 05/12 ninguna función avisa "sin permiso" o "solo un dueño" sin código (lo comprueba
+`supabase/tests/99zk_codigos_panel.sql`) y la web ya no decide leyendo textos de la base. Lo que queda: errores de
+negocio del panel que hoy van con `22023` o sin código; se pasan a `MC4xx` cuando una pantalla necesite distinguirlos.
