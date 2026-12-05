@@ -43,6 +43,11 @@ update bar_shifts set closed_at = now() where event_id = :'ev' and closed_at is 
 update regret_requests set status = 'resuelto' where event_id = :'ev' and status = 'pendiente';
 update recon_items set status = 'manual' where event_id = :'ev' and status = 'error';
 
+-- Un invitado con permisos prendidos: reactivarlo se los vacía (guest_reset_scopes); restaurar tiene que reponerlos.
+insert into auth.users (id, email) values ('a7000000-0000-4000-8000-0000000000bb', 'invitado-zj@example.test');
+insert into event_roles (user_id, event_id, role, active) values ('a7000000-0000-4000-8000-0000000000bb', :'ev', 'invitado', true);
+insert into guest_access (event_id, user_id, scopes, details) values (:'ev', 'a7000000-0000-4000-8000-0000000000bb', '{ventas}', '{ventas_plata}')
+  on conflict (event_id, user_id) do update set scopes = excluded.scopes, details = excluded.details;
 insert into event_invitations (id, event_id, email, name, role, created_by)
   values ('a7000000-0000-4000-8000-0000000000aa', :'ev', 'pendiente-org@example.test', 'Pendiente', 'organizador', :'owner');
 set role authenticated;
@@ -96,6 +101,8 @@ select pg_temp.check(exists (select 1 from event_roles where event_id = :'ev' an
 select pg_temp.check(exists (select 1 from audit_log where action = 'evento.restaurar' and entity_id = :'ev'), 'restaurar queda auditado');
 select pg_temp.check((select status = 'en_venta' and settings->>'web_hidden' = 'false' from events where id = :'ev'), 'restaurada: estado y web como antes');
 select pg_temp.check((select revoked_at is null from event_invitations where id = 'a7000000-0000-4000-8000-0000000000aa'), 'restaurada: la invitación vuelve a estar pendiente');
+select pg_temp.check((select active from event_roles where event_id = :'ev' and user_id = 'a7000000-0000-4000-8000-0000000000bb' and role = 'invitado'), 'restaurada: el invitado vuelve');
+select pg_temp.check((select scopes = '{ventas}' and details = '{ventas_plata}' from guest_access where event_id = :'ev' and user_id = 'a7000000-0000-4000-8000-0000000000bb'), 'restaurada: el invitado recupera sus permisos');
 -- Nadie entra a la tabla de fechas borradas ni a las funciones privadas.
 set role authenticated;
 select pg_temp.check(pg_temp.err('select * from private.retired_events') like '%permission denied%', 'tabla privada cerrada');

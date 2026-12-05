@@ -109,7 +109,7 @@ export default function Fechas() {
           </ul>
           {upcoming.length === 0 && !owner && <p className="mt-6 text-muted">{guest ? 'No tenés fechas próximas para mirar. Si te invitaron a una, pedile a quien te invitó que lo revise.' : 'No tenés fechas próximas. Si sos del equipo, pedile a un dueño que te sume.'}</p>}
           {owner && (list ?? []).filter((e) => e.revenue != null).length > 1 && <Compare list={(list ?? []).filter((e) => e.revenue != null)} />}
-          {/* Sin "owner": quien era dueño solo de la fecha que borró igual tiene que poder restaurarla (la base decide). */}
+          {/* Sin "owner" (la base decide): lista lo que borró un dueño de alguna fecha. Si quien la borró ya no es dueño de ninguna, la restaura otro dueño. */}
           {!guest && !sandboxEventId && <RetiredList key={retiredVersion} onRestored={() => { void events.mine().then((r) => { if (r.ok) setList(r.value); }); }} />}
           {past.length > 0 && (
             <details className="fechas-past">
