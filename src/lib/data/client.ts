@@ -79,12 +79,13 @@ async function once(path: string, init: RequestInit, opts: CallOptions): Promise
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (res.ok) return { ok: true, res, data };
-  const body = (data && typeof data === 'object' ? data : {}) as { code?: string; message?: string };
+  // PostgREST explica en `message`; las Edge Functions, en `error`.
+  const body = (data && typeof data === 'object' ? data : {}) as { code?: string; message?: string; error?: unknown };
   // Sin código de la base: 401 = sesión vencida, 403 = sin permiso, servidor caído o saturado = SERVER.
   const server = res.status >= 500 || res.status === 408 || res.status === 429;
   const code = body.code || (res.status === 401 ? 'PGRST301' : res.status === 403 ? '42501' : server ? 'SERVER' : undefined);
   const message = res.status === 401 ? SESSION_EXPIRED
-    : body.message || (res.status === 403 && opts.forbiddenMessage) || opts.failMessage || FAIL;
+    : body.message || (typeof body.error === 'string' && body.error) || (res.status === 403 && opts.forbiddenMessage) || opts.failMessage || FAIL;
   return { ok: false, result: fail(String(message), code), retryable: res.status >= 500 };
 }
 
@@ -102,6 +103,15 @@ async function call(path: string, init: RequestInit, opts: CallOptions): Promise
 /** Llama a una función de la base (`/rest/v1/rpc/<fn>`). */
 export async function rpc<T = unknown>(fn: string, body: Record<string, unknown> = {}, opts: CallOptions = {}): Promise<Result<T>> {
   const r = await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body) }, opts);
+  return r.ok ? ok(r.data as T) : r.result;
+}
+
+/**
+ * Cualquier otra ruta de Supabase (`/rest/v1/<tabla>?...`, `/functions/v1/<función>`), con el mismo manejo de sesión,
+ * tiempo y errores. Para leer listas largas, mejor `select` (pagina).
+ */
+export async function request<T = unknown>(path: string, init: RequestInit = {}, opts: CallOptions = {}): Promise<Result<T>> {
+  const r = await call(path, init, opts);
   return r.ok ? ok(r.data as T) : r.result;
 }
 

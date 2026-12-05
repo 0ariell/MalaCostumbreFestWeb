@@ -2,26 +2,15 @@
  * Equipo y cuentas: quitar del equipo (una fecha), cancelar invitaciones y borrar cuentas.
  * Todo lo verifica la base (solo dueños; la propia persona para su cuenta) y queda auditado.
  */
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { activeEventId } from '@/config/supabase';
+import { request } from '@/lib/data/client';
 import { remoteStore } from './store';
 import { parseDeletable, type Deletable } from '@/lib/domain/accounts';
-import { fail, ok, type Result } from '@/lib/domain/types';
+import { ok, type Result } from '@/lib/domain/types';
 
-async function post(path: string, body: Record<string, unknown>, timeout = 20000): Promise<Result<any>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}${path}`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
-    });
-    const data = await res.json().catch(() => null);
-    // Las funciones de la base y la edge function ya responden en castellano.
-    if (!res.ok) return fail(String(data?.error || data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
+// Las funciones de la base y la Edge Function ya responden en castellano (`message` o `error`).
+const post = (path: string, body: Record<string, unknown>, timeout = 20000): Promise<Result<any>> =>
+  request<any>(path, { method: 'POST', body: JSON.stringify(body) }, { timeoutMs: timeout });
 
 export const accounts = {
   /** "Quitar del equipo": borra su rol en esta fecha (solo si no tiene historial en ella). */

@@ -2,7 +2,8 @@
  * Beneficios (plan 14 · N3): los dueños regalan por link QR de entrada, saldo, productos o descuentos.
  * Quien abre el link lo reclama con su cuenta y lo canjea en "Mis beneficios".
  */
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { activeEventId } from '@/config/supabase';
+import { request } from '@/lib/data/client';
 import { auth, authStore } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
@@ -20,17 +21,10 @@ export interface BenefitPreview { state: 'disponible' | 'reclamado' | 'vencido' 
 const PENDING_KEY = 'mc-beneficio';
 
 async function call<T>(method: string, path: string, body?: unknown, needAuth = true): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (needAuth && !token) return fail('Ingresá con tu cuenta.');
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-      method, headers: { apikey: supabaseKey, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
+  // Sin cuenta (vista previa de un beneficio): anónimo si no hay sesión; con sesión, como esa persona.
+  const anon = !needAuth && !(await auth.accessToken());
+  const r = await request<T>(`/rest/v1/${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) }, { anon, timeoutMs: 15000 });
+  return !r.ok && needAuth && r.code === 'PGRST301' ? fail('Ingresá con tu cuenta.', r.code) : r;
 }
 
 export const benefitLink = (token: string) => `${location.origin}/beneficio?c=${token}`;

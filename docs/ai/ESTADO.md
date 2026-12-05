@@ -68,7 +68,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [ ] F5.1 Cliente de datos único `src/lib/data/client.ts` (05/12): `rpc`/`select` con sesión, tiempo máximo,
   cancelación, reintento de lecturas, código de error y paginación (11 pruebas). Pasados: transacciones, editor web,
   audiencia, avisos, operaciones del dueño (paso 1) e invitados, links de venta, operaciones y ventas (paso 2).
-  Faltan catálogo y las lecturas/escrituras de tablas (`rest`), de a uno.
+  Paso 3: `request` para tablas y Edge Functions; lecturas de puerta, mails, arrepentimiento, beneficios, margen de
+  barra, cuentas, historial y dispositivos. Faltan catálogo, pagos, store, bandeja, fechas y los componentes.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

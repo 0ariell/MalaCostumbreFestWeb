@@ -1,5 +1,4 @@
-import { supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { rpc } from '@/lib/data/client';
 
 export interface PurchaseEvent {
   id: string;
@@ -10,14 +9,8 @@ export interface PurchaseEvent {
 }
 
 export async function purchaseEvents(signal: AbortSignal): Promise<PurchaseEvent[]> {
-  const token = await auth.accessToken();
-  if (!token) throw new Error('Sesión vencida');
-  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/my_purchase_events`, {
-    headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
-    signal,
-  });
-  if (!response.ok) throw new Error('No se pudo cargar el historial');
-  const events = await response.json();
-  if (!Array.isArray(events)) throw new Error('Respuesta inválida');
-  return events;
+  const r = await rpc<PurchaseEvent[]>('my_purchase_events', {}, { signal });
+  if (!r.ok) throw new Error(r.code === 'PGRST301' ? 'Sesión vencida' : 'No se pudo cargar el historial');
+  if (!Array.isArray(r.value)) throw new Error('Respuesta inválida');
+  return r.value;
 }

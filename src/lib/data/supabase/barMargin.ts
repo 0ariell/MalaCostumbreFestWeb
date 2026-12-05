@@ -1,20 +1,10 @@
 /** Costo de las bebidas cerradas (solo dueños): cargarlo en la carta y ver la ganancia en Control de barra. */
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
-import { auth } from '@/lib/data/auth';
+import { activeEventId } from '@/config/supabase';
+import { request as call } from '@/lib/data/client';
 import { parseBarMargin, type BarMargin } from '@/lib/domain/barMargin';
-import { fail, ok, type Result } from '@/lib/domain/types';
+import { ok, type Result } from '@/lib/domain/types';
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<Result<T>> {
-  const token = await auth.accessToken();
-  if (!token) return fail('Tu sesión venció. Volvé a ingresar.');
-  try {
-    const res = await fetch(`${supabaseUrl}${path}`, { ...init, headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
-    const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch { return fail('No hay conexión. Probá de nuevo.'); }
-}
+const request = <T,>(path: string, init: RequestInit = {}) => call<T>(path, init, { timeoutMs: 15000 });
 
 export const barMargin = {
   /** Lo que nos sale cada producto (id → $ por unidad). */

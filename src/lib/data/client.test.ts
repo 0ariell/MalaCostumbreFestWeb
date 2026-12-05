@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const token = { value: 'jwt' as string | null };
 vi.mock('@/lib/data/auth', () => ({ auth: { accessToken: async () => token.value } }));
-const { rpc, select, SESSION_EXPIRED } = await import('./client');
+const { rpc, request, select, SESSION_EXPIRED } = await import('./client');
 
 const res = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(body === undefined ? '' : JSON.stringify(body), { status, headers });
@@ -92,6 +92,16 @@ describe('cliente de datos (F5.1)', () => {
     const p = rpc('algo', {}, { signal: ctrl.signal, retry: 2 });
     ctrl.abort();
     expect(await p).toEqual({ ok: false, error: 'Cancelado.', code: 'ABORT' });
+  });
+
+  it('request: otras rutas; el error de una Edge Function viene en `error`', async () => {
+    const f = vi.fn(async () => res(403, { error: 'Solo un dueño puede borrar cuentas.' }));
+    vi.stubGlobal('fetch', f);
+    expect(await request('/functions/v1/borrar-cuenta', { method: 'POST', body: '{}' }))
+      .toEqual({ ok: false, error: 'Solo un dueño puede borrar cuentas.', code: '42501' });
+    expect((f.mock.calls[0] as unknown as [string])[0]).toMatch(/\/functions\/v1\/borrar-cuenta$/);
+    vi.stubGlobal('fetch', vi.fn(async () => res(200, [{ id: 1 }])));
+    expect(await request('/rest/v1/benefits?select=id', { method: 'GET' })).toEqual({ ok: true, value: [{ id: 1 }] });
   });
 
   it('select: pide el rango y dice desde dónde sigue', async () => {

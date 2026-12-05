@@ -2,7 +2,8 @@
  * Botón de arrepentimiento (plan 13 · A.1.7): pedido sin cuenta con código de trámite,
  * y la lista para los dueños en el panel. Todo por funciones seguras de la base.
  */
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { activeEventId } from '@/config/supabase';
+import { request } from '@/lib/data/client';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
 
@@ -11,20 +12,9 @@ export interface RegretRequest {
   orderId: string | null; inTerm: boolean; status: 'pendiente' | 'resuelto' | 'rechazado'; note: string | null; createdAt: string;
 }
 
-async function call<T>(path: string, init: RequestInit, token?: string | null): Promise<Result<T>> {
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-      ...init,
-      headers: { apikey: supabaseKey, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) return fail(String(data?.message || 'No se pudo completar. Probá de nuevo.'));
-    return ok(data as T);
-  } catch {
-    return fail('No hay conexión. Probá de nuevo en un rato.');
-  }
-}
+/** Sin `token`, anónimo (el formulario público); con él, con la sesión de quien está en el panel. */
+const call = <T,>(path: string, init: RequestInit, token?: string | null) =>
+  request<T>(`/rest/v1/${path}`, init, { anon: !token, timeoutMs: 15000, offlineMessage: 'No hay conexión. Probá de nuevo en un rato.' });
 
 export const regret = {
   /** Sin sesión: deja el pedido y devuelve el código de trámite con fecha y hora (la constancia). */
