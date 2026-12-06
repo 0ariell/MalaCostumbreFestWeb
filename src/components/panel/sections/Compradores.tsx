@@ -1,44 +1,56 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useUrlParam } from '@/lib/hooks/navigation';
-import { api, useDB, useSession } from '@/lib/data';
+import { api, useSession } from '@/lib/data';
 import type { RefundPending } from '@/lib/data/api';
 import type { MailLog } from '@/lib/data/supabase/mail';
-import { isBlacklisted } from '@/lib/domain/access';
 import { dateTime, money } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, Empty } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
 import { regret, type RegretRequest } from '@/lib/data/supabase/regret';
-import { PageHeader, nameOf } from './shared';
+import { LoadError, PageHeader, SectionSkeleton, nameOf } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { ErrorState } from '@/components/ui/DataState';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useLiveRefresh } from '@/lib/realtime/changes';
-import { useQuery } from '@/lib/data/query';
+import { invalidate, useQuery } from '@/lib/data/query';
+import { select } from '@/lib/data/client';
+import { activeEventId } from '@/config/supabase';
+import { useRefs, type Refs } from '@/lib/data/refs';
 import { buyersPage, type BuyerRow, type BuyersPage } from '@/lib/data/supabase/buyersPage';
 
+/** DNI bloqueados de la fecha (solo los ve el dueño; para el resto la lista llega vacía). */
+function useBlocked() {
+  return useQuery('bloqueados', async (signal) => {
+    const r = await select<{ dni: string }>('blacklist', `select=dni&event_id=eq.${activeEventId}`, { size: 1000 }, { signal, failMessage: 'No se pudo revisar quién está bloqueado.' });
+    return r.ok ? { ok: true as const, value: new Set(r.value.rows.map((b) => b.dni)) } : r;
+  }, { tables: ['blacklist'], fallbackMs: 60_000, staleMs: 30_000 });
+}
+
 export default function Compradores() {
-  const db = useDB();
+  const refs = useRefs();
+  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  return <BuyersList db={refs.data} />;
+}
+
+function BuyersList({ db }: { db: Refs }) {
   const { can } = useSession();
   const [q, setQ] = useUrlParam('q');
   const [mailBusy, setMailBusy] = useState<string | null>(null);
   const [mailsOf, setMailsOf] = useState<string | null>(null);
   // La búsqueda no traba el teclado: filtra con el valor diferido.
   const term = useDeferredValue(q).trim().toLowerCase();
-  // La búsqueda la hace la base (`buyers_page`, F5.3); mientras llega, o si falla, se filtra como antes con lo cargado.
+  // La búsqueda la hace la base (`buyers_page`, F5.3).
   const server = useQuery(`compradores|${term}`, (signal) => buyersPage(term, 80, signal),
     { tables: ['tickets', 'wallets'], fallbackMs: 30_000 });
   // Mientras llega una búsqueda nueva se sigue mostrando la última respuesta de la base (sin reordenar de golpe).
   const last = useRef<BuyersPage | undefined>(undefined);
   useEffect(() => { if (server.data) last.current = server.data; else if (server.error) last.current = undefined; }, [server.data, server.error]);
   const srv = server.data ?? (server.loading ? last.current : undefined);
-  const tickets: BuyerRow[] = srv?.rows ?? db.tickets
-    .filter((t) => !term || `${t.holderName} ${t.holderDni} ${t.holderEmail ?? ''} ${t.id} ${t.orderId}`.toLowerCase().includes(term))
-    .slice()
-    .reverse()
-    .slice(0, 80);
-  const totalTickets = srv?.total ?? db.tickets.length;
+  const blockedDnis = useBlocked();
+  const tickets: BuyerRow[] = srv?.rows ?? [];
+  const totalTickets = srv?.total ?? 0;
   // Se eligen los QR que se pueden reenviar: entradas válidas que encabezan su grupo.
   const resendable = can('buyers.manage') ? tickets.filter((t) => t.status === 'valida' && (t.passId ?? t.id) === t.id) : [];
   const sel = useSelection(resendable.map((t) => t.id));
@@ -60,12 +72,14 @@ export default function Compradores() {
       <Card>
         <input id="cb-q" className="input mb-3" placeholder="Nombre, DNI, mail o código…" value={q} onChange={(e) => setQ(e.target.value)} />
         <p className="mb-3 text-xs text-faint">Las devoluciones de pagos de Mercado Pago, abajo o desde Ventas; las anulaciones, desde Ventas. Un bloqueo no afecta a quien ya está adentro.</p>
-        {tickets.length ? (
+        {!srv && server.error ? <LoadError message={server.error} retry={() => void server.refetch()} />
+        : !srv ? <p className="py-6 text-sm text-muted" aria-live="polite">Buscando…</p>
+        : tickets.length ? (
           <ul className="border-t border-line">
             {resendable.length > 1 && <li className="pt-2"><SelectAll sel={sel} noun="QR para reenviar" /></li>}
             {tickets.map((t) => {
-              const balance = t.walletBalance ?? (t.walletId ? db.wallets.find((w) => w.id === t.walletId)?.balance : undefined);
-              const blocked = isBlacklisted(db, t.holderDni);
+              const balance = t.walletBalance ?? undefined;
+              const blocked = !!blockedDnis.data?.has(t.holderDni);
               return (
                 <li key={t.id} className={`grid gap-x-4 gap-y-1 border-b border-line py-3 md:items-center ${resendable.length > 1 ? 'md:grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]' : 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]'} ${sel.has(t.id) ? 'bg-chrome/5' : ''}`}>
                   {resendable.length > 1 && <div className="hidden md:block">{resendable.some((x) => x.id === t.id) && <SelectBox checked={sel.has(t.id)} onChange={() => sel.toggle(t.id)} label={`Seleccionar a ${t.holderName}`} />}</div>}
@@ -86,15 +100,15 @@ export default function Compradores() {
                       report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
                     }}>Reenviar QR</Button>}
                     {can('buyers.manage') && (t.passId ?? t.id) === t.id && <Button size="sm" variant="ghost" aria-expanded={mailsOf === t.id} onClick={() => setMailsOf(mailsOf === t.id ? null : t.id)}>Mails</Button>}
-                    {!blocked && t.holderDni !== '—' && <ConfirmButton label="Bloquear" confirm="¿Seguro? Tocá de nuevo" onConfirm={async () => report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar. Si ya está adentro, no se lo saca.`)} />}
+                    {blockedDnis.data && !blocked && t.holderDni !== '—' && <ConfirmButton label="Bloquear" confirm="¿Seguro? Tocá de nuevo" onConfirm={async () => { if (report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar. Si ya está adentro, no se lo saca.`)) void invalidate('bloqueados'); }} />}
                   </div>
                   {mailsOf === t.id && <MailHistory orderId={t.orderId} />}
                 </li>
               );
             })}
           </ul>
-        ) : <Empty>No encontramos a nadie con “{q}”.</Empty>}
-        <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {totalTickets} entradas emitidas.</p>
+        ) : <Empty>{q ? <>No encontramos a nadie con “{q}”.</> : 'Todavía no hay entradas emitidas.'}</Empty>}
+        {srv && <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {totalTickets} entradas emitidas.</p>}
       </Card>
       <BulkBar sel={sel} noun="entradas"><Button size="sm" variant="primary" loading={mailBusy === 'varios'} onClick={resendMany}>Reenviar QR</Button></BulkBar>
       {askDialog}
@@ -180,11 +194,16 @@ function RegretRequests() {
   const [items, setItems] = useState<RegretRequest[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const db = useDB();
   const [error, setError] = useState('');
   const load = useCallback(async () => { const r = await regret.list(); if (r.ok) { setItems(r.value); setError(''); } else setError(r.error); }, []);
   useEffect(() => { void load(); }, [load]);
   useLiveRefresh(['regret_requests'], () => { void load(); }, 30_000);
+  // Monto y estado de las compras encontradas: se piden solo esas (no "toda la base").
+  const orderIds = [...new Set(items.map((x) => x.orderId).filter((id): id is string => !!id))].sort();
+  const orders = useQuery(orderIds.length ? `arrepentimiento-compras|${orderIds.join(',')}` : null, async (signal) => {
+    const r = await select<{ id: string; total: number; status: string }>('orders', `select=id,total,status&id=in.(${orderIds.join(',')})`, { size: 1000 }, { signal, failMessage: 'No se pudieron revisar las compras.' });
+    return r.ok ? { ok: true as const, value: r.value.rows } : r;
+  }, { tables: ['orders'], fallbackMs: 60_000 });
   if (error) return <ErrorState className="mb-6" title="No pudimos cargar los pedidos de arrepentimiento." message={error} retry={load} />;
   const pending = items.filter((x) => x.status === 'pendiente');
   if (!items.length) return null;
@@ -210,7 +229,7 @@ function RegretRequests() {
       {pending.length > 0 && <p className="mt-1 text-sm text-muted">La ley pide responder rápido. Si está en plazo y encontramos la compra, devolvé desde acá.</p>}
       <ul className="mt-3 divide-y divide-line border-y border-line">
         {shown.map((x) => {
-          const order = x.orderId ? db.orders.find((o) => o.id === x.orderId) : undefined;
+          const order = x.orderId ? orders.data?.find((o) => o.id === x.orderId) : undefined;
           return (
             <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className="min-w-0">

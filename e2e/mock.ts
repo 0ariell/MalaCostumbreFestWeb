@@ -72,6 +72,14 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
         paid: { count: paid.length, gross: paid.reduce((a: number, o: any) => a + o.total + (o.balance_paid ?? 0), 0), mp: paid.filter((o: any) => (o.pay_method ?? 'mp') === 'mp').reduce((a: number, o: any) => a + o.total, 0), transfer: 0, cash: 0 },
         matching: rows.length, rows, next: null });
     }
+    // Compradores en la base (F5.3): las entradas de ejemplo, filtradas como la función.
+    if (p === '/rest/v1/rpc/buyers_page') {
+      const b = req.postDataJSON?.() ?? {};
+      const mine = persona === 'cliente' || persona === 'owner' ? TICKETS : [];
+      const q = String(b.p_q ?? '').toLowerCase();
+      const rows = mine.filter((t: any) => !q || `${t.holder_name} ${t.holder_dni} ${t.holder_email ?? ''} ${t.id} ${t.order_id}`.toLowerCase().includes(q));
+      return json({ total: mine.length, rows: rows.slice(0, b.p_limit ?? 80), at: new Date().toISOString() });
+    }
     // Catálogo público (sin sesión): evento + tipos + tandas, como lo arma ticket_catalog.
     if (p === '/rest/v1/rpc/ticket_catalog') return json([{ ...ev, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }]);
     if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
