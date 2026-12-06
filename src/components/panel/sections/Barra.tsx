@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, useDB } from '@/lib/data';
+import { api } from '@/lib/data';
+import { useRefs, type Refs } from '@/lib/data/refs';
+import { useQuery } from '@/lib/data/query';
+import { barStats } from '@/lib/data/supabase/barStats';
 import { money } from '@/lib/domain/money';
 import { BAR_CATEGORIES, barCategoryLabel, type BarProduct } from '@/lib/domain/types';
 import { BarSummary } from './BarSummary';
@@ -8,21 +11,27 @@ import { barMargin } from '@/lib/data/supabase/barMargin';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field, Stat, StatGrid, Switch, TableWrap, EmptyState } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
-import { PageHeader } from './shared';
+import { ErrorState } from '@/components/ui/DataState';
+import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { useDraft } from '../useDraft';
 import { useConfirmDelete } from '@/components/ui/useConfirm';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { BulkBar, runBulk, SelectBox, useSelection } from '../Bulk';
 
 export default function Barra() {
-  const db = useDB();
-  // Las entradas anuladas o devueltas dejan la billetera en 0 pero con su crédito inicial: no cuentan como vendido ni consumido.
-  const dead = new Set(db.tickets.filter((t) => t.status === 'anulada' && t.walletId).map((t) => t.walletId));
-  const live = db.wallets.filter((w) => !dead.has(w.id));
-  const sold = live.reduce((a, w) => a + w.initial, 0);
-  const used = live.reduce((a, w) => a + w.initial - w.balance, 0);
-  const units = new Map<string, number>();
-  db.barSales.filter((s) => !s.voidedAt).forEach((s) => s.items.forEach((i) => units.set(i.productId, (units.get(i.productId) ?? 0) + i.quantity)));
+  const refs = useRefs();
+  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  return <BarMenu db={refs.data} />;
+}
+
+function BarMenu({ db }: { db: Refs }) {
+  // Crédito vendido y consumido y unidades por producto: los suma la base (F5.4). Las billeteras de entradas anuladas
+  // (quedan en 0 con su crédito inicial) no cuentan.
+  const stats = useQuery('barra-numeros', (signal) => barStats(signal), { tables: ['wallets', 'tickets', 'bar_sales'], fallbackMs: 60_000, staleMs: 30_000 });
+  const st = stats.data;
+  const sold = st?.sold ?? 0;
+  const used = st?.used ?? 0;
+  const units = new Map(Object.entries(st?.units ?? {}));
   const sel = useSelection(db.products.map((p) => p.id));
   const { confirmDelete, dialog } = useConfirmDelete();
   /** Borrar un producto que nunca se vendió (el servidor lo vuelve a chequear en las ventas). Si no se puede, sugiere apagarlo. */
@@ -55,11 +64,12 @@ export default function Barra() {
       <PageHeader title="Carta de la barra" />
       <BarSummary />
       <NewProduct />
-      <StatGrid>
-        <Stat label="Crédito vendido con entradas" value={money(sold)} sub={`${live.length} billeteras`} />
-        <Stat label="Crédito consumido" value={money(used)} />
-        <Stat label="Crédito sin usar" value={money(sold - used)} sub="Es saldo de la gente: no se devuelve, vale solo durante la fiesta" />
-      </StatGrid>
+      {!st && stats.error ? <ErrorState title="No pudimos traer el crédito de barra." message={stats.error} retry={() => void stats.refetch()} />
+      : <StatGrid>
+        <Stat label="Crédito vendido con entradas" value={st ? money(sold) : '…'} sub={st ? `${st.wallets} billeteras` : 'Cargando…'} />
+        <Stat label="Crédito consumido" value={st ? money(used) : '…'} />
+        <Stat label="Crédito sin usar" value={st ? money(sold - used) : '…'} sub="Es saldo de la gente: no se devuelve, vale solo durante la fiesta" />
+      </StatGrid>}
       {db.products.length === 0 ? (
         <div className="mt-4"><EmptyState title="Todavía no hay productos" /></div>
       ) : (
@@ -67,7 +77,7 @@ export default function Barra() {
         <CardTitle>Carta</CardTitle>
         <TableWrap>
           <thead><tr>{db.products.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección de productos' : 'Seleccionar todos los productos'} /></th>}<th>Producto</th><th>Categoría</th><th>Precio</th><th><span className="block">Nos sale</span><span className="block text-[12px] font-normal text-faint">solo bebidas cerradas</span></th><th className="text-right">Vendidos</th><th>Disponible</th><th>Se cuenta</th><th /></tr></thead>
-          <tbody>{sortedProducts.map((p) => <ProductRow key={p.id} p={p} sold={units.get(p.id) ?? 0} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} onDelete={() => void remove(p)} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
+          <tbody>{sortedProducts.map((p) => <ProductRow key={p.id} p={p} sold={st ? units.get(p.id) ?? 0 : undefined} failed={!st && !!stats.error} cost={costs ? costs[p.id] ?? null : undefined} onCost={loadCosts} onDelete={() => void remove(p)} pick={db.products.length > 1 ? { on: sel.has(p.id), toggle: () => sel.toggle(p.id) } : undefined} />)}</tbody>
         </TableWrap>
       </Card>
       )}
@@ -82,7 +92,7 @@ export default function Barra() {
   );
 }
 
-function ProductRow({ p, sold, cost, onCost, onDelete, pick }: { p: BarProduct; sold: number; cost?: number | null; onCost: () => Promise<void>; onDelete: () => void; pick?: { on: boolean; toggle: () => void } }) {
+function ProductRow({ p, sold, failed, cost, onCost, onDelete, pick }: { p: BarProduct; sold?: number; failed?: boolean; cost?: number | null; onCost: () => Promise<void>; onDelete: () => void; pick?: { on: boolean; toggle: () => void } }) {
   const d = useDraft({ price: p.price });
   const price = d.draft.price;
   const [busy, setBusy] = useState(false);
@@ -105,7 +115,7 @@ function ProductRow({ p, sold, cost, onCost, onDelete, pick }: { p: BarProduct; 
       <td className="text-muted">{barCategoryLabel(p.category)}</td>
       <td><MoneyInput aria-label={`Precio ${p.name}`} className="input num w-28 py-1.5" value={price} onChange={(e) => d.set({ price: Number(e.target.value) })} /></td>
       <td><CostCell p={p} cost={cost} onSaved={onCost} /></td>
-      <td className="num text-right">{sold}</td>
+      <td className="num text-right">{sold ?? (failed ? '—' : '…')}</td>
       <td><Switch checked={p.active} busy={saving === 'active'} onChange={(v) => void setActive(v)} label={`${p.name} disponible`} on="Sí" off="No" /></td>
       <td className="whitespace-nowrap"><span className="inline-flex items-center gap-2">
         <Switch checked={!!p.trackStock} busy={saving === 'track'} onChange={(v) => void setTrack(v)} label={`${p.name} se cuenta`} on="Sí" off="No" />

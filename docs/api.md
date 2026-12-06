@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 152 funciones; 14 se pueden llamar sin sesión; 22 no aparecen en el código (una es `order_money`, nueva del
+Resumen: 153 funciones; 14 se pueden llamar sin sesión; 22 no aparecen en el código (una es `order_money`, nueva del
 05/12, que todavía no tiene pantalla: no se cierra).
 
 ## Sin uso en el código (candidatas a cerrar)
@@ -36,6 +36,7 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `order_money` | Con sesión | sí | nueva (F3.3): estado de plata de una compra, solo dueños; espera la pantalla de detalle |
 | `owner_guest_set_scopes` | Con sesión | sí | 0 |
 | `owner_dashboard` | Con sesión | sí | Inicio del panel (dueño): números calculados en la base, F5.3 (`src/lib/data/supabase/dashboard.ts`) |
+| `bar_stats` | Con sesión | sí | Carta de la barra: crédito vendido y consumido y unidades por producto, F5.4; con los permisos de quien llama (RLS) (`src/lib/data/supabase/barStats.ts`) |
 | `batch_collected` | Con sesión | sí | Precios y entradas: lo cobrado por tanda (compras pagadas), F5.4; con los permisos de quien llama (RLS) (`src/lib/data/supabase/batchCollected.ts`) |
 | `buyers_page` | Con sesión | sí | Compradores: búsqueda de entradas en la base, F5.3; con los permisos de quien llama (RLS) (`src/lib/data/supabase/buyersPage.ts`) |
 | `sales_page` | Con sesión | sí | Ventas, Mis ventas y Ventas del equipo: la página, conteos y totales en la base, F5.3; corre con los permisos de quien llama (RLS) (`src/lib/data/supabase/salesPage.ts`) |

@@ -8,6 +8,7 @@
  *  - Cada barman cobra desde SU caja: la abre con el fondo que le dieron y la cierra contando la plata a ciegas
  *    (el servidor calcula lo esperado). Deshacer una venta pide motivo; pasados 5 minutos lo resuelve el encargado.
  */
+import { invalidate } from '@/lib/data/query';
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { remoteStore } from '@/lib/data/supabase/store';
@@ -489,7 +490,7 @@ export const bar = {
   },
   /** Dueño: marcar qué productos se cuentan y cuántas unidades gasta cada venta. */
   async setTracking(productId: string, track: boolean, units: number): Promise<Result> {
-    try { await rpc('set_bar_stock_tracking', { p_event: activeEventId, p_product: productId, p_track: track, p_units: units }, 10000, currentUser()); void remoteStore.sync(); return ok(undefined); }
+    try { await rpc('set_bar_stock_tracking', { p_event: activeEventId, p_product: productId, p_track: track, p_units: units }, 10000, currentUser()); void remoteStore.sync(); void invalidate('refs'); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   /** Dueño: todas las cajas de la noche con los números para detectar problemas. */

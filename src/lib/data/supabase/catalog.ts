@@ -86,7 +86,7 @@ async function done(r: Result<unknown[]>): Promise<Result> {
 async function rpc(fn: string, body: Record<string, unknown>, table = ''): Promise<Result> {
   const r = await post(fn, body, table);
   if (!r.ok) return r;
-  await remoteStore.sync();
+  await Promise.all([remoteStore.sync(), invalidate('refs')]);
   return ok(undefined);
 }
 
