@@ -1,5 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useSession } from '@/lib/data';
+import { asDB, useRefs } from '@/lib/data/refs';
 import { teamOf } from '@/lib/domain/reports';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -22,19 +23,23 @@ export function PageHeader({ title, description, children }: { title: string; de
 }
 
 /**
- * Alcance de datos del usuario actual (qué públicas puede ver).
+ * Alcance de datos del usuario actual (qué públicas puede ver), con los datos básicos de la fecha (F5.4).
  * Owner: todas · Organizador: su equipo + él · Pública: ella misma.
  * En producción este mismo recorte lo hace RLS en la base.
  */
 export function useScope(mode: 'default' | 'own' | 'team' = 'default'): { all: boolean; promoterIds: Set<string> } {
   const { user, can } = useSession();
-  const db = useDB();
-  if (!user) return { all: false, promoterIds: new Set() };
-  if (mode === 'own') return { all: false, promoterIds: new Set([user.id]) };
-  if (mode === 'team') return { all: false, promoterIds: new Set(teamOf(db, user.id)) };
-  if (can('sales.view_all')) return { all: true, promoterIds: new Set(db.promoters.map((p) => p.userId)) };
-  if (can('sales.view_team')) return { all: false, promoterIds: new Set([user.id, ...teamOf(db, user.id)]) };
-  return { all: false, promoterIds: new Set([user.id]) };
+  const refs = useRefs().data;
+  return useMemo(() => {
+    if (!user) return { all: false, promoterIds: new Set<string>() };
+    const db = refs ? asDB(refs) : null;
+    const team = (id: string) => (db ? teamOf(db, id) : []);
+    if (mode === 'own') return { all: false, promoterIds: new Set([user.id]) };
+    if (mode === 'team') return { all: false, promoterIds: new Set(team(user.id)) };
+    if (can('sales.view_all')) return { all: true, promoterIds: new Set((refs?.promoters ?? []).map((p) => p.userId)) };
+    if (can('sales.view_team')) return { all: false, promoterIds: new Set([user.id, ...team(user.id)]) };
+    return { all: false, promoterIds: new Set([user.id]) };
+  }, [user, can, refs, mode]);
 }
 
 export const nameOf = (db: { profiles: { id: string; name: string }[] }, id?: string) => db.profiles.find((p) => p.id === id)?.name ?? '—';

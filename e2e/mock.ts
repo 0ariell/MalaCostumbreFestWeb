@@ -85,7 +85,11 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
       if (sel?.startsWith('status,total,buyer_email')) { const s = orderStatus[Math.min(statusCalls++, orderStatus.length - 1)]; return json([{ status: s, total: 39000, buyer_email: user.email, pay_method: 'mp', short_code: 'MC-00001', reserved_until: null, transfer_reported_at: null, contract_total: null, balance_paid: 0, balance_due_at: null }]); }
       return json([ORDER]);
     }
-    if (table === 'tickets') return json(persona === 'cliente' || persona === 'owner' ? TICKETS : []);
+    if (table === 'tickets') {
+      const st = u.searchParams.get('status')?.replace(/^eq\./, '');
+      const rows = persona === 'cliente' || persona === 'owner' ? TICKETS : [];
+      return json(st ? rows.filter((t: any) => t.status === st) : rows);
+    }
     if (table === 'order_items') return json([{ order_id: ORDER.id, batch_id: BATCHES[0].id, ticket_type_id: TT[0].id, quantity: 2, unit_price: 18000, unit_fee: 1500 }]);
     if (table === 'promoters') return json(persona === 'rrpp' ? [{ user_id: user.id, event_id: EVENT, code: 'TOMI', slug: 'tomi', active: true, can_sell: true }] : []);
     if (table === 'profiles') return json([{ id: user.id, name: user.user_metadata.name, email: user.email, dni: user.user_metadata.dni }]);

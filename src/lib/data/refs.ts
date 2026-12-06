@@ -96,5 +96,6 @@ export const REFS_TABLES = ['events', 'ticket_types', 'batches', 'promoters', 'e
 
 /** Los datos básicos de la fecha (se guardan en el dispositivo: al volver al panel aparecen al instante). */
 export function useRefs(): QueryState<Refs> & { refetch: () => Promise<void> } {
-  return useQuery('refs', (signal) => fetchRefs(signal), { tables: REFS_TABLES, persist: true, fallbackMs: 60_000 });
+  // Vale 1 minuto al cambiar de sección: los cambios llegan por el canal en vivo (y de respaldo, cada minuto).
+  return useQuery('refs', (signal) => fetchRefs(signal), { tables: REFS_TABLES, persist: true, fallbackMs: 60_000, staleMs: 60_000 });
 }

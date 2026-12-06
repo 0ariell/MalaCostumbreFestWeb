@@ -1,16 +1,19 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { api, useDB, useSession } from '@/lib/data';
+import { api, useSession } from '@/lib/data';
+import { useRefs, type Refs } from '@/lib/data/refs';
+import { select } from '@/lib/data/client';
 import { sales } from '@/lib/data/supabase/sales';
-import type { Order } from '@/lib/domain/types';
+import { ok, type Order } from '@/lib/domain/types';
 import { useUrlParam } from '@/lib/hooks/navigation';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Badge, Empty, Field, Modal, Stat, StatGrid } from '@/components/ui/primitives';
 import { report, toast } from '@/components/ui/toast';
 import { Icon } from '@/components/ui/Icon';
+import { ErrorState } from '@/components/ui/DataState';
 
 import { Button } from '@/components/ui/Button';
-import { PageHeader, useScope, nameOf } from './shared';
+import { LoadError, PageHeader, SectionSkeleton, useScope, nameOf } from './shared';
 import { ConciliacionCard } from './Conciliacion';
 import { PendingTransfers } from './Transferencias';
 import { STATUS } from '@/lib/domain/status';
@@ -21,8 +24,14 @@ const PAGE = 30;
 /** Lo más que se lista en pantalla (el tope de la base); el resto, buscando o en el CSV. */
 const MAX_ROWS = 500;
 
+/** Espera los datos básicos de la fecha (F5.4: Ventas ya no lee el store de "toda la base"). */
 export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default' | 'own' | 'team' }) {
-  const db = useDB();
+  const refs = useRefs();
+  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  return <SalesList scopeMode={scopeMode} db={refs.data} />;
+}
+
+function SalesList({ scopeMode, db }: { scopeMode: 'default' | 'own' | 'team'; db: Refs }) {
   const scope = useScope(scopeMode);
   const { can } = useSession();
   // Búsqueda y filtros en la dirección: sobreviven a volver, recargar y se pueden compartir.
@@ -34,10 +43,9 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
   const [promoter, setPromoter] = useUrlParam('publica');
   const term = useDeferredValue(q);
   const [showFilters, setShowFilters] = useState(() => !!(type || promoter));
-  const [limit, setLimit] = useState(PAGE);
   const activeFilters = [type, promoter].filter(Boolean).length;
 
-  // La página la arma la base (`sales_page`, F5.3); mientras llega, o si falla, se calcula como antes con lo cargado.
+  // La página la arma la base (`sales_page`, F5.3). Si falla, se avisa con Reintentar.
   const filters: SalesFilters = useMemo(() => ({
     promoters: scope.all ? null : [...scope.promoterIds].sort(),
     status: (['confirmadas', 'pendientes', 'anuladas'].includes(status) ? status : '') as SalesStatus,
@@ -52,56 +60,31 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
     { tables: ['orders'], fallbackMs: 30_000 });
   const { refetch } = server;
   useEffect(() => { if (want > PAGE) void refetch(); }, [want, refetch]);
-  // Mientras llega la respuesta de un filtro nuevo se sigue mostrando la última de la base (sin saltar al cálculo local).
+  // Mientras llega la respuesta de un filtro nuevo se sigue mostrando la última de la base.
   const last = useRef<SalesPage | undefined>(undefined);
   useEffect(() => { if (server.data) last.current = server.data; else if (server.error) last.current = undefined; }, [server.data, server.error]);
   const srv = server.data ?? (server.loading ? last.current : undefined);
   const moreBusy = !!server.data && server.loading && server.data.rows.length < want;
   function loadMore() {
-    if (!server.data) { setLimit((l) => l + PAGE); return; }
+    if (!server.data) return;
     setSize({ key: fkey, n: Math.min(MAX_ROWS, want + PAGE) });
   }
 
-  const visible = useMemo(
-    () => db.orders.filter((o) => scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId))),
-    [db, scope],
-  );
-  const local = useMemo(() => {
-    const counts = { confirmadas: 0, pendientes: 0, anuladas: 0 };
-    for (const o of visible) counts[STATUS_GROUP[o.status]]++;
-    const rows = visible
-      .filter((o) => (status ? STATUS_GROUP[o.status] === status : o.status !== 'pendiente' || owner))
-      .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
-      .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
-      .filter((o) => !term.trim() || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.trim().toLowerCase()))
-      .slice()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    // Los números de arriba son del total que ves según tus permisos: no cambian al buscar ni al filtrar.
-    const paidRows = visible.filter((o) => o.status === 'pagada');
-    const paid = {
-      count: paidRows.length,
-      gross: paidRows.reduce((a, o) => a + o.total + (o.balancePaid ?? 0), 0),
-      mp: paidRows.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0),
-      transfer: paidRows.reduce((a, o) => a + (o.payMethod === 'transferencia' ? o.total : 0) + (o.balancePayMethod === 'transferencia' ? o.balancePaid ?? 0 : 0), 0),
-      cash: paidRows.filter((o) => o.balancePayMethod === 'efectivo').reduce((a, o) => a + (o.balancePaid ?? 0), 0),
-    };
-    return { counts, rows, paid };
-  }, [visible, status, owner, type, promoter, term]);
-  const counts = srv?.counts ?? local.counts;
-  const paid = srv?.paid ?? local.paid;
-  const matching = srv ? srv.matching : local.rows.length;
-  const shown = srv ? srv.rows : local.rows.slice(0, limit);
+  const ZERO = { counts: { confirmadas: 0, pendientes: 0, anuladas: 0 }, paid: { count: 0, gross: 0, mp: 0, transfer: 0, cash: 0 } };
+  const counts = srv?.counts ?? ZERO.counts;
+  const paid = srv?.paid ?? ZERO.paid;
+  const matching = srv?.matching ?? 0;
+  const shown = srv?.rows ?? [];
   const capped = !!srv && shown.length >= MAX_ROWS && matching > shown.length;
-  const hasMore = srv ? !!server.data && !capped && matching > shown.length : local.rows.length > limit;
+  const hasMore = !!server.data && !capped && matching > shown.length;
   const [exporting, setExporting] = useState(false);
   const typeName = (id: string) => db.ticketTypes.find((t) => t.id === id)?.name ?? '';
 
   async function exportCsv() {
     setExporting(true);
-    const all = server.data ? await allSales(filters) : null;
-    setExporting(false);
-    if (all && !all.ok) { toast(all.error, 'bad'); return; }
-    const rows = all?.ok ? all.value : local.rows;
+    const all = await allSales(filters).finally(() => setExporting(false));
+    if (!all.ok) { toast(all.error, 'bad'); return; }
+    const rows = all.value;
     downloadCsv('ventas-mala-costumbre.csv', [
       ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Medio de pago', 'Primer cobro', 'Valor completo', 'Saldo cobrado', 'Saldo pendiente', 'Estado'],
       ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.payMethod ?? 'mp', o.total, o.contractTotal??o.total, o.balancePaid??0, Math.max(0,(o.contractTotal??o.total)-o.total-(o.balancePaid??0)), o.status]),
@@ -124,7 +107,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
 
       <div role="group" aria-label="Estado" className="mt-6 flex flex-wrap gap-2">
         {([['', 'Todas'], ['confirmadas', 'Confirmadas'], ['pendientes', 'Pendientes'], ['anuladas', 'Anuladas y devueltas']] as const).map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={status === k} onClick={() => { setStatus(k); setLimit(PAGE); }}
+          <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}
             className={`min-h-11 cursor-pointer rounded-full px-4 text-[14px] font-semibold transition-colors ${status === k ? 'bg-chrome text-black' : 'text-muted ring-1 ring-line-strong hover:text-ink'}`}>
             {label}{k && <span className="num ml-1.5 opacity-70">{counts[k]}</span>}
           </button>
@@ -135,7 +118,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar</span>
           <Icon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
-          <input id="vt-q" className="input pl-10" placeholder="Nombre, DNI o mail…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
+          <input id="vt-q" className="input pl-10" placeholder="Nombre, DNI o mail…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <Button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
           <Icon name="filter" size={18} />Filtros{activeFilters ? ` (${activeFilters})` : ''}
@@ -158,7 +141,9 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
       )}
 
       <p className="mt-4 mb-1 text-sm text-muted">{matching} {matching === 1 ? 'compra' : 'compras'}</p>
-      {shown.length ? (
+      {!srv && server.error ? <LoadError message={server.error} retry={() => void server.refetch()} />
+      : !srv ? <SectionSkeleton label="Cargando las ventas…" />
+      : shown.length ? (
         <ul className="border-t border-line">
           <li aria-hidden className="hidden gap-x-4 border-b border-line py-2 text-[12px] font-semibold tracking-wide text-faint uppercase md:grid md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_10rem]">
             <span>Fecha</span><span>Comprador</span><span>Entradas</span><span>Pública</span><span className="text-right">Monto</span>
@@ -185,7 +170,7 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
       )}
       {capped && <p className="mt-4 text-center text-sm text-muted">Se ven las {MAX_ROWS} más nuevas. Para ver todas, buscá o exportá el CSV.</p>}
       {owner && <ConciliacionCard />}
-      <OrderModal key={open?.id ?? 'closed'} order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
+      <OrderModal key={open?.id ?? 'closed'} order={open ? shown.find((o) => o.id === open.id) ?? open : null} owner={owner} db={db} typeName={typeName} onClose={() => setOpen(null)} />
     </>
   );
 }
@@ -211,15 +196,21 @@ function StatusBadge({ o }: { o: Order }) {
  * pendiente → confirmar o rechazar la transferencia, o cancelar; confirmada → devolver por MP,
  * anular avisando que ya se devolvió a mano, o anular sin devolver. Todo pide confirmación.
  */
-function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | null; owner: boolean; typeName: (id: string) => string; onClose: () => void }) {
-  const db = useDB();
+function OrderModal({ order: o, owner, db, typeName, onClose }: { order: Order | null; owner: boolean; db: Refs; typeName: (id: string) => string; onClose: () => void }) {
+  // ¿Ya entró alguien con esta compra? Se pregunta a la base solo por esta compra (la base igual lo controla al anular).
+  const usedQ = useQuery(o && owner ? `compra-usada|${o.id}` : null, async (signal) => {
+    const r = await select<{ id: string }>('tickets', `select=id&order_id=eq.${o!.id}&status=eq.usada`, { size: 1 }, { signal });
+    return r.ok ? ok(r.value.rows.length > 0) : r;
+  }, { tables: ['tickets', 'checkins'] });
   const [busy, setBusy] = useState('');
   const [armed, setArmed] = useState('');
   const [note, setNote] = useState('');          // motivo de anulación o cancelación
   const [receipt, setReceipt] = useState('');    // comprobante del saldo cobrado
   const [balanceMethod, setBalanceMethod] = useState<'efectivo'|'transferencia'>('transferencia');
   if (!o) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
-  const used = db.tickets.some((t) => t.orderId === o.id && t.status === 'usada');
+  const used = usedQ.data === true;
+  // Hasta saber si ya entraron (respuesta nueva, no la guardada), no se ofrece anular ni devolver.
+  const checkingUse = owner && o.status === 'pagada' && (usedQ.loading || usedQ.data === undefined) && !usedQ.error;
   const method = o.payMethod ?? (o.total ? 'mp' : 'gratis');
   const paid = o.total > 0;
 
@@ -259,6 +250,10 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           {o.status === 'pagada' && used ? (
             <p className="text-sm text-warn-ink">Alguien ya entró con esta compra: no se puede anular.</p>
+          ) : checkingUse ? (
+            <p className="text-sm text-muted">Revisando si ya entraron con esta compra…</p>
+          ) : o.status === 'pagada' && usedQ.error ? (
+            <ErrorState title="No pudimos revisar si ya entraron." message={usedQ.error} retry={() => void usedQ.refetch()} />
           ) : (
             <>
               <Field label="Motivo (opcional)" hint="Queda en el historial. Ej. compra de prueba." clear={() => setNote('')}><input id="void-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
