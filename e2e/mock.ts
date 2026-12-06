@@ -72,6 +72,8 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
         paid: { count: paid.length, gross: paid.reduce((a: number, o: any) => a + o.total + (o.balance_paid ?? 0), 0), mp: paid.filter((o: any) => (o.pay_method ?? 'mp') === 'mp').reduce((a: number, o: any) => a + o.total, 0), transfer: 0, cash: 0 },
         matching: rows.length, rows, next: null });
     }
+    // Cobrado por tanda (F5.4): la compra de ejemplo, si está paga.
+    if (p === '/rest/v1/rpc/batch_collected') return json(ORDER.status === 'pagada' ? { [BATCHES[0].id]: 2 * 18000 } : {});
     // Compradores en la base (F5.3): las entradas de ejemplo, filtradas como la función.
     if (p === '/rest/v1/rpc/buyers_page') {
       const b = req.postDataJSON?.() ?? {};

@@ -7,6 +7,7 @@
 import { activeEventId } from '@/config/supabase';
 import { request } from '@/lib/data/client';
 import { remoteStore } from './store';
+import { invalidate } from '@/lib/data/query';
 import { accounts } from './accounts';
 import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
@@ -77,7 +78,8 @@ const inList = (ids: string[]) => `in.(${ids.filter((x) => /^[0-9a-zA-Z-]+$/.tes
 async function done(r: Result<unknown[]>): Promise<Result> {
   if (!r.ok) return r;
   // Solo lo que cambió (no toda la base): ahorra tráfico de Supabase.
-  await remoteStore.sync();
+  // Y los datos básicos compartidos (F5.4), que leen las secciones que ya no usan "toda la base".
+  await Promise.all([remoteStore.sync(), invalidate('refs')]);
   return ok(undefined);
 }
 

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { api, useDB } from '@/lib/data';
+import { api } from '@/lib/data';
+import { useRefs, asDB } from '@/lib/data/refs';
+import { useQuery } from '@/lib/data/query';
+import { batchCollected } from '@/lib/data/supabase/batchCollected';
 import { batchesOf, batchState, typesSorted, typeState, unitCredit, type TypeState } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import type { Batch, DB, TicketType } from '@/lib/domain/types';
@@ -9,7 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { report } from '@/components/ui/toast';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { useConfirm, useConfirmDelete } from '@/components/ui/useConfirm';
-import { PageHeader } from './shared';
+import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { Segmented } from '../Charts';
 import { Menu, type MenuItem } from './entradas/Menu';
@@ -30,7 +33,14 @@ const FILTER_OF: Partial<Record<TypeState, Filter>> = { en_venta: 'en_venta', ag
  * Lo que más se toca (precio y cupo) se cambia ahí mismo; el resto, en una sola hoja por entrada o por tanda.
  */
 export default function Entradas() {
-  const db = useDB();
+  const refs = useRefs();
+  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  return <TypesList db={asDB(refs.data)} />;
+}
+
+function TypesList({ db }: { db: DB }) {
+  // Lo cobrado por tanda lo suma la base (F5.4); mientras llega, o si falla, esa línea no se muestra.
+  const collected = useQuery('cobrado-tandas', (signal) => batchCollected(signal), { tables: ['orders', 'order_items'], fallbackMs: 60_000, staleMs: 30_000 });
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [ordering, setOrdering] = useState(false);
   // Las casillas para elegir varias aparecen solo al pedirlo: el resto del tiempo cada fila queda limpia.
@@ -80,7 +90,7 @@ export default function Entradas() {
   const firstTable = tables[0]?.id;
   const typeOf = (id: string) => db.ticketTypes.find((t) => t.id === id);
   const sheetType = sheet && sheet.kind !== 'new' ? typeOf(sheet.typeId) : undefined;
-  const ctx = { db, confirm, confirmDelete, setSheet, selecting, sel };
+  const ctx = { db, collected: collected.data, confirm, confirmDelete, setSheet, selecting, sel };
 
   return (
     <>
@@ -119,7 +129,7 @@ export default function Entradas() {
             ? (t.id === firstTable ? <TableGroup key="mesas" types={tables} ctx={ctx} /> : null)
             : <TypeCard key={t.id} type={t} ctx={ctx} />)}
         </>}
-        {showArchived && archived.length > 0 && <Archived types={archived} onHide={() => setShowArchived(false)} />}
+        {showArchived && archived.length > 0 && <Archived db={db} types={archived} onHide={() => setShowArchived(false)} />}
       </div>
       <BulkBar sel={sel} noun="entradas">
         <Button size="sm" variant="secondary" className="max-sm:hidden" loading={bulkBusy} onClick={() => bulk('mostrar')}>Mostrar</Button>
@@ -145,7 +155,7 @@ export default function Entradas() {
   );
 }
 
-interface Ctx { db: DB; confirm: Confirm; confirmDelete: ConfirmDelete; setSheet: (s: Sheet) => void; selecting: boolean; sel: ReturnType<typeof useSelection> }
+interface Ctx { db: DB; collected?: Record<string, number>; confirm: Confirm; confirmDelete: ConfirmDelete; setSheet: (s: Sheet) => void; selecting: boolean; sel: ReturnType<typeof useSelection> }
 
 /** Plan 14: lugares cargados por sector contra el tope de cada uno, en una línea. Cuentan personas (una mesa de 10 son 10). */
 function SectorLine({ db }: { db: DB }) {
@@ -283,7 +293,7 @@ function TypeCard({ type, ctx }: { type: TicketType; ctx: Ctx }) {
       </header>
       {batches.length > 0 ? (
         <ul className="tt-rows" aria-label={`Tandas de ${type.name}`}>
-          {batches.map((b) => <BatchRow key={b.id} type={type} batch={b} state={batchState(db, b)} solo={batches.length === 1} selling={selling} collected={collectedOf(db, b.id)} onEdit={() => ctx.setSheet({ kind: 'batch', typeId: type.id, batchId: b.id })} />)}
+          {batches.map((b) => <BatchRow key={b.id} type={type} batch={b} state={batchState(db, b)} solo={batches.length === 1} selling={selling} collected={ctx.collected?.[b.id]} onEdit={() => ctx.setSheet({ kind: 'batch', typeId: type.id, batchId: b.id })} />)}
         </ul>
       ) : (
         <div className="tt-empty-row">
@@ -295,18 +305,13 @@ function TypeCard({ type, ctx }: { type: TicketType; ctx: Ctx }) {
   );
 }
 
-/** Lo realmente cobrado de una tanda: sale de las compras pagadas, no de vendidas × precio (hay regalos y premios). */
-function collectedOf(db: DB, batchId: string) {
-  return db.orders.filter((o) => o.status === 'pagada').reduce((a, o) => a + o.items.filter((i) => i.batchId === batchId).reduce((x, i) => x + i.quantity * i.unitPrice, 0), 0);
-}
-
 const BATCH_WORD = { activa: 'En venta', agotada: 'Agotada', proxima: 'Próxima', cerrada: 'Cerrada' } as const;
 
 /**
  * Una tanda en una fila: nombre (si hay varias) y estado, precio grande y vendidas/cupo con su barra.
  * Tocar el precio o el cupo abre ahí mismo un editor chico. El lápiz abre la hoja con todo.
  */
-function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { type: TicketType; batch: Batch; state: ReturnType<typeof batchState>; solo: boolean; selling: boolean; collected: number; onEdit: () => void }) {
+function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { type: TicketType; batch: Batch; state: ReturnType<typeof batchState>; solo: boolean; selling: boolean; collected?: number; onEdit: () => void }) {
   const name = solo ? type.name : batch.name;
   const live = state === 'activa';
   const word = BATCH_WORD[state];
@@ -327,7 +332,7 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
       <span className="tt-quota">
         <span className="tt-quota-text">
           <span className="num"><b className="text-ink">{batch.sold}</b>/{batch.quota} vendidas{batch.reserved > 0 && <span className="text-faint"> · {batch.reserved} reservadas</span>}</span>
-          {!batch.free && collected > 0 && <span className="num max-sm:hidden">{money(collected)}</span>}
+          {!batch.free && (collected ?? 0) > 0 && <span className="num max-sm:hidden">{money(collected ?? 0)}</span>}
         </span>
         <Progress value={batch.sold} max={batch.quota} tone={live && selling ? 'vio' : 'chrome'} label={`${batch.sold} de ${batch.quota} vendidas`} />
       </span>
@@ -484,8 +489,7 @@ function OrderEditor({ types, onDone }: { types: TicketType[]; onDone: () => voi
 }
 
 /** Entradas archivadas: con historial intacto y nombre liberado. Se abren desde el menú "⋯" del encabezado. */
-function Archived({ types, onHide }: { types: TicketType[]; onHide: () => void }) {
-  const db = useDB();
+function Archived({ db, types, onHide }: { db: DB; types: TicketType[]; onHide: () => void }) {
   const sel = useSelection(types.map((t) => t.id));
   async function restore(t: TicketType) {
     report(await api.restoreTicketType(t.id), `${t.name} recuperada. Queda oculta: mostrala cuando quieras.`);
