@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api, useDB } from '@/lib/data';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/data';
+import { asDB, useRefs } from '@/lib/data/refs';
 import { sales, type Board, type BoardRow, type Goal } from '@/lib/data/supabase/sales';
 import { catalog } from '@/lib/data/supabase/catalog';
 import type { DB, Profile } from '@/lib/domain/types';
@@ -26,7 +27,9 @@ import { GoalTrack, goalCount, goalLine, milestonesFor, useBoard, useGoals } fro
 export default function Publicas() {
   const { board, error, reload } = useBoard();
   const { goals, error: goalsError, reload: reloadGoals } = useGoals();
-  const db = useDB();
+  // Nombres, entradas y públicas salen de los datos básicos compartidos (F5.4), no de "toda la base".
+  const refs = useRefs();
+  const db = useMemo(() => (refs.data ? asDB(refs.data) : null), [refs.data]);
   const [paying, setPaying] = useState<BoardRow | null>(null);
 
   function exportCsv() {
@@ -44,7 +47,8 @@ export default function Publicas() {
   );
   // Si ya hay datos y falla una actualización, se sigue mostrando lo último con un aviso (no se cierra un pago a medias).
   if (error && !board) return <>{header}<ErrorState message={error} retry={reload} /></>;
-  if (!board) return <>{header}<SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-24 rounded-[var(--radius-box)]" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</SkeletonGroup></>;
+  if (refs.error && !db) return <>{header}<ErrorState message={refs.error} retry={() => void refs.refetch()} /></>;
+  if (!board || !db) return <>{header}<SkeletonGroup className="flex flex-col gap-3"><Skeleton className="h-24 rounded-[var(--radius-box)]" />{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</SkeletonGroup></>;
 
   const sum = (k: keyof BoardRow) => board.rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
   // Solo lo que realmente se debe: un saldo a favor de una pública no compensa lo que se le debe a otra.
@@ -69,7 +73,7 @@ export default function Publicas() {
 
           {goalsError ? <ErrorState title="No pudimos cargar los objetivos." message={goalsError} retry={reloadGoals} /> : <GoalsProgress board={board} goals={goals} />}
           <Ranking board={board} onPay={setPaying} />
-          {!goalsError && <GoalsSettings goals={goals} board={board} onChange={refresh} />}
+          {!goalsError && <GoalsSettings db={db} goals={goals} board={board} onChange={refresh} />}
         </div>
       )}
       <PayModal reload={reload} row={paying ? board.rows.find((r) => r.promoterId === paying.promoterId) ?? null : null} onClose={() => setPaying(null)} onDone={() => { setPaying(null); void reload(); }} />
@@ -166,8 +170,7 @@ function Ranking({ board, onPay }: { board: Board; onPay: (r: BoardRow) => void 
 }
 
 /** Configuración de objetivos: la lista, el alta y las dos reglas. Abierta si todavía no hay ninguno. */
-function GoalsSettings({ goals, board, onChange }: { goals: Goal[] | null; board: Board; onChange: () => void }) {
-  const db = useDB();
+function GoalsSettings({ db, goals, board, onChange }: { db: DB; goals: Goal[] | null; board: Board; onChange: () => void }) {
   const [f, setF] = useState({ minCount: 10, reward: 20000, promoterId: '', rewardTicketTypeId: '', rewardQuantity: 1 });
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Record<string, string> | null>(null);

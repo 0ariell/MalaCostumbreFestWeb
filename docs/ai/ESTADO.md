@@ -77,7 +77,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [ ] F5.4 (06/12) Secciones sin "toda la base", de a una. Inicio: datos básicos compartidos (`useRefs`, con la carta
   de la barra) + `owner_dashboard`; sin cálculo local (si falla, Reintentar); transferencias por `sales_page`; "pagadas
   sin entrada" solo por la alarma `owner_health`. Ventas (y Mis ventas, equipo): solo `sales_page`. Compradores:
-  `buyers_page` + bloqueados aparte. Entradas: `batch_collected`. Siguen: Públicas, Barra, resto.
+  `buyers_page` + bloqueados aparte. Entradas: `batch_collected`. Públicas: datos básicos. Siguen: Barra, resto.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

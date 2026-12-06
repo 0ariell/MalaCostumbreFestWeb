@@ -9,6 +9,8 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-06 (F5.4 Públicas): nombres, entradas de premio y permisos de venta salen de los datos básicos compartidos
+  (la liquidación ya venía de `promoter_board`). Solo web. Riesgo: bajo. Volver atrás: revertir el commit.
 - 2026-12-06 (F5.4 Precios y entradas): función nueva `batch_collected` (solo lee, con los permisos de quien llama)
   y la sección la usa para lo cobrado por tanda; el resto sale de los datos básicos compartidos. Al guardar algo del
   catálogo también se refrescan esos datos. Riesgo: bajo. Volver atrás: revertir el commit y
