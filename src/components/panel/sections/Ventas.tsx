@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { sales } from '@/lib/data/supabase/sales';
 import type { Order } from '@/lib/domain/types';
@@ -6,7 +6,7 @@ import { useUrlParam } from '@/lib/hooks/navigation';
 import { dateTime, money } from '@/lib/domain/money';
 import { downloadCsv } from '@/lib/csv';
 import { Badge, Empty, Field, Modal, Stat, StatGrid } from '@/components/ui/primitives';
-import { report } from '@/components/ui/toast';
+import { report, toast } from '@/components/ui/toast';
 import { Icon } from '@/components/ui/Icon';
 
 import { Button } from '@/components/ui/Button';
@@ -14,8 +14,12 @@ import { PageHeader, useScope, nameOf } from './shared';
 import { ConciliacionCard } from './Conciliacion';
 import { PendingTransfers } from './Transferencias';
 import { STATUS } from '@/lib/domain/status';
+import { invalidate, useQuery } from '@/lib/data/query';
+import { allSales, salesPage, type SalesFilters, type SalesPage, type SalesStatus } from '@/lib/data/supabase/salesPage';
 
 const PAGE = 30;
+/** Lo más que se lista en pantalla (el tope de la base); el resto, buscando o en el CSV. */
+const MAX_ROWS = 500;
 
 export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default' | 'own' | 'team' }) {
   const db = useDB();
@@ -33,24 +37,71 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
   const [limit, setLimit] = useState(PAGE);
   const activeFilters = [type, promoter].filter(Boolean).length;
 
+  // La página la arma la base (`sales_page`, F5.3); mientras llega, o si falla, se calcula como antes con lo cargado.
+  const filters: SalesFilters = useMemo(() => ({
+    promoters: scope.all ? null : [...scope.promoterIds].sort(),
+    status: (['confirmadas', 'pendientes', 'anuladas'].includes(status) ? status : '') as SalesStatus,
+    owner, type, promoter, q: term,
+  }), [scope, status, owner, type, promoter, term]);
+  const fkey = JSON.stringify(filters);
+  // Una sola consulta que se mantiene al día sola (cambios en vivo) y cubre todo lo que se ve: "Ver más" la agranda de a
+  // 30, hasta 500 (más que eso, en el CSV). Al cambiar un filtro vuelve a 30.
+  const [size, setSize] = useState({ key: fkey, n: PAGE });
+  const want = size.key === fkey ? size.n : PAGE;
+  const server = useQuery(`ventas|${fkey}`, (signal) => salesPage(filters, want, null, signal),
+    { tables: ['orders'], fallbackMs: 30_000 });
+  const { refetch } = server;
+  useEffect(() => { if (want > PAGE) void refetch(); }, [want, refetch]);
+  // Mientras llega la respuesta de un filtro nuevo se sigue mostrando la última de la base (sin saltar al cálculo local).
+  const last = useRef<SalesPage | undefined>(undefined);
+  useEffect(() => { if (server.data) last.current = server.data; else if (server.error) last.current = undefined; }, [server.data, server.error]);
+  const srv = server.data ?? (server.loading ? last.current : undefined);
+  const moreBusy = !!server.data && server.loading && server.data.rows.length < want;
+  function loadMore() {
+    if (!server.data) { setLimit((l) => l + PAGE); return; }
+    setSize({ key: fkey, n: Math.min(MAX_ROWS, want + PAGE) });
+  }
+
   const visible = useMemo(
     () => db.orders.filter((o) => scope.all || (o.promoterId && scope.promoterIds.has(o.promoterId))),
     [db, scope],
   );
-  const counts = { confirmadas: 0, pendientes: 0, anuladas: 0 };
-  for (const o of visible) counts[STATUS_GROUP[o.status]]++;
-  const rows = visible
-    .filter((o) => (status ? STATUS_GROUP[o.status] === status : o.status !== 'pendiente' || owner))
-    .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
-    .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
-    .filter((o) => !term || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.toLowerCase()))
-    .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // Los números de arriba son del total que ves según tus permisos: no cambian al buscar ni al filtrar.
-  const paid = visible.filter((o) => o.status === 'pagada');
+  const local = useMemo(() => {
+    const counts = { confirmadas: 0, pendientes: 0, anuladas: 0 };
+    for (const o of visible) counts[STATUS_GROUP[o.status]]++;
+    const rows = visible
+      .filter((o) => (status ? STATUS_GROUP[o.status] === status : o.status !== 'pendiente' || owner))
+      .filter((o) => !type || o.items.some((i) => i.ticketTypeId === type))
+      .filter((o) => !promoter || (promoter === '-' ? !o.promoterId : o.promoterId === promoter))
+      .filter((o) => !term.trim() || `${o.buyerName} ${o.buyerDni} ${o.buyerEmail} ${o.id}`.toLowerCase().includes(term.trim().toLowerCase()))
+      .slice()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Los números de arriba son del total que ves según tus permisos: no cambian al buscar ni al filtrar.
+    const paidRows = visible.filter((o) => o.status === 'pagada');
+    const paid = {
+      count: paidRows.length,
+      gross: paidRows.reduce((a, o) => a + o.total + (o.balancePaid ?? 0), 0),
+      mp: paidRows.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0),
+      transfer: paidRows.reduce((a, o) => a + (o.payMethod === 'transferencia' ? o.total : 0) + (o.balancePayMethod === 'transferencia' ? o.balancePaid ?? 0 : 0), 0),
+      cash: paidRows.filter((o) => o.balancePayMethod === 'efectivo').reduce((a, o) => a + (o.balancePaid ?? 0), 0),
+    };
+    return { counts, rows, paid };
+  }, [visible, status, owner, type, promoter, term]);
+  const counts = srv?.counts ?? local.counts;
+  const paid = srv?.paid ?? local.paid;
+  const matching = srv ? srv.matching : local.rows.length;
+  const shown = srv ? srv.rows : local.rows.slice(0, limit);
+  const capped = !!srv && shown.length >= MAX_ROWS && matching > shown.length;
+  const hasMore = srv ? !!server.data && !capped && matching > shown.length : local.rows.length > limit;
+  const [exporting, setExporting] = useState(false);
   const typeName = (id: string) => db.ticketTypes.find((t) => t.id === id)?.name ?? '';
 
-  function exportCsv() {
+  async function exportCsv() {
+    setExporting(true);
+    const all = server.data ? await allSales(filters) : null;
+    setExporting(false);
+    if (all && !all.ok) { toast(all.error, 'bad'); return; }
+    const rows = all?.ok ? all.value : local.rows;
     downloadCsv('ventas-mala-costumbre.csv', [
       ['Fecha', 'Orden', 'Comprador', 'DNI', 'Mail', 'Entradas', 'Pública', 'Medio de pago', 'Primer cobro', 'Valor completo', 'Saldo cobrado', 'Saldo pendiente', 'Estado'],
       ...rows.map((o) => [dateTime(o.createdAt), o.id, o.buyerName, o.buyerDni, o.buyerEmail, o.items.map((i) => `${i.quantity}x ${typeName(i.ticketTypeId)}`).join(' + '), nameOf(db, o.promoterId), o.payMethod ?? 'mp', o.total, o.contractTotal??o.total, o.balancePaid??0, Math.max(0,(o.contractTotal??o.total)-o.total-(o.balancePaid??0)), o.status]),
@@ -60,15 +111,15 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
   return (
     <>
       <PageHeader title={scopeMode === 'own' ? 'Mis ventas' : scopeMode === 'team' ? 'Ventas de mi equipo' : scope.all ? 'Todas las ventas' : scope.promoterIds.size > 1 ? 'Ventas de tu equipo' : 'Tus ventas'}>
-        <Button size="sm" onClick={exportCsv}>Exportar CSV</Button>
+        <Button size="sm" loading={exporting} onClick={() => void exportCsv()}>Exportar CSV</Button>
       </PageHeader>
       {owner && <PendingTransfers />}
       <StatGrid>
-        <Stat label="Compras" value={paid.length} />
-        <Stat label="Recaudado" value={money(paid.reduce((a, o) => a + o.total + (o.balancePaid??0), 0))} />
-        <Stat label="Mercado Pago" value={money(paid.filter((o) => (o.payMethod ?? 'mp') === 'mp').reduce((a, o) => a + o.total, 0))} />
-        <Stat label="Transferencia" value={money(paid.reduce((a,o) => a+(o.payMethod==='transferencia' ? o.total : 0)+(o.balancePayMethod==='transferencia' ? o.balancePaid??0 : 0),0))} />
-        <Stat label="Saldos en efectivo" value={money(paid.filter((o) => o.balancePayMethod==='efectivo').reduce((a,o) => a+(o.balancePaid??0),0))} />
+        <Stat label="Compras" value={paid.count} />
+        <Stat label="Recaudado" value={money(paid.gross)} />
+        <Stat label="Mercado Pago" value={money(paid.mp)} />
+        <Stat label="Transferencia" value={money(paid.transfer)} />
+        <Stat label="Saldos en efectivo" value={money(paid.cash)} />
       </StatGrid>
 
       <div role="group" aria-label="Estado" className="mt-6 flex flex-wrap gap-2">
@@ -106,13 +157,13 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
         </div>
       )}
 
-      <p className="mt-4 mb-1 text-sm text-muted">{rows.length} {rows.length === 1 ? 'compra' : 'compras'}</p>
-      {rows.length ? (
+      <p className="mt-4 mb-1 text-sm text-muted">{matching} {matching === 1 ? 'compra' : 'compras'}</p>
+      {shown.length ? (
         <ul className="border-t border-line">
           <li aria-hidden className="hidden gap-x-4 border-b border-line py-2 text-[12px] font-semibold tracking-wide text-faint uppercase md:grid md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_10rem]">
             <span>Fecha</span><span>Comprador</span><span>Entradas</span><span>Pública</span><span className="text-right">Monto</span>
           </li>
-          {rows.slice(0, limit).map((o) => (
+          {shown.map((o) => (
             <li key={o.id} className="border-b border-line">
               <button type="button" onClick={() => setOpen(o)} aria-label={`Ver compra de ${o.buyerName}`}
                 className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-3 text-left hover:bg-surface-2/60 md:grid-cols-[9rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_10rem] md:items-center">
@@ -129,9 +180,10 @@ export default function Ventas({ scopeMode = 'default' }: { scopeMode?: 'default
           ))}
         </ul>
       ) : <Empty>No hay ventas con esos filtros.</Empty>}
-      {rows.length > limit && (
-        <div className="mt-4 text-center"><Button onClick={() => setLimit((l) => l + PAGE)}>Ver {Math.min(PAGE, rows.length - limit)} más</Button></div>
+      {hasMore && (
+        <div className="mt-4 text-center"><Button loading={moreBusy} onClick={loadMore}>Ver {Math.min(PAGE, matching - shown.length)} más</Button></div>
       )}
+      {capped && <p className="mt-4 text-center text-sm text-muted">Se ven las {MAX_ROWS} más nuevas. Para ver todas, buscá o exportá el CSV.</p>}
       {owner && <ConciliacionCard />}
       <OrderModal key={open?.id ?? 'closed'} order={open ? db.orders.find((o) => o.id === open.id) ?? open : null} owner={owner} typeName={typeName} onClose={() => setOpen(null)} />
     </>
@@ -176,7 +228,7 @@ function OrderModal({ order: o, owner, typeName, onClose }: { order: Order | nul
     setBusy(key);
     const r = await fn();
     setBusy(''); setArmed('');
-    if (report(r as never, msg)) { setNote(''); onClose(); }
+    if (report(r as never, msg)) { setNote(''); onClose(); void invalidate('ventas|'); }
   }
   const act = (key: string, label: string, confirmLabel: string, fn: () => Promise<never>, msg: string, tone: 'primary' | 'danger' | 'secondary' = 'secondary') => (
     <Button key={key} variant={armed === key ? (tone === 'primary' ? 'primary' : 'danger') : tone === 'primary' ? 'primary' : 'secondary'} loading={busy === key} disabled={!!busy && busy !== key}

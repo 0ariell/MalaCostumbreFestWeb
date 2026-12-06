@@ -9,6 +9,13 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-06 (F5.3 parte 2a): función nueva `sales_page` (migración `20261206120000_sales_page`, solo lectura, corre con
+  los permisos de quien llama: la regla de visibilidad de compras decide qué ve). Ventas, Mis ventas y Ventas del
+  equipo piden a la base la lista, los conteos y los totales; "Ver más" agranda la misma consulta hasta 500 (más, en el
+  CSV, que baja todo por páginas). Si falla, calcula como antes. Revisión Opus: 2 bloqueantes de la pantalla arreglados y
+  confirmados. Verificada en Vinicius (dueño: 114 pagadas, $50.000, igual a la cuenta a mano; una pública ve solo sus 5).
+  Riesgo: bajo (solo lee). Volver atrás: revertir el commit y
+  `drop function if exists public.sales_page(uuid, uuid[], text, boolean, uuid, text, text, timestamptz, uuid, integer);`.
 - 2026-12-06 (F5.3 parte 1): función nueva `owner_dashboard` (migración `20261205200000_owner_dashboard`, solo lectura,
   solo dueños) e Inicio la usa con `useQuery`; si falla, calcula como antes. Verificada en producción contra una cuenta
   a mano (Vinicius: 266 vendidas, 56 adentro, $50.000) y una pública recibe 42501. Base 100 % de pruebas; e2e 313/316

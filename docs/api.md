@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 149 funciones; 14 se pueden llamar sin sesión; 22 no aparecen en el código (una es `order_money`, nueva del
+Resumen: 150 funciones; 14 se pueden llamar sin sesión; 22 no aparecen en el código (una es `order_money`, nueva del
 05/12, que todavía no tiene pantalla: no se cierra).
 
 ## Sin uso en el código (candidatas a cerrar)
@@ -36,6 +36,7 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `order_money` | Con sesión | sí | nueva (F3.3): estado de plata de una compra, solo dueños; espera la pantalla de detalle |
 | `owner_guest_set_scopes` | Con sesión | sí | 0 |
 | `owner_dashboard` | Con sesión | sí | Inicio del panel (dueño): números calculados en la base, F5.3 (`src/lib/data/supabase/dashboard.ts`) |
+| `sales_page` | Con sesión | sí | Ventas, Mis ventas y Ventas del equipo: la página, conteos y totales en la base, F5.3; corre con los permisos de quien llama (RLS) (`src/lib/data/supabase/salesPage.ts`) |
 | `owner_health` | Con sesión | sí | Inicio del panel (dueño): "Para resolver" (`src/lib/data/supabase/health.ts`) |
 | `promoter_public` | Anónimo + Con sesión | sí | portada y checkout: "De parte de Juana" y aviso de código inválido (`usePromoterPublic.ts`, desde 01/12) |
 | `receive_cash` | Con sesión | sí | 0 |

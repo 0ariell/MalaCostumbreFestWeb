@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-05 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-06 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -76,8 +76,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   confirmados). Piloto: Escaneos. Las demás secciones pasan en F5.4.
 - [ ] F5.3 (05/12) Resúmenes del servidor. Parte 1: `owner_dashboard` en producción (mismas cuentas que `eventSummary`,
   adentro, por pública, ritmo por hora; solo dueños) e Inicio lo usa (si falla, calcula como antes). Revisión Opus sin
-  bloqueantes; verificado en producción con Vinicius (266 / 56 / $50.000) y pública rechazada. Faltan `sales_page`,
-  `buyers_page` y que Ventas, Compradores, Ranking y Analíticas los usen.
+  bloqueantes; verificado en producción con Vinicius (266 / 56 / $50.000) y pública rechazada. Parte 2a (06/12):
+  `sales_page` en producción (con los permisos de quien llama) y las 3 pantallas de Ventas la usan. Faltan
+  `buyers_page` (escrita y probada, sin aplicar) y que Compradores, Ranking y Analíticas pasen a la base.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
