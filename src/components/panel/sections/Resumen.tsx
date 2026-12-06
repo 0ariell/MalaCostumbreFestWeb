@@ -21,6 +21,8 @@ import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
 import { useOutsideSales } from '../useOutsideSales';
+import { useQuery } from '@/lib/data/query';
+import { ownerDashboard } from '@/lib/data/supabase/dashboard';
 import { ErrorState } from '@/components/ui/DataState';
 
 export default function Resumen() {
@@ -130,11 +132,16 @@ function OwnerOverview() {
   const db = useDB();
   const { user, can } = useSession();
   // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  const outside = useOutsideSales();
-  const s = eventSummary(db, outside.rows);
+  // Los números los calcula la base (F5.3). Si falla, se calculan acá como antes, con lo que ya está cargado.
+  const dash = useQuery('inicio', (signal) => ownerDashboard(signal), { tables: ['orders', 'tickets', 'outside_sales', 'wallets', 'checkins'], fallbackMs: 30_000 });
+  const fallback = !dash.data && !!dash.error;
+  const outside = useOutsideSales(fallback);
+  const local = eventSummary(db, outside.rows);
+  const s = dash.data ?? local;
   const f = featuresOf(db.settings);
-  const live = db.tickets.filter((t) => t.status !== 'anulada');
-  const inside = live.filter((t) => t.status === 'usada').length;
+  const liveCount = dash.data ? dash.data.people : db.tickets.filter((t) => t.status !== 'anulada').length;
+  const inside = dash.data ? dash.data.inside : db.tickets.filter((t) => t.status === 'usada').length;
+  const ready = !!dash.data || (fallback && outside.ready && !outside.error);
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
@@ -158,26 +165,26 @@ function OwnerOverview() {
         <SaleControl />
         {db.event.status === 'borrador' && <DraftReadiness />}
         <PendingTransfers compact />
-        {outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
+        {fallback && outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
 
         <section aria-label="Números" className={`overview-metrics${f.bar ? '' : ' no-bar'}`}>
           <a className="overview-revenue" href="/panel/ventas">
             <Star size={180} className="overview-revenue-star" />
             <div className="overview-metric-label"><span>Recaudado</span><Icon name="chevron" size={20} /></div>
-            <p className="overview-amount num">{outside.ready && !outside.error ? <CountUp id="recaudado" value={s.gross} format={(n) => money(Math.round(n))} /> : <span aria-label="Comprobando el total">…</span>}</p>
+            <p className="overview-amount num">{ready ? <CountUp id="recaudado" value={s.gross} format={(n) => money(Math.round(n))} /> : <span aria-label="Comprobando el total">…</span>}</p>
             <p className="overview-metric-note">{s.outsideGross ? `Incluye ${money(s.outsideGross)} de ventas por fuera` : 'De las compras pagadas'}</p>
-            {outside.ready && !outside.error && <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}{s.other > 0 && <span>Otro<strong>{money(s.other)}</strong></span>}</div>}
+            {ready && <div className="overview-payment-methods"><span>Mercado Pago<strong>{money(s.mp)}</strong></span><span>Transferencia<strong>{money(s.transfer)}</strong></span>{s.cash > 0 && <span>Efectivo<strong>{money(s.cash)}</strong></span>}{s.other > 0 && <span>Otro<strong>{money(s.other)}</strong></span>}</div>}
           </a>
           <a href="/panel/ventas" className="overview-capacity">
             <div className="overview-metric-label"><span>Entradas vendidas</span><Icon name="ticket" size={20} /></div>
-            <p className="overview-amount num"><CountUp id="aforo" value={s.people} /><span> / {s.capacity}</span></p>
+            <p className="overview-amount num">{ready ? <><CountUp id="aforo" value={s.people} /><span> / {s.capacity}</span></> : <span aria-label="Comprobando las entradas">…</span>}</p>
             <div className="overview-occupancy"><span>Aforo vendido</span><strong>{pct(s.people, s.capacity)}%</strong></div>
             <Progress value={s.people} max={s.capacity} tone="chrome" label={`${s.people} de ${s.capacity} vendidas`} thick />
-            <p className="overview-metric-note">{inside} adentro · {live.length - inside} por entrar</p>
+            <p className="overview-metric-note">{inside} adentro · {liveCount - inside} por entrar</p>
           </a>
           {f.bar && <a href="/panel/barra" className="overview-bar">
             <div className="overview-metric-label"><span>Saldo de barra vendido</span><Icon name="glass" size={20} /></div>
-            <p className="overview-amount num"><CountUp id="saldo-barra" value={s.barCreditSold} format={(n) => money(Math.round(n))} /></p>
+            <p className="overview-amount num">{ready ? <CountUp id="saldo-barra" value={s.barCreditSold} format={(n) => money(Math.round(n))} /> : <span aria-label="Comprobando el saldo">…</span>}</p>
             <p className="overview-metric-note">{money(s.barCreditUsed)} ya consumido</p>
             <span className="overview-card-link">Ver carta y ventas <Icon name="chevron" size={16} /></span>
           </a>}

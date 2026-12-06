@@ -74,12 +74,13 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   biblioteca): comparte pedidos, copia en IndexedDB por cuenta y fecha (`persist`), refresco por tablas en vivo,
   cancela si nadie mira, borra al cambiar de cuenta; 10 pruebas; revisión Opus (2 bloqueantes arreglados y
   confirmados). Piloto: Escaneos. Las demás secciones pasan en F5.4.
+- [ ] F5.3 (05/12) Resúmenes del servidor. Parte 1: `owner_dashboard` en producción (mismas cuentas que `eventSummary`,
+  adentro, por pública, ritmo por hora; solo dueños) e Inicio lo usa (si falla, calcula como antes). Revisión Opus sin
+  bloqueantes; verificado en producción con Vinicius (266 / 56 / $50.000) y pública rechazada. Faltan `sales_page`,
+  `buyers_page` y que Ventas, Compradores, Ranking y Analíticas los usen.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
-- [x] F2.7 (02/12) Línea base de migraciones (`00000000000000_baseline.sql`, las 150 viejas en `supabase/archivo/`);
-  `scripts/baseline.sh` la genera y comprueba que la base quede idéntica. Pruebas de base en ~9 s (82 grupos).
-- [x] F2.2 (02/12) Una sola tarea por minuto (`tick`): ~7.200 → 1.440 ejecuciones por día, fallas aisladas y contadas.
 
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |

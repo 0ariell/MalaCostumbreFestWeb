@@ -9,6 +9,11 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-06 (F5.3 parte 1): función nueva `owner_dashboard` (migración `20261205200000_owner_dashboard`, solo lectura,
+  solo dueños) e Inicio la usa con `useQuery`; si falla, calcula como antes. Verificada en producción contra una cuenta
+  a mano (Vinicius: 266 vendidas, 56 adentro, $50.000) y una pública recibe 42501. Base 100 % de pruebas; e2e 313/316
+  (intermitentes `editor-web` y `cuenta`, que pasa 6/6 al repetir). Riesgo: bajo (solo lee).
+  Volver atrás: revertir el commit y `drop function if exists public.owner_dashboard(uuid);`.
 - 2026-12-05 (F5.2): hook de consultas por pantalla (`src/lib/data/query.ts`) y Escaneos lo usa (vuelve a pedir
   cuando cambian sus tablas, cancela al salir). `useLiveRefresh` sin tablas ya no abre el canal. Solo web. e2e 311/316
   (intermitentes `editor-web` y `motion`, que pasa 6/6 al repetir); Escaneos 7/7 tras los últimos arreglos.

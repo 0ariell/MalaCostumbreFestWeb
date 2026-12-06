@@ -80,3 +80,8 @@ La fiesta del 20/11 en Sucht se canceló por fuerza mayor (ver `produccion.md`).
 ## 2026-11-30 · Misión 8: plan de escalado y reconstrucción
 Relevamiento completo (código, base en solo lectura, producción) y plan en `docs/plan-escalado.md`. El dueño decidió
 empezar por reescribir las guías (fase F0) y dejar de usar Orca. Sigue en `ESTADO.md`.
+
+## 2026-12-02 · F2.2 y F2.7 (pasados desde `ESTADO.md`)
+- F2.2: una sola tarea por minuto (`tick`): ~7.200 → 1.440 ejecuciones por día, fallas aisladas y contadas.
+- F2.7: línea base de migraciones (`00000000000000_baseline.sql`, las 150 viejas en `supabase/archivo/`);
+  `scripts/baseline.sh` la genera y comprueba que la base quede idéntica. Pruebas de base en ~9 s.
