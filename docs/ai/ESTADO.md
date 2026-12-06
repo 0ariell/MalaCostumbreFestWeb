@@ -77,7 +77,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [ ] F5.3 (05/12) Resúmenes del servidor. Parte 1: `owner_dashboard` en producción (mismas cuentas que `eventSummary`,
   adentro, por pública, ritmo por hora; solo dueños) e Inicio lo usa (si falla, calcula como antes). Revisión Opus sin
   bloqueantes; verificado en Vinicius. Parte 2a (06/12): `sales_page` en producción y las 3 pantallas de Ventas la
-  usan. Faltan `buyers_page` (probada, sin aplicar) y que Compradores, Ranking y Analíticas pasen a la base.
+  usan; 2b: `buyers_page` en producción y Compradores la usa. Faltan Ranking y Analíticas.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

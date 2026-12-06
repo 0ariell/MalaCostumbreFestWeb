@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useUrlParam } from '@/lib/hooks/navigation';
 import { api, useDB, useSession } from '@/lib/data';
 import type { RefundPending } from '@/lib/data/api';
@@ -15,6 +15,8 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { ErrorState } from '@/components/ui/DataState';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useLiveRefresh } from '@/lib/realtime/changes';
+import { useQuery } from '@/lib/data/query';
+import { buyersPage, type BuyerRow, type BuyersPage } from '@/lib/data/supabase/buyersPage';
 
 export default function Compradores() {
   const db = useDB();
@@ -24,11 +26,19 @@ export default function Compradores() {
   const [mailsOf, setMailsOf] = useState<string | null>(null);
   // La búsqueda no traba el teclado: filtra con el valor diferido.
   const term = useDeferredValue(q).trim().toLowerCase();
-  const tickets = db.tickets
+  // La búsqueda la hace la base (`buyers_page`, F5.3); mientras llega, o si falla, se filtra como antes con lo cargado.
+  const server = useQuery(`compradores|${term}`, (signal) => buyersPage(term, 80, signal),
+    { tables: ['tickets', 'wallets'], fallbackMs: 30_000 });
+  // Mientras llega una búsqueda nueva se sigue mostrando la última respuesta de la base (sin reordenar de golpe).
+  const last = useRef<BuyersPage | undefined>(undefined);
+  useEffect(() => { if (server.data) last.current = server.data; else if (server.error) last.current = undefined; }, [server.data, server.error]);
+  const srv = server.data ?? (server.loading ? last.current : undefined);
+  const tickets: BuyerRow[] = srv?.rows ?? db.tickets
     .filter((t) => !term || `${t.holderName} ${t.holderDni} ${t.holderEmail ?? ''} ${t.id} ${t.orderId}`.toLowerCase().includes(term))
     .slice()
     .reverse()
     .slice(0, 80);
+  const totalTickets = srv?.total ?? db.tickets.length;
   // Se eligen los QR que se pueden reenviar: entradas válidas que encabezan su grupo.
   const resendable = can('buyers.manage') ? tickets.filter((t) => t.status === 'valida' && (t.passId ?? t.id) === t.id) : [];
   const sel = useSelection(resendable.map((t) => t.id));
@@ -54,7 +64,7 @@ export default function Compradores() {
           <ul className="border-t border-line">
             {resendable.length > 1 && <li className="pt-2"><SelectAll sel={sel} noun="QR para reenviar" /></li>}
             {tickets.map((t) => {
-              const wallet = t.walletId ? db.wallets.find((w) => w.id === t.walletId) : undefined;
+              const balance = t.walletBalance ?? (t.walletId ? db.wallets.find((w) => w.id === t.walletId)?.balance : undefined);
               const blocked = isBlacklisted(db, t.holderDni);
               return (
                 <li key={t.id} className={`grid gap-x-4 gap-y-1 border-b border-line py-3 md:items-center ${resendable.length > 1 ? 'md:grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]' : 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto]'} ${sel.has(t.id) ? 'bg-chrome/5' : ''}`}>
@@ -67,7 +77,7 @@ export default function Compradores() {
                     </div>
                   </div>
                   <p className="min-w-0 text-sm">{db.ticketTypes.find((x) => x.id === t.ticketTypeId)?.name}{db.batches.find((b) => b.id === t.batchId)?.name && <span className="text-faint"> · {db.batches.find((b) => b.id === t.batchId)?.name}</span>}
-                    <span className="block text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}{wallet ? <> · saldo <span className="num">{money(wallet.balance)}</span></> : null}</span>
+                    <span className="block text-muted">{t.promoterId ? nameOf(db, t.promoterId) : 'Directo'}{balance !== undefined ? <> · saldo <span className="num">{money(balance)}</span></> : null}</span>
                   </p>
                   <div>{blocked ? <Badge tone="bad">Bloqueado</Badge> : t.status === 'usada' ? <Badge tone="ok">Ingresó {t.usedAt && dateTime(t.usedAt)}</Badge> : t.status === 'anulada' ? <Badge tone="bad">Anulada</Badge> : <Badge>Válida</Badge>}</div>
                   <div className="flex flex-wrap justify-start gap-1 md:justify-end">
@@ -84,7 +94,7 @@ export default function Compradores() {
             })}
           </ul>
         ) : <Empty>No encontramos a nadie con “{q}”.</Empty>}
-        <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {db.tickets.length} entradas emitidas.</p>
+        <p className="mt-2 text-xs text-faint">Mostrando hasta 80 resultados de {totalTickets} entradas emitidas.</p>
       </Card>
       <BulkBar sel={sel} noun="entradas"><Button size="sm" variant="primary" loading={mailBusy === 'varios'} onClick={resendMany}>Reenviar QR</Button></BulkBar>
       {askDialog}
