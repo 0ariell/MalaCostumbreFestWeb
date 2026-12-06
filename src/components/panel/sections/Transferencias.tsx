@@ -1,6 +1,10 @@
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useCallback, useEffect, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
+import { invalidate, useQuery } from '@/lib/data/query';
+import { salesPage } from '@/lib/data/supabase/salesPage';
+import { ok } from '@/lib/domain/types';
+import { ErrorState } from '@/components/ui/DataState';
 import { sales, type TransferSuggestion } from '@/lib/data/supabase/sales';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 import { dateTime, money, time } from '@/lib/domain/money';
@@ -15,11 +19,15 @@ import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
  * del mismo monto que llegó más cerca en hora; el dueño lo mira y confirma: ahí se emiten las entradas.
  */
 export function PendingTransfers({ compact = false }: { compact?: boolean }) {
-  const db = useDB();
   const { can } = useSession();
   const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
-  const items = db.orders
+  // Las pendientes las trae la base (`sales_page`); son pocas: se piden todas y se dejan las de transferencia.
+  const pending = useQuery(can('config.edit') ? 'transferencias' : null, async (signal) => {
+    const r = await salesPage({ promoters: null, status: 'pendientes', owner: true, type: '', promoter: '', q: '' }, 500, null, signal);
+    return r.ok ? ok(r.value.rows) : r;
+  }, { tables: ['orders'], fallbackMs: 60_000 });
+  const items = (pending.data ?? [])
     .filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia')
     .sort((a, b) => Number(!!b.transferReportedAt) - Number(!!a.transferReportedAt) || a.createdAt.localeCompare(b.createdAt));
   const sel = useSelection(compact ? [] : items.map((o) => o.id));
@@ -33,6 +41,7 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
   useEffect(() => { void loadHints(); }, [loadHints, items.length]);
   useLiveRefresh(['mp_payments', 'orders'], () => { void loadHints(); }, 60_000);
   if (!can('config.edit')) return null;
+  if (!pending.data && pending.error) return <ErrorState title="No pudimos revisar las transferencias por confirmar." message={pending.error} retry={() => void pending.refetch()} />;
   if (!items.length) return null;
 
   if (compact) return (
@@ -51,6 +60,7 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
     setBusy(id);
     const r = ok ? await sales.confirmTransfer(id) : await sales.rejectTransfer(id);
     setBusy(null);
+    void invalidate('transferencias'); void invalidate('ventas|');
     report(r, ok ? `Confirmada: ${who} ya tiene sus entradas.` : 'Rechazada: el lugar se liberó.');
   }
 
@@ -64,6 +74,7 @@ export function PendingTransfers({ compact = false }: { compact?: boolean }) {
     setBusy('varias');
     const n = await runBulk(picked, (o) => ok ? sales.confirmTransfer(o.id) : sales.rejectTransfer(o.id), (o) => o.buyerName, ok ? 'Confirmadas: ya tienen sus entradas' : 'Rechazadas: los lugares se liberaron');
     setBusy(null);
+    void invalidate('transferencias'); void invalidate('ventas|');
     if (n) sel.clear();
   }
 

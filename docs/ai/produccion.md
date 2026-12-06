@@ -9,6 +9,12 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-06 (F5.4 Inicio): Inicio deja de leer "toda la base": usa los datos básicos compartidos (`src/lib/data/refs.ts`,
+  fecha, ajustes, tipos, tandas, públicas, roles, carta y equipo) y los números de `owner_dashboard`; si la base no
+  contesta, avisa con Reintentar (ya no calcula por su cuenta). Las transferencias por confirmar salen de `sales_page`.
+  "Compras pagadas sin entrada" queda solo como la alarma de la base (`owner_health`). Solo web, sin cambios en la base.
+  Revisión independiente: 1 bloqueante (carta de la barra) arreglado y confirmado. Riesgo: medio-bajo (si la base no
+  contesta, Inicio muestra el aviso en vez de números). Volver atrás: revertir el commit.
 - 2026-12-06 (F5.3 parte 2b): función nueva `buyers_page` (migración `20261206130000_buyers_page`, solo lectura, con los
   permisos de quien llama). Compradores busca en la base (más nuevas primero por la fecha de la compra, con el saldo de
   barra); si falla, filtra como antes. Revisión Opus sin bloqueantes. Verificada en Vinicius (dueño: 269 entradas, igual

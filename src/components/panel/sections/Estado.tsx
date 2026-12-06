@@ -1,6 +1,7 @@
 import { useDB, useSession } from '@/lib/data';
 import { dateTime } from '@/lib/domain/money';
 import { readiness, type ReadyItem } from '@/lib/domain/readiness';
+import type { DB } from '@/lib/domain/types';
 import { EVENT_CONTENT } from '@/config/event';
 import { FEATURES, PLAN_URL } from '@/config/features';
 import { Card, CardTitle, Progress } from '@/components/ui/primitives';
@@ -15,9 +16,11 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { recordError } from '@/lib/errorLog';
 import { shortDate } from '@/lib/data/supabase/events';
 
+export const readinessOf = (db: DB) => readiness(db, { ...FEATURES, contactEmail: Boolean(EVENT_CONTENT.contactEmail) });
+
+/** Con el store de "toda la base" (Puesta en marcha; pasa a los datos básicos en su turno de F5.4). */
 export function useReadiness() {
-  const db = useDB();
-  return readiness(db, { ...FEATURES, contactEmail: Boolean(EVENT_CONTENT.contactEmail) });
+  return readinessOf(useDB());
 }
 
 /** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/historico/12-plan-maestro.md). */

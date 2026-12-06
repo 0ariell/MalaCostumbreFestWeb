@@ -63,14 +63,24 @@ test('una tanda programada no aparece como agotada', async ({ page }) => {
   await expect(page.getByText('Entrada: agotado')).toHaveCount(0);
 });
 
+/** Transferencias por confirmar: el panel las pide a la base con `sales_page` (estado pendientes). */
+async function pendingTransfers(page: import('@playwright/test').Page, rows: Record<string, unknown>[]) {
+  await page.route(/rpc\/sales_page$/, (r) => {
+    const body = r.request().postDataJSON() ?? {};
+    const list = body.p_status === 'pendientes' || body.p_owner ? rows.map((o) => ({ items: [], balance_paid: 0, ...o })) : [];
+    return r.fulfill(json({ counts: { confirmadas: 0, pendientes: rows.length, anuladas: 0 }, paid: { count: 0, gross: 0, mp: 0, transfer: 0, cash: 0 },
+      matching: list.length, rows: list, next: null }));
+  });
+}
+
 test('confirmar una transferencia exige revisar monto y comprador', async ({ page, context }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
-  await page.route(/rest\/v1\/orders\?/, (r) => r.fulfill(json([{
+  await pendingTransfers(page, [{
     id: 'pending-transfer', event_id: EVENT_ROW.id, buyer_id: USERS.cliente.id, buyer_name: 'Lucía Fernández', buyer_dni: '40123456',
     buyer_email: USERS.cliente.email, status: 'pendiente', total: 18000, subtotal: 18000, fees: 0, channel: 'online',
     pay_method: 'transferencia', short_code: 'MC-48213', created_at: new Date().toISOString(),
-  }])));
+  }]);
   let calls = 0;
   await page.route(/rpc\/confirm_transfer/, (r) => { calls++; return r.fulfill(json(null)); });
   await page.goto('/panel/ventas');
@@ -88,12 +98,12 @@ test('las transferencias muestran el pago de Mercado Pago más probable', async 
   await page.setViewportSize({ width: 1280, height: 900 });
   await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
   const now = new Date().toISOString();
-  await page.route(/rest\/v1\/orders\?/, (r) => r.fulfill(json([
+  await pendingTransfers(page, [
     { id: 'tr-1', event_id: EVENT_ROW.id, buyer_id: USERS.cliente.id, buyer_name: 'Lucía Fernández', buyer_dni: '40123456', buyer_email: USERS.cliente.email,
       status: 'pendiente', total: 10000, subtotal: 10000, fees: 0, channel: 'online', pay_method: 'transferencia', short_code: 'MC-11111', created_at: now },
     { id: 'tr-2', event_id: EVENT_ROW.id, buyer_id: USERS.cliente.id, buyer_name: 'Martín Paz', buyer_dni: '30111222', buyer_email: 'martin@mail.com',
       status: 'pendiente', total: 20000, subtotal: 20000, fees: 0, channel: 'online', pay_method: 'transferencia', short_code: 'MC-22222', created_at: now },
-  ])));
+  ]);
   await page.route(/rpc\/transfer_suggestions$/, (r) => r.fulfill(json([
     { order_id: 'tr-1', pago: '999', monto: 10000, hora: now, origen: 'banco', dni: null, mismo_dni: false },
   ])));

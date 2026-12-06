@@ -3,6 +3,13 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-05 · F5.1 Cliente de datos único
+- [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (`rpc`, `request`, `select` paginado; sesión, tiempo
+  máximo, cancelación, reintento solo de lecturas, códigos `PGRST301`/`42501`/`SERVER`/`OFFLINE`/`ABORT`; 14 pruebas).
+  Lo usan los 30 módulos de datos y el pago simulado; 2 revisiones Opus sin bloqueantes (arreglos aplicados).
+  Excepciones a propósito: `store.ts` (se retira en F5.5), puerta y barra (cola sin señal, F7), `auth.ts`,
+  `startCheckout` (lee el cuerpo entero del error) y las lecturas públicas tempranas de la portada (sin cargar la sesión: F4.4).
+
 ## 2026-10-23 · Misión 1: verificar la orquestación
 Delegación Claude → Codex por Orca con tarea de solo lectura (mapa del repo). Funcionó al segundo intento:
 el primero se trabó en el aviso de actualización de Codex.

@@ -1,11 +1,13 @@
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useEffect, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
+import { asDB, useRefs } from '@/lib/data/refs';
+import { invalidate } from '@/lib/data/query';
 import { sales } from '@/lib/data/supabase/sales';
 import { Button } from '@/components/ui/Button';
 import { report } from '@/components/ui/toast';
 import { Switch } from '@/components/ui/primitives';
-import { useReadiness } from './Estado';
+import { readinessOf } from './Estado';
 import { STATUS } from '@/lib/domain/status';
 
 /**
@@ -15,12 +17,13 @@ import { STATUS } from '@/lib/domain/status';
  */
 export function SaleControl() {
   const { confirm, dialog } = useConfirm();
-  const db = useDB();
+  const refs = useRefs();
   const { can } = useSession();
   const [busy, setBusy] = useState(false);
   const [when, setWhen] = useState('');
-  const ready = useReadiness();
-  if (!can('config.edit')) return null;
+  if (!can('config.edit') || !refs.data) return null;
+  const db = refs.data;
+  const ready = readinessOf(asDB(db));
   if (db.event.status === 'finalizado') return <p className="rounded-[var(--radius-box)] border border-line px-5 py-4 text-[16px] text-muted">El evento está finalizado: la venta quedó cerrada y no se puede reabrir.</p>;
   const open = db.event.status === 'en_venta';
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
@@ -50,6 +53,7 @@ export function SaleControl() {
     setBusy(true);
     const r = await sales.setSaleStatus(status, status === 'programada' ? new Date(when).toISOString() : undefined);
     setBusy(false);
+    if (r.ok) void invalidate('refs');
     report(r, status === 'en_venta' ? 'Venta abierta.' : status === 'pausada' ? 'Venta cerrada.' : 'Apertura programada.');
   }
 

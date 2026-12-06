@@ -19,6 +19,9 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light']) test(`el
     sale = { id: 'external-1', ticket_type_id: body.p_type, amount: body.p_amount, pay_method: body.p_method, created_at: new Date().toISOString() };
     return r.fulfill(json(sale.id));
   });
+  // Inicio toma los números de la base (owner_dashboard): la venta por fuera suma ahí, una sola vez.
+  await page.route(/rpc\/owner_dashboard$/, r => r.fulfill(json({ people: 2, inside: 0, capacity: 500, gross: 39000 + (sale?.amount ?? 0), mp: 39000, transfer: 0, cash: 0,
+    other: sale?.amount ?? 0, outsideGross: sale?.amount ?? 0, mpFees: 0, barCreditSold: 0, barCreditUsed: 0, byPromoter: [], hourly: [] })));
   await page.goto('/panel/transacciones?seccion=fuera');
   await expect(page.getByRole('tab', { name: 'Vendidas por fuera' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Registrar cobro' }).click();
@@ -36,18 +39,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light']) test(`el
   await page.screenshot({ path: `/tmp/mc-inicio-con-externa-${width}-${theme}.png`, fullPage: true });
 });
 
-test('el inicio no muestra un total incompleto si falla el registro externo', async ({ page, context }) => {
-  await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
-  let available = false;
-  await page.route(/rpc\/outside_sales_list$/, r => r.fulfill(available ? json([]) : json({ message: 'No hay conexión. Probá de nuevo.' }, 503)));
-  await page.goto('/panel');
-  await expect(page.getByText('No pudimos sumar los cobros por fuera.')).toBeVisible();
-  await expect(page.getByLabel('Comprobando el total')).toBeVisible();
-  available = true;
-  await page.getByRole('button', { name: 'Reintentar' }).click();
-  await expect(page.getByLabel('Comprobando el total')).toHaveCount(0);
-  await expect(page.locator('.overview-revenue .overview-amount')).toContainText('39.000');
-});
+// El caso "la base no contesta los números" lo cubre e2e/inicio-resumen.spec.ts (aviso con Reintentar).
 
 test('reinvitar después de quitar el acceso renueva el registro anterior', async ({ page, context }) => {
   await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });

@@ -21,11 +21,17 @@ test('Inicio muestra los números que calcula la base (owner_dashboard)', async 
   expect(outside).toBe(0);
 });
 
-test('si el resumen de la base falla, Inicio calcula como antes', async ({ page, context }) => {
+test('si el resumen de la base falla, Inicio avisa y deja reintentar', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
-  await page.route(/rpc\/owner_dashboard/, (r) => r.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: '{}' }));
+  let fail = true;
+  await page.route(/rpc\/owner_dashboard/, (r) => (fail
+    ? r.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: '{}' })
+    : r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(DASH) })));
   await page.goto('/panel');
-  await expect(page.locator('.overview-revenue .overview-amount')).not.toContainText('…', { timeout: 10_000 });
-  await expect(page.locator('.overview-capacity')).toContainText('adentro');
+  await expect(page.getByText('No pudimos traer los números.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.overview-revenue .overview-amount')).toContainText('…');
+  fail = false;
+  await page.locator('[role="alert"], section, div').filter({ hasText: 'No pudimos traer los números.' }).getByRole('button', { name: 'Reintentar' }).last().click();
+  await expect(page.locator('.overview-revenue .overview-amount')).toContainText('123.456');
 });

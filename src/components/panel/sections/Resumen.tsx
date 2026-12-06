@@ -3,30 +3,32 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { CountUp } from '@/components/ui/CountUp';
 import { Star } from '@/components/ui/Star';
 import QRCode from 'qrcode';
-import { api, useDB, useSession } from '@/lib/data';
-import { eventSummary, teamRows } from '@/lib/domain/reports';
+import { api, useSession } from '@/lib/data';
+import { asDB, useRefs, type Refs } from '@/lib/data/refs';
+import { teamOf } from '@/lib/domain/reports';
 import { activeBatch, available } from '@/lib/domain/batches';
 import { money, pct } from '@/lib/domain/money';
-import type { DB } from '@/lib/domain/types';
 import { ActionCard, ActionList, SectionLabel, Card, Progress, Stat, StatGrid } from '@/components/ui/primitives';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { EVENT_CONTENT } from '@/config/event';
-import { PageHeader } from './shared';
+import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
-import { ReadinessSummary, useReadiness } from './Estado';
+import { ReadinessSummary, readinessOf } from './Estado';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
 import { GoalRewards } from './GoalRewards';
-import { useOutsideSales } from '../useOutsideSales';
 import { useQuery } from '@/lib/data/query';
 import { ownerDashboard } from '@/lib/data/supabase/dashboard';
 import { ErrorState } from '@/components/ui/DataState';
 
 export default function Resumen() {
   const { can } = useSession();
+  // Los datos básicos de la fecha (F5.4): Inicio ya no lee el store de "toda la base".
+  const refs = useRefs();
+  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
   if (can('sales.view_all')) return <OwnerOverview />;
   if (can('sales.view_team')) return <OrganizerOverview />;
   if (can('sales.view_own')) return <PromoterOverview />;
@@ -35,7 +37,7 @@ export default function Resumen() {
 
 function StaffOverview() {
   const { user, can } = useSession();
-  const f = useDB((db) => featuresOf(db.settings), []);
+  const f = featuresOf(useRefs().data?.settings);
   return <>
     <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} />
     <div className="flex flex-wrap gap-3">
@@ -46,20 +48,16 @@ function StaffOverview() {
   </>;
 }
 
-const daysLeft = (db: DB) => Math.max(0, Math.ceil((new Date(db.event.date).getTime() - Date.now()) / 864e5));
+const daysLeft = (db: Refs) => Math.max(0, Math.ceil((new Date(db.event.date).getTime() - Date.now()) / 864e5));
 
 interface Todo { key?: string; title: ReactNode; detail?: ReactNode; href: string; icon: IconName; tone?: 'warn' | 'vio' }
 
 /** "Para hacer": lo que el owner tiene que resolver hoy. Cada uno es un botón que lleva a hacerlo. */
-function ownerTodos(db: DB): Todo[] {
+function ownerTodos(refs: Refs): Todo[] {
   const todos: Todo[] = [];
-  // Plan 14: no hay efectivo de entradas; lo pendiente son las transferencias por confirmar.
-  const transfers = db.orders.filter((o) => o.status === 'pendiente' && o.payMethod === 'transferencia');
-  if (transfers.length) todos.push({ icon: 'wallet', tone: 'warn', title: `${transfers.length} ${transfers.length === 1 ? 'transferencia' : 'transferencias'} por confirmar`, detail: 'Revisá el banco y confirmá en Ventas', href: '/panel/ventas' });
-  // Cobradas sin QR: el cliente pagó y no tiene con qué entrar.
-  const withTickets = new Set(db.tickets.map((t) => t.orderId));
-  const noTicket = db.orders.filter((o) => o.status === 'pagada' && !withTickets.has(o.id));
-  if (noTicket.length) todos.push({ key: 'pagadas_sin_qr', icon: 'alert', tone: 'warn', title: `${noTicket.length} ${noTicket.length === 1 ? 'compra pagada' : 'compras pagadas'} sin entrada`, detail: 'Abrí la compra en Compradores y reenviá o emití el QR', href: '/panel/compradores' });
+  // Las transferencias por confirmar tienen su propia tarjeta arriba; las compras pagadas sin QR las avisa la base
+  // (owner_health, la misma alarma que llega al celular).
+  const db = asDB(refs);
   // Avisa cuando una tanda se está por terminar. Las mesas no: cada una es única (cupo 1), así que "queda 1" es lo normal.
   for (const t of db.ticketTypes) {
     if (t.kind === 'mesa' || t.archivedAt || t.active === false || t.sellable === false || t.soldOutside) continue;
@@ -129,23 +127,20 @@ function TodoList({ todos, empty = 'Todo al día. No hay nada pendiente.' }: { t
 function OwnerOverview() {
   const mailTodos = useMailTodos();
   const healthTodos = useHealthTodos();
-  const db = useDB();
+  const db = useRefs().data!;
   const { user, can } = useSession();
-  // Los reportes se recalculan solo cuando cambian los datos, no en cada dibujo.
-  // Los números los calcula la base (F5.3). Si falla, se calculan acá como antes, con lo que ya está cargado.
+  // Los números los calcula la base (F5.3). Si fallan, se avisa con un reintento (ya no hay "toda la base" para calcular).
   const dash = useQuery('inicio', (signal) => ownerDashboard(signal), { tables: ['orders', 'tickets', 'outside_sales', 'wallets', 'checkins'], fallbackMs: 30_000 });
-  const fallback = !dash.data && !!dash.error;
-  const outside = useOutsideSales(fallback);
-  const local = eventSummary(db, outside.rows);
-  const s = dash.data ?? local;
+  const ZERO = { people: 0, inside: 0, capacity: db.event.capacity ?? 0, gross: 0, mp: 0, transfer: 0, cash: 0, other: 0, outsideGross: 0, mpFees: 0, barCreditSold: 0, barCreditUsed: 0, byPromoter: [], hourly: [] };
+  const s = dash.data ?? ZERO;
   const f = featuresOf(db.settings);
-  const liveCount = dash.data ? dash.data.people : db.tickets.filter((t) => t.status !== 'anulada').length;
-  const inside = dash.data ? dash.data.inside : db.tickets.filter((t) => t.status === 'usada').length;
-  const ready = !!dash.data || (fallback && outside.ready && !outside.error);
+  const liveCount = s.people;
+  const inside = s.inside;
+  const ready = !!dash.data;
   // Lo que ganan las públicas (objetivos + % de mesas y vouchers) lo calcula la base, igual que el ranking.
   // Antes de abrir la venta, las cifras están todas en cero: mostrar ceros no informa nada
   // (NN/g, estados vacíos). Se muestra qué falta para abrirla.
-  if (db.event.status === 'borrador' && db.orders.length === 0)
+  if (db.event.status === 'borrador' && dash.data && dash.data.people === 0 && dash.data.gross === 0)
     return (
       <>
         <PageHeader title={`Hola, ${user!.name.split(' ')[0]}`} description={`Faltan ${daysLeft(db)} días para la fiesta · la venta todavía no abrió`} />
@@ -165,7 +160,7 @@ function OwnerOverview() {
         <SaleControl />
         {db.event.status === 'borrador' && <DraftReadiness />}
         <PendingTransfers compact />
-        {fallback && outside.error && <ErrorState title="No pudimos sumar los cobros por fuera." message={outside.error} retry={() => void outside.reload()} />}
+        {!dash.data && dash.error && <ErrorState title="No pudimos traer los números." message={dash.error} retry={() => void dash.refetch()} />}
 
         <section aria-label="Números" className={`overview-metrics${f.bar ? '' : ' no-bar'}`}>
           <a className="overview-revenue" href="/panel/ventas">
@@ -206,9 +201,9 @@ function OwnerOverview() {
 }
 
 function OrganizerOverview() {
-  const db = useDB();
+  const db = useRefs().data!;
   const { user } = useSession();
-  const team = teamRows(db, user!.id);
+  const team = teamOf(asDB(db), user!.id).map((userId) => ({ userId }));
   // Las ventas salen del ranking del servidor: el organizador no puede leer las entradas de su equipo.
   const { board } = useBoard();
   const mine = new Set(team.map((r) => r.userId));
@@ -260,9 +255,10 @@ export function PromoterOverview({ team, personal = false }: { team?: ReactNode;
 
 /** Lo primero que hace una pública: compartir su link. En el celular abre WhatsApp/IG con un toque. */
 function ShareCard() {
-  const db = useDB();
+  // También la usa Mi actividad, que no espera los datos básicos: sin ellos, no se muestra todavía.
+  const db = useRefs().data;
   const { user } = useSession();
-  const promoter = db.promoters.find((p) => p.userId === user!.id);
+  const promoter = db?.promoters.find((p) => p.userId === user!.id);
 
   const [qr, setQr] = useState('');
   const url = promoter ? `${location.origin}/?fecha=${activeEventId}&r=${encodeURIComponent(promoter.slug)}` : '';
@@ -279,7 +275,7 @@ function ShareCard() {
   async function share() {
     try {
       if (!promoter || !promoter.canSell) return;
-      if (canShare) await navigator.share({ title: `${db.event.name} · ${EVENT_CONTENT.dateLabel}`, text: `Sacá tu entrada para ${db.event.name} · ${EVENT_CONTENT.dateLabel} en ${db.event.venue}`, url });
+      if (canShare && db) await navigator.share({ title: `${db.event.name} · ${EVENT_CONTENT.dateLabel}`, text: `Sacá tu entrada para ${db.event.name} · ${EVENT_CONTENT.dateLabel} en ${db.event.venue}`, url });
       else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
     } catch { /* el usuario canceló */ }
   }
@@ -319,6 +315,6 @@ function ShareCard() {
 
 /** Fecha en preparación: la puesta en marcha, con el próximo paso y la lista completa a un toque. */
 function DraftReadiness() {
-  const r = useReadiness();
+  const r = readinessOf(asDB(useRefs().data!));
   return <ReadinessSummary r={r} link />;
 }

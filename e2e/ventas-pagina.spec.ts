@@ -32,7 +32,7 @@ test('Ventas muestra la página que arma la base (sales_page)', async ({ page, c
   await expect(page.getByRole('button', { name: /Confirmadas\s*41/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver 30 más' })).toBeVisible();
   // El dueño pide todas (sin recorte de públicas) y con las pendientes.
-  expect(bodies[0]).toMatchObject({ p_promoters: null, p_owner: true, p_status: '', p_limit: 30 });
+  expect(bodies.find((b) => b.p_status === '')).toMatchObject({ p_promoters: null, p_owner: true, p_limit: 30 });
   // "Ver más" vuelve a pedir la misma lista, más larga (así se mantiene al día entera).
   await page.getByRole('button', { name: 'Ver 30 más' }).click();
   await expect(page.getByText('Comprador Base 3')).toBeVisible();

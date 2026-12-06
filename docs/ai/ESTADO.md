@@ -65,11 +65,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F3.4 (05/12) Conciliación como red: 1 min la noche, 2 min si alguien espera o el webhook falla, 10 min si no,
   6 h sin movimiento; historial solo con novedades (latido en `recon_heartbeat`); alarma "webhook perdido" si recupera
   un pago. F3.5 (tablero de Sucht) se saltea por pedido del dueño.
-- [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (`rpc`, `request`, `select` paginado; sesión, tiempo
-  máximo, cancelación, reintento solo de lecturas, códigos `PGRST301`/`42501`/`SERVER`/`OFFLINE`/`ABORT`; 14 pruebas).
-  Lo usan los 30 módulos de datos y el pago simulado; 2 revisiones Opus sin bloqueantes (arreglos aplicados).
-  Excepciones a propósito: `store.ts` (se retira en F5.5), puerta y barra (cola sin señal, F7), `auth.ts`,
-  `startCheckout` (lee el cuerpo entero del error) y las lecturas públicas tempranas de la portada (sin cargar la sesión: F4.4).
+- [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (detalle en HISTORIAL).
 - [ ] F5.2 (05/12) Consultas por pantalla: hook propio `useQuery` (`src/lib/data/query.ts`, D4 opción b, sin
   biblioteca): comparte pedidos, copia en IndexedDB por cuenta y fecha (`persist`), refresco por tablas en vivo,
   cancela si nadie mira, borra al cambiar de cuenta; 10 pruebas; revisión Opus (2 bloqueantes arreglados y
@@ -78,6 +74,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   adentro, por pública, ritmo por hora; solo dueños) e Inicio lo usa (si falla, calcula como antes). Revisión Opus sin
   bloqueantes; verificado en Vinicius. Parte 2a (06/12): `sales_page` en producción y las 3 pantallas de Ventas la
   usan; 2b: `buyers_page` en producción y Compradores la usa. Ranking y Analíticas ya leían de la base (pasan en F5.4).
+- [ ] F5.4 (06/12) Secciones sin "toda la base", de a una. Inicio: datos básicos compartidos (`useRefs`, con la carta
+  de la barra) + `owner_dashboard`; sin cálculo local (si falla, Reintentar); transferencias por `sales_page`; "pagadas
+  sin entrada" solo por la alarma `owner_health`. Siguen: Ventas, Compradores, Entradas, Públicas, Barra, resto.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

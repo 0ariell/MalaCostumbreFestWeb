@@ -16,7 +16,8 @@ test('el panel cambia de sección sin recargar ni pedir datos de nuevo, y Atrás
   await expect(page).toHaveURL(/\/panel\/ventas$/);
   await expect(page.locator('main#contenido h1')).toContainText('Todas las ventas');
   expect(documents).toBe(1);
-  expect(log.length - before).toBeLessThanOrEqual(1);
+  // Sin volver a bajar tablas enteras: Ventas solo pide lo suyo a la base (funciones `rpc/`).
+  expect(log.slice(before).filter((l) => !l.includes('/rpc/')).length).toBeLessThanOrEqual(1);
 
   await page.getByRole('button', { name: 'Más' }).click();
   await expect(page.locator('dialog[open]')).toBeVisible();

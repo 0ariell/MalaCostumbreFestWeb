@@ -58,6 +58,20 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));
     if (p === '/rest/v1/rpc/refunds_pending') return json([]);
+    // Ventas y transferencias en la base (F5.3): sin datos propios, una página vacía (cada prueba la reemplaza con page.route).
+    if (p === '/rest/v1/rpc/sales_page') {
+      // Misma cuenta que la función de la base, sobre la compra de ejemplo.
+      const b = req.postDataJSON?.() ?? {};
+      const grp = (st: string) => (st === 'pagada' ? 'confirmadas' : st === 'pendiente' ? 'pendientes' : 'anuladas');
+      const items = [{ order_id: ORDER.id, batch_id: BATCHES[0].id, ticket_type_id: TT[0].id, quantity: 2, unit_price: 18000, unit_fee: 1500 }];
+      const all = [{ ...ORDER, items }];
+      const rows = all.filter((o: any) => (b.p_status ? grp(o.status) === b.p_status : o.status !== 'pendiente' || b.p_owner)
+        && (!b.p_q || `${o.buyer_name} ${o.buyer_dni} ${o.buyer_email} ${o.id}`.toLowerCase().includes(String(b.p_q).toLowerCase())));
+      const paid = all.filter((o: any) => o.status === 'pagada');
+      return json({ counts: { confirmadas: all.filter((o: any) => grp(o.status) === 'confirmadas').length, pendientes: all.filter((o: any) => grp(o.status) === 'pendientes').length, anuladas: all.filter((o: any) => grp(o.status) === 'anuladas').length },
+        paid: { count: paid.length, gross: paid.reduce((a: number, o: any) => a + o.total + (o.balance_paid ?? 0), 0), mp: paid.filter((o: any) => (o.pay_method ?? 'mp') === 'mp').reduce((a: number, o: any) => a + o.total, 0), transfer: 0, cash: 0 },
+        matching: rows.length, rows, next: null });
+    }
     // Catálogo público (sin sesión): evento + tipos + tandas, como lo arma ticket_catalog.
     if (p === '/rest/v1/rpc/ticket_catalog') return json([{ ...ev, ticket_types: TT.map((t) => ({ ...t, batches: BATCHES.filter((b) => b.ticket_type_id === t.id) })) }]);
     if (p === '/functions/v1/crear-pago') return json({ orderId: 'cccccccc-0000-0000-0000-000000000099', initPoint: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=fake' });
