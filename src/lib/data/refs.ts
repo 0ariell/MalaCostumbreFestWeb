@@ -96,6 +96,11 @@ export const REFS_TABLES = ['events', 'ticket_types', 'batches', 'promoters', 'e
 
 /** Los datos básicos de la fecha (se guardan en el dispositivo: al volver al panel aparecen al instante). */
 export function useRefs(): QueryState<Refs> & { refetch: () => Promise<void> } {
-  // Vale 1 minuto al cambiar de sección: los cambios llegan por el canal en vivo (y de respaldo, cada minuto).
-  return useQuery('refs', (signal) => fetchRefs(signal), { tables: REFS_TABLES, persist: true, fallbackMs: 60_000, staleMs: 60_000 });
+  // Vale 1 minuto al cambiar de sección: los cambios llegan por el canal en vivo (y de respaldo, cada minuto) y al volver a la ventana.
+  return useQuery('refs', (signal) => fetchRefs(signal), { tables: REFS_TABLES, persist: true, fallbackMs: 60_000, staleMs: 60_000, refetchOnFocus: true });
+}
+
+/** La fecha y hora de la fiesta (mientras cargan los datos básicos, la del contenido de la web, como hacía el store). */
+export function useEventDate(): string {
+  return useRefs().data?.event.date ?? EVENT_CONTENT.startsAt;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audience } from '@/lib/data/supabase/audience';
-import { useDB } from '@/lib/data';
+import { useEventDate } from '@/lib/data/refs';
 import { pct } from '@/lib/domain/money';
 import { BUCKET_NOUN, defaultPeriod, fillSeries, periods } from '@/lib/domain/insights';
 import { clicksBySection, pageName, scrollFor, type SiteAnalytics } from '@/lib/domain/siteAnalytics';
@@ -19,7 +19,7 @@ const DEVICE: Record<string, string> = { celular: 'Celular', tablet: 'Tablet', c
  * Medición propia, sin Google: no cuenta al equipo. Se actualiza sola cada 30 segundos.
  */
 export default function Analiticas() {
-  const eventDate = useDB((db) => db.event.date);
+  const eventDate = useEventDate();
   const periodList = useMemo(() => periods(eventDate, Date.now(), 'plata'), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '7d'));
   const [data, setData] = useState<SiteAnalytics | null>(null);

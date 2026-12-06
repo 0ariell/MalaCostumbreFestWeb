@@ -2,6 +2,7 @@
  * Equipo y cuentas: quitar del equipo (una fecha), cancelar invitaciones y borrar cuentas.
  * Todo lo verifica la base (solo dueños; la propia persona para su cuenta) y queda auditado.
  */
+import { invalidate } from '@/lib/data/query';
 import { activeEventId } from '@/config/supabase';
 import { request } from '@/lib/data/client';
 import { remoteStore } from './store';
@@ -17,22 +18,22 @@ export const accounts = {
   async removeFromTeam(userId: string): Promise<Result> {
     const r = await post('/rest/v1/rpc/owner_remove_team_member', { p_event: activeEventId, p_user: userId });
     if (!r.ok) return r;
-    await remoteStore.sync();
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok(undefined);
   },
   /** "Cancelar invitación" (auditada). */
   async cancelInvitation(id: string): Promise<Result> {
     const r = await post('/rest/v1/rpc/owner_cancel_invitation', { p_invitation: id });
     if (!r.ok) return r;
-    await remoteStore.sync();
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok(undefined);
   },
   async cancelInvitations(ids: string[]): Promise<Result> {
     for (const id of ids) {
       const r = await post('/rest/v1/rpc/owner_cancel_invitation', { p_invitation: id });
-      if (!r.ok) { await remoteStore.sync(); return r; }
+      if (!r.ok) { await Promise.all([remoteStore.sync(), invalidate('refs')]); return r; }
     }
-    await remoteStore.sync();
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok(undefined);
   },
   /** ¿Se puede borrar esta cuenta? (y si no, por qué). La propia persona puede preguntar por la suya. */
@@ -44,7 +45,7 @@ export const accounts = {
   async deleteAccount(userId: string, confirm: string): Promise<Result> {
     const r = await post('/functions/v1/borrar-cuenta', { user_id: userId, confirm, event_id: activeEventId }, 30000);
     if (!r.ok) return r;
-    await remoteStore.sync().catch(() => undefined);
+    await Promise.all([remoteStore.sync().catch(() => undefined), invalidate('refs')]);
     return ok(undefined);
   },
   /** La persona borra su propia cuenta: confirm = su mail. */

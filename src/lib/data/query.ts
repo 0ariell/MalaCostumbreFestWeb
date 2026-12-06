@@ -188,6 +188,8 @@ if (typeof window !== 'undefined') {
 export interface UseQueryOptions extends QueryOptions {
   /** Tablas que muestra: si cambian, se vuelve a pedir. */
   tables?: string[];
+  /** Volver a pedir al volver a la ventana (foco), como hacía el store de "toda la base". */
+  refetchOnFocus?: boolean;
   /** Respaldo sin canal en vivo (ms). */
   fallbackMs?: number;
   /** Si lo último tiene menos de esto (ms), no se vuelve a pedir al montar. Por defecto siempre se actualiza. */
@@ -196,7 +198,7 @@ export interface UseQueryOptions extends QueryOptions {
 
 /** `clave` null = todavía no pedir (falta un filtro, por ejemplo). La clave tiene que incluir todo lo que cambia el pedido. */
 export function useQuery<T>(key: string | null, fn: Fetcher<T>, opts: UseQueryOptions = {}): QueryState<T> & { refetch: () => Promise<void> } {
-  const { persist, staleMs = 0, tables, fallbackMs } = opts;
+  const { persist, staleMs = 0, tables, fallbackMs, refetchOnFocus } = opts;
   // Siempre el pedido más nuevo (con los valores del último render), aunque la clave no haya cambiado.
   const latest = useRef(fn);
   latest.current = fn;
@@ -215,6 +217,13 @@ export function useQuery<T>(key: string | null, fn: Fetcher<T>, opts: UseQueryOp
     if (persist && !e.snap.at) void loadFromDisk(key);
     if (e.snap.fromDisk || Date.now() - e.snap.at >= staleMs) void run(false);
   }, [key, persist, staleMs, run]);
+  useEffect(() => {
+    if (!key || !refetchOnFocus || typeof window === 'undefined') return;
+    // Si ya hay un pedido en vuelo (varias pantallas miran la misma consulta), no se suma otro.
+    const onFocus = () => { if (!entries.get(key)?.promise) void refetch(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [key, refetchOnFocus, refetch]);
   useLiveRefresh(tables ?? [], () => { void refetch(); }, fallbackMs);
   return { ...snap, refetch };
 }

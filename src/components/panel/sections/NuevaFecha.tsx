@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { activeEventId, chooseEvent } from '@/config/supabase';
-import { useDB } from '@/lib/data';
+import { useRefs } from '@/lib/data/refs';
+import type { EventInfo } from '@/lib/domain/types';
 import { argentinaToIso, dayOf, events, isPast, shortDate, type CopyOptions, type MyEvent } from '@/lib/data/supabase/events';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Choice, Field, ToggleRow } from '@/components/ui/primitives';
+import { SectionSkeleton } from './shared';
 import { Icon } from '@/components/ui/Icon';
 
 const COPY_LABELS: { key: keyof CopyOptions; label: string; detail: string }[] = [
@@ -15,12 +17,12 @@ const COPY_LABELS: { key: keyof CopyOptions; label: string; detail: string }[] =
 ];
 
 /** Crear una fecha: datos básicos, qué copiar de otra fecha y listo. Nace en borrador; la "Puesta en marcha" dice qué falta para vender. */
-export default function NuevaFecha() {
-  const db = useDB();
+function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
+  const db = { event };
   const [step, setStep] = useState<1 | 2>(1);
   const [mine, setMine] = useState<MyEvent[] | null>(null);
   const [form, setForm] = useState(() => ({
-    name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', end: '', venue: db.event.venue, address: db.event.address,
+    name: db.event.name || 'Mala Costumbre', day: '', hour: '23:00', end: '', venue: db.event.venue ?? '', address: db.event.address ?? '',
     capacity: db.event.capacity || 400, minAge: db.event.minAge || 18, doorsOpen: db.event.doorsOpen || '',
   }));
   // "Crear otra fecha igual" desde el menú ⋯ de ¿Qué fecha? llega con ?desde=<fecha>.
@@ -151,4 +153,14 @@ export default function NuevaFecha() {
       )}
     </div>
   );
+}
+
+/**
+ * Los datos de la fecha actual solo sirven para sugerir nombre, lugar y capacidad (F5.4: de los datos básicos
+ * compartidos). Si no se pueden traer (o todavía no hay ninguna fecha), se arranca con el formulario vacío.
+ */
+export default function NuevaFecha() {
+  const refs = useRefs();
+  if (!refs.data && !refs.error) return <SectionSkeleton />;
+  return <NuevaFechaBody event={refs.data?.event ?? {}} />;
 }

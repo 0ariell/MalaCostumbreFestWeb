@@ -1,6 +1,6 @@
 import { activeEventId } from '@/config/supabase';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { api, useDB, useSession } from '@/lib/data';
+import { api, useSession } from '@/lib/data';
 import { PERMISSIONS, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/domain/permissions';
 import { emailIssue } from '@/lib/domain/validation';
 import type { Role } from '@/lib/domain/types';
@@ -9,7 +9,7 @@ import { Badge, Card, CardTitle, EmptyState, Field, Switch, TableWrap } from '@/
 import { bar } from '@/lib/door/bar';
 import { Icon } from '@/components/ui/Icon';
 import { report, toast } from '@/components/ui/toast';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useConfirm } from '@/components/ui/useConfirm';
@@ -38,8 +38,8 @@ const SIGNUP_URL = typeof location !== 'undefined' ? `${location.origin}/registr
  */
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
 
-export default function Usuarios() {
-  const db = useDB();
+function UsuariosBody() {
+  const db = useBaseDB();
   const { user } = useSession();
   const [f, setF] = useState({ name: '', email: '', role: 'rrpp' as Role, parentId: '' });
   const [touched, setTouched] = useState(false);
@@ -321,7 +321,7 @@ export default function Usuarios() {
 }
 
 function Member({ profileId, self, organizers, picked = false, onPick, guest, guestReady = false, onGuestSaved }: { profileId: string; self: boolean; organizers: { id: string; name: string }[]; picked?: boolean; onPick?: () => void; guest?: GuestAccess; guestReady?: boolean; onGuestSaved?: () => void }) {
-  const db = useDB();
+  const db = useBaseDB();
   const p = db.profiles.find((x) => x.id === profileId)!;
   const rs = db.roles.filter((r) => r.userId === p.id && r.role !== 'cliente');
   const active = rs.some((r) => r.active);
@@ -503,4 +503,9 @@ function GuestScopes({ userId, name, active, access, ready, onSaved }: { userId:
       {dialog}
     </div>
   );
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Usuarios() {
+  return <RefsGate><UsuariosBody /></RefsGate>;
 }

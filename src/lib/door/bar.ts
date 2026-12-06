@@ -503,7 +503,7 @@ export const bar = {
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   async setLead(userId: string, lead: boolean): Promise<Result> {
-    try { await rpc('set_bar_lead', { p_event: activeEventId, p_user: userId, p_lead: lead }, 10000, authStore.snapshot()?.id ?? null); void remoteStore.sync(); return ok(undefined); }
+    try { await rpc('set_bar_lead', { p_event: activeEventId, p_user: userId, p_lead: lead }, 10000, authStore.snapshot()?.id ?? null); void remoteStore.sync(); void invalidate('refs'); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
 

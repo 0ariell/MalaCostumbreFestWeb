@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { transactions, type TxFilters } from '@/lib/data/supabase/transactions';
-import { useDB } from '@/lib/data';
+import { useEventDate } from '@/lib/data/refs';
 import { downloadCsv } from '@/lib/csv';
 import { compactMoney, dateTime, money, pct } from '@/lib/domain/money';
 import { BUCKET_NOUN, averageOf, bucketLabel, defaultPeriod, fillSeries, netOf, peakOf, periods, type Bucket, type TxSummary } from '@/lib/domain/insights';
@@ -47,7 +47,7 @@ function ago(iso: string, now: number) {
  * La conciliación corre sola cada 10 minutos; acá se ve cómo le fue y se puede pedir ahora.
  */
 export default function Transacciones() {
-  const eventDate = useDB((db) => db.event.date);
+  const eventDate = useEventDate();
   const periodList = useMemo(() => periods(eventDate), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '7d'));
   const [view, setView] = useState<View>(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('seccion') === 'fuera' ? 'fuera' : (period === 'fiesta' ? 'barra' : 'entradas'));

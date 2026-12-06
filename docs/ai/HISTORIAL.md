@@ -92,3 +92,13 @@ empezar por reescribir las guías (fase F0) y dejar de usar Orca. Sigue en `ESTA
 - F2.2: una sola tarea por minuto (`tick`): ~7.200 → 1.440 ejecuciones por día, fallas aisladas y contadas.
 - F2.7: línea base de migraciones (`00000000000000_baseline.sql`, las 150 viejas en `supabase/archivo/`);
   `scripts/baseline.sh` la genera y comprueba que la base quede idéntica. Pruebas de base en ~9 s.
+
+## 2026-12-05/06 · F5.2, F5.3 y F5.4 (pasados desde `ESTADO.md`)
+- F5.2: hook propio `useQuery` (`src/lib/data/query.ts`): comparte pedidos, copia en IndexedDB por cuenta y fecha,
+  refresco por tablas en vivo y al volver a la ventana (opcional), cancela si nadie mira. Revisión Opus.
+- F5.3: resúmenes en la base: `owner_dashboard` (Inicio), `sales_page` (Ventas), `buyers_page` (Compradores).
+- F5.4: datos básicos compartidos (`src/lib/data/refs.ts`, `RefsGate`/`useBaseDB` en `shared.tsx`) y cada sección con
+  su propio pedido: Inicio, Ventas, Compradores (bloqueados aparte), Precios y entradas (`batch_collected`), Públicas,
+  Barra (`bar_stats`), Bloqueados e Historial (`src/lib/data/lists.ts`), Evento, Accesos, Links, Beneficios, Equipo,
+  Puesta en marcha, Nueva fecha y las que solo usaban la fecha. Al guardar, las acciones del catálogo, del equipo y
+  de ventas refrescan los datos básicos. Revisiones independientes en cada tramo (bloqueantes arreglados).

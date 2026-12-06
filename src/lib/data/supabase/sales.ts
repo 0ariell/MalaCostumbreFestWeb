@@ -2,6 +2,7 @@
  * Plan 14 · N1: venta abierta/cerrada, transferencias bancarias, grupos (repartir) y el contador
  * "¿cornudo o infiel?". Todo por funciones seguras de la base, que validan permisos.
  */
+import { invalidate } from '@/lib/data/query';
 import { activeEventId } from '@/config/supabase';
 import { authStore } from '@/lib/data/auth';
 import { request, rpc as call } from '@/lib/data/client';
@@ -13,7 +14,7 @@ export interface TransferSuggestion { orderId: string; paymentId: string; amount
 
 async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts: { anon?: boolean; sync?: boolean } = { sync: true }): Promise<Result<T>> {
   const r = await call<T>(fn, body, { anon: opts.anon, timeoutMs: 15000 });
-  if (r.ok && !opts.anon && opts.sync !== false) void remoteStore.sync();
+  if (r.ok && !opts.anon && opts.sync !== false) { void remoteStore.sync(); void invalidate('refs'); }
   return r;
 }
 

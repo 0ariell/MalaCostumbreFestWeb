@@ -1,13 +1,13 @@
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
 import { teamRows } from '@/lib/domain/reports';
 import { Badge, Card, CardTitle, Empty } from '@/components/ui/primitives';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { useBoard } from './Ranking';
 import { LinkButton } from '@/components/ui/Button';
 
 /** Organizador: cuánto vendió cada pública de su equipo. Las sumas al equipo las hacen los dueños. */
-export default function Equipo() {
-  const db = useDB();
+function EquipoBody() {
+  const db = useBaseDB();
   const { user } = useSession();
   // Las ventas salen del ranking del servidor: el organizador no puede leer las entradas de su equipo.
   const { board } = useBoard();
@@ -38,4 +38,9 @@ export default function Equipo() {
       </Card>
     </>
   );
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Equipo() {
+  return <RefsGate><EquipoBody /></RefsGate>;
 }

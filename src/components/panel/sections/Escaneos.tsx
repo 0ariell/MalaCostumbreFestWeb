@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { scans, type ScanFilters } from '@/lib/data/supabase/scans';
-import { useDB } from '@/lib/data';
+import { useEventDate } from '@/lib/data/refs';
 import { downloadCsv } from '@/lib/csv';
 import { dateTime, money, pct } from '@/lib/domain/money';
 import { BUCKET_NOUN, bucketLabel, defaultPeriod, duration, fillSeries, peakOf, periods, type ScanSummary } from '@/lib/domain/insights';
@@ -29,7 +29,7 @@ const people = (n: number) => `${n.toLocaleString('es-AR')} ${n === 1 ? 'persona
  * al final cada QR que se leyó en la puerta o en la barra, si pasó o no y por qué. Se actualiza solo cada 15 segundos.
  */
 export default function Escaneos() {
-  const eventDate = useDB((db) => db.event.date);
+  const eventDate = useEventDate();
   const periodList = useMemo(() => periods(eventDate, Date.now(), 'puerta'), [eventDate]);
   const [period, setPeriod] = useState(() => defaultPeriod(periodList, '24h'));
   const [place, setPlace] = useState<ScanPlace | ''>('puerta');

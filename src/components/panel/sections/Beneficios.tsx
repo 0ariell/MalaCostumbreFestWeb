@@ -1,7 +1,6 @@
 import { useConfirm, useConfirmDelete } from '@/components/ui/useConfirm';
 import { BulkBar, runBulk, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { useCallback, useEffect, useState } from 'react';
-import { useDB } from '@/lib/data';
 import { benefits, benefitLink, describeBenefit, shareText, type Benefit, type BenefitKind } from '@/lib/data/supabase/benefits';
 import { dateTime } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
@@ -9,7 +8,7 @@ import { Badge, Card, CardTitle, EmptyState, Field, ListRow } from '@/components
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report, toast } from '@/components/ui/toast';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { Icon } from '@/components/ui/Icon';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 
@@ -24,7 +23,7 @@ const KINDS: { value: BenefitKind; label: string; hint: string }[] = [
   { value: 'descuento', label: 'Descuento en la barra', hint: '% o monto, en todo o en una categoría.' },
 ];
 
-export default function Beneficios() {
+function BeneficiosBody() {
   const [list, setList] = useState<Benefit[] | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => { const r = await benefits.list(); if (r.ok) { setList(r.value); setError(''); } else setError(r.error); }, []);
@@ -57,7 +56,7 @@ export default function Beneficios() {
 }
 
 function NewBenefit({ onCreated }: { onCreated: () => void }) {
-  const db = useDB();
+  const db = useBaseDB();
   const [f, setF] = useState({ title: '', kind: 'entrada' as BenefitKind, links: '5', ticketTypeId: '', batchId: '', quantity: '1', amount: 0, productId: '', pct: 0, category: '', claimUntil: '', message: '' });
   const [busy, setBusy] = useState(false);
   const types = db.ticketTypes.filter((t) => !t.archivedAt);
@@ -228,4 +227,9 @@ function BenefitCard({ b, onChange }: { b: Benefit; onChange: () => void }) {
       {deleteDialog}
     </Card>
   );
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Beneficios() {
+  return <RefsGate><BeneficiosBody /></RefsGate>;
 }

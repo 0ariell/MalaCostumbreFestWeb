@@ -1,11 +1,11 @@
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useState } from 'react';
-import { api, useDB } from '@/lib/data';
+import { api } from '@/lib/data';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Field, Switch, ToggleRow } from '@/components/ui/primitives';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { report } from '@/components/ui/toast';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../useDraft';
 import { dateTime } from '@/lib/domain/money';
 import { isSiteGateActive } from '@/lib/domain/siteGate';
@@ -18,14 +18,14 @@ const STATUS_LABEL = { borrador: STATUS.borrador.label, pausada: STATUS.cerrada.
 /** Con cambios sin guardar, los botones quedan pegados abajo (arriba de la barra del celular), como en Entradas. */
 const STICKY_SAVE = 'sticky bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-20 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong bg-surface px-4 py-3 shadow-[0_8px_24px_rgb(0_0_0/.25)] lg:bottom-4';
 
-export default function Evento() {
-  const db = useDB();
+function EventoBody() {
+  const db = useBaseDB();
   // Se vuelve a montar cuando llegan los datos reales, para no editar un formulario vacío.
   return <EventoForm key={db.event.id} />;
 }
 
 function EventoForm() {
-  const db = useDB();
+  const db = useBaseDB();
   const { confirm, dialog } = useConfirm();
   const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), end: db.event.endsAt ? `${dayOf(db.event.endsAt, true)}T${hourOf(db.event.endsAt)}` : '', venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, minAge: db.event.minAge });
   const st = useDraft({ ...db.settings, capComun: db.settings.sectorCapacity?.comun, capVip: db.settings.sectorCapacity?.vip });
@@ -154,7 +154,7 @@ function EventoForm() {
 
 /** Qué manejamos en esta fecha: barra y puerta. Lo apagado desaparece del panel y de las apps de esa fecha. */
 function FeaturesCard() {
-  const settings = useDB((d) => d.settings);
+  const settings = useBaseDB().settings;
   const f = featuresOf(settings);
   const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState<'bar' | 'door' | null>(null);
@@ -180,7 +180,7 @@ function FeaturesCard() {
 
 /** Portada de la fecha: la imagen de su tarjeta en "¿Qué fecha?". */
 function CoverCard() {
-  const cover = useDB((d) => d.settings.cover);
+  const cover = useBaseDB().settings.cover;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -219,8 +219,8 @@ function localDateTime(iso?: string | null) {
 }
 
 function VenuePlanCard() {
-  const plan = useDB((d) => d.settings.venuePlan);
-  const types = useDB((d) => d.ticketTypes).filter((t) => t.kind === 'mesa' && !t.archivedAt);
+  const plan = useBaseDB().settings.venuePlan;
+  const types = useBaseDB().ticketTypes.filter((t) => t.kind === 'mesa' && !t.archivedAt);
   const [busy, setBusy] = useState(false);
   const [selected, select] = useState('');
   const draft = useDraft(plan?.layout === 'image' ? { image: plan.image, tables: plan.tables ?? [], remove: false } : { image: '', tables: [], remove: false });
@@ -279,4 +279,9 @@ function VenuePlanCard() {
       {tables.some((t) => t.ticketTypeId === selected) && <Button variant="ghost" onClick={() => draft.set({ tables: tables.filter((t) => t.ticketTypeId !== selected) })}>Quitar posición de la mesa</Button>}
     </div>}
   </Card>;
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Evento() {
+  return <RefsGate><EventoBody /></RefsGate>;
 }

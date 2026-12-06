@@ -1,6 +1,7 @@
 import { ErrorState } from '@/components/ui/DataState';
 import { useCallback, useEffect, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
+import { useRefs } from '@/lib/data/refs';
 import { sales, type Board } from '@/lib/data/supabase/sales';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/primitives';
@@ -8,7 +9,7 @@ import { report } from '@/components/ui/toast';
 import { useGoals } from './Ranking';
 
 export function GoalRewards({ board }: { board: Board | null }) {
-  const db = useDB();
+  const ticketTypes = useRefs().data?.ticketTypes ?? [];
   const { user, roles } = useSession();
   const { goals, error: goalsError, reload: reloadGoals } = useGoals();
   const [awarded, setAwarded] = useState<string[] | null>(null);
@@ -27,7 +28,7 @@ export function GoalRewards({ board }: { board: Board | null }) {
   const row = board?.rows.find((r) => r.me);
   const count = (board?.basis==='ingresadas' ? row?.checkedIn : row?.entries)??0;
   return <Card className="mt-6"><CardTitle>Mis premios por objetivos</CardTitle><ul className="divide-y divide-line">
-    {mine.map((g) => <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><b>{g.rewardQuantity??1} × {db.ticketTypes.find((t) => t.id===g.rewardTicketTypeId)?.name??'Mesa o entrada'}</b><p className="mt-1 text-sm text-muted">{g.minCount} entradas {board?.basis==='ingresadas' ? 'ingresadas' : 'pagadas'}{count<g.minCount ? ` · Faltan ${g.minCount-count}` : ' · Objetivo alcanzado'}</p></div>
+    {mine.map((g) => <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><b>{g.rewardQuantity??1} × {ticketTypes.find((t) => t.id===g.rewardTicketTypeId)?.name??'Mesa o entrada'}</b><p className="mt-1 text-sm text-muted">{g.minCount} entradas {board?.basis==='ingresadas' ? 'ingresadas' : 'pagadas'}{count<g.minCount ? ` · Faltan ${g.minCount-count}` : ' · Objetivo alcanzado'}</p></div>
       {awarded.includes(g.id) ? <LinkButton size="sm" href="/mi-cuenta">Ver premio</LinkButton> : <Button size="sm" variant="primary" disabled={!board || count<g.minCount || !!busy} loading={busy===g.id} onClick={async () => {
         setBusy(g.id); const r=await sales.claimGoalReward(g.id); setBusy('');
         if(report(r,'Premio canjeado. Ya tenés el QR en Mis entradas.')) setAwarded((a) => [...(a ?? []),g.id]);

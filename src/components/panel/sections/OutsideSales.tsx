@@ -1,6 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
-import { useDB } from '@/lib/data';
-import { remoteStore } from '@/lib/data/supabase/store';
+import { useMemo, useState } from 'react';
+import { asDB, useRefs } from '@/lib/data/refs';
 import { batchesOf, soldPrice, typesSorted } from '@/lib/domain/batches';
 import { ErrorState } from '@/components/ui/DataState';
 import { Badge, EmptyState, Field, ListBox, Modal, Stat, StatGrid } from '@/components/ui/primitives';
@@ -16,17 +15,18 @@ import type { TicketType } from '@/lib/domain/types';
 
 /** El cobro registrado es independiente del precio del catálogo y de las ventas web. */
 export function OutsideSales() {
-  const db = useDB();
-  const load = useSyncExternalStore(remoteStore.subscribe, remoteStore.status, remoteStore.status);
+  // Las mesas y sus precios salen de los datos básicos compartidos (F5.4), no de "toda la base".
+  const refs = useRefs();
+  const db = useMemo(() => (refs.data ? asDB(refs.data) : null), [refs.data]);
   const sales = useOutsideSales();
   const byType = new Map(sales.rows.map(s => [s.ticketTypeId, s]));
-  const tables = typesSorted(db).filter(t => t.soldOutside || byType.has(t.id));
+  const tables = (db ? typesSorted(db) : []).filter(t => t.soldOutside || byType.has(t.id));
   const [selected, setSelected] = useState<TicketType | null>(null);
   const [amount, setAmount] = useState(0);
   const [method, setMethod] = useState<OutsideSale['method']>('otro');
   const [busy, setBusy] = useState(false);
   function edit(t: TicketType) {
-    setSelected(t); setAmount(byType.get(t.id)?.amount ?? soldPrice(batchesOf(db, t.id)) ?? 0);
+    setSelected(t); setAmount(byType.get(t.id)?.amount ?? (db ? soldPrice(batchesOf(db, t.id)) : undefined) ?? 0);
     setMethod(byType.get(t.id)?.method ?? 'otro');
   }
   async function save() {
@@ -37,9 +37,9 @@ export function OutsideSales() {
     setBusy(false);
     if (report(r, 'Cobro registrado. Ya suma en el total del inicio.')) { setSelected(null); await sales.reload(); }
   }
-  if (load.error) return <ErrorState title="No pudimos comprobar las ventas por fuera." message={load.error} retry={() => void remoteStore.sync()} />;
+  if (!refs.data && refs.error) return <ErrorState title="No pudimos comprobar las ventas por fuera." message={refs.error} retry={() => void refs.refetch()} />;
   if (sales.error) return <ErrorState title="No pudimos cargar los cobros por fuera." message={sales.error} retry={() => void sales.reload()} />;
-  if (!load.ready || !sales.ready) return <SectionSkeleton />;
+  if (!refs.data || !sales.ready) return <SectionSkeleton />;
   return <section aria-label="Ventas por fuera" className="flex flex-col gap-5">
     <StatGrid>
       <Stat label="Mesas vendidas por fuera" value={tables.length} sub="Estado actual de las mesas" />

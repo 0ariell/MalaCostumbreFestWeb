@@ -90,6 +90,13 @@ async function rpc(fn: string, body: Record<string, unknown>, table = ''): Promi
   return ok(undefined);
 }
 
+/** Después de bloquear o desbloquear: también las listas de bloqueados que piden las pantallas (F5.4). */
+async function blocked(r: Result<unknown[]>): Promise<Result> {
+  const out = await done(r);
+  if (out.ok) await invalidate('bloqueados');
+  return out;
+}
+
 const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const nonNegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
@@ -200,11 +207,11 @@ export const catalog = {
     const dni = input.dni.replace(/\D/g, '');
     if (dni.length < 7) return fail('Revisá el DNI: tiene 7 u 8 números.');
     if (!input.name.trim() || !input.reason.trim()) return fail('Completá el nombre y el motivo.');
-    return done(await rest('POST', 'blacklist', { select: 'dni' }, { event_id: activeEventId, dni, name: input.name.trim(), reason: input.reason.trim() }));
+    return blocked(await rest('POST', 'blacklist', { select: 'dni' }, { event_id: activeEventId, dni, name: input.name.trim(), reason: input.reason.trim() }));
   },
 
   async unblockDni(dni: string): Promise<Result> {
-    return done(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: `eq.${dni}`, select: 'dni' }));
+    return blocked(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: `eq.${dni}`, select: 'dni' }));
   },
 
   // --- Equipo ---------------------------------------------------------------
@@ -218,14 +225,14 @@ export const catalog = {
       const r = await post<{ applied?: boolean }>('owner_reinvite_team_member', { p_event: activeEventId, p_email: email, p_role: input.role,
         p_name: input.name.trim(), p_parent: input.role === 'rrpp' ? input.parentId || null : null });
       if (!r.ok) return r;
-      await remoteStore.sync();
+      await Promise.all([remoteStore.sync(), invalidate('refs')]);
       return ok({ applied: !!r.value?.applied });
     }
     if (!res.ok) return res;
     // El trigger la aplica al instante si la persona ya tenía cuenta: se vuelve a leer para saberlo.
     const created = res.value[0] as { id: string; accepted_at?: string | null };
     const id = created.id;
-    await remoteStore.sync();
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
     const inv = remoteStore.get().invitations.find((i) => i.id === id);
     return ok({ applied: !!created.accepted_at || !!inv?.acceptedAt });
   },
@@ -236,7 +243,7 @@ export const catalog = {
   async resendInvitation(invitationId: string): Promise<Result<{ email: string; role?: string }>> {
     const r = await post<{ email?: string; role?: string } | null>('owner_resend_team_invitation', { p_invitation: invitationId });
     if (!r.ok) return r;
-    await remoteStore.sync();
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok({ email: r.value?.email || '', role: r.value?.role });
   },
 
@@ -283,7 +290,7 @@ export const catalog = {
   async unblockDnis(dnis: string[]): Promise<Result> {
     const clean = dnis.map((d) => d.replace(/\D/g, '')).filter(Boolean);
     if (!clean.length) return ok(undefined);
-    return done(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: inList(clean), select: 'dni' }));
+    return blocked(await rest('DELETE', 'blacklist', { event_id: `eq.${activeEventId}`, dni: inList(clean), select: 'dni' }));
   },
 
   // --- Borrar (DESIGN.md "CRUD + archivar") ------------------------------------

@@ -1,24 +1,28 @@
 import { useState, type SyntheticEvent } from 'react';
-import { api, useDB } from '@/lib/data';
+import { api } from '@/lib/data';
+import { useBlacklist } from '@/lib/data/lists';
 import { dateTime } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle, Empty, Field, TableWrap } from '@/components/ui/primitives';
 import { report } from '@/components/ui/toast';
-import { PageHeader, nameOf } from './shared';
+import { LoadError, PageHeader, RefsGate, nameOf, useBaseDB } from './shared';
 import { ConfirmButton } from '../ConfirmButton';
 import { dniIssue, normalizeDni } from '@/lib/domain/validation';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { BulkBar, SelectBox, useSelection } from '../Bulk';
 
-export default function Blacklist() {
-  const db = useDB();
+function BlacklistBody() {
+  const db = useBaseDB();
+  // La lista la pide la pantalla (F5.4); los nombres de quién bloqueó salen de los datos básicos.
+  const list = useBlacklist();
+  const blacklist = list.data ?? [];
   const [f, setF] = useState({ name: '', dni: '', reason: '' });
   const [busy, setBusy] = useState(false);
   const { confirm, dialog } = useConfirm();
-  const sel = useSelection(db.blacklist.map((b) => b.dni));
+  const sel = useSelection(blacklist.map((b) => b.dni));
   const [bulkBusy, setBulkBusy] = useState(false);
   async function unblockMany() {
-    const people = db.blacklist.filter((b) => sel.has(b.dni));
+    const people = blacklist.filter((b) => sel.has(b.dni));
     if (!await confirm({ title: `¿Desbloquear a ${people.length}?`, text: `${people.map((b) => `${b.name} (${b.dni})`).join(', ')}. Van a poder comprar y entrar de nuevo.`, ok: 'Desbloquear' })) return;
     setBulkBusy(true);
     if (report(await api.unblockDnis(sel.list), `Listo: ${people.length} desbloqueados.`)) sel.clear();
@@ -51,13 +55,14 @@ export default function Blacklist() {
       </Card>
       <Card className="mt-4">
         <CardTitle>Bloqueados</CardTitle>
-        {db.blacklist.length ? (
+        {!list.data ? (list.error ? <LoadError message={list.error} retry={() => void list.refetch()} /> : <p className="py-4 text-sm text-muted" aria-live="polite">Cargando la lista…</p>)
+        : blacklist.length ? (
           <TableWrap>
-            <thead><tr>{db.blacklist.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección' : 'Seleccionar a todos los bloqueados'} /></th>}<th>Nombre</th><th>DNI</th><th>Motivo</th><th>Desde</th><th>Por</th><th /></tr></thead>
+            <thead><tr>{blacklist.length > 1 && <th className="w-12"><SelectBox checked={sel.all} indeterminate={sel.some} onChange={() => sel.setAll(!sel.all)} label={sel.all ? 'Quitar la selección' : 'Seleccionar a todos los bloqueados'} /></th>}<th>Nombre</th><th>DNI</th><th>Motivo</th><th>Desde</th><th>Por</th><th /></tr></thead>
             <tbody>
-              {db.blacklist.map((b) => (
+              {blacklist.map((b) => (
                 <tr key={b.dni} className={sel.has(b.dni) ? 'bg-chrome/5' : ''}>
-                  {db.blacklist.length > 1 && <td><SelectBox checked={sel.has(b.dni)} onChange={() => sel.toggle(b.dni)} label={`Seleccionar a ${b.name}`} /></td>}
+                  {blacklist.length > 1 && <td><SelectBox checked={sel.has(b.dni)} onChange={() => sel.toggle(b.dni)} label={`Seleccionar a ${b.name}`} /></td>}
                   <td>{b.name}</td><td className="num">{b.dni}</td><td className="text-muted">{b.reason}</td><td className="num text-muted">{dateTime(b.at)}</td><td className="text-muted">{nameOf(db, b.by)}</td>
                   <td className="text-right"><ConfirmButton label="Desbloquear" confirm={`¿Desbloquear a ${b.name}?`} onConfirm={async () => report(await api.unblockDni(b.dni), `${b.name} desbloqueado`)} /></td>
                 </tr>
@@ -70,4 +75,9 @@ export default function Blacklist() {
       {dialog}
     </>
   );
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Blacklist() {
+  return <RefsGate><BlacklistBody /></RefsGate>;
 }

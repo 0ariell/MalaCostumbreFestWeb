@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
 import { activeBatch, available, typesSorted, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { buildCheckoutLink, type Cart } from '@/lib/data/cart';
 import { money } from '@/lib/domain/money';
@@ -8,11 +8,11 @@ import { Card, CardTitle, Field, ToggleRow } from '@/components/ui/primitives';
 import { report, toast } from '@/components/ui/toast';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { salesLinks } from '@/lib/data/supabase/salesLinks';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 
 /** Cada link tiene su propia selección; el catálogo y el servidor deciden precios y cupos. */
-export default function LinksVenta() {
-  const db = useDB();
+function LinksVentaBody() {
+  const db = useBaseDB();
   const session = useSession();
   const [cart, setCart] = useState<Cart>({});
   const [promoterId, setPromoterId] = useState('');
@@ -123,4 +123,9 @@ export default function LinksVenta() {
       </Card>}
     </div>}
   </>;
+}
+
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function LinksVenta() {
+  return <RefsGate><LinksVentaBody /></RefsGate>;
 }

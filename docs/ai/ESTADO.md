@@ -66,18 +66,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   6 h sin movimiento; historial solo con novedades (latido en `recon_heartbeat`); alarma "webhook perdido" si recupera
   un pago. F3.5 (tablero de Sucht) se saltea por pedido del dueño.
 - [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (detalle en HISTORIAL).
-- [ ] F5.2 (05/12) Consultas por pantalla: hook propio `useQuery` (`src/lib/data/query.ts`, D4 opción b, sin
-  biblioteca): comparte pedidos, copia en IndexedDB por cuenta y fecha (`persist`), refresco por tablas en vivo,
-  cancela si nadie mira, borra al cambiar de cuenta; 10 pruebas; revisión Opus (2 bloqueantes arreglados y
-  confirmados). Piloto: Escaneos. Las demás secciones pasan en F5.4.
-- [x] F5.3 (05–06/12) Resúmenes del servidor. Parte 1: `owner_dashboard` en producción (mismas cuentas que `eventSummary`,
-  adentro, por pública, ritmo por hora; solo dueños) e Inicio lo usa (si falla, calcula como antes). Revisión Opus sin
-  bloqueantes; verificado en Vinicius. Parte 2a (06/12): `sales_page` en producción y las 3 pantallas de Ventas la
-  usan; 2b: `buyers_page` en producción y Compradores la usa. Ranking y Analíticas ya leían de la base (pasan en F5.4).
-- [ ] F5.4 (06/12) Secciones sin "toda la base", de a una. Inicio: datos básicos compartidos (`useRefs`, con la carta
-  de la barra) + `owner_dashboard`; sin cálculo local (si falla, Reintentar); transferencias por `sales_page`; "pagadas
-  sin entrada" solo por la alarma `owner_health`. Ventas (y Mis ventas, equipo): solo `sales_page`. Compradores:
-  `buyers_page` + bloqueados aparte. Entradas: `batch_collected`. Públicas: datos básicos. Barra: `bar_stats`. Sigue el resto.
+- [x] F5.2–F5.4 (05–06/12) Consultas por pantalla (`useQuery`), resúmenes del servidor y **todas las secciones del
+  panel sin "toda la base"** (detalle en HISTORIAL). Funciones nuevas en producción: `sales_page`, `buyers_page`,
+  `batch_collected`, `bar_stats` (verificadas contra cuentas a mano). Sigue F5.5: el panel deja de cargar el store
+  (todavía lo cargan `PanelApp` y el aviso "alguien cambió esto" de `useDraft`).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).

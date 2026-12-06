@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useSession } from '@/lib/data';
 import { asDB, useRefs } from '@/lib/data/refs';
 import { teamOf } from '@/lib/domain/reports';
+import type { DB } from '@/lib/domain/types';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { LoadingState } from '@/components/ui/LoadingState';
 
@@ -58,4 +59,24 @@ export function SectionSkeleton({ label = 'Cargando esta sección…' }: { label
 /** Error de carga con reintento (en pantalla, no en un aviso que se va solo). */
 export function LoadError({ message, retry }: { message: string; retry: () => void }) {
   return <ErrorState message={message} retry={retry} />;
+}
+
+const BaseDB = createContext<DB | null>(null);
+
+/**
+ * Espera los datos básicos compartidos de la fecha (F5.4) y se los pasa a la sección con la forma del store de
+ * "toda la base" (lo que no está en los datos básicos va vacío). Mientras cargan, el esqueleto; si fallan, Reintentar.
+ */
+export function RefsGate({ children }: { children: ReactNode }) {
+  const refs = useRefs();
+  const db = useMemo(() => (refs.data ? asDB(refs.data) : null), [refs.data]);
+  if (!db) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  return <BaseDB.Provider value={db}>{children}</BaseDB.Provider>;
+}
+
+/** Los datos básicos de la fecha, dentro de un `RefsGate`. */
+export function useBaseDB(): DB {
+  const db = useContext(BaseDB);
+  if (!db) throw new Error('useBaseDB fuera de RefsGate');
+  return db;
 }

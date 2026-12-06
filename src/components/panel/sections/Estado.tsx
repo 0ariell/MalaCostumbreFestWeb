@@ -1,4 +1,5 @@
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
+import { toAudit, useAuditRows } from '@/lib/data/lists';
 import { dateTime } from '@/lib/domain/money';
 import { readiness, type ReadyItem } from '@/lib/domain/readiness';
 import type { DB } from '@/lib/domain/types';
@@ -8,28 +9,25 @@ import { Card, CardTitle, Progress } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/data';
 import { report } from '@/components/ui/toast';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MailStatus } from '@/lib/data/supabase/mail';
 import { Icon } from '@/components/ui/Icon';
-import { PageHeader } from './shared';
+import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { recordError } from '@/lib/errorLog';
 import { shortDate } from '@/lib/data/supabase/events';
 
 export const readinessOf = (db: DB) => readiness(db, { ...FEATURES, contactEmail: Boolean(EVENT_CONTENT.contactEmail) });
 
-/** Con el store de "toda la base" (Puesta en marcha; pasa a los datos básicos en su turno de F5.4). */
-export function useReadiness() {
-  return readinessOf(useDB());
-}
-
 /** Puesta en marcha: qué falta para abrir la venta, con progreso (docs/historico/12-plan-maestro.md). */
-export default function Estado() {
-  const r = useReadiness();
-  const audit = useDB((db) => db.audit, []);
-  const ev = useDB((db) => db.event, []);
+function EstadoBody() {
+  const db = useBaseDB();
+  const r = useMemo(() => readinessOf(db), [db]);
+  const ev = db.event;
   const { user } = useSession();
-  const last = audit.reduce<(typeof audit)[number] | undefined>((a, x) => (!a || x.at > a.at ? x : a), undefined);
+  // El último cambio del historial: se pide solo ese (F5.4), no "toda la base".
+  const lastRows = useAuditRows(1);
+  const last = useMemo(() => toAudit(lastRows.data ?? [], new Map(db.profiles.map((p) => [p.id, p.name])))[0], [lastRows.data, db.profiles]);
   return (
     <>
       <PageHeader title="Puesta en marcha" description={<>Qué falta para vender <b className="font-semibold text-ink">{ev.name} · {shortDate(ev.date)} · {ev.venue}</b>. Cada paso dice por qué importa y dónde se hace.</>} />
@@ -164,3 +162,7 @@ function BackupCard() {
   );
 }
 
+/** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */
+export default function Estado() {
+  return <RefsGate><EstadoBody /></RefsGate>;
+}

@@ -1,4 +1,5 @@
 /** Operaciones del cliente sobre sus entradas, por funciones seguras de la base. */
+import { invalidate } from '@/lib/data/query';
 import { rpc as call } from '@/lib/data/client';
 import { ok, type ID, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
@@ -7,7 +8,7 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>): Prom
   // Los mensajes de la base ya están escritos para la persona (también los de permiso, 42501: docs/errores.md).
   const r = await call<T>(fn, body, { timeoutMs: 15000, forbiddenMessage: 'Tu usuario no tiene permiso para hacer esto.',
     offlineMessage: 'No hay conexión. No se guardó nada: probá de nuevo.' });
-  if (r.ok) void remoteStore.sync();
+  if (r.ok) { void remoteStore.sync(); void invalidate('refs'); }
   return r;
 }
 
