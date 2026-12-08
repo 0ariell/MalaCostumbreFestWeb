@@ -57,7 +57,7 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
     const cached = cachedPublished(activeEventId);
     if (!home && !isEmptyPub(cached)) show(cached);
     // Se baja lo que hace falta solo si hay algo publicado (o había, para volver a la web de siempre).
-    if (!editor && location.pathname !== '/') void fetchPublished(activeEventId).then((p) => { if (p && (!isEmptyPub(p) || !isEmptyPub(cached))) show(p); });
+    if (!editor && !home) void fetchPublished(activeEventId).then((p) => { if (p && (!isEmptyPub(p) || !isEmptyPub(cached))) show(p); });
   </script>
   {props.lite && <script is:inline>
     // Con sesión guardada en este dispositivo, el link lleva a Mis entradas con la inicial (como el menú de cuenta).

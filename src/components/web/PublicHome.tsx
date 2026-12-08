@@ -7,7 +7,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { readPublicHome, type PublicHome as Home } from '@/lib/domain/publicHome';
 import { setHomeEvents } from '@/lib/data/supabase/publicEvents';
 import { isEditorPreview, type Published } from './webLook';
-import { takeBoot, type Boot } from '@/lib/domain/boot';
+import { linkFecha, takeBoot, type Boot } from '@/lib/domain/boot';
 
 export default function PublicHome() {
   const [content, setContent] = useState<ReactNode>(null);
@@ -17,7 +17,7 @@ export default function PublicHome() {
   useEffect(() => {
     let live = true;
     let timer: number | undefined;
-    const date = new URLSearchParams(location.search).get('fecha');
+    const date = linkFecha(location.pathname, location.search);
     const preview = isEditorPreview();
     let snapshot: Home | undefined;
     // F4.4: la portada, el catálogo y lo publicado ya vienen en la página (si son de esta fecha y recientes).

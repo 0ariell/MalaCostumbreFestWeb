@@ -1,7 +1,8 @@
 /** Web con varias fechas: la lista de fechas a la venta y el selector de noche (portada y Mis entradas). */
 import { useEffect, useState } from 'react';
 import { activeEventId, eventEnded, pendingWebSlug } from '@/config/supabase';
-import { publicEvents, type PublicEvent } from '@/lib/data/supabase/publicEvents';
+import { eventLink, publicEvents, type PublicEvent } from '@/lib/data/supabase/publicEvents';
+import { FECHA_PATH } from '@/lib/domain/boot';
 import { shortDate } from '@/lib/data/supabase/events';
 
 /** Fecha de la fiesta que se está mirando, como en el flyer: "Vie 27.11". */
@@ -18,7 +19,8 @@ export function usePublicEvents(current: { id: string; date: string }, ready: bo
     void publicEvents().then((l) => {
       if (!live || !l) return;
       setList(l);
-      if (location.pathname === '/' || location.pathname === '/index.html') return;
+      // La portada (también en un link de fecha) se acomoda sola con public_home.
+      if (location.pathname === '/' || location.pathname === '/index.html' || FECHA_PATH.test(location.pathname)) return;
       const go = (id: string) => location.replace(`${location.pathname}?fecha=${id}${location.hash}`);
       if (pendingWebSlug) { const hit = l.find((e) => e.slug === pendingWebSlug); if (hit && hit.id !== activeEventId) return go(hit.id); }
       if (ready && current.date && eventEnded(current.date) && l[0] && l[0].id !== current.id) return go(l[0].id);
@@ -42,7 +44,7 @@ export function NightPicker({ list, className = '', path = '/' }: { list: Public
       {list.map((e) => {
         const on = e.id === activeEventId;
         return (
-          <a key={e.id} href={`${path}?fecha=${e.id}`} aria-current={on ? 'true' : undefined} className="night-pill">
+          <a key={e.id} href={path === '/' && list.filter((x) => x.slug === e.slug).length === 1 ? eventLink(e) : `${path}?fecha=${e.id}`} aria-current={on ? 'true' : undefined} className="night-pill">
             <span className="night-pill-date">{flyerDate(e.startsAt)}</span>
             <span className="night-pill-venue">{e.venue}</span>
           </a>

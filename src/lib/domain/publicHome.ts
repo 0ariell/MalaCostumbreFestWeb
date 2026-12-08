@@ -5,6 +5,8 @@ export interface HomeEvent extends PreviewEvent {
   ends_at: string;
   status: string;
   slug: string;
+  /** El nombre como link (/e/<name_slug>), desde F6.1. */
+  name_slug?: string;
   cover?: string | null;
 }
 

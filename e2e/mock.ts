@@ -33,7 +33,20 @@ export const TEST_NOW = new Date('2026-11-15T15:00:00-03:00');
 export async function install(page: Page, opts: Opts & { realClock?: boolean } = {}) {
   // `realClock`: pantallas que no dependen de la venta abierta y calculan con la hora real (escaneos en vivo).
   if (!opts.realClock) await page.clock.install({ time: TEST_NOW });
+  await fechaLinks(page);
   return routes(page, opts);
+}
+
+/**
+ * Links de fecha (F6.1): en Cloudflare el Worker sirve la portada en /fecha/27-11 y /e/<nombre>. `astro preview` no corre
+ * el Worker: acá se hace lo mismo (sin los datos metidos en la página; la portada los pide a public_home).
+ */
+export async function fechaLinks(page: Page) {
+  await page.route(/^http:\/\/localhost:\d+\/(fecha|e)\/[^/?#]+\/?(\?[^#]*)?$/, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const u = new URL(route.request().url());
+    return route.fulfill({ response: await route.fetch({ url: `${u.origin}/${u.search}` }) });
+  });
 }
 
 function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = ['pendiente', 'pendiente', 'pagada'], log, settings }: Opts = {}) {

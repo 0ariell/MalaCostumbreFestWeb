@@ -5,6 +5,7 @@
  */
 import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
 import { auth } from '@/lib/data/auth';
+import { FECHA_PATH } from '@/lib/domain/boot';
 import { clickLabel, deviceOf, scrollSteps, sectionOf, sourceOf } from './describe';
 
 type Kind = 'vista' | 'clic' | 'scroll';
@@ -30,7 +31,8 @@ export function startTracking() {
   const fresh = (() => { try { return !sessionStorage.getItem(SESSION); } catch { return true; } })();
   const session = stored(window.sessionStorage, SESSION);
   const device = deviceOf(window.innerWidth, matchMedia('(pointer: coarse)').matches);
-  const path = location.pathname;
+  // Un link de fecha (/fecha/27-11, /e/<nombre>) es la portada: se cuenta como "/" (la fecha ya va en la visita).
+  const path = FECHA_PATH.test(location.pathname) ? '/' : location.pathname;
   const queue: Hit[] = [];
   // Si la persona ingresó con su cuenta, la visita queda a su nombre. Al irse no hay tiempo de pedirlo: se usa el último.
   let token: string | null = null;

@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-08 (F6.1): links de fecha `/fecha/27-11` y `/e/<nombre>` servidos por el Worker (antes, 302 a `/?fecha=`);
+  `20261208030554_public_home_link_nombre`: `public_home` acepta el nombre como link y devuelve `name_slug`, más
+  `private.link_slug`. Revisión Opus sin bloqueantes. Riesgo: un link de fecha que no abra la portada (los `?fecha=`
+  siguen andando). Volver atrás: revertir el commit (vuelve el 302 de `public/_redirects`) y recrear `public_home` como
+  en la línea base.
 - 2026-12-08 (F5.6): los estilos del editor web se piden al entrar al editor, no con todo el panel (−38 KB por
   página). Riesgo: el editor sin estilos si falla ese pedido. Volver atrás: revertir el commit.
 - 2026-12-08 (F5.5): el panel deja de bajar "toda la base" (compras, entradas, billeteras, ventas de barra) al abrir y

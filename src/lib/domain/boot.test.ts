@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootTag, injectBoot, validBoot, type Boot } from './boot';
+import { bootTag, injectBoot, linkFecha, validBoot, type Boot } from './boot';
 
 // F4.4: los datos que el Worker mete en la portada solo se usan si son de la fecha pedida y recientes.
 const NOW = Date.parse('2026-12-04T03:00:00Z');
@@ -16,6 +16,18 @@ describe('datos de la portada en la página', () => {
     expect(validBoot(boot(null), '?fecha=27-11', NOW)).toBeNull();
     expect(validBoot(boot('27-11'), '', NOW)).toBeNull();
     expect(validBoot(boot('20-11'), '?fecha=27-11', NOW)).toBeNull();
+  });
+  it('la fecha del link sale de la ruta o de ?fecha= (F6.1)', () => {
+    expect(linkFecha('/fecha/27-11', '')).toBe('27-11');
+    expect(linkFecha('/fecha/27-11/', '?r=juan')).toBe('27-11');
+    expect(linkFecha('/e/Mala-Costumbre-en-Sucht', '')).toBe('mala-costumbre-en-sucht');
+    expect(linkFecha('/fecha/27-11', '?fecha=abc')).toBe('abc');
+    expect(linkFecha('/', '')).toBeNull();
+    expect(linkFecha('/fecha/../panel', '')).toBeNull();
+    expect(linkFecha('/fecha/a/b', '')).toBeNull();
+    expect(linkFecha('/checkout', '')).toBeNull();
+    expect(validBoot(boot('27-11'), '', NOW, '/fecha/27-11')).not.toBeNull();
+    expect(validBoot(boot('27-11'), '', NOW, '/fecha/20-11')).toBeNull();
   });
   it('no sirven viejos, con ?ssr=0 ni con forma rara', () => {
     expect(validBoot(boot(null, NOW - 61_000), '', NOW)).toBeNull();

@@ -73,6 +73,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   fecha), "quién cambió esto" pide la última fila del historial y el store solo carga si una pantalla lo usa (web
   pública, puerta, barra). Prueba `panel-sin-base-entera`. F5.6 (08/12): los estilos del editor web (38 KB) bajan solo
   al entrar al editor (antes, con cualquier página del panel); el código ya se cargaba aparte.
+- [x] F6.1 (08/12) Fecha por link: `/fecha/27-11` y `/e/<nombre>` los sirve el Worker sin redirigir, con la fecha ya
+  resuelta en la página; una fecha terminada lleva a la portada. `public_home` acepta el nombre (en producción).
+  Probar en la web publicada: `/fecha/<día>` y `/e/<nombre>` de la próxima fecha a la venta.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -109,6 +112,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada. F4.1 espera F1.4 (Cloudflare: "/" sale de
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 hecha, sigue F6.2. F4.1 espera F1.4 (Cloudflare: "/" sale de
 la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).

@@ -3,6 +3,7 @@
  * La atribución dura 7 días y gana el último link usado (plan 14 · §4.1).
  */
 import { activeEventId, realEventId } from '@/config/supabase';
+import { FECHA_PATH } from '@/lib/domain/boot';
 
 // Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra (la principal conserva el nombre de siempre).
 const PER_EVENT = activeEventId === realEventId ? '' : `:${activeEventId}`;
@@ -75,9 +76,11 @@ export function captureRefFromUrl() {
   if (p && validRef(p)) {
     setRef(p);
     url.searchParams.delete('r');
-    if (url.pathname === '/') url.hash = 'entradas';
+    // La portada, también en un link de fecha (/fecha/27-11, F6.1): baja directo a las entradas.
+    const portada = url.pathname === '/' || FECHA_PATH.test(url.pathname);
+    if (portada) url.hash = 'entradas';
     history.replaceState(null, '', url.pathname + url.search + url.hash);
-    if (url.pathname === '/') requestAnimationFrame(() => document.getElementById('entradas')?.scrollIntoView());
+    if (portada) requestAnimationFrame(() => document.getElementById('entradas')?.scrollIntoView());
   }
 }
 

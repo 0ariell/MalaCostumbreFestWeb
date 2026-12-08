@@ -1,3 +1,3 @@
-# Cloudflare Pages. Links de públicas: /r/juani → /?r=juani (la landing guarda la atribución)
+# Cloudflare. Links de públicas: /r/juani → /?r=juani (la landing guarda la atribución).
+# Los links de fecha (/fecha/27-11, /e/<nombre>) los sirve el Worker sin redirigir (worker/index.ts, plan F6.1).
 /r/*  /?r=:splat  302
-/fecha/*  /?fecha=:splat  302

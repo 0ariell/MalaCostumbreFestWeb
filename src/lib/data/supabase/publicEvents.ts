@@ -11,9 +11,10 @@ export interface PublicEvent extends PublicEventLite { name: string; venue: stri
 
 let homeEvents: PublicEvent[] | undefined;
 export function setHomeEvents(events: HomeEvent[]) {
-  homeEvents = events.map(({ id, name, venue, status, slug, starts_at, cover }) => ({
-    id, name, venue, status, slug, startsAt: starts_at, cover: cover ?? null,
+  homeEvents = events.map(({ id, name, venue, status, slug, name_slug, starts_at, cover }) => ({
+    id, name, venue, status, slug, nameSlug: name_slug, startsAt: starts_at, cover: cover ?? null,
   }));
+  try { localStorage.setItem(PUBLIC_EVENTS_KEY, JSON.stringify(homeEvents.map(({ id, slug, startsAt, nameSlug }) => ({ id, slug, startsAt, nameSlug })))); } catch { /* sin almacenamiento */ }
 }
 
 let inflight: Promise<PublicEvent[] | null> | null = null;
@@ -43,5 +44,7 @@ export function publicEvents(): Promise<PublicEvent[] | null> {
   return inflight;
 }
 
-/** Link corto para publicitar una fecha: /fecha/27-11 */
+/** Link corto para publicitar una fecha: /fecha/27-11 (el Worker lo sirve sin redirigir, F6.1). */
 export const eventLink = (e: Pick<PublicEventLite, 'slug'>) => `/fecha/${e.slug}`;
+/** Link por nombre: /e/mala-costumbre-en-sucht (sirve si no hay otra fecha a la venta con el mismo nombre). */
+export const nameLink = (e: Pick<PublicEventLite, 'nameSlug'>) => (e.nameSlug ? `/e/${e.nameSlug}` : null);

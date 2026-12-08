@@ -11,7 +11,7 @@ import type { PublicHome } from './publicHome';
  */
 export interface Boot {
   v: 1;
-  /** La fecha pedida en el link (`?fecha=`), tal cual, o null si es la portada sin fecha. */
+  /** La fecha pedida en el link (`linkFecha`: `?fecha=`, `/fecha/27-11` o `/e/<nombre>`), en minúsculas, o null si es la portada sin fecha. */
   fecha: string | null;
   home: PublicHome;
   /** Filas de ticket_catalog de home.event (falta si no hay fecha o si no se pudo leer). */
@@ -24,7 +24,22 @@ export const BOOT_ID = 'mc-boot';
 /** Hasta cuánto puede tener el dato metido en la página (el caché lo guarda hasta 30 s; el resto es margen de reloj). Corto a propósito: si el dueño activa la pantalla de espera o se agota una tanda, la página vieja deja de usarse enseguida. */
 export const BOOT_MAX_AGE_MS = 60_000;
 
-const norm = (fecha: string | null | undefined) => fecha?.trim() || null;
+const norm = (fecha: string | null | undefined) => fecha?.trim().toLowerCase() || null;
+
+/** Link de una fecha en la ruta: /fecha/27-11 (el día) o /e/mala-costumbre-en-sucht (el nombre). Plan F6.1. */
+export const FECHA_PATH = /^\/(?:fecha|e)\/([a-z0-9][a-z0-9-]{0,159})\/?$/i;
+
+/**
+ * La fecha que pide el link: `?fecha=` (id, día o nombre) gana sobre la ruta `/fecha/27-11` o `/e/<nombre>`
+ * (así cambiar de fecha desde una página de fecha sigue andando). null = la portada sin fecha.
+ */
+export function linkFecha(pathname: string, search: string): string | null {
+  const asked = norm(new URLSearchParams(search).get('fecha'));
+  if (asked) return asked;
+  let path = pathname;
+  try { path = decodeURIComponent(pathname); } catch { /* ruta rara: se usa tal cual */ }
+  return norm(FECHA_PATH.exec(path)?.[1]);
+}
 
 /** El bloque que el Worker agrega antes de `</head>`. No se ejecuta (es JSON) y `<` va escapado: no puede cerrar la etiqueta. */
 export function bootTag(boot: Boot): string {
@@ -38,16 +53,25 @@ export function injectBoot(html: string, boot: Boot): string {
 }
 
 /** ¿Sirve este dato para esta visita? Misma fecha pedida, reciente y sin `?ssr=0`. */
-export function validBoot(raw: unknown, search: string, now: number): Boot | null {
+export function validBoot(raw: unknown, search: string, now: number, pathname = '/'): Boot | null {
   const params = new URLSearchParams(search);
   if (params.get('ssr') === '0' || !raw || typeof raw !== 'object') return null;
   const boot = raw as Boot;
-  if (boot.v !== 1 || norm(boot.fecha) !== norm(params.get('fecha'))) return null;
+  if (boot.v !== 1 || norm(boot.fecha) !== linkFecha(pathname, search)) return null;
   const home = boot.home;
   if (!home || !Array.isArray(home.events) || !('event' in home)) return null;
   const at = Date.parse(home.server_now);
   if (!Number.isFinite(at) || Math.abs(now - at) > BOOT_MAX_AGE_MS) return null;
   return boot;
+}
+
+/** La fecha que el Worker ya resolvió para esta visita (sin sacar el bloque: lo usa después la portada). */
+export function peekBootEventId(): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const boot = validBoot(JSON.parse(document.getElementById(BOOT_ID)?.textContent || 'null'), location.search, Date.now(), location.pathname);
+    return boot?.home.event?.id ?? null;
+  } catch { return null; }
 }
 
 /** Lee el bloque de la página una sola vez (las relecturas de la portada siempre van a la base). */
@@ -56,5 +80,5 @@ export function takeBoot(): Boot | null {
   const el = document.getElementById(BOOT_ID);
   if (!el) return null;
   el.remove();
-  try { return validBoot(JSON.parse(el.textContent || 'null'), location.search, Date.now()); } catch { return null; }
+  try { return validBoot(JSON.parse(el.textContent || 'null'), location.search, Date.now(), location.pathname); } catch { return null; }
 }

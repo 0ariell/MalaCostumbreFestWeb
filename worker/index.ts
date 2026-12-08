@@ -1,17 +1,20 @@
 import { readPublicHome } from '../src/lib/domain/publicHome';
-import { injectBoot, type Boot } from '../src/lib/domain/boot';
+import { FECHA_PATH, injectBoot, linkFecha, type Boot } from '../src/lib/domain/boot';
 import { brandedPreview, eventPreview, isGateActiveRaw, neutralizePreview, type MetadataBrand } from '../src/lib/domain/gatePreview';
 
 /**
  * Portada: la vista previa que se arma al compartir el link (WhatsApp, Instagram, Google).
  *  - Si la web está cerrada (pantalla de espera), no dice la fecha ni el lugar.
- *  - Si no, dice la fecha y el lugar de la noche del link (`/fecha/27-11` → `/?fecha=27-11`) o de la próxima fiesta,
- *    con su portada si tiene. Así cada fecha se publicita con su propia vista previa y, cuando termina una, pasa sola a la siguiente.
+ *  - Si no, dice la fecha y el lugar de la noche del link o de la próxima fiesta, con su portada si tiene.
+ *
+ * Links de fecha (F6.1): `/fecha/27-11` (el día) y `/e/<nombre>` sirven la portada en esa misma dirección (no redirigen)
+ * con la fecha ya resuelta en la página; `/?fecha=<id|día|nombre>` sigue andando. Un link de una fecha que ya terminó o
+ * no existe lleva a la portada (la próxima fiesta). Así cada fecha se publicita con su propia vista previa y, cuando termina una, pasa sola a la siguiente.
  *
  * Además (F4.4) mete en la página, como JSON, la portada, el catálogo y lo publicado de esa fecha: la web arranca sin
  * pedirlos (ver src/lib/domain/boot.ts). `?ssr=0` no los mete.
  *
- * Solo corre para "/" (ver wrangler.jsonc). Si algo falla (Supabase lento, error, lo que sea), responde la
+ * Solo corre para "/", "/fecha/*" y "/e/*" (ver wrangler.jsonc). Si algo falla (Supabase lento, error, lo que sea), responde la
  * página tal cual está publicada: nunca puede dejar la web caída.
  */
 interface Env {
@@ -49,12 +52,17 @@ async function readRpc(env: Env, name: string, eventId: string): Promise<unknown
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const asset = await env.ASSETS.fetch(request);
+    const url = new URL(request.url);
+    let path = url.pathname;
+    try { path = decodeURIComponent(path); } catch { /* ruta rara */ }
+    const isLink = FECHA_PATH.test(path);
+    // Un link de fecha sirve la portada (el mismo HTML que "/") en su propia dirección.
+    const asset = await env.ASSETS.fetch(isLink ? new Request(new URL(`/${url.search}`, url), request) : request);
     try {
       const type = asset.headers.get('content-type') || '';
       if (request.method !== 'GET' || !asset.ok || !type.includes('text/html')) return asset;
-      const params = new URL(request.url).searchParams;
-      const fecha = params.get('fecha');
+      const params = url.searchParams;
+      const fecha = linkFecha(url.pathname, url.search);
       const [home, source] = await Promise.all([
         readPublicHome(env.SUPABASE_URL, env.SUPABASE_KEY, fecha),
         asset.clone().text(),
@@ -68,6 +76,8 @@ export default {
       const published = (home.brand as { identity?: Partial<MetadataBrand> } | null)?.identity;
       const brand = pageIdentity(source, published, new URL(request.url).origin);
       const ev = home.event;
+      // Link de una fecha que terminó o no existe: a la portada (con el resto del link, por ejemplo ?r= de una pública).
+      if (isLink && !ev && !params.has('fecha')) return new Response(null, { status: 302, headers: { location: new URL(`/${url.search}`, url).href, 'cache-control': 'no-store' } });
       let html: string;
       if (ev && gated) html = neutralizePreview(source, brand);
       else if (ev) html = eventPreview(source, ev, brand, ev.status === 'en_venta');

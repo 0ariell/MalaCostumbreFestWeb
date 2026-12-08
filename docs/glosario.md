@@ -5,7 +5,7 @@ Las palabras del negocio, como se usan en el panel, en el código y en estas gu�
 | Palabra | Qué es |
 |---|---|
 | **Marca** | Mala Costumbre by TTF. Existe todo el año; tiene su web, su identidad y su equipo. |
-| **Fecha / fiesta / noche** | Una fiesta concreta: día, lugar, catálogo, equipo habilitado y venta (`events`). "El día de la noche": antes de las 8 de la mañana cuenta como la noche anterior (sáb 01:15 → "Vie 27/11", link `/fecha/27-11`). |
+| **Fecha / fiesta / noche** | Una fiesta concreta: día, lugar, catálogo, equipo habilitado y venta (`events`). "El día de la noche": antes de las 8 de la mañana cuenta como la noche anterior (sáb 01:15 → "Vie 27/11", link `/fecha/27-11`; también `/e/<nombre>`). |
 | **Fecha principal** | La que se usa cuando no se eligió otra (`realEventId`, `EVENT_ID` del Worker). Va a dejar de existir (plan F6.2). |
 | **Lugar** | Dónde es la fiesta (Sucht Castelar, Vinicius). Tiene plano de mesas si vende mesas. |
 | **Entrada / tipo de entrada** | Lo que se vende: general, mesa, voucher VIP, QR gratis (`ticket_types`). Nunca "ítem". |

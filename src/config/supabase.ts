@@ -1,4 +1,5 @@
 /** Public project identifiers. Environment variables can override these defaults. */
+import { linkFecha, peekBootEventId } from '@/lib/domain/boot';
 export const MALACOSTUMBRE_BACKEND = 'https://tdjcdjnonufvieicazxz.supabase.co';
 export const supabaseUrl = (import.meta.env.PUBLIC_SUPABASE_URL || MALACOSTUMBRE_BACKEND).replace(/\/$/, '');
 export const supabaseKey = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3';
@@ -33,13 +34,15 @@ export const chosenEventId = readChosen();
 
 /**
  * Web pública con varias fechas: qué fiesta muestra esta pestaña.
- *  1. el link: `?fecha=<id>` (o `/fecha/27-11`, que se resuelve con la lista de fechas guardada en el celular);
+ *  1. el link: `/fecha/27-11`, `/e/<nombre>` o `?fecha=<id|día|nombre>`. El Worker ya lo resolvió y viene en la página
+ *     (F6.1); si no (sin Worker o datos viejos), con la lista de fechas guardada en el celular, y si tampoco, la portada
+ *     lo resuelve con `public_home`;
  *  2. la fecha que la persona venía mirando en esta pestaña (así la compra y Mis entradas siguen en la misma);
  *  3. la próxima fecha a la venta (lista guardada de la última visita); 4. la fiesta principal.
  */
 export const WEB_FECHA_KEY = 'mc-fecha-web';
 export const PUBLIC_EVENTS_KEY = 'mc-fechas-publicas';
-export interface PublicEventLite { id: string; slug: string; startsAt: string }
+export interface PublicEventLite { id: string; slug: string; startsAt: string; nameSlug?: string }
 /** "27-11" en hora argentina: el link corto de cada fecha. */
 export function slugOf(iso: string): string {
   // El día de la noche: una fiesta de madrugada (antes de las 8) lleva el link del día anterior (/fecha/27-11).
@@ -64,9 +67,9 @@ function readWebEvent(): string | null {
   if (typeof window === 'undefined' || /^\/(panel|staff)(\/|$)/.test(window.location?.pathname ?? '')) return null;
   const list = cachedPublicEvents().filter((e) => !eventEnded(e.startsAt));
   try {
-    const asked = new URLSearchParams(window.location.search).get('fecha')?.trim().toLowerCase() ?? '';
+    const asked = linkFecha(window.location.pathname, window.location.search) ?? '';
     if (asked) {
-      const id = UUID_RE.test(asked) ? asked : list.find((e) => e.slug === asked.replace('/', '-'))?.id;
+      const id = peekBootEventId() ?? (UUID_RE.test(asked) ? asked : list.find((e) => e.slug === asked.replace('/', '-') || e.nameSlug === asked)?.id);
       if (id) { rememberWebEvent(id); return id; }
       pendingWebSlug = asked;
     }
