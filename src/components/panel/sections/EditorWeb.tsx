@@ -38,7 +38,9 @@ import { sanitizeFor, useWebDoc, type SaveState } from './editorweb/useWebDoc';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { LoadingGlyph } from '@/components/ui/LoadingState';
 import '@/styles/entradas.css';
-import '@/styles/editorweb.css';
+// Los estilos del editor bajan solo al entrar (plan F5.6), no con todo el panel.
+import editorCss from '@/styles/editorweb.css?url';
+import { useStylesheet } from '@/lib/hooks/useStylesheet';
 
 const SCOPE_KEY = 'mc-editor-web-alcance';
 const isLegacy = (id: string) => id === realEventId;
@@ -59,7 +61,11 @@ function useWide() {
   return wide;
 }
 
-export default function EditorWeb() {
+export default function EditorWebPage() {
+  return useStylesheet(editorCss) ? <EditorWeb /> : <SectionSkeleton label="Abriendo el editor…" />;
+}
+
+function EditorWeb() {
   const [list, setList] = useState<MyEvent[] | null>(() => events.cached());
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<string | null>(null);
