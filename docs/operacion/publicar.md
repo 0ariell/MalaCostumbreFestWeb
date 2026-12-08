@@ -6,7 +6,7 @@ publica desde una copia local que no llegue a `main`. Desde 72 h antes de una fi
 ## Las tres piezas
 | Pieza | Dónde vive | Cómo se publica hoy | Cómo se comprueba |
 |---|---|---|---|
-| **Web** (páginas, panel, staff, Worker) | `src/`, `public/`, `worker/` | Cloudflare Workers Builds publica solo cada push a `main` (`wrangler.jsonc` corre `npm run build`) | Panel de Cloudflare → Workers → `malacostumbrefestweb` → Deployments; la web muestra el cambio |
+| **Web** (páginas, panel, staff, Worker) | `src/`, `public/`, `worker/` | Cloudflare Workers Builds publica solo cada push a `main`; antes corre pruebas, guías y build (`wrangler.jsonc`): si algo falla, no publica | Panel de Cloudflare → Workers → `malacostumbrefestweb` → Deployments; la web muestra el cambio |
 | **Base** (tablas, funciones, permisos, tareas) | `supabase/migrations/` | Se aplica cada migración nueva en Supabase (conector de Supabase o SQL Editor) con el mismo nombre de archivo | `select version, name from supabase_migrations.schema_migrations order by version desc limit 5` |
 | **Edge Functions** (pagos, mails, avisos) | `supabase/functions/` | Se publican desde el archivo de la rama (conector de Supabase `deploy_edge_function` o CLI) | La versión sube en `list_edge_functions` y el código publicado coincide con el archivo |
 
@@ -18,11 +18,12 @@ publica desde una copia local que no llegue a `main`. Desde 72 h antes de una fi
 5. Anotar en [docs/ai/produccion.md](../ai/produccion.md) qué se publicó, el riesgo y cómo volver atrás.
 
 ## Pruebas antes de publicar
-- `npm test`, `npm run build`, `npm run e2e`, `npm run check:docs`.
+- `npm run verificar` (pruebas, guías y build) y `npm run e2e`.
 - Base: `npm run test:db` (Linux/CI) o `powershell -File scripts/test-db-local.ps1 -Repo .` (Windows, Postgres portátil).
 - Cambios con plata o permisos: revisión independiente de solo lectura antes de aplicar.
 
-## Problemas conocidos (al 30/11/2026)
-- GitHub Actions no arranca (facturación): CI no corre; las pruebas se corren a mano.
-- Cloudflare Workers Builds viene fallando en `main` y en los PR, y "/" sale de la caché antes del Worker. Hasta
-  arreglarlo, después de unir hay que **mirar en Cloudflare que el despliegue haya salido**.
+## Sin CI en GitHub
+Desde el 08/12/2026 no se usa GitHub Actions ([decisión 013](../decisiones/013-sin-github-actions.md)). Las pruebas las
+corre quien une el cambio (`npm run verificar`, `npm run e2e` y las de base) y Cloudflare repite pruebas y guías antes
+de publicar. Las vistas previas de los PR en Cloudflare fallan (configuración pendiente del dueño): después de unir,
+mirar que el despliegue de `main` haya salido bien.

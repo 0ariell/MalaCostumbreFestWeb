@@ -3,8 +3,9 @@
 {
   "name": "malacostumbrefestweb",
   "compatibility_date": "2026-09-01",
-  // Compila el sitio antes de publicar (así no hace falta configurar el comando en el panel)
-  "build": { "command": "npm run build" },
+  // Antes de publicar: pruebas del código, control de las guías y build. Si algo falla, no se publica y queda la versión
+  // anterior (reemplaza a GitHub Actions, decisión 013).
+  "build": { "command": "npm test && npm run check:docs && npm run build" },
   // Un Worker mínimo, solo para la portada y los links de fecha (/fecha/27-11, /e/<nombre>): vista previa de cada fecha
   // y sus datos en la página. Mientras la web está cerrada, la vista previa del link no dice la fecha.
   // Todo lo demás lo sirve Cloudflare directo, sin pasar por código.

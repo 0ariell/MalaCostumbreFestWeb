@@ -31,7 +31,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días) y F2.1b (02/12):
   resumen diario de la analítica (`page_stats`) y borrado del detalle de más de 90 días ya resumido.
 - [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
-- [x] F1.9 `check:docs` en CI (el paso existe; CI sigue sin arrancar por la facturación).
+- [x] F1.3/F1.9 Sin GitHub Actions (decisión 013): `npm run verificar` antes de unir; Cloudflare corre pruebas y guías
+  antes de publicar.
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
 - [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`) y 5 pruebas viejas al día: de 26 en rojo a **1**.
   `anuncio` resuelta (05/12, [decisión 015](../decisiones/015-boton-comprar-por-fecha.md)): el botón queda debajo del
@@ -100,7 +101,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## Bloqueos (necesitan al dueño o una web externa)
-- **GitHub Actions** no arranca (`startup_failure`): Settings → Billing. Sin eso, CI no corre (las pruebas se corren a mano).
 - **Cloudflare:** `main` publica bien (verificado el 30/11), pero las vistas previas de **todos los PR** fallan (configuración
   de builds que no son de producción) y "/" sale de la caché antes del Worker: revisar Builds y Caching → Cache Rules.
 - **Webhook de Mercado Pago** rechaza con `firma_no_coincide` desde el 19/11: volver a copiar `MP_WEBHOOK_SECRET` en
