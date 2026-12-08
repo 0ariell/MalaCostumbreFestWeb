@@ -313,7 +313,14 @@ async function loadPublic(): Promise<DB> {
 // Carga completa
 // ---------------------------------------------------------------------------
 let again = false;
+/**
+ * Alguna pantalla pidió "toda la base" (puerta, barra, la web pública). El panel ya no la usa (plan F5.5): sin esto,
+ * cada guardado del panel (que llama a sync/refresh por si alguna pantalla la tiene abierta) la bajaría entera igual.
+ */
+let wanted = false;
+/** Carga pedida a propósito (al abrir una pantalla que la usa o con "Reintentar"). Después de guardar, usar `sync`. */
 async function refresh(force = false): Promise<void> {
+  wanted = true;
   return load(force);
 }
 async function load(force: boolean, full = false): Promise<void> {
@@ -391,6 +398,7 @@ const FULL_RELOAD_EVERY_MS = 15 * 60e3;
 
 /** Trae solo lo que cambió. Devuelve true si hubo cambios. */
 async function sync(): Promise<boolean> {
+  if (!wanted) return false;
   if (pending) { await pending; }
   if (!markers || !status.ready || Date.now() - lastFull > FULL_RELOAD_EVERY_MS) {
     const before = markers ? JSON.stringify(markers) : '';
@@ -440,7 +448,7 @@ authStore.subscribe(() => {
   if (previousUser && previousUser !== nextIdentity.split(':')[0]) clearCache();
   db=empty(); status={loading:false,error:'',ready:false}; emit();
   const previous=pending;
-  void Promise.resolve(previous).then(() => refresh(true));
+  if (wanted) void Promise.resolve(previous).then(() => refresh(true));
 });
 
 export const remoteStore = {
@@ -449,10 +457,11 @@ export const remoteStore = {
   refresh,
   /** Carga si todavía no hay nada (no repite pedidos en cada componente que se monta). */
   ensure(): Promise<void> {
+    wanted = true;
     if (status.ready || status.loading || pending) return pending ? pending.then(() => undefined) : Promise.resolve();
     return load(true);
   },
-  /** Trae solo lo que cambió (después de guardar algo o cuando avisa el sondeo). */
+  /** Trae solo lo que cambió (después de guardar algo o cuando avisa el sondeo). No hace nada si ninguna pantalla usa la base entera. */
   sync,
   scope: () => scope,
   /** Claves de QR propias si llegaron hace menos de `maxAgeMs` (con my_bootstrap). */

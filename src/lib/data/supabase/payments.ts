@@ -48,7 +48,7 @@ export const payments = {
         try { sessionStorage.removeItem(ATTEMPT_KEY); } catch { /* almacenamiento no disponible */ }
       }
       if (!res.ok || !(data.initPoint || data.free || data.transfer)) return fail(data.error || 'No pudimos iniciar el pago. Probá de nuevo.', typeof data.code === 'string' ? data.code : undefined);
-      if (data.free || data.transfer) void remoteStore.refresh(true);
+      if (data.free || data.transfer) void remoteStore.sync();
       const t = data.transfer;
       return ok({
         orderId: data.orderId, initPoint: data.initPoint, free: !!data.free,

@@ -16,7 +16,7 @@ export const operations = {
   /** Pasa la entrada a otra persona; el QR anterior deja de valer. */
   async transferTicket(ticketId: ID, to: { name: string; email: string; dni: string }): Promise<Result> {
     const r = await rpc('transfer_ticket', { p_ticket: ticketId, p_to_email: to.email, p_to_name: to.name, p_to_dni: to.dni });
-    if (r.ok) void remoteStore.refresh(true);
+    if (r.ok) void remoteStore.sync();
     return r.ok ? ok(undefined) : r;
   },
 };

@@ -94,10 +94,22 @@ export function asDB(r: Refs): DB {
 
 export const REFS_TABLES = ['events', 'ticket_types', 'batches', 'promoters', 'event_roles', 'event_invitations', 'profiles', 'bar_products'];
 
-/** Los datos básicos de la fecha (se guardan en el dispositivo: al volver al panel aparecen al instante). */
-export function useRefs(): QueryState<Refs> & { refetch: () => Promise<void> } {
+/** Solo la fecha (para quien no es del equipo, como el invitado: sus datos vienen de guest_view). */
+export async function fetchEventOnly(signal?: AbortSignal): Promise<Result<Refs>> {
+  const r = await all('events', `select=*&id=eq.${activeEventId}`, signal);
+  if (!r.ok) return r;
+  const refs = buildRefs({ event: r.value[0], types: [], batches: [], promoters: [], roles: [], invitations: [], profiles: [] });
+  return refs ? ok(refs) : fail('No encontramos la fecha.');
+}
+
+/**
+ * Los datos básicos de la fecha (se guardan en el dispositivo: al volver al panel aparecen al instante).
+ * `mode`: 'event' trae solo la fecha (invitado); 'off' no pide nada (todavía no se sabe quién es).
+ */
+export function useRefs(mode: 'full' | 'event' | 'off' = 'full'): QueryState<Refs> & { refetch: () => Promise<void> } {
   // Vale 1 minuto al cambiar de sección: los cambios llegan por el canal en vivo (y de respaldo, cada minuto) y al volver a la ventana.
-  return useQuery('refs', (signal) => fetchRefs(signal), { tables: REFS_TABLES, persist: true, fallbackMs: 60_000, staleMs: 60_000, refetchOnFocus: true });
+  return useQuery(mode === 'off' ? null : mode === 'event' ? 'refs-fecha' : 'refs', (signal) => (mode === 'event' ? fetchEventOnly(signal) : fetchRefs(signal)),
+    { tables: mode === 'event' ? ['events'] : REFS_TABLES, persist: true, fallbackMs: 60_000, staleMs: 60_000, refetchOnFocus: true });
 }
 
 /** La fecha y hora de la fiesta (mientras cargan los datos básicos, la del contenido de la web, como hacía el store). */

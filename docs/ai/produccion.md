@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-08 (F5.5): el panel deja de bajar "toda la base" (compras, entradas, billeteras, ventas de barra) al abrir y
+  después de cada guardado; cada sección pide lo suyo. Web pública, puerta y barra siguen igual. Solo web.
+  Riesgo: algún dato del panel que no se refresque solo después de guardar (se arregla recargando).
+  Volver atrás: revertir el commit.
 - 2026-12-05 (decisión 015): con "Botón de compra en celular: Arriba del logo" (Editar la web, por fecha) la portada
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.

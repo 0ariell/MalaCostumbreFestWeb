@@ -68,8 +68,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (detalle en HISTORIAL).
 - [x] F5.2–F5.4 (05–06/12) Consultas por pantalla (`useQuery`), resúmenes del servidor y **todas las secciones del
   panel sin "toda la base"** (detalle en HISTORIAL). Funciones nuevas en producción: `sales_page`, `buyers_page`,
-  `batch_collected`, `bar_stats` (verificadas contra cuentas a mano). Sigue F5.5: el panel deja de cargar el store
-  (todavía lo cargan `PanelApp` y el aviso "alguien cambió esto" de `useDraft`).
+  `batch_collected`, `bar_stats` (verificadas contra cuentas a mano).
+- [x] F5.5 (08/12) El panel ya no baja "toda la base": la barra lateral usa los datos básicos (el invitado, solo la
+  fecha), "quién cambió esto" pide la última fila del historial y el store solo carga si una pantalla lo usa (web
+  pública, puerta, barra). Prueba `panel-sin-base-entera`. Sigue F5.6 (editor web aparte).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -106,6 +108,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. En F5 queda F5.5 (retirar el store) y F5.6. F4.1 espera F1.4 (Cloudflare: "/" sale de
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. En F5 queda F5.6. F4.1 espera F1.4 (Cloudflare: "/" sale de
 la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { api } from '@/lib/data';
-import { remoteStore } from '@/lib/data/supabase/store';
+import { select } from '@/lib/data/client';
 import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
@@ -227,10 +227,7 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
     const extra: Partial<Batch> = {};
     if (x.barCredit !== null) extra.barCredit = x.barCredit;
     if (x.entryUntil) extra.entryUntil = x.entryUntil;
-    if (ok && Object.keys(extra).length) {
-      const created = remoteStore.get().batches.filter((b) => b.ticketTypeId === type.id && b.name === name).at(-1);
-      if (created) ok = report(await api.updateBatch(created.id, extra), '') || ok;
-    }
+    if (ok && res.ok && Object.keys(extra).length) ok = report(await api.updateBatch(res.value.id, extra), '') || ok;
     setBusy(false);
     if (ok) onDone();
   }
@@ -363,7 +360,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
     );
     if (!report(res, '')) { setBusy(false); return; }
     // La entrada ya existe: el resto (más tandas, sector, hora límite) se agrega en orden con las mismas funciones de siempre.
-    const created = remoteStore.get().ticketTypes.find((t) => t.name === name && !t.archivedAt);
+    const created = res.ok ? res.value : null;
     const problems: string[] = [];
     if (created) {
       for (const r of rest) {
@@ -375,7 +372,9 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
       if (f.vip) extras.vip = true;
       if (Object.keys(extras).length) { const r = await api.updateTicketType(created.id, extras); if (!r.ok) problems.push(r.error); }
       if (isFree && f.entryUntil) {
-        const b = remoteStore.get().batches.find((x) => x.ticketTypeId === created.id);
+        const first = await select<{ id: string }>('batches', `select=id&ticket_type_id=eq.${created.id}&order=sort_order.asc,id.asc`, { size: 1 });
+        const b = first.ok ? first.value.rows[0] : undefined;
+        if (!first.ok) problems.push(first.error);
         if (b) { const r = await api.updateBatch(b.id, { entryUntil: f.entryUntil }); if (!r.ok) problems.push(r.error); }
       }
     }

@@ -90,7 +90,7 @@ export const benefits = {
   },
   async redeem(linkId: string): Promise<Result> {
     const r = await call('POST', 'rpc/redeem_benefit', { p_link: linkId });
-    if (r.ok) void remoteStore.refresh(true);
+    if (r.ok) void remoteStore.sync();
     return r.ok ? ok(undefined) : r;
   },
   /** Si alguien abre el link sin cuenta, el código se guarda para reclamarlo apenas ingrese. */

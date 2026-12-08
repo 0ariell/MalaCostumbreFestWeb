@@ -1,6 +1,7 @@
 import { SITE_SEED } from '@/config/siteIdentity';
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { api, useDB, useLoadState, useSession } from '@/lib/data';
+import { api, useSession } from '@/lib/data';
+import { useRefs, type Refs } from '@/lib/data/refs';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { useBackToClose } from '@/lib/hooks/navigation';
 import { ErrorBoundary } from '@/lib/monitoring';
@@ -25,6 +26,9 @@ import { LiveBadge } from './LiveBadge';
 import { activeEventId, chooseEvent, hasChosenEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
 import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 import { STATUS, EVENT_STATUS_KEY } from '@/lib/domain/status';
+
+/** Mientras llegan los datos básicos: el lugar de la fecha queda en blanco (load.ready decide qué se muestra). */
+const EMPTY_EVENT = { id: '', name: '', date: '', venue: '', status: 'borrador' } as unknown as Refs['event'];
 
 const HELP: Record<string, string> = {
   '': 'Tu punto de partida en esta fecha: lo que hay que resolver y los accesos directos a lo tuyo.',
@@ -141,20 +145,13 @@ function ChooserApp({ section }: { section: 'fechas' | 'nueva-fecha' }) {
         {!allowed ? <div className="fechas"><Card><p className="text-muted">No tenés acceso a esta sección.</p></Card></div>
           : <ErrorBoundary area={`panel/${section}`} resetKey={section}>
             <Suspense fallback={<div className="fechas"><SectionSkeleton /></div>}>
-              {section === 'nueva-fecha' ? <NuevaFechaGate View={View} /> : <View key={section} />}
+              <View key={section} />
             </Suspense>
           </ErrorBoundary>}
       </main>
       <Toaster />
     </div>
   );
-}
-
-/** Nueva fecha propone lugar y aforo de la fecha abierta: espera esos datos. */
-function NuevaFechaGate({ View }: { View: ComponentType }) {
-  const load = useLoadState();
-  if (!load.ready) return <div className="fechas">{load.error ? <LoadError message={load.error} retry={load.retry} /> : <SectionSkeleton />}</div>;
-  return <View />;
 }
 
 function NoAccess({ section }: { section: string }) {
@@ -190,10 +187,12 @@ function NoAccess({ section }: { section: string }) {
  */
 function PanelShell({ section }: { section: string }) {
   const session = useSession();
-  const load = useLoadState();
-  const event = useDB((db) => db.event);
-  const settings = useDB((db) => db.settings);
-  const features = featuresOf(settings);
+  // Solo los datos básicos de la fecha (plan F5.5): el panel ya no baja "toda la base"; cada sección pide lo suyo.
+  // El invitado solo ve su vista (guest_view): de los datos básicos le basta la fecha.
+  const refs = useRefs(!session.ready || !session.user || !canOpenPanel(session.can) ? 'off' : isGuestOnly(session.can) ? 'event' : 'full');
+  const load = { ready: !!refs.data, error: refs.error, retry: () => { void refs.refetch(); } };
+  const event = refs.data?.event ?? EMPTY_EVENT;
+  const features = featuresOf(refs.data?.settings);
   const { user, roles } = session;
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);

@@ -7,7 +7,8 @@
 import { activeEventId } from '@/config/supabase';
 import { request } from '@/lib/data/client';
 import { remoteStore } from './store';
-import { invalidate } from '@/lib/data/query';
+import { getQuery, invalidate } from '@/lib/data/query';
+import type { Refs } from '@/lib/data/refs';
 import { accounts } from './accounts';
 import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
@@ -129,13 +130,14 @@ export const catalog = {
     return rpc('patch_event_settings', { p_event: activeEventId, p_patch: settings });
   },
 
-  async createTicketType(input: NewTicketType, first: NewBatch): Promise<Result> {
+  /** Devuelve el id de la entrada nueva (para agregarle tandas o detalles enseguida). */
+  async createTicketType(input: NewTicketType, first: NewBatch): Promise<Result<{ id: string }>> {
     if (!input.name.trim()) return fail('Ponele un nombre a la entrada.');
     if (!first.free && !positive(first.price)) return fail('Ponele un precio mayor a 0, o marcala gratis.');
     if (!positive(first.quota)) return fail('El cupo tiene que ser mayor a 0.');
     // Gratis: la base pide un precio, pero no se cobra (unitPrice da 0).
     if (first.free) first = { ...first, price: first.price || 1 };
-    return rpc('create_ticket_type_with_batch', {
+    const r = await post<string>('create_ticket_type_with_batch', {
       p_event: activeEventId,
       p_name: input.name.trim(),
       p_kind: input.kind,
@@ -151,6 +153,9 @@ export const catalog = {
       p_max_per_dni: first.maxPerDni ?? null,
       p_batch_description: first.description ?? '',
     }, 'ticket_types');
+    if (!r.ok) return r;
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
+    return ok({ id: String(r.value) });
   },
 
   async updateTicketType(id: string, patch: Partial<TicketType>): Promise<Result> {
@@ -177,15 +182,19 @@ export const catalog = {
     return done(await rest('PATCH', 'ticket_types', { id: `eq.${id}` }, { archived_at: null }));
   },
 
-  async createBatch(ticketTypeId: string, input: NewBatch): Promise<Result> {
+  /** Devuelve el id de la tanda nueva. */
+  async createBatch(ticketTypeId: string, input: NewBatch): Promise<Result<{ id: string }>> {
     if (!input.free && !positive(input.price)) return fail('El precio tiene que ser mayor a 0, o marcala gratis.');
     if (!positive(input.quota)) return fail('El cupo tiene que ser mayor a 0.');
     if (input.free) input = { ...input, price: input.price || 1 };
-    return done(await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: ticketTypeId, ...toRow({ ...input, name: input.name.trim() }, BATCH_COLS) }));
+    const r = await rest('POST', 'batches', { select: 'id' }, { ticket_type_id: ticketTypeId, ...toRow({ ...input, name: input.name.trim() }, BATCH_COLS) });
+    const d = await done(r);
+    return d.ok && r.ok ? ok({ id: String((r.value[0] as { id: string }).id) }) : (d as Result<never>);
   },
 
   async updateBatch(id: string, patch: Partial<Batch>): Promise<Result> {
-    const b = remoteStore.get().batches.find((x) => x.id === id);
+    // Aviso rápido con lo último que se conoce (la base igual lo frena con su propia regla: humanDbError 23514).
+    const b = getQuery<Refs>('refs').data?.batches.find((x) => x.id === id);
     if (b && patch.quota !== undefined && patch.quota < b.sold + b.reserved) return fail(`El cupo no puede ser menor a lo vendido o reservado (${b.sold + b.reserved}).`);
     if (patch.price !== undefined && !positive(patch.price)) return fail('El precio tiene que ser mayor a 0.');
     if (patch.name !== undefined && !patch.name.trim()) return fail('Ponele un nombre a la tanda.');
@@ -233,8 +242,9 @@ export const catalog = {
     const created = res.value[0] as { id: string; accepted_at?: string | null };
     const id = created.id;
     await Promise.all([remoteStore.sync(), invalidate('refs')]);
-    const inv = remoteStore.get().invitations.find((i) => i.id === id);
-    return ok({ applied: !!created.accepted_at || !!inv?.acceptedAt });
+    if (created.accepted_at) return ok({ applied: true });
+    const again = await db<{ accepted_at: string | null }[]>(`/rest/v1/event_invitations?${new URLSearchParams({ select: 'accepted_at', id: `eq.${id}` })}`, { method: 'GET' }, 'event_invitations');
+    return ok({ applied: again.ok && !!again.value?.[0]?.accepted_at });
   },
 
   /** "Cancelar invitación": por la función auditada (ya no hay DELETE directo sobre la tabla). */

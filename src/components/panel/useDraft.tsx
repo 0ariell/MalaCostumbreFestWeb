@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDB, useSession } from '@/lib/data';
+import { useSession } from '@/lib/data';
+import { activeEventId } from '@/config/supabase';
+import { select } from '@/lib/data/client';
+import { useQuery } from '@/lib/data/query';
+import { useRefs } from '@/lib/data/refs';
 import { useUnsavedGuard } from '@/lib/hooks/navigation';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -49,14 +53,25 @@ export function useDraft<T extends Record<string, unknown>>(server: T) {
   };
 }
 
-/** Quién hizo el último cambio de un registro (sale del historial de cambios). */
+interface LastRow { at: string; actor_id: string | null }
+
+/**
+ * Quién hizo el último cambio de un registro: la última fila del historial de ese registro (plan F5.5, antes salía
+ * de "toda la base"). Se vuelve a pedir cuando cambia el historial. Si no se puede leer, no se muestra el nombre.
+ */
 export function useLastChange(entityId?: string): { who: string; at: string; mine: boolean } | null {
-  const audit = useDB((db) => db.audit, []);
   const { user } = useSession();
-  if (!entityId) return null;
-  let last: (typeof audit)[number] | undefined;
-  for (const a of audit) if (a.entityId === entityId && (!last || a.at > last.at)) last = a;
-  return last ? { who: last.actorId === user?.id ? 'Vos' : last.actorName, at: last.at, mine: last.actorId === user?.id } : null;
+  const refs = useRefs();
+  const id = entityId && /^[0-9a-zA-Z-]+$/.test(entityId) ? entityId : null;
+  const q = useQuery<LastRow | null>(id ? `ultimo-cambio|${id}` : null, async (signal) => {
+    const r = await select<LastRow>('audit_log', `select=at,actor_id&event_id=eq.${activeEventId}&entity_id=eq.${id}&order=id.desc`, { size: 1 }, { signal });
+    return r.ok ? { ok: true, value: r.value.rows[0] ?? null } : r;
+  }, { tables: ['audit_log'], staleMs: 10_000 });
+  const last = q.data;
+  if (!id || !last) return null;
+  const mine = !!user && last.actor_id === user.id;
+  const name = refs.data?.profiles.find((p) => p.id === last.actor_id)?.name;
+  return { who: mine ? 'Vos' : name || (last.actor_id ? 'Usuario' : 'Sistema'), at: last.at, mine };
 }
 
 export function RemoteChangeNotice({ who, onDiscard }: { who?: string; onDiscard: () => void }) {

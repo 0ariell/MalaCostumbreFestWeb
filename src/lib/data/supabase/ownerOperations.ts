@@ -2,6 +2,7 @@ import { rpc as call } from '@/lib/data/client';
 import { activeEventId } from '@/config/supabase';
 import { fail, ok, type Result } from '@/lib/domain/types';
 import { remoteStore } from './store';
+import { invalidate } from '@/lib/data/query';
 
 export type IncidentSeverity = 'baja' | 'media' | 'alta';
 
@@ -77,7 +78,7 @@ export const ownerOperations = {
   async closeEvent(confirmation: string): Promise<Result<{ accessesRevoked: number; invitationsRevoked: number; remindersCancelled: number }>> {
     const result = await rpc<Record<string, number>>('owner_close_event', { p_event: activeEventId, p_confirmation: confirmation });
     if (!result.ok) return result;
-    await remoteStore.refresh(true);
+    await Promise.all([remoteStore.sync(), invalidate('')]);
     return ok(camel(result.value));
   },
 };
