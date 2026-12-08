@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-08 (dato del dueño, sin cambios en la base): las compras de Sucht (fiesta cancelada del 20/11) se devolvieron por
+  fuera del sistema y el tema queda cerrado, incluida MC-57814. En la base siguen 11 compras de Sucht como "pagada"
+  ($170.000); no se tocaron (regla 1: los datos del negocio no los cambia un agente).
 - 2026-12-08 (decisión 008): avisos de error con Sentry (organización `malacostumbre`, proyecto `web`). La web manda cada
   error (con datos personales tachados, como mucho 20 por página) solo desde el dominio real; sin librería (0 KB extra).
   Evento de prueba aceptado por Sentry. Volver atrás: variable de build `PUBLIC_SENTRY_DSN=off` o revertir el PR.
