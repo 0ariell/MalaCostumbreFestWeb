@@ -1,14 +1,19 @@
 /**
  * Errores (plan 13 · B.4): enterarse antes que el cliente.
  *  - ErrorBoundary: si una pantalla falla, se ve un aviso con "Reintentar" en vez de quedar en blanco.
- *  - reportError: manda el error a Sentry **solo si existe PUBLIC_SENTRY_DSN** (pendiente externo E.4).
- *    Sin DSN no manda nada. No usa la librería de Sentry (cero KB extra): un pedido al endpoint de sobres.
+ *  - reportError: manda el error a Sentry (proyecto "web" de la organización malacostumbre) solo desde el dominio real,
+ *    nunca desde desarrollo ni pruebas. No usa la librería de Sentry (cero KB extra): un pedido al endpoint de sobres.
+ *    El DSN no es secreto (va en la web por diseño de Sentry); PUBLIC_SENTRY_DSN lo reemplaza y "off" lo apaga.
  *  - Antes de mandar se tachan DNIs, mails, teléfonos y tokens.
  */
 import { Component, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 import { recordError } from './errorLog';
 
-const DSN = import.meta.env.PUBLIC_SENTRY_DSN as string | undefined;
+const SENTRY_DSN = 'https://8122284a4c5732537cdfb490c6598bbb@o4512567503486976.ingest.us.sentry.io/4512567526293504';
+const envDsn = import.meta.env.PUBLIC_SENTRY_DSN as string | undefined;
+const DSN = envDsn === 'off' ? undefined : envDsn || SENTRY_DSN;
+/** Solo el sitio publicado reporta: desarrollo, vista previa y pruebas e2e no llenan Sentry. */
+export const reportsFrom = (host: string) => host === 'malacostumbrefest.com.ar' || host.endsWith('.malacostumbrefest.com.ar');
 const RELEASE = (import.meta.env.PUBLIC_RELEASE as string | undefined) || 'web';
 
 interface Target { url: string; key: string }
@@ -21,7 +26,7 @@ function parseDsn(dsn?: string): Target | null {
     return { url: `${u.protocol}//${u.host}/api/${project}/envelope/`, key: u.username };
   } catch { return null; }
 }
-const target = parseDsn(DSN);
+const target = typeof window !== 'undefined' && reportsFrom(location.hostname) ? parseDsn(DSN) : null;
 
 /** Tacha datos personales y credenciales de cualquier texto antes de que salga del navegador. */
 export function scrub(text: string): string {
