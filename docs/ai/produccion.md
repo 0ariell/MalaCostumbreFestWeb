@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-08 (decisión 014, lámina 8; aplicada desde la rama `0ariell/solo-claude`, que se une a `main` en el mismo PR):
+  `20261208192314_resumen_semanal`. Tarea `resumen-semanal` (lunes 12:00 UTC):
+  `private.send_weekly_summary()` manda al celular de los dueños la semana en números de cada fecha real de las últimas
+  2 semanas o próxima (ventas, plata, alarmas, mails con error, pagos para revisar). Solo lee y encola un aviso.
+  Volver atrás: `select cron.unschedule('resumen-semanal')`.
 - 2026-12-08 (dato del dueño, sin cambios en la base): las compras de Sucht (fiesta cancelada del 20/11) se devolvieron por
   fuera del sistema y el tema queda cerrado, incluida MC-57814. En la base siguen 11 compras de Sucht como "pagada"
   ($170.000); no se tocaron (regla 1: los datos del negocio no los cambia un agente).

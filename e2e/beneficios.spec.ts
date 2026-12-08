@@ -86,7 +86,8 @@ test('dueño: el mensaje va adelante del link; copiando varios, uno por párrafo
   await expect(page.getByText('“Felicitaciones, este es el QR que ganaste”')).toBeVisible();
   await expect(page.getByText(/Copiando más de uno, el mensaje no se incluye/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Copiar 2 links libres' }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http\S*aaa111\n\nhttp\S*bbb222$/);
+  // Windows guarda los saltos de línea del portapapeles como \r\n: se aceptan los dos formatos.
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http\S*aaa111\r?\n\r?\nhttp\S*bbb222$/);
   // Uno solo desde la lista: con el mensaje.
   await page.getByText('Ver cada link').click();
   await page.getByRole('button', { name: 'Copiar', exact: true }).first().click();

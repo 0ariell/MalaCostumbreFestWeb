@@ -1,5 +1,8 @@
 # Plantilla: revisión independiente (Claude, solo lectura)
 
+Lo normal es `npm run revisar`, que lanza tres revisores en paralelo con este mismo criterio. Esta plantilla es para
+una revisión a mano de algo puntual.
+
 Para todo cambio que toca plata, permisos, autenticación o SQL de producción ([AGENTS.md](../../../AGENTS.md)).
 
 ```

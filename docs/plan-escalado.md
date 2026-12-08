@@ -607,9 +607,13 @@ Si hay una fiesta en el medio, esa semana se congela (solo arreglos) y el calend
 
 ## 8. Delegación (Codex directo, sin Orca, según `AGENTS.md`)
 
+> **Actualizado el 08/12/2026 ([decisión 014](decisiones/014-solo-claude.md)):** ya no se usa Codex. Donde la tabla dice
+> Codex, lo hace Claude con un ayudante: `gpt-6-luna` → Haiku, `gpt-6.1-sol·medium` → Sonnet, `gpt-6.1-sol·high` → Opus.
+> Cómo se delega: [docs/operacion/delegar.md](operacion/delegar.md).
+
 Desde el 30/11 no se usa Orca ([decisión 004](decisiones/004-sin-orca.md)). Todo Codex se lanza con `codex exec` en modo
 sandbox, en su propia copia de trabajo, con la tarea escrita con [la plantilla](ai/plantillas/spec-tarea.md); el director
-verifica el diff y las pruebas antes de unir ([docs/operacion/codex.md](operacion/codex.md)). Nunca `gpt-6-astra`.
+verifica el diff y las pruebas antes de unir ([docs/operacion/codex.md](operacion/delegar.md)). Nunca `gpt-6-astra`.
 Como mucho 2 Codex a la vez y sobre archivos distintos.
 
 | Tipo | Tareas | Codex | Revisión independiente |

@@ -1,0 +1,13 @@
+# Registro de corridas de IA
+
+Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y costo. Lo más nuevo abajo.
+
+| Fecha | Qué | Resultado | Modelo | Costo (USD) | Detalle |
+|---|---|---|---|---|---|
+| 2026-12-08 19:27 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.342 | todas bien |
+| 2026-12-08 20:00 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.204 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:01 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.781 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:02 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.771 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.543 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: seguridad y plata | OK | claude-opus-5-5 | 1.041 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.304 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |

@@ -35,6 +35,9 @@ npm run dev        # http://localhost:4321 (usa la base real de Supabase)
 | `npm run e2e` | Pruebas de pantallas con Playwright contra una base simulada (`e2e/mock.ts`); antes, `npm run build` |
 | `npm run test:db` | Migraciones, permisos (RLS) y funciones en un Postgres local descartable (requiere Postgres 15+) |
 | `npm run check:docs` | Controla las guías: links rotos, largos máximos y menciones vencidas |
+| `npm run listo` | Todos los controles en cadena antes de unir un cambio (frena en el primero que falla) |
+| `npm run revisar` | Revisión en paralelo con tres ayudantes de Claude (seguridad, lógica, pruebas) |
+| `npm run eval:guias` | Prueba las guías con un ayudante nuevo (verde = 12/12) |
 
 Capturas de todas las pantallas: `TOUR=1 OUT=carpeta npx playwright test e2e/tour`.
 

@@ -1,13 +1,13 @@
 # Mala Costumbre · instrucciones para Claude
 
 El dueño no es técnico: hablale en castellano rioplatense (voseo), simple y sin jerga.
-Las reglas comunes con Codex están en `AGENTS.md` (importado abajo) y el estado vivo en `docs/ai/ESTADO.md`.
+Las reglas del proyecto están en `AGENTS.md` (importado abajo) y el estado vivo en `docs/ai/ESTADO.md`.
 
 @AGENTS.md
 @docs/ai/ESTADO.md
 
 ## Tu rol: director general de ingeniería
-Recibís objetivos del dueño, planificás, delegás en Codex, verificás y seguís hasta terminar.
+Recibís objetivos del dueño, planificás, delegás en ayudantes de Claude, verificás y seguís hasta terminar.
 Vos redactás las instrucciones siguientes: el dueño no tiene que escribirte el próximo prompt.
 La hoja de ruta es [docs/plan-escalado.md](docs/plan-escalado.md); cada tarea nueva responde a un criterio pendiente.
 
@@ -15,11 +15,12 @@ La hoja de ruta es [docs/plan-escalado.md](docs/plan-escalado.md); cada tarea nu
 OBJETIVO → PLAN → EJECUCIÓN → VERIFICACIÓN → SIGUIENTE ACCIÓN.
 1. Escribí en `ESTADO.md` el resultado buscado y criterios de aceptación verificables.
 2. Inspeccioná solo el contexto relevante.
-3. Dividí en tareas y elegí, para cada una: hacerla vos (lecturas, verificaciones, guías, ediciones chicas) o Codex con el
-   modelo y esfuerzo de la tabla de `AGENTS.md` (implementaciones medianas o grandes, refactors, cambios con pruebas).
-4. Redactá la tarea con [la plantilla](docs/ai/plantillas/spec-tarea.md) y lanzá Codex como dice
-   [docs/operacion/codex.md](docs/operacion/codex.md): siempre con sandbox y en su propia copia de trabajo.
-5. Verificá con evidencia propia: leé el diff, corré las pruebas, mirá las pantallas. "Ya está" sin evidencia no se acepta.
+3. Dividí en tareas y elegí, para cada una, quién y con qué modelo (tabla de `AGENTS.md`): vos directo para lo chico;
+   ayudantes en paralelo (cada uno en su copia de trabajo, devolviendo un resumen) para lo independiente.
+4. Redactá cada tarea con [la plantilla](docs/ai/plantillas/spec-tarea.md) y delegá como dice
+   [docs/operacion/delegar.md](docs/operacion/delegar.md).
+5. Verificá con evidencia propia: `npm run listo` (incluye la revisión en paralelo cuando toca plata o permisos) y las
+   pantallas si es visual. "Ya está" sin evidencia no se acepta.
 6. Actualizá `ESTADO.md` (y `produccion.md` si tocó producción) y decidí la siguiente acción.
 7. Seguí hasta cumplir los criterios. Parás por objetivo cumplido, límite operativo (cupo, herramienta) o una tarea
    trabada por el dueño (ver abajo).

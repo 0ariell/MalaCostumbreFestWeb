@@ -16,8 +16,9 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [009](009-pie-sin-arrepentimiento.md) | El pie de la web no lleva el link "Botón de arrepentimiento" | 20/11 y 30/11/2026 |
 | [010](010-cobros-y-publicas.md) | Cómo se cobra y cómo ganan las públicas (plan de negocio) | 14/10/2026 |
 | [011](011-varias-fechas.md) | Varias fechas: todo por fiesta; equipo y públicas compartidos; QR por fiesta | 18/11/2026 |
+| [014](014-solo-claude.md) | Solo Claude: ayudantes de Claude, modelo según dificultad, las 8 láminas de agentes | 08/12/2026 |
 | [013](013-sin-github-actions.md) | Sin GitHub Actions: pruebas antes de unir y en el build de Cloudflare | 08/12/2026 |
 | [012](012-una-cosa-un-lugar.md) | Una cosa, un lugar; interruptores para sí/no; vocabulario único de estados | 22/11/2026 |
-| [013](013-borrar-fecha-con-ventas.md) | Borrar una fecha terminada con ventas: se oculta, los registros quedan y se puede restaurar | 05/12/2026 |
+| [015](015-borrar-fecha-con-ventas.md) | Borrar una fecha terminada con ventas: se oculta, los registros quedan y se puede restaurar | 05/12/2026 |
 | [014](014-react-se-queda.md) | La web sigue con React; la meta de peso se mide por velocidad real | 05/12/2026 |
 | [015](015-boton-comprar-por-fecha.md) | Botón "Comprar" en el celular: debajo del logo; arriba se elige en cada fecha (anuncios) | 05/12/2026 |

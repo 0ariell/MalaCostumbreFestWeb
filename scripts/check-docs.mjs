@@ -36,6 +36,8 @@ const logs = new Set(['docs/ai/produccion.md', 'docs/ai/HISTORIAL.md', 'docs/pla
 const MAX_LINES = { 'AGENTS.md': 100, 'CLAUDE.md': 60, 'PRODUCT.md': 120, 'DESIGN.md': 250, 'README.md': 80, 'docs/ai/ESTADO.md': 120 };
 const STRICT_WIDTH = new Set(Object.keys(MAX_LINES));
 const OUTDATED = [/un solo evento/i, /Cloudflare Pages/i, /hasta el 20\/11/i, /orca orchestration/i, /worker-start/i];
+// Desde la decisión 014 (solo Claude), Codex no aparece en las guías que se leen al arrancar.
+const NO_CODEX = new Set(['AGENTS.md', 'CLAUDE.md', 'README.md', 'PRODUCT.md', 'DESIGN.md', 'docs/operacion/delegar.md', 'docs/ai/plantillas/spec-tarea.md']);
 
 for (const file of docs) {
   const text = read(file);
@@ -51,6 +53,7 @@ for (const file of docs) {
     if (inCode) return;
     if (STRICT_WIDTH.has(file) && line.length > 300 && !line.startsWith('|')) fail(file, n, `renglón de ${line.length} caracteres (máximo 300)`);
     if (!historic(file) && !logs.has(file)) for (const re of OUTDATED) if (re.test(line)) fail(file, n, `mención vencida: ${re}`);
+    if (NO_CODEX.has(file) && /\bcodex\b/i.test(line)) fail(file, n, 'menciona Codex (decisión 014: solo Claude)');
 
     // Links relativos: [texto](ruta#ancla)
     for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {

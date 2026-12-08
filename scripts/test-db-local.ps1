@@ -9,6 +9,7 @@ New-Item -ItemType Directory -Path $testDir | Out-Null
 if ($LASTEXITCODE) { throw 'initdb fallo' }
 $p = Start-Process -FilePath $ctl -ArgumentList @('-D', "`"$(Join-Path $testDir 'data')`"", '-o', '"-p 5499 -h 127.0.0.1"', '-l', "`"$(Join-Path $testDir 'log')`"", '-w', 'start') -WindowStyle Hidden -PassThru; $p.WaitForExit()
 if ($p.ExitCode) { throw 'No arranco PostgreSQL' }
+Push-Location -LiteralPath $Repo  # las pruebas usan rutas relativas al repo (i supabase/...)
 $failed = $null; $env:PGOPTIONS = '-c client_min_messages=warning'
 try {
   & $psql -h 127.0.0.1 -p 5499 -U postgres -v ON_ERROR_STOP=1 -q -c 'create database mc'
@@ -24,6 +25,7 @@ try {
   }
   if (-not $failed) { Write-Output "OK: $($files.Count) archivos sin errores" }
 } finally {
+  Pop-Location
   Start-Process -FilePath $ctl -ArgumentList @('-D', "`"$(Join-Path $testDir 'data')`"", '-m', 'fast', '-w', 'stop') -WindowStyle Hidden -PassThru | ForEach-Object { $_.WaitForExit() }
   $r = [IO.Path]::GetFullPath($testDir)
   if ((Split-Path -Leaf $r) -like 'mc-test-*' -and $r.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), 'OrdinalIgnoreCase')) { Remove-Item -Recurse -Force -LiteralPath $r }
