@@ -4,6 +4,10 @@ Primero frenar el daño, después entender, después arreglar. Todo incidente co
 `docs/operacion/incidentes/AAAA-MM-DD-<tema>.md` (qué pasó, a quién afectó, qué se hizo, qué cambia para que no vuelva).
 Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fiesta: [noche.md](noche.md).
 
+## Dónde mirar primero
+- **Errores de la web y el panel:** https://sentry.io/organizations/malacostumbre/issues/ (te llega un mail por cada error nuevo).
+- **Alarmas de negocio:** llegan como aviso al celular de los dueños (compras sin QR, mails trabados, conciliación detenida).
+
 ## La web no carga o no vende
 1. Abrir `https://malacostumbrefest.com.ar` en el celular con datos (no wifi) y en una ventana privada.
 2. Si la página no carga: Cloudflare → Workers → `malacostumbrefestweb` → último despliegue; volver al anterior.

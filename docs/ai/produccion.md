@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-08 (decisión 008): avisos de error con Sentry (organización `malacostumbre`, proyecto `web`). La web manda cada
+  error (con datos personales tachados, como mucho 20 por página) solo desde el dominio real; sin librería (0 KB extra).
+  Evento de prueba aceptado por Sentry. Volver atrás: variable de build `PUBLIC_SENTRY_DSN=off` o revertir el PR.
 - 2026-12-08 (F6.1): links de fecha `/fecha/27-11` y `/e/<nombre>` servidos por el Worker (antes, 302 a `/?fecha=`);
   `20261208030554_public_home_link_nombre`: `public_home` acepta el nombre como link y devuelve `name_slug`, más
   `private.link_slug`. Revisión Opus sin bloqueantes. Riesgo: un link de fecha que no abra la portada (los `?fecha=`
