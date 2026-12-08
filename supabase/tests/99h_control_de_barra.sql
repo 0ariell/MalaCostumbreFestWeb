@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Control de barra: caja por persona, cierre a ciegas, retiros, anulaciones con motivo y pedidos al encargado.
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -109,3 +110,4 @@ select pg_temp.check(pg_temp.err(format('select set_bar_lead(%L, %L, false)', :'
 reset role;
 rollback;
 \echo 'OK: control de barra (cajas, cierre a ciegas, retiros y anulaciones)'
+\ir _viejas_cerrar.sql

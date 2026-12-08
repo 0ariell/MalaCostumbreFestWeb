@@ -8,33 +8,28 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 153 funciones; 14 se pueden llamar sin sesión; 22 no aparecen en el código (una es `order_money`, nueva del
-05/12, que todavía no tiene pantalla: no se cierra).
+Resumen: 153 funciones; 17 cerradas el 08/12 (quedan 136 que se pueden llamar desde afuera); 2 sin uso en el código
+siguen abiertas a propósito (ver abajo).
 
-## Sin uso en el código (candidatas a cerrar)
+## Cerradas el 08/12 (F2.5 parte 2)
 
-La mayoría son versiones viejas reemplazadas por una `_v2` (`door_list` → `door_list_v2`, `bar_charge` → `bar_charge_v2`)
-o se nombran solo en comentarios. Las que tienen llamadas pueden venir de celulares con la app vieja en caché o de
-funciones de la base que las llaman por dentro: revisar antes de cerrar.
+Sin uso en el código y sin ninguna llamada nueva por la API entre el 01/12 y el 08/12 (`pg_stat_statements`).
+Siguen en la base (algunas las usan otras funciones por dentro) pero ya no se pueden llamar desde afuera; solo el
+servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.sql`; volver a abrir una:
+`grant execute on function public.<firma> to authenticated;`.
 
-| Función | Quién puede llamarla | Definer | Llamadas registradas (desde el último reinicio de estadísticas) |
+`add_guest`, `bar_charge`, `bar_close`, `bar_lookup`, `bar_void`, `cash_void`, `check_in_token`, `create_benefit`, `data_version`, `door_guests`, `door_list`, `guest_admit`, `mail_set_reply_to`, `owner_guest_set_scopes`, `receive_cash`, `reconcile_cash`, `remove_guest` (`bar_charge` en sus dos versiones).
+
+## Sin uso en el código pero abiertas
+
+| Función | Quién puede llamarla | Definer | Por qué sigue abierta |
 |---|---|---|---|
-| `add_guest` | Con sesión | sí | 0 |
-| `bar_charge` | Con sesión | sí | 6 |
-| `bar_close` | Con sesión | sí | 0 |
-| `bar_lookup` | Con sesión | sí | 0 |
-| `bar_void` | Con sesión | sí | 0 |
-| `cash_void` | Con sesión | sí | 0 |
-| `catalog_batches` | Anónimo + Con sesión | sí | 0 |
-| `check_in_token` | Con sesión | sí | 0 |
-| `create_benefit` | Con sesión | sí | 9 |
-| `data_version` | Con sesión | no | 0 |
-| `door_guests` | Con sesión | sí | 6 |
-| `door_list` | Con sesión | sí | 3 |
-| `guest_admit` | Con sesión | sí | 0 |
-| `mail_set_reply_to` | Con sesión | sí | 0 |
+| `catalog_batches` | Anónimo + Con sesión | sí | la llama por dentro `ticket_catalog` (catálogo público), que corre con los permisos del visitante |
 | `order_money` | Con sesión | sí | nueva (F3.3): estado de plata de una compra, solo dueños; espera la pantalla de detalle |
-| `owner_guest_set_scopes` | Con sesión | sí | 0 |
+
+## En uso
+| Función | Quién puede llamarla | Definer | Dónde se usa |
+|---|---|---|---|
 | `owner_dashboard` | Con sesión | sí | Inicio del panel (dueño): números calculados en la base, F5.3 (`src/lib/data/supabase/dashboard.ts`) |
 | `bar_stats` | Con sesión | sí | Carta de la barra: crédito vendido y consumido y unidades por producto, F5.4; con los permisos de quien llama (RLS) (`src/lib/data/supabase/barStats.ts`) |
 | `batch_collected` | Con sesión | sí | Precios y entradas: lo cobrado por tanda (compras pagadas), F5.4; con los permisos de quien llama (RLS) (`src/lib/data/supabase/batchCollected.ts`) |
@@ -42,14 +37,7 @@ funciones de la base que las llaman por dentro: revisar antes de cerrar.
 | `sales_page` | Con sesión | sí | Ventas, Mis ventas y Ventas del equipo: la página, conteos y totales en la base, F5.3; corre con los permisos de quien llama (RLS) (`src/lib/data/supabase/salesPage.ts`) |
 | `owner_health` | Con sesión | sí | Inicio del panel (dueño): "Para resolver" (`src/lib/data/supabase/health.ts`) |
 | `promoter_public` | Anónimo + Con sesión | sí | portada y checkout: "De parte de Juana" y aviso de código inválido (`usePromoterPublic.ts`, desde 01/12) |
-| `receive_cash` | Con sesión | sí | 0 |
-| `reconcile_cash` | Con sesión | sí | 0 |
-| `remove_guest` | Con sesión | sí | 0 |
-| `ticket_catalog` | Anónimo + Con sesión | no | 1 |
-
-## En uso
-| Función | Quién puede llamarla | Definer | Dónde se usa |
-|---|---|---|---|
+| `ticket_catalog` | Anónimo + Con sesión | no | portada y checkout: catálogo de la fecha (`src/lib/data/supabase/catalog.ts`, desde 02/12) |
 | `backup_export` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `bar_board` | Con sesión | sí | lib/door/bar.ts |
 | `bar_charge_v2` | Con sesión | sí | lib/door/bar.ts |

@@ -1,6 +1,6 @@
 /**
  * Puerta real (plan 13 · C.2 / C.3).
- *  - Con señal: el QR lo verifica la base (check_in_token) y el ingreso queda registrado en el momento.
+ *  - Con señal: el QR lo verifica la base (door_admit) y el ingreso queda registrado en el momento.
  *  - Sin señal (o si la base no responde en 4 s): se decide con la lista bajada antes de abrir
  *    (misma regla, ver offline.ts) y el ingreso queda en una cola en el celular.
  *  - La cola se sube sola al volver la señal (door_sync, sin duplicar). Si la misma entrada había

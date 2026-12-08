@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de barra_simple.sql (plan 14 · N4).
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -63,3 +64,4 @@ select bar_summary(:'ev') as sm \gset
 select pg_temp.check((:'sm'::jsonb->>'digital')::int >= 0 and jsonb_array_length(:'sm'::jsonb->'products') >= 2 and (:'sm'::jsonb->>'discount')::int >= 75000, 'resumen por producto y medio, sin las deshechas');
 reset role;
 \echo 'OK: barra simple'
+\ir _viejas_cerrar.sql

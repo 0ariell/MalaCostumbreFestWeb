@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de efectivo_y_listas.sql
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -82,3 +83,4 @@ select pg_temp.check(not exists (select 1 from tickets where order_id = :'ov' an
 select pg_temp.check((select sum(amount) from cash_ledger where order_id = :'ov') = 0, 'la caja de la pública vuelve a cero por esa venta');
 \echo 'OK: anular efectivo'
 revoke execute on function public.cash_sale(uuid, uuid, int, jsonb) from authenticated;
+\ir _viejas_cerrar.sql

@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de aforo_y_contracargos.sql
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -35,3 +36,4 @@ select pg_temp.check((select balance from wallets where id = :'w') = 0, 'saldo d
 \echo '   (sin compras con saldo de barra en los datos de prueba: se prueba con una nueva)'
 \endif
 \echo 'OK: aforo único y contracargos'
+\ir _viejas_cerrar.sql

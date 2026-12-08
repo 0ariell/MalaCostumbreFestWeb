@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de *_concurrencia_y_sincronizacion.sql (usa los datos de 10 y 20)
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -36,3 +37,4 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000008');   -- sin rol
 select pg_temp.check(data_version(:ev) is null, 'un usuario sin rol no recibe la versión');
 reset role;
 \echo 'OK: orden sin repetidos, nombres únicos y versión para sincronizar'
+\ir _viejas_cerrar.sql

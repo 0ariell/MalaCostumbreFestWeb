@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de qr_verificable.sql
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -55,3 +56,4 @@ select pg_temp.check((select bool_and(s.secret ~ '^[0-9a-f]{64}$') from my_ticke
 reset role;
 select pg_temp.check(not exists (select 1 from ticket_secrets s join tickets t on t.id = s.ticket_id where t.owner_id = :'own' and s.secret ~ '^[0-9a-f]{64}$'), 'el secreto crudo es otro valor');
 \echo 'OK: QR verificable'
+\ir _viejas_cerrar.sql

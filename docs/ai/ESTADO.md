@@ -23,8 +23,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños) y en Inicio del panel (`owner_health`).
 - [x] F1.6 Mediciones de partida: `npm run medir` → [docs/metricas/2026-12-base.md](../metricas/2026-12-base.md). Portada LCP 3,21 s
   (objetivo 2,5), CLS de Mi cuenta 0,129, Términos baja 98 KB de JS. Falta el panel con datos (sesión de dueño).
-- [x] F2.5 (parte 1) Inventario `docs/api.md`: 147 funciones llamables desde afuera, 14 sin sesión, 20 sin uso en el
-  código (casi todas versiones viejas reemplazadas por `_v2`). Parte 2: mirar 7 días y cerrar las que nadie llame.
+- [x] F2.5 Inventario `docs/api.md` (01/12) y parte 2 (08/12): 17 funciones sin uso y sin llamadas en 7 días
+  cerradas en producción (revisión Opus sin bloqueantes); `catalog_batches` sigue abierta (la usa el catálogo público).
 - [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
 - [x] F2.3 medida: `sync_markers` suma ~28 ms para un dueño (ninguna de las 20 partes pasa de 2,6 ms). No es urgente con
   este volumen: se rehace junto con el panel por consultas (F5), cuando cambie el formato que usa `store.ts`.
@@ -106,6 +106,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 parte 2 (desde el 08/12); F2.6 sigue de a una función. F4.1 espera F1.4 (Cloudflare: "/" sale de
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. En F5 queda F5.5 (retirar el store) y F5.6. F4.1 espera F1.4 (Cloudflare: "/" sale de
 la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).

@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de beneficios.sql (plan 14 · N3).
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -59,3 +60,4 @@ select pg_temp.as_user(:'c2');
 select pg_temp.check(pg_temp.err(format('select claim_benefit((select token from benefit_links where id = %L))', :'l2')) like '%anulado%' or pg_temp.err(format('select claim_benefit(%L)', 'x')) like 'Ese link no existe%', 'anulado no se reclama');
 reset role;
 \echo 'OK: beneficios'
+\ir _viejas_cerrar.sql

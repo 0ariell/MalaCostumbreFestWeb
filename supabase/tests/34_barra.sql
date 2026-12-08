@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de barra.sql
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -41,3 +42,4 @@ reset role;
 select pg_temp.check((select balance from wallets where id = 'a0000000-0000-0000-0000-0000000000aa') = greatest(0, 10000 - 2 * :price), 'descontó una sola vez');
 select pg_temp.check((select count(*) from bar_sales where client_ref = :'ref') = 1, 'una sola venta');
 \echo 'OK: barra'
+\ir _viejas_cerrar.sql

@@ -4,6 +4,7 @@
 \set c1 '00000000-0000-0000-0000-0000000000e1'
 \set c2 '00000000-0000-0000-0000-0000000000e2'
 \set owner '00000000-0000-0000-0000-000000000001'
+\ir _viejas_abrir.sql
 create or replace function pg_temp.check(cond boolean,msg text) returns void language plpgsql as $$
 begin if not coalesce(cond,false) then raise exception 'FALLÓ: %',msg; end if; end $$;
 create or replace function pg_temp.err(q text) returns text language plpgsql as $$
@@ -89,3 +90,4 @@ set role authenticated;
 select pg_temp.check(pg_temp.err('select public.mail_worker_config()') like '%permission denied%','la configuración del trabajador no es pública');
 reset role;
 \echo 'OK: mails completos'
+\ir _viejas_cerrar.sql

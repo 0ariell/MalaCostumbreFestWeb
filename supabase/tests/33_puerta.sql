@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de puerta.sql
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -54,3 +55,4 @@ select pg_temp.check((door_admit(:'c', 'Puerta 1', 'cel-1')->>'ok')::boolean, 'l
 select pg_temp.check(door_admit(:'c', 'Puerta 1', 'cel-1')->>'reason' = 'usada', 'dos veces no');
 reset role;
 \echo 'OK: ingreso manual'
+\ir _viejas_cerrar.sql

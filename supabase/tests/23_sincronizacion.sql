@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de *_sincronizacion_incremental.sql (usa los datos de 10, 20 y 22)
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -33,3 +34,4 @@ select pg_temp.check((select count(*) from audit_log) = :a1, 'una venta (contado
 update batches set sold = sold - 1, quota = quota + 5 where ticket_type_id = '70000000-0000-0000-0000-0000000000c1' and name = 'A';
 select pg_temp.check((select count(*) from audit_log) = :a1 + 1, 'un cambio de cupo sí se registra');
 \echo 'OK: sincronización incremental e historial compacto'
+\ir _viejas_cerrar.sql

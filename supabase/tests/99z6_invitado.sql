@@ -7,6 +7,7 @@
 \set p 'a1200000-0000-4000-8000-000000000002'
 \set ev2 'e1200000-0000-4000-8000-000000000002'
 \set ev3 'e1200000-0000-4000-8000-000000000003'
+\ir _viejas_abrir.sql
 create or replace function pg_temp.check(cond boolean, msg text) returns void language plpgsql as $$
 begin if not coalesce(cond, false) then raise exception 'FALLÓ: %', msg; end if; end $$;
 create or replace function pg_temp.err(q text) returns text language plpgsql as $$
@@ -291,3 +292,4 @@ update guest_access set details = '{}' where user_id = :'g' and event_id = :'ev'
 select pg_temp.check((select details from guest_access where user_id = :'g' and event_id = :'ev') = '{}', 'la compatibilidad corre una sola vez');
 rollback;
 \echo 'OK: rol invitado'
+\ir _viejas_cerrar.sql

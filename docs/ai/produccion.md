@@ -9,6 +9,11 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   del celular saca el aire de arriba de la fecha, para que fecha, precio y "Comprar" entren en la vista previa de los
   anuncios de Instagram (360 px). Con "Debajo del logo" (lo de siempre) no cambia nada. Solo web.
   Volver atrás: revertir el commit.
+- 2026-12-08 (F2.5 parte 2): `20261208015107_cerrar_funciones_sin_uso`: 17 funciones viejas (versiones reemplazadas
+  por `_v2` y la caja vieja) dejan de poder llamarse desde afuera; ninguna recibió llamadas entre el 01/12 y el 08/12.
+  Siguen en la base; `catalog_batches` queda abierta (la usa el catálogo público). Verificado: 0 abiertas, catálogo
+  sin sesión anda. Riesgo: bajo (un celular con la app muy vieja vería un error en vez de cobrar). Volver atrás:
+  `grant execute on function public.<firma> to authenticated;` (lista en `docs/api.md`).
 - 2026-12-06 (F5.4 resto): Evento, Accesos, Links, Beneficios, Equipo, Puesta en marcha, Nueva fecha, Bloqueados e
   Historial (últimos 1000 cambios) dejan de leer "toda la base"; los datos básicos se refrescan al guardar y al
   volver a la ventana. Solo web. Riesgo: bajo. Volver atrás: revertir el commit.

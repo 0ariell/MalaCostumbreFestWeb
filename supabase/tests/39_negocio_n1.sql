@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Pruebas de b_negocio_n1.sql (plan 14 · N1)
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -192,3 +193,4 @@ select pg_temp.check((vibe_counts(:'ev'))->>'cornudo' = '1' and (vibe_counts(:'e
 reset role;
 select pg_temp.check(not has_function_privilege('authenticated', 'public.cash_sale(uuid, uuid, int, jsonb)', 'execute'), 'no se venden entradas en efectivo');
 \echo 'OK: negocio N1'
+\ir _viejas_cerrar.sql

@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Regresiones B1/B3/B4/B6/B7/B14/B15 y API mínima. PostgreSQL 15+.
 -- scripts/test-db.sh: migrations -> 10 -> pendientes -> tests [2-9]*.
 -- Corre en scripts/test-db.sh / test-db.ps1 (PostgreSQL 15+).
@@ -275,3 +276,4 @@ select pg_temp.check(promoter_public(:'ev','arreglos-org')=jsonb_build_object('n
 reset role;
 rollback;
 \echo 'OK: arreglos RRPP'
+\ir _viejas_cerrar.sql

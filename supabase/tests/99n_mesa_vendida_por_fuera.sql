@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- Mesas vendidas por fuera: se marcan, nadie las compra, se desmarcan; solo dueños.
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -65,3 +66,4 @@ select pg_temp.check((select sold = 1 from batches where ticket_type_id = :'m2')
 select pg_temp.check((select max(w.balance) = 180000 from tickets k join wallets w on w.id = k.wallet_id where k.order_id = (:'r'::jsonb->>'order_id')::uuid), 'con el consumo de la mesa');
 \echo 'OK: mesas vendidas por fuera'
 rollback;
+\ir _viejas_cerrar.sql
