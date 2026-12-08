@@ -59,9 +59,11 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
 No digas que revisaste una pantalla si no la viste renderizada. No digas que usaste una skill si no la cargaste.
 
 ### Definición de "listo" (cada PR)
-- [ ] `npm test`, `npm run build` (incluye `astro check`) y `npm run e2e` en verde; `npm run test:db` si tocó SQL.
+- [ ] `npm run verificar` (pruebas, guías y build) y `npm run e2e` en verde; si tocó SQL, `npm run test:db` o en Windows
+      `powershell -File scripts/test-db-local.ps1 -Repo .`. No hay CI en GitHub ([decisión 013](docs/decisiones/013-sin-github-actions.md)):
+      las corre quien une el cambio, y Cloudflare vuelve a correr pruebas y guías antes de publicar.
 - [ ] Si es visual: capturas del recorrido mirado en celular y compu.
-- [ ] `npm run check:docs` en verde y la guía que corresponda actualizada si cambió una regla, una función o una pantalla.
+- [ ] La guía que corresponda actualizada si cambió una regla, una función o una pantalla.
 - [ ] Si toca plata, permisos o SQL de producción: revisión independiente de solo lectura (ver "Quién hace qué").
 - [ ] Si llega a producción: anotado en `docs/ai/produccion.md` con riesgo y vuelta atrás; `ESTADO.md` al día.
 

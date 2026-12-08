@@ -10,7 +10,24 @@ const errors = [];
 const fail = (file, line, msg) => errors.push(`${file}${line ? `:${line}` : ''}  ${msg}`);
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
-const all = execSync('git ls-files -co --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean);
+// Con git (local): archivos del repo sin los ignorados. Sin git (por ejemplo, el build de Cloudflare): recorre carpetas.
+function listFiles() {
+  try {
+    return execSync('git ls-files -co --exclude-standard', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+  } catch {
+    const out = [];
+    const walk = (dir) => {
+      for (const e of fs.readdirSync(dir || '.', { withFileTypes: true })) {
+        if (['node_modules', '.git', 'dist', '.astro', '.wrangler'].includes(e.name)) continue;
+        const p = dir ? `${dir}/${e.name}` : e.name;
+        if (e.isDirectory()) walk(p); else out.push(p);
+      }
+    };
+    walk('');
+    return out;
+  }
+}
+const all = listFiles();
 const docs = all.filter((f) => f.endsWith('.md') && fs.existsSync(f) && !/^(\.claude|\.agents|\.impeccable|node_modules|visuales|e2e|src|supabase|public)\//.test(f));
 const historic = (f) => f.startsWith('docs/historico/');
 // Registros que citan textos viejos a propósito.
