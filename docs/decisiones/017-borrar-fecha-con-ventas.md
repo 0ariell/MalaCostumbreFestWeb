@@ -1,4 +1,4 @@
-# 015 · Borrar una fecha terminada aunque tenga ventas
+# 017 · Borrar una fecha terminada aunque tenga ventas
 
 - **Fecha:** 05/12/2026 (pedido del 24/11; el dueño delegó el diseño: "tomá la decisión que vos quieras"). Cambia la regla 2
   de `AGENTS.md` y completa la [003](003-borrar-como-accion.md).

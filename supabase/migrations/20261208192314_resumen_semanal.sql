@@ -1,7 +1,8 @@
 -- Resumen semanal para los dueños (lámina 8, "medir"; plan de escalado F10). Todos los lunes a las 9 de Argentina llega al
 -- celular de los dueños un aviso con la semana en números: ventas y plata, alarmas, mails con error y pagos para revisar.
 -- Solo lee y encola un aviso (push_outbox); no cambia datos del negocio.
--- Volver atrás: select cron.unschedule('resumen-semanal');
+-- Volver atrás: select cron.unschedule('resumen-semanal'); y, para sacarlo del todo,
+-- drop function private.send_weekly_summary(); drop function private.weekly_summary(timestamptz);
 
 create or replace function private.weekly_summary(p_now timestamptz default now())
 returns table (event_id uuid, title text, body text)

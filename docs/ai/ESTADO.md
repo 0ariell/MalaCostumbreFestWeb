@@ -10,7 +10,7 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
 (regla en `CLAUDE.md`, 02/12).
 
 ### Hecho: F0 · Guías nuevas (PR #224, unido el 30/11)
-Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12 con Codex.
+Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12.
 
 ### Fase actual: F1 · Control y alarmas (lo que no depende del dueño)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
@@ -47,7 +47,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Capturas de compu del recorrido (`portada-d`, `web-anton-d`) fallan esperando fuentes también en `main`.
 - [x] F4.5 (04/12) Mi cuenta sin salto sin sesión (CLS 0,129 por el esqueleto más alto que "Ingresá") y checkout
   adelantado al elegir entradas. Login y registro ya daban 0; checkout 0,009.
-- [x] (05/12) Borrar una fecha terminada con ventas ([decisión 013](../decisiones/015-borrar-fecha-con-ventas.md)), en
+- [x] (05/12) Borrar una fecha terminada con ventas ([decisión 017](../decisiones/017-borrar-fecha-con-ventas.md)), en
   producción; React se queda ([decisión 014](../decisiones/014-react-se-queda.md)). Para borrar Sucht falta resolver su
   pago de MP en Transacciones; para Vinicius, cerrar su caja de barra.
 - [x] F4.6 (05/12) Logo de portada en AVIF/WebP a 3 anchos; carga y portada piden el mismo archivo: 221 KB (dos
@@ -81,7 +81,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
 
-- [x] 08/12 Las 8 láminas de agentes al 100 % (decisión 014, solo Claude): trabas automáticas, `npm run listo`,
+- [x] 08/12 Las 8 láminas de agentes al 100 % (decisión 016, solo Claude; verde = `npm run listo` con la revisión en OK): trabas automáticas, `npm run listo`,
   revisión en paralelo con veredicto, modelos según dificultad, `eval:guias` con registro y resumen semanal al dueño.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
@@ -94,7 +94,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - `D:/MalaCostumbre/wt-f1` (rama `0ariell/f1-control`): fase F1.
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
 - PR #154 (ya traído a `main`, falta cerrarlo) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): ver F1.1.
-- Codex: ninguno corriendo.
+- Ayudantes de Claude: ninguno corriendo.
 
 ## Herramientas
 - **Pruebas de base en Windows:** PostgreSQL 18 portátil en `%LOCALAPPDATA%\mc-tools\pg\pgsql\bin`;
@@ -108,8 +108,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   de builds que no son de producción) y "/" sale de la caché antes del Worker: revisar Builds y Caching → Cache Rules.
 - **Webhook de Mercado Pago** rechaza con `firma_no_coincide` desde el 19/11: volver a copiar `MP_WEBHOOK_SECRET` en
   Supabase y probar con "Simular notificación". Mientras, la conciliación confirma en 1–2 min (y avisa "webhook perdido").
-- **`claude -p` sin sesión:** "OAuth session expired": el dueño tiene que volver a iniciar sesión en Claude por consola
-  (`claude` en una terminal → `/login`). Mientras, las revisiones independientes las hace Codex o un subagente.
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso

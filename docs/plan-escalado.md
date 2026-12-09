@@ -284,6 +284,9 @@ F1 Control y alarmas ──► F2 Base ordenada ──► F3 Pagos ────�
 ```
 F4 y F2 pueden ir en paralelo (archivos distintos). F8 puede empezar en paralelo con F5 en pantallas que F5 no toca.
 
+> Desde el 08/12/2026 ([decisión 016](decisiones/016-solo-claude.md)) no se usa Codex: donde una fase dice "Codex", lo hace
+> Claude con un ayudante (luna → Haiku, sol·medium → Sonnet, sol·high → Opus).
+
 Convención de cada tarea: **ID · qué · quién (§8) · tamaño** (S < 1 día, M 1–3 días, L 3–5 días).
 
 **Única excepción al orden**: mientras se hace F0, **nadie publica desde `main`** (ni web, ni migraciones, ni funciones),
@@ -323,7 +326,7 @@ docs/
  │    ├─ volver-atras.md   Cómo se revierte cada tipo de cambio
  │    ├─ incidentes.md     Qué hacer si falla la venta, los pagos, los mails o la puerta (+ los informes de incidentes)
  │    ├─ noche.md          Guía de la noche (hoy 16-guia-noche.md), con checklist T-7, T-72 h, T+2
- │    └─ codex.md          Cómo se lanza Codex sin Orca, con sandbox, y fallas conocidas (sale de AGENTS.md)
+ │    └─ delegar.md        Cómo delega Claude en ayudantes (antes codex.md; decisión 016)
  ├─ ai/
  │    ├─ ESTADO.md         Plantilla fija: misión, criterios, en curso, bloqueos, próximo paso       (≤ 120 líneas)
  │    ├─ produccion.md     Registro de cambios en producción (sale de ESTADO.md; con riesgo y vuelta atrás)
@@ -337,7 +340,7 @@ docs/
 | ID | Tarea | Quién | Tam. |
 |---|---|---|---|
 | F0.1 | **Relevar y decidir**: tabla "dónde está hoy cada regla, decisión y dato" (AGENTS, CLAUDE, ESTADO, memoria de Claude, PRODUCT, DESIGN, docs). Marcar contradicciones (G3) y llevarlas al dueño en una sola pregunta. | Director | S |
-| F0.2 | **`AGENTS.md` nuevo**: solo reglas duras (datos, borrado, secretos, autorizaciones, sin bibliotecas nuevas, flujo UX), jerarquía y política de modelos resumida, **definición de "listo"** de cada PR (pruebas, capturas si es visual, guía actualizada, `ESTADO.md`, vuelta atrás anotada). El manual de Codex pasa a `docs/operacion/codex.md` (sin Orca). Una regla clara de autorización (según D13). | Director | M |
+| F0.2 | **`AGENTS.md` nuevo**: solo reglas duras (datos, borrado, secretos, autorizaciones, sin bibliotecas nuevas, flujo UX), jerarquía y política de modelos resumida, **definición de "listo"** de cada PR (pruebas, capturas si es visual, guía actualizada, `ESTADO.md`, vuelta atrás anotada). El manual de Codex pasó a `docs/operacion/codex.md` (sin Orca); desde el 08/12 es `docs/operacion/delegar.md` (solo Claude). Una regla clara de autorización (según D13). | Director | M |
 | F0.3 | **`PRODUCT.md` nuevo**: producto de varias fechas y lugares, usuarios y momentos, principios, "qué no hacemos", hacia dónde va (enlaza a este plan). El listado de funciones pasa a `docs/producto/funciones.md`, ordenado por área y con renglones cortos. | Director (con `impeccable` shape para principios) | M |
 | F0.4 | **`DESIGN.md` nuevo**: sistema de diseño (tokens, tipografía, componentes, primitivas, estados, vocabulario único, "una cosa, un lugar", reglas para personas de afuera). Lo fechado va a `docs/diseno/decisiones.md`; lo de un lugar (mapa de Sucht/Vinicius) pasa a "planos de lugar" como dato (anticipa F6.3). | Codex `gpt-6.1-sol·medium` (división y limpieza) + director revisa | M |
 | F0.5 | **`ESTADO.md` con plantilla fija** (≤ 120 líneas): misión vigente (este plan y su fase), criterios, workers activos, bloqueos, próximo paso. La misión RRPP de octubre se cierra en `HISTORIAL.md` con lo que quedó pendiente. "Cambios en producción" se mueve a `docs/ai/produccion.md`. | Director | S |
@@ -607,13 +610,13 @@ Si hay una fiesta en el medio, esa semana se congela (solo arreglos) y el calend
 
 ## 8. Delegación (Codex directo, sin Orca, según `AGENTS.md`)
 
-> **Actualizado el 08/12/2026 ([decisión 014](decisiones/014-solo-claude.md)):** ya no se usa Codex. Donde la tabla dice
+> **Actualizado el 08/12/2026 ([decisión 016](decisiones/016-solo-claude.md)):** ya no se usa Codex. Donde la tabla dice
 > Codex, lo hace Claude con un ayudante: `gpt-6-luna` → Haiku, `gpt-6.1-sol·medium` → Sonnet, `gpt-6.1-sol·high` → Opus.
 > Cómo se delega: [docs/operacion/delegar.md](operacion/delegar.md).
 
 Desde el 30/11 no se usa Orca ([decisión 004](decisiones/004-sin-orca.md)). Todo Codex se lanza con `codex exec` en modo
 sandbox, en su propia copia de trabajo, con la tarea escrita con [la plantilla](ai/plantillas/spec-tarea.md); el director
-verifica el diff y las pruebas antes de unir ([docs/operacion/codex.md](operacion/delegar.md)). Nunca `gpt-6-astra`.
+verifica el diff y las pruebas antes de unir (guía de entonces: `docs/operacion/codex.md`; hoy [delegar.md](operacion/delegar.md)). Nunca `gpt-6-astra`.
 Como mucho 2 Codex a la vez y sobre archivos distintos.
 
 | Tipo | Tareas | Codex | Revisión independiente |

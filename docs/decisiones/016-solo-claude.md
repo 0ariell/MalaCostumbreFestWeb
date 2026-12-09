@@ -1,4 +1,4 @@
-# 014 · Solo Claude
+# 016 · Solo Claude
 
 - **Fecha:** 08/12/2026 ("no uso más Codex... uso solo Claude").
 - **Qué:** todo el trabajo lo hacen Claude y sus ayudantes (subagentes o `claude -p`), con el modelo más barato que alcance:

@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { blockReason } from './regla-secretos.mjs';
 
 let input = {};
-try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.exit(0); }
+// Si la entrada no se puede leer, frena (falla cerrada): mejor un aviso de más que una clave a la vista.
+try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.stderr.write('Traba de claves: no se pudo leer la herramienta a usar; frenado por las dudas.\n'); process.exit(2); }
 const reason = blockReason(input);
 if (reason) { process.stderr.write(`${reason}\n`); process.exit(2); }
 process.exit(0);

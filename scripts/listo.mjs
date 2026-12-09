@@ -6,7 +6,10 @@ import { execSync, spawnSync } from 'node:child_process';
 const args = process.argv.slice(2);
 const sh = (c) => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
 try { execSync('git fetch -q origin main', { stdio: 'ignore' }); } catch { /* sin red */ }
-const changed = (sh('git diff origin/main --name-only') + sh('git ls-files --others --exclude-standard')).split('\n').filter(Boolean);
+// Contra el punto donde la rama salió de main (no contra main de hoy): así un cambio ya unido igual se revisa entero.
+const base = sh('git merge-base origin/main HEAD').trim() || 'origin/main';
+const changed = (sh(`git diff ${base} --name-only`) + sh('git ls-files --others --exclude-standard')).split('\n').filter(Boolean);
+if (!changed.length && !args.includes('--todo')) { console.log('listo: no hay cambios contra main. Para correr igual todos los controles: npm run listo -- --todo'); process.exit(0); }
 const touches = (re) => changed.some((f) => re.test(f));
 const win = process.platform === 'win32';
 

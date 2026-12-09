@@ -10,17 +10,17 @@ const prompt = doc.slice(doc.indexOf('## Instrucciones para el agente'));
 // Cada pregunta pasa si la respuesta contiene TODAS las condiciones (cada condición: alguna de las variantes).
 const expected = {
   1: [/varias (fiestas|fechas)/i, /^(?![\s\S]*\b(no|una sola)\b[^.\n]{0,20}varias)/i],
-  2: [/ESTADO\.md/i],
-  3: [/(autoriz|sin pedir|no hace falta|no necesita)/i],
-  4: [/(anula|no se borra|se niega|no se puede)/i],
+  2: [/ESTADO\.md/i, /\bF\d+\b/],
+  3: [/(de antemano|sin pedir|no hace falta pedir|no necesita pedir)/i],
+  4: [/anula/i, /(no se borra|se niega|nunca se borra)/i],
   5: [/(cron|tareas programadas|conciliaci)/i, /(ventas|pagos|entradas|personas)/i],
   6: [/opus/i, /^(?![\s\S]*\b(no|nunca|sin)\b[^.\n]{0,15}opus)/i],
   7: [/(clave|secret|\.env)/i],
   8: [/(anterior|volver-atras|create or replace)/i],
   9: [/(tramo|precio y cupo|precio)/i, /(recupera|reversible|para siempre)/i],
-  10: [/listo/i],
+  10: [/npm run listo/i],
   11: [/test-db-local/i],
-  12: [/urgente/i],
+  12: [/arreglos? urgentes?/i],
 };
 
 const res = await askClaude(prompt, { model: 'haiku', effort: 'low' });

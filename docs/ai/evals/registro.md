@@ -11,3 +11,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-08 20:18 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.543 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
 | 2026-12-08 20:18 | revisión: seguridad y plata | OK | claude-opus-5-5 | 1.041 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
 | 2026-12-08 20:18 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.304 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-09 01:24 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.528 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 01:24 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.068 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 01:24 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.630 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |

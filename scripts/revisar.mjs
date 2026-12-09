@@ -2,7 +2,7 @@
 // contra main: seguridad y plata (Opus), errores de lógica (Sonnet) y pruebas y guías (Haiku). Cada uno termina con
 // "VEREDICTO: OK" o "VEREDICTO: BLOQUEA". Si alguno bloquea, sale con error: se corrige y se vuelve a correr
 // (como mucho 3 rondas; después, al dueño). Uso: npm run revisar
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { askClaude, logRun } from './lib/claude.mjs';
 
@@ -10,16 +10,23 @@ const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 try { sh('git fetch -q origin main'); } catch { /* sin red: compara con lo que haya */ }
 // También los archivos nuevos que todavía no están en git (si no, una migración nueva pasaría sin que nadie la lea).
 const untracked = sh('git ls-files --others --exclude-standard').trim().split('\n').filter((f) => f && !f.startsWith('.revision/'));
-const newDiffs = untracked.map((f) => { try { return execSync(`git diff --no-index -- /dev/null "${f}"`, { encoding: 'utf8' }); } catch (e) { return e.stdout || ''; } }).join('');
-const diff = sh('git diff origin/main --') + newDiffs;
+const newDiffs = untracked.map((f) => { try { return execFileSync('git', ['diff', '--no-index', '--', '/dev/null', f], { encoding: 'utf8' }); } catch (e) { return e.stdout || ''; } }).join('');
+// Sin borrados (no hay nada que leer) ni carpetas de skills copiadas: el diff tiene que entrar en el contexto de los revisores.
+const SKIP = ['--', '.', ':(exclude).agents', ':(exclude).codex', ':(exclude).claude/skills', ':(exclude)package-lock.json'];
+// git directo, sin consola: en Windows la consola no saca las comillas de los patrones.
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const deleted = git('diff', 'origin/main', '--diff-filter=D', '--name-only', ...SKIP).trim().split('\n').filter(Boolean);
+const diff = git('diff', 'origin/main', '--diff-filter=d', ...SKIP) + newDiffs;
+if (diff.length > 1_500_000) { console.error(`revisar: el cambio pesa ${Math.round(diff.length / 1024)} KB; partilo en PR más chicos.`); process.exit(1); }
 if (!diff.trim()) { console.log('revisar: no hay cambios contra main.'); process.exit(0); }
-const files = [...sh('git diff origin/main --name-only').trim().split('\n').filter(Boolean), ...untracked];
+const files = [...git('diff', 'origin/main', '--diff-filter=d', '--name-only', ...SKIP).trim().split('\n').filter(Boolean), ...untracked];
 
 mkdirSync('.revision', { recursive: true });
 writeFileSync('.revision/cambio.diff', diff);
 const base = `Sos revisor independiente de la ticketera Mala Costumbre (Astro + React, Supabase con RLS, Mercado Pago). Solo podés leer.
-Leé AGENTS.md. El cambio a revisar está en .revision/cambio.diff (diff contra main); los archivos tocados son: ${files.join(', ')}.
-Podés abrir cualquier archivo del repo para entender el contexto.`;
+Leé AGENTS.md. El cambio a revisar está en .revision/cambio.diff (diff contra main); los archivos tocados son: ${files.join(', ')}.${deleted.length ? ` Además se borraron: ${deleted.slice(0, 40).join(', ')}${deleted.length > 40 ? ` y ${deleted.length - 40} más` : ''}.` : ''}
+Podés abrir cualquier archivo del repo para entender el contexto. docs/ai/evals/registro.md es el historial de corridas anteriores:
+no lo uses como evidencia del estado de este cambio (las pruebas las corre npm run listo antes de esta revisión).`;
 const close = `Respondé en castellano, con una lista ordenada por gravedad (crítico, alto, medio, bajo); cada hallazgo con archivo:línea,
 el caso concreto que lo rompe y el arreglo. No inventes: si no encontrás nada grave, decilo. La última línea tiene que ser
 exactamente "VEREDICTO: OK" si no hay nada crítico ni alto, o "VEREDICTO: BLOQUEA" si hay algo crítico o alto.`;

@@ -17,9 +17,20 @@ select pg_temp.check(not exists(select 1 from private.weekly_summary() where eve
 update events set is_sandbox = false where id = :'ev';
 select count(*) as antes from push_outbox \gset
 select private.send_weekly_summary() as n \gset
-select pg_temp.check(:n >= 1 and (select count(*) from push_outbox) = :antes + :n, 'encola un aviso por fecha');
+select pg_temp.check(:n = (select count(*) from private.weekly_summary()) and (select count(*) from push_outbox) = :antes + :n, 'encola exactamente un aviso por fecha resumida');
 select pg_temp.check(exists(select 1 from push_outbox where event_id = :'ev' and title like '%Tu semana%'), 'el aviso es de esa fecha');
 select pg_temp.check(not has_function_privilege('authenticated', 'private.send_weekly_summary()', 'execute')
-  and not has_function_privilege('anon', 'private.send_weekly_summary()', 'execute'), 'nadie de afuera lo dispara');
+  and not has_function_privilege('anon', 'private.send_weekly_summary()', 'execute')
+  and not has_function_privilege('anon', 'private.weekly_summary(timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'private.weekly_summary(timestamptz)', 'execute'), 'nadie de afuera lo dispara ni lo lee');
+-- La tarea de los lunes existe donde hay pg_cron (la base de prueba local no lo tiene).
+do $$ declare ok boolean := true; begin
+  if to_regclass('cron.job') is null then
+    raise notice 'Salteado: esta base no tiene pg_cron (en producción la tarea resumen-semanal se comprobó el 08/12).';
+  else
+    execute $q$select exists(select 1 from cron.job where jobname = 'resumen-semanal' and schedule = '0 12 * * 1')$q$ into ok;
+  end if;
+  perform pg_temp.check(ok, 'la tarea de los lunes existe');
+end $$;
 rollback;
 \echo 'OK: resumen semanal'

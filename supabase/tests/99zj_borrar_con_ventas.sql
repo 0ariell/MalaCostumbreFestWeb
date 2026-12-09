@@ -8,7 +8,7 @@ begin if not coalesce(cond, false) then raise exception 'FALLÓ: %', msg; end if
 create or replace function pg_temp.err(q text) returns text language plpgsql as $$
 begin execute q; return 'SIN ERROR'; exception when others then return sqlerrm; end $$;
 grant all on all tables in schema pg_temp to authenticated, anon;
-\echo 'Borrar una fecha con ventas (05/12, decisión 013): se oculta para el equipo, los registros quedan y se puede restaurar'
+\echo 'Borrar una fecha con ventas (05/12, decisión 017): se oculta para el equipo, los registros quedan y se puede restaurar'
 
 begin;
 -- Otra fecha abierta (con equipo copiado): no tiene que cambiar nada en ella.

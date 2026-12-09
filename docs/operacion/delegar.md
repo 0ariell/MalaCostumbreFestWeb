@@ -1,6 +1,6 @@
 # Cómo trabaja Claude con ayudantes
 
-Desde el 08/12/2026 todo lo hace Claude ([decisión 014](../decisiones/014-solo-claude.md)). Esta guía aplica las 8 láminas
+Desde el 08/12/2026 todo lo hace Claude ([decisión 016](../decisiones/016-solo-claude.md)). Esta guía aplica las 8 láminas
 de la guía de agentes de Anthropic al proyecto. La tabla de quién hace qué y con qué modelo está en
 [AGENTS.md](../../AGENTS.md#quién-hace-qué).
 

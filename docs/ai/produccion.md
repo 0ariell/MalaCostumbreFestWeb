@@ -5,7 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
-- 2026-12-08 (decisión 014, lámina 8; aplicada desde la rama `0ariell/solo-claude`, que se une a `main` en el mismo PR):
+- 2026-12-08 (decisión 008): techo de JS de la portada en las pruebas de 386 → 387 KB, por los 107 bytes de la dirección de
+  Sentry (portada: 386,1 KB). Es la prueba `e2e/web.spec.ts`; el objetivo del plan sigue siendo bajar la portada (F4.4).
+- 2026-12-08 (decisión 016, lámina 8; aplicada desde la rama `0ariell/solo-claude`, que se une a `main` en el mismo PR):
   `20261208192314_resumen_semanal`. Tarea `resumen-semanal` (lunes 12:00 UTC):
   `private.send_weekly_summary()` manda al celular de los dueños la semana en números de cada fecha real de las últimas
   2 semanas o próxima (ventas, plata, alarmas, mails con error, pagos para revisar). Solo lee y encola un aviso.
@@ -142,7 +144,7 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   quedan por si algo publicado los usa). La pantalla de carga, la portada de celular y la de compu declaran el mismo
   ancho, así se baja un solo archivo (antes 620 + 840 = 221 KB). Solo web. Prueba nueva `e2e/logo-unico`.
   Volver atrás: revertir el commit.
-- 2026-12-05 (decisión 013): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
+- 2026-12-05 (decisión 017): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
   Nuevas `owner_retire_event`, `owner_retired_events`, `owner_restore_event` y la tabla `private.retired_events`; la fecha
   borrada se oculta del panel y la web (roles e invitaciones apagados, pasa a terminada), sus registros quedan y se puede
   restaurar. Retocadas `my_events`, `open_events`, `event_delete_block`, `owner_delete_event` (candado) y

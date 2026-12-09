@@ -16,7 +16,7 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
 2. **Borrar es una acción del dueño** desde el panel, por una función del servidor que exige dueño, pide escribir el nombre
    en lo importante, queda auditada y **se niega si hay ventas, cobros o historial de plata** (ofrece archivar).
    Excepción: una fecha **terminada** con ventas se puede "borrar" (se oculta para todos, sus registros quedan y se puede
-   restaurar), confirmando que ya se devolvió todo ([decisión 015](docs/decisiones/015-borrar-fecha-con-ventas.md)).
+   restaurar), confirmando que ya se devolvió todo ([decisión 017](docs/decisiones/017-borrar-fecha-con-ventas.md)).
    Una venta nunca se borra: se **anula** y queda en el historial.
    Borrar una cuenta borra su login y datos personales; sus compras quedan anónimas
    ([decisión 003](docs/decisiones/003-borrar-como-accion.md)).
@@ -29,7 +29,7 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
    [docs/ai/produccion.md](docs/ai/produccion.md) con qué cambió, el riesgo y cómo se vuelve atrás.
 8. **Congelamiento.** Desde 72 h antes de una fiesta solo se publican arreglos urgentes (fechas en `ESTADO.md`).
 9. **Lo que está publicado está en `main`.** Nada se aplica en Supabase ni se publica sin estar en una rama que llega a `main`.
-10. **Solo Claude** ([decisión 014](docs/decisiones/014-solo-claude.md)), con el modelo más barato que alcance (tabla de abajo).
+10. **Solo Claude** ([decisión 016](docs/decisiones/016-solo-claude.md)), con el modelo más barato que alcance (tabla de abajo).
 
 ## Cómo se trabaja
 - **Seguir el plan al pie de la letra** (pedido del dueño, 02/12/2026). Las fases y tareas del plan vigente se hacen
@@ -70,7 +70,7 @@ No digas que revisaste una pantalla si no la viste renderizada. No digas que usa
 ## Quién hace qué
 **Dueño** (decisiones de negocio) → **Claude, director** (planifica, delega, verifica, mantiene `ESTADO.md`) →
 **ayudantes de Claude** (subagentes o `claude -p`, cada uno con una tarea cerrada). Solo Claude
-([decisión 014](docs/decisiones/014-solo-claude.md)). Cómo delegar, en paralelo y en copias de trabajo propias:
+([decisión 016](docs/decisiones/016-solo-claude.md)). Cómo delegar, en paralelo y en copias de trabajo propias:
 [docs/operacion/delegar.md](docs/operacion/delegar.md). Cada tarea delegada usa la plantilla
 [spec-tarea](docs/ai/plantillas/spec-tarea.md) y vuelve con un resumen corto y evidencia, no con todo lo que leyó.
 

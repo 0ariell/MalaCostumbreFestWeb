@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { blockReason } from '../../scripts/hooks/regla-secretos.mjs';
 
@@ -23,5 +27,25 @@ describe('traba de claves secretas (hooks de Claude)', () => {
   });
   it('no molesta a los comandos normales', () => {
     for (const c of ['npm test', 'git status', 'cat .env.example', 'node scripts/check-docs.mjs', 'grep -rn environment src']) expect(bash(c)).toBeNull();
+  });
+});
+
+const runHook = (script: string, input: string) => spawnSync(process.execPath, [join('scripts', 'hooks', script)], { input, encoding: 'utf8' }).status;
+
+describe('los scripts de las trabas frenan de verdad (código de salida 2)', () => {
+  it('secretos: frena .env, deja pasar lo normal y frena una entrada rota', () => {
+    expect(runHook('secretos.mjs', JSON.stringify({ tool_name: 'Read', tool_input: { file_path: '.env' } }))).toBe(2);
+    expect(runHook('secretos.mjs', JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm test' } }))).toBe(0);
+    expect(runHook('secretos.mjs', '{esto no es json')).toBe(2);
+  });
+  it('después de editar: frena un archivo de código roto y deja pasar uno sano', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mc-hook-'));
+    const roto = join(dir, 'roto.ts'); writeFileSync(roto, 'const a = ;\n');
+    const sano = join(dir, 'sano.ts'); writeFileSync(sano, 'export const a = 1;\n');
+    expect(runHook('despues-de-editar.mjs', JSON.stringify({ tool_input: { file_path: roto } }))).toBe(2);
+    expect(runHook('despues-de-editar.mjs', JSON.stringify({ tool_input: { file_path: sano } }))).toBe(0);
+  }, 30_000);
+  it('al terminar: si ya está corrigiendo por este control, deja cerrar (no entra en bucle)', () => {
+    expect(runHook('al-terminar.mjs', JSON.stringify({ stop_hook_active: true }))).toBe(0);
   });
 });

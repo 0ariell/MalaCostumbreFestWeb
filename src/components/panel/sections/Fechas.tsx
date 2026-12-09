@@ -194,7 +194,7 @@ function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (
     onChange(patch); toast(done);
   }
   // La fiesta principal es la que abre la web y el panel cuando nadie eligió fecha: no se ofrece borrarla.
-  // Con ventas (decisión 013): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
+  // Con ventas (decisión 017): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
   // todos, los registros quedan y se puede restaurar). Si falta algo, el motivo es lo que hay que resolver.
   const principal = e.id === realEventId;
   const withSales = !principal && !e.deletable && e.retireBlock !== undefined;
@@ -323,7 +323,7 @@ function Compare({ list }: { list: MyEvent[] }) {
   );
 }
 
-/** Fechas borradas con ventas (decisión 013): siguen guardadas y un dueño de esa fecha la puede restaurar. */
+/** Fechas borradas con ventas (decisión 017): siguen guardadas y un dueño de esa fecha la puede restaurar. */
 function RetiredList({ onRestored }: { onRestored: () => void }) {
   const [rows, setRows] = useState<RetiredEvent[] | null>(null);
   const [busy, setBusy] = useState('');
