@@ -41,7 +41,7 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
     expect(routeOf('src/pages/staff/puerta.astro')).toBe('staff');
     expect(routeOf('src/pages/index.astro')).toBe('');
     expect(routeOf('src/pages/panel/[...section].astro')).toBe('panel');
-    expect([...routesOfSpec("await page.goto('/fecha/27-11'); await page.goto(`/checkout?x`)")]).toEqual(['', 'checkout']);
+    expect([...(routesOfSpec("await page.goto('/fecha/27-11'); await page.goto(`/checkout?x`)") as Set<string>)]).toEqual(['', 'checkout']);
     expect(routesOfSpec('sin goto')).toBeNull();
   });
 });
