@@ -18,14 +18,19 @@ de la guía de agentes de Anthropic al proyecto. La tabla de quién hace qué y 
 
 
 ## Pantallas según el cambio
-`npm run listo` no corre siempre las 73 pruebas de pantallas: sigue los `import` del código desde cada archivo cambiado
-hasta las páginas que lo usan (`scripts/lib/impacto.mjs`) y corre las pruebas que visitan esas páginas. Un cambio en la
-puerta corre unas 11; en el panel, unas 44; en la portada, unas 27. Se arma solo: una página o prueba nueva entra sin
-tocar ninguna lista.
+`npm run listo` no corre siempre todas las pruebas de pantallas. Sigue los `import` del código desde cada archivo
+cambiado hasta las páginas que lo usan (`scripts/lib/impacto.mjs`) y corre las pruebas de esas **zonas**: web pública
+(portada, compra, mi cuenta, login…), panel, o puerta y barra (`/staff`). Va por zona y no por página porque las pruebas
+pasan de una página a otra con clics (portada → compra). Se arma solo: una página o prueba nueva entra sin tocar listas;
+el motivo y la cantidad se imprimen al correr.
 
-- **Red de seguridad:** lo que no se puede seguir hasta una página (configuración, worker, `public/`, datos de prueba de
-  `e2e/fixtures`, un archivo que nadie importa) corre **todas**. Una prueba que no dice qué página visita corre siempre.
-- **Sin pantallas:** guías, base, scripts y pruebas de código no corren pantallas (la base tiene su propio paso).
+- **Red de seguridad (corre todas):** lo que llega a las tres zonas (estilos y botones compartidos), lo que usa el Worker,
+  y lo que no se puede seguir hasta una página: configuración, `public/`, datos de prueba de `e2e/fixtures`, un archivo
+  que nadie importa o un `import` que no se puede resolver. Una prueba que navega a direcciones armadas en el momento
+  (`goto(variable)`) corre siempre.
+- **Sin pantallas:** guías, migraciones y pruebas de la base, scripts y pruebas de código. Las pantallas corren con la
+  base simulada: un cambio en lo que devuelve la base lo atrapan las pruebas de la base, no estas. El código de
+  `supabase/functions` que la web usa (el mail con QR) sí se sigue como el resto.
 - **Todas, siempre:** `npm run listo -- --completo` antes del congelamiento de cada fiesta (72 h antes) y una vez por
   semana, para atrapar lo que un cambio pudiera romper lejos de donde se tocó.
 

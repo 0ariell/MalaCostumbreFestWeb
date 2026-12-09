@@ -31,3 +31,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-09 16:51 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.362 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 16:51 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.521 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 16:52 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.035 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 18:01 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.015 | AGENTS.md, docs/operacion/delegar.md, docs/operacion/noche.md, scripts/lib/impacto.mjs, scripts/listo.mjs, src/lib/impacto.test.ts |
+| 2026-12-09 18:02 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.530 | AGENTS.md, docs/operacion/delegar.md, docs/operacion/noche.md, scripts/lib/impacto.mjs, scripts/listo.mjs, src/lib/impacto.test.ts |
+| 2026-12-09 18:02 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-5 | 0.244 | AGENTS.md, docs/operacion/delegar.md, docs/operacion/noche.md, scripts/lib/impacto.mjs, scripts/listo.mjs, src/lib/impacto.test.ts |
