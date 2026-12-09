@@ -28,3 +28,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-09 16:40 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.504 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 16:41 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.418 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 16:41 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.076 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:51 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.362 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:51 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.521 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:52 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.035 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
