@@ -79,8 +79,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Probar en la web publicada: `/fecha/<día>` y `/e/<nombre>` de la próxima fecha a la venta.
 - [x] F6.2 (09/12) Sin fecha fija en el código: `principal_event()` en la base (próxima a la venta en la web; si no,
   la última pública; nunca prueba, oculta ni borrada). La web la recuerda; Fechas ya no frena borrar Sucht por ser
-  "principal"; mails recibidos y prueba de fiesta sin id fijo; carrito siempre por fecha. Revisión sonnet sin bloqueantes.
-  Queda para F6.3: `EVENT_CONTENT` (fecha de Sucht para la edad y textos) y mapas `legacy_*`.
+  "principal"; mails y prueba sin id fijo; carrito por fecha. Queda (F6.3): `EVENT_CONTENT` (edad) y mapas `legacy_*`.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
