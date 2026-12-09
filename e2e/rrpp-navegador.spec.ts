@@ -16,7 +16,7 @@ async function capture(page: Parameters<typeof install>[0], name: string) {
 }
 
 async function cart(context: Parameters<typeof login>[0]) {
-  await context.addInitScript(() => sessionStorage.setItem('mc-cart', JSON.stringify({ 't-ent': 1 })));
+  await context.addInitScript(() => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ 't-ent': 1 })));
 }
 
 test('anonimo: muestra el nombre publico en portada y checkout sin perfiles privados', async ({ page, context }) => {
@@ -42,7 +42,7 @@ test('codigo valido por link: quitarlo es una accion discreta y anda con teclado
   await page.getByRole('button', { name: 'Quitar c\u00f3digo' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText('De parte de Juana.')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem(`mc-ref:${localStorage.getItem('mc-principal')}`))).toBeNull();
 });
 
 for (const value of [null, { name: 'Juana Publica', can_sell: false }]) {
@@ -56,7 +56,7 @@ for (const value of [null, { name: 'Juana Publica', can_sell: false }]) {
     await page.getByRole('button', { name: 'Quitar c\u00f3digo' }).focus(); await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: /^(Pagar|Reservar y transferir|Sacar mi QR)/ }).first()).toBeEnabled();
     await expect(page.locator('#co-code')).toHaveValue('');
-    expect(await page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem(`mc-ref:${localStorage.getItem('mc-principal')}`))).toBeNull();
   });
 }
 

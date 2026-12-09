@@ -38,7 +38,7 @@ test('pasado el límite: no se ofrece transferir ni repartir', async ({ page, co
 
 test('la compra avisa que es un QR por grupo', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(() => sessionStorage.setItem('mc-cart', JSON.stringify({ 't-ent': 3 })));
+  await context.addInitScript(() => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ 't-ent': 3 })));
   await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
   await page.goto('/checkout');
   await expect(page.getByText('un QR para 3').first()).toBeVisible();

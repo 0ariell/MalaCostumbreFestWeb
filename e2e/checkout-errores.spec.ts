@@ -9,7 +9,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 // En el celular el error no puede quedar arriba, fuera de la vista: tiene que aparecer junto al botón de pagar.
 test('checkout en celular: el aviso de términos queda a la vista y enfoca la casilla', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), ['t-ent']);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.goto('/checkout');
@@ -26,7 +26,7 @@ test('checkout en celular: el aviso de términos queda a la vista y enfoca la ca
 
 test('checkout en celular: un error del servidor aparece pegado al botón y a la vista', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), ['t-ent']);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.route(/functions\/v1\/crear-pago/, (r) => r.fulfill({ status: 400, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Quedan 2 de Entrada.' }) }));
@@ -44,7 +44,7 @@ test('checkout en celular: un error del servidor aparece pegado al botón y a la
 
 test('la transferencia va primera, elegida y con su brillito; la tarjeta se puede elegir igual', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), ['t-ent']);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.goto('/checkout');
@@ -61,7 +61,7 @@ test('la transferencia va primera, elegida y con su brillito; la tarjeta se pued
 
 test('al tocar tarjeta se ofrece transferir: "Mejor transfiero" vuelve y "Sigo con tarjeta" deja pagar', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), ['t-ent']);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   await page.goto('/checkout');

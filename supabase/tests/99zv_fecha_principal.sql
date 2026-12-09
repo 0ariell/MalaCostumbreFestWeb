@@ -18,13 +18,14 @@ do $$ begin
 end $$;
 reset role;
 
--- Una próxima oculta en la web (no a la venta para el público) gana sobre las pasadas.
+-- Una fecha oculta en la web nunca sale por acá (ni próxima ni pasada): no se publica su id.
 insert into public.events (id, name, starts_at, ends_at, venue, capacity, status, settings)
-values ('fe000000-0000-4000-8000-000000000005', 'Próxima oculta', now() + interval '5 days', now() + interval '6 days', 'A', 10, 'en_venta', '{"web_hidden":true}');
+values ('fe000000-0000-4000-8000-000000000005', 'Próxima oculta', now() + interval '5 days', now() + interval '6 days', 'A', 10, 'en_venta', '{"web_hidden":true}'),
+       ('fe000000-0000-4000-8000-000000000007', 'Pasada oculta', now() - interval '2 days', now() - interval '1 day', 'A', 10, 'en_venta', '{"web_hidden":true}');
 set local role anon;
 do $$ begin
-  if public.principal_event() is distinct from 'fe000000-0000-4000-8000-000000000005' then
-    raise exception 'Una próxima oculta gana sobre las pasadas, fue %', public.principal_event(); end if;
+  if public.principal_event() is distinct from 'fe000000-0000-4000-8000-000000000001' then
+    raise exception 'Las ocultas no cuentan, fue %', public.principal_event(); end if;
 end $$;
 reset role;
 
@@ -46,6 +47,15 @@ set local role anon;
 do $$ begin
   if public.principal_event() is distinct from 'fe000000-0000-4000-8000-000000000001' then
     raise exception 'Las borradas no cuentan, fue %', public.principal_event(); end if;
+end $$;
+reset role;
+
+-- Sin ninguna fecha pública (base nueva o todas ocultas): la real más reciente (acá el borrador próximo); nunca la de prueba.
+insert into private.retired_events (event_id) values ('fe000000-0000-4000-8000-000000000001'), ('fe000000-0000-4000-8000-000000000002');
+set local role anon;
+do $$ begin
+  if public.principal_event() is distinct from 'fe000000-0000-4000-8000-000000000004' then
+    raise exception 'Sin públicas: la real más reciente, fue %', public.principal_event(); end if;
 end $$;
 reset role;
 rollback;

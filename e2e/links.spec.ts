@@ -44,8 +44,8 @@ test('el link se guarda antes del login y no reserva ni acepta productos agotado
   await expect(page.getByRole('link', { name: 'Crear cuenta', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Ingresar', exact: true }).click();
   await expect(page).toHaveURL(/login\?next=%2Fcheckout/);
-  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('mc-cart')!))).toEqual({ 't-ent': 2 });
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mc-ref')!).slug)).toBe('juana');
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem(`mc-cart:${localStorage.getItem('mc-principal')}`)!))).toEqual({ 't-ent': 2 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(`mc-ref:${localStorage.getItem('mc-principal')}`)!).slug)).toBe('juana');
   await page.goto(`/checkout?carrito=${encodeURIComponent(JSON.stringify([['t-m4', 1]]))}`);
   await expect(page.getByRole('alert')).toContainText('ya no está disponible');
   await expect(page.getByRole('link', { name: 'Ingresar', exact: true })).toHaveCount(0);

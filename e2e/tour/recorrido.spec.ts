@@ -65,7 +65,7 @@ for (const vp of VP) {
   test(`checkout-${vp.n}`, async ({ page, context }) => {
     await page.setViewportSize({ width: vp.w, height: vp.h });
     await login(context, 'cliente');
-    await context.addInitScript(() => sessionStorage.setItem('mc-cart', JSON.stringify({ 't-ent': 2 })));
+    await context.addInitScript(() => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ 't-ent': 2 })));
     await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
     await page.route(/functions\/v1\/crear-pago/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ orderId: 'cccccccc-0000-0000-0000-0000000000f2', total: 20000, transfer: { code: 'MC-48213', total: 20000, reserved_until: new Date(Date.now() + 72e5).toISOString(), alias: 'mala.costumbre.mp' } }) }));
     await page.route(/rest\/v1\/orders\?id=eq/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ status: 'pendiente', total: 20000, buyer_email: 'lucia@example.com', pay_method: 'transferencia', short_code: 'MC-48213', reserved_until: new Date(Date.now() + 72e5).toISOString(), transfer_reported_at: null }]) }));
