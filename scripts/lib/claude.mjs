@@ -5,8 +5,10 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 /** Corre `claude -p` con herramientas de solo lectura y devuelve { text, costUsd, model, ok }. */
 export function askClaude(prompt, { model = 'sonnet', effort = 'medium', timeoutMs = 15 * 60_000 } = {}) {
   return new Promise((resolve) => {
-    const args = ['-p', '--model', model, '--effort', effort, '--tools', 'Read,Grep,Glob', '--permission-mode', 'default', '--output-format', 'json'];
-    const child = spawn('claude', args, { shell: process.platform === 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
+    // Solo lectura y sin herramientas externas (--strict-mcp-config sin servidores = ninguno conectado).
+    const args = ['-p', '--model', model, '--effort', effort, '--tools', 'Read,Grep,Glob', '--strict-mcp-config', '--permission-mode', 'default', '--output-format', 'json'];
+    // MC_AYUDANTE: las trabas del director (al terminar) no aplican a un ayudante que solo lee y contesta.
+    const child = spawn('claude', args, { shell: process.platform === 'win32', stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, MC_AYUDANTE: '1' } });
     let out = '', err = '';
     const timer = setTimeout(() => child.kill(), timeoutMs);
     child.stdout.on('data', (d) => { out += d; });

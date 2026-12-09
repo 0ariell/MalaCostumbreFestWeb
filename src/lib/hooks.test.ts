@@ -61,3 +61,10 @@ describe('los scripts de las trabas frenan de verdad (código de salida 2)', () 
     expect(runHook('al-terminar.mjs', JSON.stringify({ stop_hook_active: true }))).toBe(0);
   });
 });
+
+describe('los ayudantes de solo lectura no quedan frenados por la traba del director', () => {
+  it('al terminar: con MC_AYUDANTE=1 sale sin revisar', () => {
+    const r = spawnSync(process.execPath, [join('scripts', 'hooks', 'al-terminar.mjs')], { input: '{}', encoding: 'utf8', env: { ...process.env, MC_AYUDANTE: '1' } });
+    expect(r.status).toBe(0);
+  });
+});

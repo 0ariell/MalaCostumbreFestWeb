@@ -39,6 +39,10 @@ Están en `.claude/settings.json` y corren solas en cada sesión de Claude dentr
 
 Además, `permissions.deny` bloquea leer y editar `.env` aunque el script fallara.
 
+Los ayudantes de solo lectura (`npm run revisar`, `npm run eval:guias`) corren sin herramientas externas
+(`--strict-mcp-config`) y sin la traba de "al terminar" (`MC_AYUDANTE=1`): solo leen y contestan. Así gastan mucho menos
+(la prueba de guías pasó de US$ 0,40 a US$ 0,01) y no se desvían a arreglar cosas.
+
 ## Medir
 - `npm run eval:guias`: un ayudante nuevo (Haiku) contesta las [12 preguntas](../ai/plantillas/preguntas-guias.md) leyendo
   solo las guías; la nota sale sola. Verde = 12/12. Correrla después de cambiar las guías y cada mes.

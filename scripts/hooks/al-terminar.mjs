@@ -8,6 +8,8 @@ import path from 'node:path';
 let input = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.exit(0); }
 if (input.stop_hook_active) process.exit(0);
+// Un ayudante de solo lectura (revisión, prueba de guías) no edita nada: no se lo frena al terminar.
+if (process.env.MC_AYUDANTE === '1') process.exit(0);
 const root = process.cwd();
 const sh = (cmd) => { try { return execFileSync(cmd, { shell: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
 

@@ -18,3 +18,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-09 02:41 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.356 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 02:42 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.567 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 02:45 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.424 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
+| 2026-12-09 02:46 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.063 | todas bien |
+| 2026-12-09 16:14 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.439 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
+| 2026-12-09 16:15 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.007 | todas bien |

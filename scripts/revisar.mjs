@@ -25,7 +25,7 @@ const files = [...git('diff', base, '--diff-filter=d', '--name-only', ...SKIP).t
 
 mkdirSync('.revision', { recursive: true });
 writeFileSync('.revision/cambio.diff', diff);
-const base = `Sos revisor independiente de la ticketera Mala Costumbre (Astro + React, Supabase con RLS, Mercado Pago). Solo podés leer.
+const intro = `Sos revisor independiente de la ticketera Mala Costumbre (Astro + React, Supabase con RLS, Mercado Pago). Solo podés leer.
 Leé AGENTS.md. El cambio a revisar está en .revision/cambio.diff (diff contra main); los archivos tocados son: ${files.join(', ')}.${deleted.length ? ` Además se borraron: ${deleted.slice(0, 40).join(', ')}${deleted.length > 40 ? ` y ${deleted.length - 40} más` : ''}.` : ''}
 Podés abrir cualquier archivo del repo para entender el contexto. docs/ai/evals/registro.md es el historial de corridas anteriores:
 no lo uses como evidencia del estado de este cambio (las pruebas las corre npm run listo antes de esta revisión).`;
@@ -44,7 +44,7 @@ const reviewers = [
 
 const started = Date.now();
 const results = await Promise.all(reviewers.map(async (r) => {
-  const res = await askClaude(`${base}\n\nTu foco: ${r.name}. ${r.focus}\n\n${close}`, { model: r.model, effort: r.effort });
+  const res = await askClaude(`${intro}\n\nTu foco: ${r.name}. ${r.focus}\n\n${close}`, { model: r.model, effort: r.effort });
   const verdict = verdictOf(res.text);
   writeFileSync(`.revision/${r.name.replace(/\s+/g, '-')}.md`, res.text);
   logRun({ what: `revisión: ${r.name}`, result: res.ok ? verdict : 'FALLÓ', model: res.model, costUsd: res.costUsd, detail: files.slice(0, 6).join(', ') });
