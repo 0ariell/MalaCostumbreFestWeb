@@ -102,6 +102,7 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
 - **Editar la web:** la marca y cada fecha tienen su contenido publicado (textos, colores, secciones, portada); se edita en
   Panel → Entradas y web → Editar la web, con vista previa, historial y "Qué cambia" antes de publicar.
 - **Plano del lugar:** cada fecha tiene el suyo, como dato (F6.3). Se arma en Panel → Datos del evento → Plano del
-  lugar: se sube la imagen, se agregan las mesas (o "Sumar las mesas que faltan"), se arrastran a su lugar y a cada una
-  se le pone número, forma, tamaño y la entrada de mesa que la vende. Una mesa sin entrada es solo dibujo.
+  lugar: se sube la imagen, se agregan las mesas (o "Sumar las mesas que faltan"), se arrastran a su lugar (y de la esquina, para
+  agrandarlas) y a cada una se le pone número, forma, tamaño y la entrada de mesa que la vende; "Mismo tamaño en todas"
+  las iguala. Una mesa sin entrada es solo dibujo.
   La biblioteca de lugares para reusarlo en otra fecha llega en F6.4.

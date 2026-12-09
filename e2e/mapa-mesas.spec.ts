@@ -114,6 +114,7 @@ test('panel: el dueño agrega una mesa al plano, la mueve con el teclado y guard
   await page.screenshot({ path: shot('plano-editor-1280') });
   // Arrastrar la mesa 1 con el mouse: se mueve lo mismo que el mouse (sin saltar al centro).
   const one = page.getByRole('button', { name: /^Mesa 1, vende LA MALA\. Posición 12\.3 % y 33 %/ });
+  await one.scrollIntoViewIfNeeded();
   const box = (await one.boundingBox())!;
   const board = (await one.locator('..').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
@@ -121,6 +122,31 @@ test('panel: el dueño agrega una mesa al plano, la mueve con el teclado y guard
   await page.mouse.move(box.x + box.width / 2 + 3 + board.width * 0.1, box.y + box.height / 2 + board.height * 0.05, { steps: 5 });
   await page.mouse.up();
   await expect(page.getByRole('button', { name: /^Mesa 1, vende LA MALA\. Posición 22(\.\d)? % y 3[78](\.\d)? %/ })).toBeVisible();
+  // Cambiar el tamaño arrastrando la esquina de la mesa elegida (la 1).
+  await page.getByRole('button', { name: /^Mesa 1, vende LA MALA/ }).click();
+  await expect(page.getByLabel('Ancho (% del plano)')).toHaveValue('10.6');
+  const grip = page.locator('[title="Arrastrá para cambiar el tamaño"]');
+  await grip.scrollIntoViewIfNeeded();
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2 + board.width * 0.03, g.y + g.height / 2 + board.height * 0.01, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel('Ancho (% del plano)')).toHaveValue(/^1[67](\.\d)?$/);
+  await page.locator('[title="Arrastrá para cambiar el tamaño"]').locator('..').screenshot({ path: shot('plano-tamano-1280') });
+  // Con Alt + flechas también (más ancho y más alto).
+  const ancho = Number(await page.getByLabel('Ancho (% del plano)').inputValue());
+  const alto = Number(await page.getByLabel('Alto (% del plano)').inputValue());
+  await page.getByRole('button', { name: /^Mesa 1, vende LA MALA/ }).focus();
+  await page.keyboard.press('Alt+ArrowRight');
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(page.getByLabel('Ancho (% del plano)')).toHaveValue(String(Math.round((ancho + 0.5) * 10) / 10));
+  await expect(page.getByLabel('Alto (% del plano)')).toHaveValue(String(Math.round((alto + 0.5) * 10) / 10));
+  // "Mismo tamaño en todas" iguala a la mesa elegida.
+  await page.getByRole('button', { name: 'Mismo tamaño en todas' }).click();
+  await expect(page.getByRole('button', { name: 'Mismo tamaño en todas' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Mesa 8, solo dibujo/ }).click();
+  await expect(page.getByLabel('Ancho (% del plano)')).toHaveValue(String(Math.round((ancho + 0.5) * 10) / 10));
   // Duplicar y quitar: la copia aparece y al quitarla se vuelve a 8.
   await page.getByRole('button', { name: 'Duplicar abajo' }).click();
   await expect(page.getByText('Mesas en el plano (9)')).toBeVisible();
@@ -133,6 +159,7 @@ test('panel: el dueño agrega una mesa al plano, la mueve con el teclado y guard
   expect(added.ticketTypeId).toBeUndefined();
   expect(sent.p_patch.venue_plan.image).toBe(PLAN.image);
   expect(sent.p_patch.venue_plan.tables[0].x).toBeGreaterThan(20);
+  expect(new Set(sent.p_patch.venue_plan.tables.map((t: any) => `${t.w}x${t.h}`)).size).toBe(1);
 });
 
 test('panel: sumar las mesas que faltan, descartar y quitar el plano', async ({ page, context }) => {

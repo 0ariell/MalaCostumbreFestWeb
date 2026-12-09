@@ -30,6 +30,7 @@ export function PlanEditor() {
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const fresh = useRef(false);
+  const resizing = useRef<string | null>(null);
   const current = tables.find((t) => t.id === sel);
   const plan = { layout: 'image' as const, image, tables };
   const warnings = image ? planWarnings(plan, mesas.map((m) => m.id)) : [];
@@ -74,11 +75,21 @@ export function PlanEditor() {
     return { x: round1(clamp((e.clientX - box.left) * 100 / box.width, 0, 100)), y: round1(clamp((e.clientY - box.top) * 100 / box.height, 0, 100)) };
   }
 
+  /** Tamaño a partir de la esquina que se arrastra (la mesa crece hacia los dos lados, desde su centro). */
+  function sizeFrom(s: Spot, p: { x: number; y: number }) {
+    return { w: round1(clamp(Math.abs(p.x - s.x) * 2, SPOT_LIMITS.min, SPOT_LIMITS.max)), h: round1(clamp(Math.abs(p.y - s.y) * 2, SPOT_LIMITS.min, SPOT_LIMITS.max)) };
+  }
+
   function onKey(e: KeyboardEvent, s: Spot) {
     const step = e.shiftKey ? 5 : 0.5;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;
     e.preventDefault();
+    // Con Alt, las flechas cambian el tamaño en vez de mover.
+    if (e.altKey) {
+      update(s.id, { w: round1(clamp(s.w + d[0], SPOT_LIMITS.min, SPOT_LIMITS.max)), h: round1(clamp(s.h - d[1], SPOT_LIMITS.min, SPOT_LIMITS.max)) });
+      return;
+    }
     const moved = moveSpot(s, d[0], d[1]);
     update(s.id, { x: moved.x, y: moved.y });
   }
@@ -96,7 +107,7 @@ export function PlanEditor() {
 
     {image && <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <div>
-        <p id="plano-ayuda" className="mb-2 text-[13px] text-muted">Arrastrá una mesa para moverla, o elegila y tocá dónde va. Con el teclado: flechas (con Mayúscula, más rápido).</p>
+        <p id="plano-ayuda" className="mb-2 text-[13px] text-muted">Arrastrá una mesa para moverla, o elegila y tocá dónde va. Para cambiarle el tamaño, arrastrá la esquina de la mesa elegida. Con el teclado: flechas para mover y Alt + flechas para el tamaño (con Mayúscula, más rápido).</p>
         <div ref={board} aria-describedby="plano-ayuda"
           className="relative w-full touch-none overflow-hidden rounded-[var(--radius-box)] border border-line-strong bg-black"
           style={ratio ? { aspectRatio: String(ratio) } : undefined}
@@ -128,6 +139,13 @@ export function PlanEditor() {
               <span className="pointer-events-none">{s.n}</span>
             </button>;
           })}
+          {current && <span aria-hidden title="Arrastrá para cambiar el tamaño"
+            style={{ left: `${current.x + current.w / 2}%`, top: `${current.y + current.h / 2}%` }}
+            className="absolute z-20 size-4 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize touch-none rounded-[4px] border-2 border-black bg-chrome shadow before:absolute before:-inset-3 before:content-['']"
+            onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); resizing.current = current.id; }}
+            onPointerMove={(e) => { if (resizing.current !== current.id) return; update(current.id, sizeFrom(current, at(e))); }}
+            onPointerUp={() => { resizing.current = null; }}
+            onPointerCancel={() => { resizing.current = null; }} />}
         </div>
       </div>
 
@@ -173,6 +191,8 @@ export function PlanEditor() {
               const placed = moveSpot({ ...copy, w: current.w, h: current.h, shape: current.shape, x: current.x, y: current.y }, 0, (down ? 1 : -1) * (current.h + 1));
               setTables([...tables, placed]); setSel(placed.id);
             }}>Duplicar abajo</Button>
+            {tables.some((t) => t.w !== current.w || t.h !== current.h) && <Button variant="secondary" size="sm"
+              onClick={() => setTables(tables.map((t) => ({ ...t, w: current.w, h: current.h })))}>Mismo tamaño en todas</Button>}
             <Button variant="danger" size="sm" onClick={() => { setTables(tables.filter((t) => t.id !== current.id)); setSel(''); }}>Quitar mesa</Button>
           </div>
         </fieldset> : <p className="text-sm text-muted">{tables.length ? 'Tocá una mesa del plano para editarla.' : 'Todavía no hay mesas en el plano.'}</p>}

@@ -327,8 +327,9 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
   Sin mesas: cartel de neón "Sold out" arriba de toda la sección VIP, y el acceso desde Entradas lo avisa.
 - **Editor del plano** (panel, Datos del evento → Plano del lugar): subir o cambiar la imagen, "Agregar mesa", "Sumar
   las N mesas que faltan" (una por cada entrada de mesa que no está en el plano), arrastrar o elegir y tocar dónde va,
-  flechas del teclado (con Mayúscula, de a 5 %). La mesa elegida muestra número, entrada que la vende (o "solo dibujo"),
-  forma, ancho y alto, "Duplicar abajo" y "Quitar mesa". Avisos antes de guardar: mesas a la venta fuera del plano,
+  flechas del teclado (con Mayúscula, de a 5 %). El tamaño: arrastrando la esquina de la mesa elegida, con Alt + flechas
+  o escribiendo ancho y alto; una mesa nueva sale del tamaño de la última. La mesa elegida muestra número, entrada que la
+  vende (o "solo dibujo"), forma, ancho y alto, "Duplicar abajo", "Mismo tamaño en todas" y "Quitar mesa". Avisos antes de guardar: mesas a la venta fuera del plano,
   dos mesas con la misma entrada o el mismo número.
 - **Tira de géneros:** Reggaeton · Perreo · Bellakeo sobre cromo, con Pausar / Reanudar visible; recorrido lineal de 32
   s. Con `prefers-reduced-motion` queda quieta, y el carrusel cambia sin desplazamiento suave.
