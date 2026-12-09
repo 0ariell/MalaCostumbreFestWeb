@@ -213,3 +213,35 @@ test('panel: un plano de una versión vieja se puede quitar', async ({ page, con
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0].p_patch.venue_plan).toBeNull();
 });
+
+test('panel en el celular: deslizar el dedo sobre el plano desplaza la página y no mueve la mesa elegida', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  await page.goto('/panel/evento');
+  const one = page.getByRole('button', { name: /^Mesa 1, vende LA MALA/ });
+  await one.scrollIntoViewIfNeeded();
+  await one.tap();
+  const img = page.getByRole('img', { name: 'Plano de la fecha' });
+  // El fondo deja desplazar; las mesas toman el dedo para arrastrarlas.
+  expect(await img.locator('..').evaluate((el) => getComputedStyle(el).touchAction)).not.toBe('none');
+  expect(await one.evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
+  const scrolled = () => page.evaluate(() => {
+    let top = document.scrollingElement?.scrollTop ?? 0;
+    for (const el of document.querySelectorAll('*')) if (el.scrollTop > 0) top += el.scrollTop;
+    return top;
+  });
+  // Dedo apoyado sobre el fondo del plano (no sobre una mesa) y deslizado hacia arriba.
+  await img.scrollIntoViewIfNeeded();
+  const box = (await img.boundingBox())!;
+  const x = Math.round(box.x + box.width * 0.6), y = Math.round(box.y + 400);
+  const before = await scrolled();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 15; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 20 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(scrolled).toBeGreaterThan(before + 100);
+  await expect(page.getByRole('button', { name: /^Mesa 1, vende LA MALA\. Posición 12\.3 % y 33 %/ })).toHaveCount(1);
+  await context.close();
+});

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '@/lib/data';
 import { events } from '@/lib/data/supabase/events';
 import { Button } from '@/components/ui/Button';
@@ -70,7 +70,7 @@ export function PlanEditor() {
   }
 
   /** Posición (en %) del puntero dentro del plano. */
-  function at(e: PointerEvent) {
+  function at(e: { clientX: number; clientY: number }) {
     const box = board.current!.getBoundingClientRect();
     return { x: round1(clamp((e.clientX - box.left) * 100 / box.width, 0, 100)), y: round1(clamp((e.clientY - box.top) * 100 / box.height, 0, 100)) };
   }
@@ -109,9 +109,10 @@ export function PlanEditor() {
       <div>
         <p id="plano-ayuda" className="mb-2 text-[13px] text-muted">Arrastrá una mesa para moverla, o elegila y tocá dónde va. Para cambiarle el tamaño, arrastrá la esquina de la mesa elegida. Con el teclado: flechas para mover y Alt + flechas para el tamaño (con Mayúscula, más rápido).</p>
         <div ref={board} aria-describedby="plano-ayuda"
-          className="relative w-full touch-none overflow-hidden rounded-[var(--radius-box)] border border-line-strong bg-black"
+          className="relative w-full overflow-hidden rounded-[var(--radius-box)] border border-line-strong bg-black"
           style={ratio ? { aspectRatio: String(ratio) } : undefined}
-          onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === 'IMG') { if (current) update(current.id, at(e)); } }}>
+          // Con un toque (click), no al apoyar el dedo: así deslizar sobre el plano desplaza la página sin mover la mesa.
+          onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === 'IMG') { if (current) update(current.id, at(e)); } }}>
           <img src={image} alt="Plano de la fecha" draggable={false} className={`block w-full select-none ${ratio ? 'h-full object-fill' : 'h-auto'}`}
             onLoad={(e) => {
               const img = e.currentTarget;
