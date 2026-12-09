@@ -72,7 +72,18 @@ export function sanitizePlan(raw: unknown, names: Record<string, string> = {}): 
   return { layout: 'image', image: raw.image, ...(ratio && ratio >= 0.1 && ratio <= 10 ? { ratio: Math.round(ratio * 1000) / 1000 } : {}), tables };
 }
 
-/** Una mesa nueva en el centro (o corrida si ya hay una ahí), con el próximo número libre. */
+/**
+ * Tamaño de una mesa nueva: el de la última del plano (así todas se ven iguales); sin mesas, cuadrada según la forma de
+ * la imagen (el ancho se mide sobre el ancho de la imagen y el alto sobre el alto: en un plano alto, 9 × 6 sale estirada).
+ */
+function nextSize(plan: Plan): Pick<Spot, 'w' | 'h' | 'shape'> {
+  const last = plan.tables[plan.tables.length - 1];
+  if (last) return { w: last.w, h: last.h, shape: last.shape };
+  const h = plan.ratio ? round1(clamp(SPOT_DEFAULT.w * plan.ratio, SPOT_LIMITS.min, SPOT_LIMITS.max)) : SPOT_DEFAULT.h;
+  return { w: SPOT_DEFAULT.w, h, shape: 'rect' };
+}
+
+/** Una mesa nueva en el centro (o corrida si ya hay una ahí), con el próximo número libre y el tamaño de las demás. */
 export function newSpot(plan: Plan, ticketTypeId?: string, label?: string): Spot {
   const used = new Set(plan.tables.map((t) => t.n));
   let k = plan.tables.length + 1;
@@ -82,7 +93,7 @@ export function newSpot(plan: Plan, ticketTypeId?: string, label?: string): Spot
   while (taken(x, y) && x < 95) { x += 4; y += 3; }
   let id = `m${Date.now().toString(36)}`;
   while (plan.tables.some((t) => t.id === id)) id += 'x';
-  return { id, n: (label ?? String(k)).slice(0, SPOT_LIMITS.maxLabel), x, y: Math.min(y, 95), ...SPOT_DEFAULT, shape: 'rect', ...(ticketTypeId ? { ticketTypeId } : {}) };
+  return { id, n: (label ?? String(k)).slice(0, SPOT_LIMITS.maxLabel), x, y: Math.min(y, 95), ...nextSize(plan), ...(ticketTypeId ? { ticketTypeId } : {}) };
 }
 
 /** Mueve una mesa sin que se salga de la imagen. */

@@ -47,4 +47,11 @@ describe('plano del lugar (F6.3)', () => {
       'Hay dos mesas con el mismo número.',
     ]);
   });
+
+  it('una mesa nueva copia el tamaño y la forma de la última; sin mesas, sale cuadrada según la imagen', () => {
+    const base = sanitizePlan({ layout: 'image', image: IMG, ratio: 0.5, tables: [{ id: 'a', n: '1', x: 10, y: 10, w: 10.6, h: 4.8, shape: 'round' }] })!;
+    expect(newSpot(base)).toMatchObject({ w: 10.6, h: 4.8, shape: 'round' });
+    const empty = { ...base, tables: [] };
+    expect(newSpot(empty)).toMatchObject({ w: 9, h: 4.5, shape: 'rect' });
+  });
 });

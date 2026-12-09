@@ -57,14 +57,14 @@ export function PlanEditor() {
   }
 
   function add(ticketTypeId?: string, label?: string) {
-    const spot = newSpot({ layout: 'image', image, tables }, ticketTypeId, label);
+    const spot = newSpot({ layout: 'image', image, ratio, tables }, ticketTypeId, label);
     setTables([...tables, spot]);
     setSel(spot.id);
   }
 
   function addMissing() {
     let next = tables;
-    for (const m of missing) next = [...next, newSpot({ layout: 'image', image, tables: next }, m.id, spotLabel(m.name))];
+    for (const m of missing) next = [...next, newSpot({ layout: 'image', image, ratio, tables: next }, m.id, spotLabel(m.name))];
     setTables(next);
   }
 
