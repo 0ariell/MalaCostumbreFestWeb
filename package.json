@@ -14,7 +14,10 @@
     "medir": "node scripts/medir.mjs",
     "peso": "node scripts/medir.mjs --base http://localhost:4399 --runs 1 --budget",
     "check:docs": "node scripts/check-docs.mjs",
-    "verificar": "npm test && npm run check:docs && npm run build"
+    "verificar": "npm test && npm run check:docs && npm run build",
+    "listo": "node scripts/listo.mjs",
+    "revisar": "node scripts/revisar.mjs",
+    "eval:guias": "node scripts/eval-guias.mjs"
   },
   "dependencies": {
     "@astrojs/react": "7.0.0",

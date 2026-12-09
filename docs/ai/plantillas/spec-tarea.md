@@ -1,7 +1,7 @@
-# Plantilla: tarea para Codex
+# Plantilla: tarea para un ayudante de Claude
 
-Copiá este archivo fuera del repo, completalo y pasáselo a Codex (ver [docs/operacion/codex.md](../../operacion/codex.md)).
-La tarea tiene que alcanzar sola: Codex no puede preguntar a mitad de camino. Escribila sin comillas dobles raras ni
+Completala y pasásela a un ayudante (ver [docs/operacion/delegar.md](../../operacion/delegar.md)). La tarea tiene que
+alcanzar sola: el ayudante no puede preguntar a mitad de camino. Escribila sin comillas dobles raras ni
 saltos de línea dentro de comandos.
 
 ---
@@ -29,9 +29,9 @@ Leé primero `AGENTS.md`. Trabajás en la copia `<ruta>` (rama `<rama>`); no toq
 <Qué archivos nuevos o cambiados, qué comportamiento.>
 
 ### 6. Pruebas requeridas (comandos exactos)
-- `npm.cmd test`
-- `npm.cmd run build`
-- `npx.cmd playwright test <specs>` (si toca pantallas)
+- `npm test`
+- `npm run build`
+- `npx playwright test <specs>` (si toca pantallas)
 - `powershell -File scripts/test-db-local.ps1 -Repo .` (si toca SQL)
 
 ### 7. Criterios de aceptación verificables
@@ -43,4 +43,5 @@ Si falta un permiso o información, si aparece una decisión de negocio, o si el
 razonables: no busques rodeos. Terminá y explicá el bloqueo con el error exacto.
 
 ### 9. Informe final (tu último mensaje)
-Qué hiciste, evidencia (comando → resultado), archivos tocados y qué queda pendiente. Sin promesas.
+Un resumen corto (no todo lo que leíste): qué hiciste, evidencia (comando → resultado), archivos tocados y qué
+queda pendiente. Sin promesas.

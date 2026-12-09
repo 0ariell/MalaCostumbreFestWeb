@@ -31,4 +31,5 @@ Las palabras del negocio, como se usan en el panel, en el código y en estas gu�
 | **Archivar / Borrar / Anular / Quitar acceso** | Sacar de la vista y recuperable / para siempre y solo sin historial / dejar sin efecto algo con plata / desactivar a una persona. Ver [DESIGN.md](../DESIGN.md). |
 | **Modo prueba / entorno de pruebas** | Una fiesta de prueba aparte, copia de la real, con franja amarilla. Nada de ahí es real. |
 | **Congelamiento** | Las 72 h antes de una fiesta: solo se publican arreglos urgentes. |
-| **Director** | Claude, que planifica, delega en Codex y verifica. |
+| **Director** | Claude, que planifica, delega en ayudantes de Claude y verifica. |
+| **Ayudante** | Otra instancia de Claude con una tarea cerrada (subagente o `claude -p`), que devuelve un resumen. |

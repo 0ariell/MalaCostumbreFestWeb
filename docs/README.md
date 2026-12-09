@@ -39,7 +39,7 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 | Si algo falla | [operacion/incidentes.md](operacion/incidentes.md) |
 | La noche de la fiesta | [operacion/noche.md](operacion/noche.md) |
 | Mails | [operacion/correo.md](operacion/correo.md) |
-| Codex sin Orca | [operacion/codex.md](operacion/codex.md) |
+| Cómo delega Claude (las 8 láminas, trabas, medir) | [operacion/delegar.md](operacion/delegar.md) |
 | Skills | [operacion/skills.md](operacion/skills.md) |
 
 ## Decisiones y registro
@@ -49,4 +49,5 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 | Cambios en producción | [ai/produccion.md](ai/produccion.md) |
 | Misiones terminadas | [ai/HISTORIAL.md](ai/HISTORIAL.md) |
 | Plantillas para delegar y revisar | [ai/plantillas/](ai/plantillas/spec-tarea.md) |
+| Registro de corridas de IA (costo y resultado) | [ai/evals/registro.md](ai/evals/registro.md) |
 | Planes de etapas anteriores | [historico/](historico/PLAN.md) |

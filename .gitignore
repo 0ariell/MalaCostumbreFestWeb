@@ -35,3 +35,6 @@ visuales/timeline/.cache/
 .agents/skills/impeccable/scripts/bin/
 __pycache__/
 *.pyc
+
+# Revisión en paralelo: el cambio y los informes de cada corrida (npm run revisar)
+.revision/

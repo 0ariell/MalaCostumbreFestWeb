@@ -193,7 +193,7 @@ function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (
     if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
     onChange(patch); toast(done);
   }
-  // Con ventas (decisión 013): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
+  // Con ventas (decisión 017): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
   // todos, los registros quedan y se puede restaurar). Si falta algo, el motivo es lo que hay que resolver.
   // La fecha principal (la que abre la web cuando nadie eligió) la decide la base y pasa sola a otra: no frena el borrado.
   const withSales = !e.deletable && e.retireBlock !== undefined;
@@ -321,7 +321,7 @@ function Compare({ list }: { list: MyEvent[] }) {
   );
 }
 
-/** Fechas borradas con ventas (decisión 013): siguen guardadas y un dueño de esa fecha la puede restaurar. */
+/** Fechas borradas con ventas (decisión 017): siguen guardadas y un dueño de esa fecha la puede restaurar. */
 function RetiredList({ onRestored }: { onRestored: () => void }) {
   const [rows, setRows] = useState<RetiredEvent[] | null>(null);
   const [busy, setBusy] = useState('');

@@ -1,0 +1,33 @@
+# Registro de corridas de IA
+
+Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y costo. Lo más nuevo abajo.
+
+| Fecha | Qué | Resultado | Modelo | Costo (USD) | Detalle |
+|---|---|---|---|---|---|
+| 2026-12-08 19:27 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.342 | todas bien |
+| 2026-12-08 20:00 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.204 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:01 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.781 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:02 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.771 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.543 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: seguridad y plata | OK | claude-opus-5-5 | 1.041 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-08 20:18 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.304 | .agents/skills/banner-design/SKILL.md, .agents/skills/banner-design/references/banner-sizes-and-styles.md, .agents/skills/brand/SKILL.md, .agents/skills/brand/r |
+| 2026-12-09 01:24 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.528 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 01:24 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.068 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 01:24 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.630 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:41 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.744 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:41 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.356 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:42 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.567 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:45 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.424 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
+| 2026-12-09 02:46 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.063 | todas bien |
+| 2026-12-09 16:14 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.439 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
+| 2026-12-09 16:15 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.007 | todas bien |
+| 2026-12-09 16:25 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.315 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:25 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.612 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:26 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.051 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:28 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.007 | por frases esperadas y archivo citado; todas bien |
+| 2026-12-09 16:40 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.504 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:41 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.418 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:41 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.076 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:51 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.362 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:51 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.521 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:52 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.035 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |

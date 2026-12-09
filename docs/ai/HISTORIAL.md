@@ -34,7 +34,7 @@ Quitados de `.claude/settings.json` los permisos automáticos de SQL, migracione
 probado con workers reales (Run `run_1754a5af2a38`): el primer worker anuló el sandbox por una regla "permitir
 siempre" de `powershell.exe -Command` en `~/.codex/rules/default.rules` (respaldo `.bak-20261023`); quitada esa regla
 y la de `curl.exe -L --fail`, el segundo worker quedó bien encerrado. Regla `~/.codex/rules/orca-orquestacion.rules`
-(copia en `docs/ai/codex/`). Lección: los mensajes de Codex a Orca van entre comillas simples y en texto plano.
+(la copia que estaba en `docs/ai/codex/` se borró el 08/12, decisión 016). Lección: los mensajes de Codex a Orca van entre comillas simples y en texto plano.
 Commit local `4219f19`.
 
 ## 2026-11-18/19 · Misión 5: varias fechas (20/11 Sucht + 27/11 Vinicius)

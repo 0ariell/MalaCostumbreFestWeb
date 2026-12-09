@@ -34,7 +34,7 @@ export interface MyEvent {
   deleteBlock: string | null;
   /**
    * Solo dueños, cuando no se puede borrar normal: undefined = no aplica; null = se puede "borrar con ventas" (terminó y no
-   * queda plata en el aire); texto = qué falta resolver antes (decisión 013).
+   * queda plata en el aire); texto = qué falta resolver antes (decisión 017).
    */
   retireBlock?: string | null;
 }
@@ -150,7 +150,7 @@ export const events = {
   },
 
   /**
-   * Borrar una fecha terminada que tiene ventas (solo dueños, decisión 013): desaparece del panel para todo el equipo y de
+   * Borrar una fecha terminada que tiene ventas (solo dueños, decisión 017): desaparece del panel para todo el equipo y de
    * la web; compras, pagos y entradas quedan guardados y se puede restaurar. Hay que confirmar que ya se devolvió todo.
    */
   async retire(id: string, confirmName: string): Promise<Result<void>> {

@@ -11,6 +11,13 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   nada a la venta). `recibir-mail` publicada: anota los mails en esa fecha. Riesgo: bajo (un navegador nuevo puede
   recargar una vez al abrir el panel o una página que no es la portada). Volver atrás: `git revert` del commit y volver
   a publicar `recibir-mail`; `drop function public.principal_event();` solo después de que la web vieja esté publicada.
+- 2026-12-08 (decisión 008): techo de JS de la portada en las pruebas de 386 → 387 KB, por los 107 bytes de la dirección de
+  Sentry (portada: 386,1 KB). Es la prueba `e2e/web.spec.ts`; el objetivo del plan sigue siendo bajar la portada (F4.4).
+- 2026-12-08 (decisión 016, lámina 8; aplicada desde la rama `0ariell/solo-claude`, que se une a `main` en el mismo PR):
+  `20261208192314_resumen_semanal`. Tarea `resumen-semanal` (lunes 12:00 UTC):
+  `private.send_weekly_summary()` manda al celular de los dueños la semana en números de cada fecha real de las últimas
+  2 semanas o próxima (ventas, plata, alarmas, mails con error, pagos para revisar). Solo lee y encola un aviso.
+  Volver atrás: `select cron.unschedule('resumen-semanal')`.
 - 2026-12-08 (dato del dueño, sin cambios en la base): las compras de Sucht (fiesta cancelada del 20/11) se devolvieron por
   fuera del sistema y el tema queda cerrado, incluida MC-57814. En la base siguen 11 compras de Sucht como "pagada"
   ($170.000); no se tocaron (regla 1: los datos del negocio no los cambia un agente).
@@ -143,7 +150,7 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   quedan por si algo publicado los usa). La pantalla de carga, la portada de celular y la de compu declaran el mismo
   ancho, así se baja un solo archivo (antes 620 + 840 = 221 KB). Solo web. Prueba nueva `e2e/logo-unico`.
   Volver atrás: revertir el commit.
-- 2026-12-05 (decisión 013): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
+- 2026-12-05 (decisión 017): borrar una fecha **terminada con ventas** (`20261205100000_borrar_fecha_con_ventas`).
   Nuevas `owner_retire_event`, `owner_retired_events`, `owner_restore_event` y la tabla `private.retired_events`; la fecha
   borrada se oculta del panel y la web (roles e invitaciones apagados, pasa a terminada), sus registros quedan y se puede
   restaurar. Retocadas `my_events`, `open_events`, `event_delete_block`, `owner_delete_event` (candado) y

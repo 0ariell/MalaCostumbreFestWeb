@@ -7,5 +7,5 @@
   Borrar una cuenta borra su login y datos personales; sus compras quedan a nombre de "Cuenta eliminada".
 - **Una venta nunca se borra:** se anula (queda en el historial, con su plata explicada).
 - **Un agente nunca borra datos del negocio por su cuenta.** Los registros técnicos sí ([007](007-limpieza-registros-tecnicos.md)).
-- **Fecha terminada con ventas:** se resolvió el 05/12 en la [013](013-borrar-fecha-con-ventas.md) (se oculta y se puede restaurar).
+- **Fecha terminada con ventas:** se resolvió el 05/12 en la [017](017-borrar-fecha-con-ventas.md) (se oculta y se puede restaurar).
 - **Cómo se revierte:** lo borrado no vuelve; las funciones se pueden apagar revocando su permiso.
