@@ -15,9 +15,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 ### Fase actual: F1 · Control y alarmas (lo que no depende del dueño)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
-  PR #154: sus arreglos de pantalla se trajeron a `main` el 01/12 (con revisión independiente) → **cerrarlo** en GitHub.
-  PR #171: lo que faltaba (tandas privadas) se aplicó el 02/12 (`20261202120000_tandas_privadas`, web con
-  `ticket_catalog`, revisión Opus) → **cerrar #154 y #171** en GitHub (lo hace el dueño o una sesión con permiso).
+  PR #154 y #171: lo suyo ya está en `main`; quedan abiertos en GitHub (el dueño los deja así por ahora, 09/12).
 - [x] F1.2 Edge Functions: `mp-webhook` idéntica por contenido; las demás publicadas minutos antes de su último cambio
   en el repo (mismo PR). Sin señales de código distinto. Falta: publicar desde CI con el commit (F1.3).
 - [x] F1.7 Alarmas de negocio en producción (cada 10 min, aviso al celular de los dueños) y en Inicio del panel (`owner_health`).
@@ -48,8 +46,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F4.5 (04/12) Mi cuenta sin salto sin sesión (CLS 0,129 por el esqueleto más alto que "Ingresá") y checkout
   adelantado al elegir entradas. Login y registro ya daban 0; checkout 0,009.
 - [x] (05/12) Borrar una fecha terminada con ventas ([decisión 017](../decisiones/017-borrar-fecha-con-ventas.md)), en
-  producción; React se queda ([decisión 014](../decisiones/014-react-se-queda.md)). Para borrar Sucht falta resolver su
-  pago de MP en Transacciones; para Vinicius, cerrar su caja de barra.
+  producción; React se queda ([decisión 014](../decisiones/014-react-se-queda.md)). Sucht borrada el 09/12 (pedido del
+  dueño: ignorar la plata); Vinicius queda como fecha pasada.
 - [x] F4.6 (05/12) Logo de portada en AVIF/WebP a 3 anchos; carga y portada piden el mismo archivo: 221 KB (dos
   tamaños) → uno solo de 39–72 KB. Las portadas que sube el dueño ya se pasan a WebP al subirlas (hoy no es la imagen
   principal: solo la vista previa del video); los 2 tamaños para esas se hacen cuando alguna fecha la muestre grande.
@@ -89,14 +87,13 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
-| Sucht Castelar | vie 20/11/2026 | Cancelada | — |
+| Sucht Castelar | vie 20/11/2026 | Cancelada y borrada (09/12) | — |
 | Vinicius | vie 27/11/2026 (sáb 28 01:15) | Terminada | — |
 | Próxima | sin cargar | — | 72 h antes |
 
 ## Copias de trabajo y ramas activas
 - `D:/MalaCostumbre/wt-f1` (rama `0ariell/f1-control`): fase F1.
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
-- PR #154 (ya traído a `main`, falta cerrarlo) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): ver F1.1.
 
 ## Herramientas
 - **Pruebas de base en Windows:** PostgreSQL 18 portátil en `%LOCALAPPDATA%\mc-tools\pg\pgsql\bin`;
@@ -106,11 +103,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## Bloqueos (necesitan al dueño o una web externa)
-- **Cloudflare:** `main` publica bien (verificado el 30/11), pero las vistas previas de **todos los PR** fallan (configuración
-  de builds que no son de producción) y "/" sale de la caché antes del Worker: revisar Builds y Caching → Cache Rules.
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 y F6.2 hechas, sigue F6.3 (planos de lugar). F4.1 espera F1.4 (Cloudflare: "/" sale de
-la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). F3 terminada salvo F3.5 (salteada); F4 (web rápida) según el plan (va en paralelo con F2/F3).
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 y F6.2 hechas, sigue F6.3 (planos de lugar). F4.1 destrabada (el dueño
+resolvió Cloudflare el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 (web rápida) según el plan (va en paralelo con F2/F3).

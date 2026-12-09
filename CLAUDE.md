@@ -39,4 +39,5 @@ las decisiones del dueño, a una ficha nueva en `docs/decisiones/`.
 ## Recordatorios para el dueño (avisale vos, sin que te lo pida)
 Cada vez que el dueño pida otra tarea, al terminarla o al empezar, recordale en una línea los pendientes de esta lista que
 sigan abiertos. Sacá un ítem solo cuando esté hecho o él lo descarte.
-- (Sin pendientes por ahora.)
+- (Sin pendientes por ahora.) El dueño pidió (09/12) **no** repetir al final de cada respuesta la lista de cosas que
+  dependen de él (PR viejos, plata de Sucht y Vinicius): solo avisar cuando algo nuevo lo necesite.

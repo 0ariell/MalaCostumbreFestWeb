@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-09 (pedido del dueño: "Sucht borralo, la plata ignorala"): Sucht (20/11) borrada con ventas con
+  `owner_retire_event` a nombre del dueño (auditado). Antes, su única compra marcada "para revisar" en Transacciones
+  (sin pago de MP de ese monto) se dio por buena con `recon_accept` y una nota. Se oculta para todos; 111 compras y
+  159 entradas quedan guardadas. Volver atrás: Panel → ¿Qué fecha? → Fechas borradas → restaurar (`owner_restore_event`).
 - 2026-12-09 (F3.1, lo hizo el dueño): `MP_WEBHOOK_SECRET` vuelto a cargar en Supabase. "Simular notificación" de MP:
   200, firma válida (`private.webhook_events`, 21:54 UTC). Los pagos vuelven a confirmarse al instante por el webhook;
   la conciliación queda como red. Volver atrás: no aplica (si vuelve a fallar, recopiar la clave de MP → Webhooks).
