@@ -82,7 +82,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   tamaño, forma y entrada). Editor en Datos del evento (agregar, arrastrar o flechas, sumar las que faltan, avisos);
   la web dibuja el plano con mesas vivas (`PlanMap`). Se borraron el mapa de Sucht y el de Vinicius en código.
   Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
-  Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
+  En producción (2 migraciones). Revisión: 3 rondas, seguridad y lógica en OK; las pruebas que pidió el de pruebas en
+  la 3.ª se sumaron y pasan. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
