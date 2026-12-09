@@ -21,3 +21,7 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-09 02:46 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.063 | todas bien |
 | 2026-12-09 16:14 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.439 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
 | 2026-12-09 16:15 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.007 | todas bien |
+| 2026-12-09 16:25 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.315 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:25 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.612 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:26 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.051 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 16:28 | prueba de guías (12 preguntas) | 12/12 | claude-haiku-5-5 | 0.007 | por frases esperadas y archivo citado; todas bien |

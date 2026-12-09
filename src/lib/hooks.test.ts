@@ -31,7 +31,7 @@ describe('traba de claves secretas (hooks de Claude)', () => {
 });
 
 // @ts-ignore módulo .mjs de los scripts, sin tipos
-import { verdictOf } from '../../scripts/lib/claude.mjs';
+import { reviewPasses, verdictOf } from '../../scripts/lib/claude.mjs';
 
 describe('veredicto de los revisores', () => {
   it('lo lee con o sin formato', () => {
@@ -39,6 +39,13 @@ describe('veredicto de los revisores', () => {
     expect(verdictOf('bla\n**VEREDICTO: OK.**')).toBe('OK');
     expect(verdictOf('bla\n`VEREDICTO: BLOQUEA`\n')).toBe('BLOQUEA');
     expect(verdictOf('sin veredicto')).toBe('SIN VEREDICTO');
+  });
+  it('la revisión pasa solo si los tres dicen OK', () => {
+    expect(reviewPasses([{ ok: true, verdict: 'OK' }, { ok: true, verdict: 'OK' }])).toBe(true);
+    expect(reviewPasses([{ ok: true, verdict: 'OK' }, { ok: true, verdict: 'BLOQUEA' }])).toBe(false);
+    expect(reviewPasses([{ ok: false, verdict: 'OK' }])).toBe(false);
+    expect(reviewPasses([{ ok: true, verdict: 'SIN VEREDICTO' }])).toBe(false);
+    expect(reviewPasses([])).toBe(false);
   });
 });
 

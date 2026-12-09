@@ -37,6 +37,9 @@ export function verdictOf(text) {
   return 'SIN VEREDICTO';
 }
 
+/** La revisión pasa solo si TODOS los revisores corrieron y dijeron OK. */
+export const reviewPasses = (results) => results.length > 0 && results.every((r) => r.ok && r.verdict === 'OK');
+
 /** Agrega una fila al registro de corridas (docs/ai/evals/registro.md). */
 export function logRun({ what, result, model, costUsd, detail = '' }) {
   const file = 'docs/ai/evals/registro.md';

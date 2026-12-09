@@ -2,7 +2,7 @@
 // contesta 12 preguntas fijas leyendo solo las guías. La nota se calcula sola con frases esperadas y queda en
 // docs/ai/evals/registro.md. Se corre después de cambiar las guías y cada mes. Verde = 12 de 12.
 // Uso: npm run eval:guias            · npm run eval:guias -- --desde-archivo (vuelve a calificar la última respuesta, gratis)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { askClaude, logRun } from './lib/claude.mjs';
 
 const doc = readFileSync('docs/ai/plantillas/preguntas-guias.md', 'utf8').replace(/\r\n/g, '\n');
@@ -41,7 +41,10 @@ export function grade(text) {
   const failed = [];
   for (const [n, rule] of Object.entries(expected)) {
     const a = answers[n] || '';
-    const ok = a && !/las guías no lo dicen/i.test(a) && rule.must.every((re) => re.test(a)) && !(rule.noDice || []).some((re) => re.test(a));
+    // Además de las frases esperadas, la respuesta tiene que citar al menos un archivo del repo que exista.
+    const cites = [...a.matchAll(/[\w./-]+\.(md|json|mjs|ts)\b/g)].map((m) => m[0].replace(/^\.\//, ''));
+    const citesReal = cites.some((p) => existsSync(p) || existsSync(`docs/${p}`) || existsSync(`docs/operacion/${p}`) || existsSync(`docs/ai/${p}`) || existsSync(`docs/decisiones/${p}`));
+    const ok = a && citesReal && !/las guías no lo dicen/i.test(a) && rule.must.every((re) => re.test(a)) && !(rule.noDice || []).some((re) => re.test(a));
     if (!ok) failed.push(Number(n));
   }
   return failed;
@@ -58,7 +61,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/eva
   writeFileSync(saved, res.text);
   const failed = grade(res.text);
   const score = 12 - failed.length;
-  if (!fromFile) logRun({ what: 'prueba de guías (12 preguntas)', result: `${score}/12`, model: res.model, costUsd: res.costUsd, detail: failed.length ? `falló: ${failed.join(', ')}` : 'todas bien' });
+  if (!fromFile) logRun({ what: 'prueba de guías (12 preguntas)', result: `${score}/12`, model: res.model, costUsd: res.costUsd, detail: `por frases esperadas y archivo citado; ${failed.length ? `falló: ${failed.join(', ')}` : 'todas bien'}` });
   console.log(res.text);
   console.log(`\nNota: ${score}/12 · ${res.model} · US$ ${res.costUsd.toFixed(3)}${failed.length ? ` · mal: ${failed.join(', ')}` : ''}`);
   process.exit(score === 12 ? 0 : 1);

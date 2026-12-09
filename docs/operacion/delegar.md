@@ -24,7 +24,8 @@ de la guía de agentes de Anthropic al proyecto. La tabla de quién hace qué y 
    - Dentro de la sesión: un subagente de Claude Code, con la tarea y el modelo. Si va a editar, en su propia copia de
      trabajo (`git worktree add -b 0ariell/<tarea> D:/MalaCostumbre/wt-<tarea> origin/main`).
    - Sin interfaz y de solo lectura (revisiones, preguntas):
-     `claude -p "<tarea>" --model <haiku|sonnet|opus> --effort <low|medium|high> --tools Read,Grep,Glob --permission-mode default --output-format json`.
+     `MC_AYUDANTE=1 claude -p "<tarea>" --model <haiku|sonnet|opus> --effort <low|medium|high> --tools Read,Grep,Glob --strict-mcp-config --permission-mode default --output-format json`
+     (en PowerShell: `$env:MC_AYUDANTE='1'` antes). Es lo mismo que hace `scripts/lib/claude.mjs`.
      El modelo usado y el costo salen en `modelUsage` y `total_cost_usd`; `scripts/lib/claude.mjs` los anota en el registro.
 4. **Verificar** con evidencia propia: leer el diff y correr `npm run listo`. El resumen del ayudante no alcanza.
 5. **Cerrar:** PR, unir, `ESTADO.md` (y `produccion.md` si llega a producción) y borrar la copia (`git worktree remove`).
@@ -37,7 +38,9 @@ Están en `.claude/settings.json` y corren solas en cada sesión de Claude dentr
 | Después de cada edición | Revisa al instante el archivo tocado: que el código se pueda leer (esbuild) o que las guías estén en orden | `scripts/hooks/despues-de-editar.mjs` |
 | Al terminar un turno | Si quedó código cambiado, corre `astro check`; con errores, el turno no se cierra | `scripts/hooks/al-terminar.mjs` |
 
-Además, `permissions.deny` bloquea leer y editar `.env` aunque el script fallara.
+Además, `permissions.deny` bloquea leer y editar `.env` aunque el script fallara. Las pruebas automáticas cubren la traba de
+claves, la revisión después de editar y los atajos de "al terminar"; que "al terminar" frene con errores de tipos se
+comprobó a mano el 08/12 (frenó un error real), porque probarlo exige correr `astro check` sobre un proyecto roto.
 
 Los ayudantes de solo lectura (`npm run revisar`, `npm run eval:guias`) corren sin herramientas externas
 (`--strict-mcp-config`) y sin la traba de "al terminar" (`MC_AYUDANTE=1`): solo leen y contestan. Así gastan mucho menos

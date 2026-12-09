@@ -4,7 +4,7 @@
 // (como mucho 3 rondas; después, al dueño). Uso: npm run revisar
 import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { askClaude, logRun, verdictOf } from './lib/claude.mjs';
+import { askClaude, logRun, reviewPasses, verdictOf } from './lib/claude.mjs';
 
 const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 try { sh('git fetch -q origin main'); } catch { /* sin red: compara con lo que haya */ }
@@ -58,4 +58,4 @@ for (const r of results) {
   console.log(`${okish ? '✔' : '✘'} ${r.name} (${r.model}, US$ ${r.costUsd.toFixed(3)}): ${r.ok ? r.verdict : 'no se pudo correr'}`);
 }
 console.log(`Informes en .revision/ · ${Math.round((Date.now() - started) / 1000)} s · total US$ ${results.reduce((a, r) => a + r.costUsd, 0).toFixed(3)}`);
-process.exit(failed ? 1 : 0);
+process.exit(reviewPasses(results) ? 0 : 1);
