@@ -19,8 +19,9 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
   it('la portada prueba toda la web pública (también lo que se recorre con clics, como la compra)', () => {
     const t = e2eTargets(['src/components/web/StoryLanding.tsx']);
     expect(t.mode).toBe('some');
-    expect(t.specs).toContain('e2e/web.spec.ts');
+    // compra.spec.ts entra por zona (todos sus goto son fijos); web.spec.ts corre siempre (usa goto(path)).
     expect(t.specs).toContain('e2e/compra.spec.ts');
+    expect(t.specs).toContain('e2e/checkout-errores.spec.ts');
     expect(t.specs).not.toContain('e2e/door.spec.ts');
   });
   // Camino real: door.ts → DoorApp.tsx → staff/puerta.astro, y door.ts → logout.ts → PanelApp.tsx → panel/[...section].astro.
@@ -42,6 +43,9 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
   it('el código del mail que usa la web sí corre pantallas; una función que la web no usa, no', () => {
     expect(e2eTargets(['supabase/functions/enviar-mails/email.ts']).specs).toContain('e2e/mails.spec.ts');
     expect(e2eTargets(['supabase/functions/mp-webhook/index.ts']).mode).toBe('none');
+  });
+  it('si cambia la propia compuerta (qué pruebas elegir, cómo correrlas), corre todo', () => {
+    for (const f of ['scripts/lib/impacto.mjs', 'scripts/listo.mjs', 'playwright.config.ts']) expect(e2eTargets([f]).mode, f).toBe('all');
   });
   it('guías, base, scripts y pruebas de código no corren pantallas', () => {
     expect(e2eTargets(['docs/glosario.md', 'supabase/migrations/x.sql', 'scripts/revisar.mjs', 'src/lib/csv.test.ts']).mode).toBe('none');

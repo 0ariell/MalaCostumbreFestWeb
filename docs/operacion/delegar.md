@@ -37,7 +37,9 @@ el motivo y la cantidad se imprimen al correr.
   haya cambios.
 - **Límites conocidos:** las funciones del servidor que la web llama por dirección (`crear-pago`, `conciliar-mp`…) no se
   ejecutan en estas pruebas (Supabase simulado, `e2e/mock.ts`): las cubren sus pruebas propias y la revisión de plata.
-  Una prueba que navegue desde un archivo auxiliar (no desde el `.spec.ts`) no se ve: hoy no hay ninguna.
+  Una prueba que navegue desde un archivo auxiliar (no desde el `.spec.ts`) no se ve: hoy no hay ninguna. Una prueba que
+  entra al panel o a `/staff` y pasa a la web con un clic cuenta solo para su zona: hoy no hay ninguna así.
+  Si cambia `impacto.mjs`, `listo.mjs` o `playwright.config.ts`, corren todas.
   `src/lib/impacto.test.ts` usa archivos reales: si se renombra uno citado ahí, se actualiza el nombre en la prueba.
 
 ## Delegar una tarea

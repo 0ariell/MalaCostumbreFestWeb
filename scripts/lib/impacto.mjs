@@ -19,6 +19,8 @@ const CODE = /\.(ts|tsx|astro|css|js|mjs)$/;
 const IN_GRAPH = (f) => /^(src|worker|supabase\/functions)\//.test(f) && CODE.test(f) && !/\.test\.tsx?$/.test(f);
 const EXT = ['', '.ts', '.tsx', '.astro', '.js', '.mjs', '.css', '/index.ts', '/index.tsx'];
 const SPEC = /^e2e\/[^/]+\.spec\.ts$/;
+/** La compuerta misma: si cambia cómo se eligen las pruebas o cómo se corren, se corren todas. */
+const GATE = /^(scripts\/lib\/impacto\.mjs|scripts\/listo\.mjs|playwright\.config\.ts)$/;
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -89,6 +91,8 @@ export function zonesOfSpec(text) {
  */
 export function e2eTargets(changed, root = '.') {
   const all = (reason) => ({ mode: 'all', specs: [], reason });
+  const gate = changed.find((f) => GATE.test(f));
+  if (gate) return all(`cambió ${gate}, que decide qué pruebas corren`);
   const screen = changed.filter((f) => !NO_SCREEN.test(f));
   if (!screen.length) return { mode: 'none', specs: [], reason: 'el cambio no llega a las pantallas' };
   const unknown = screen.filter((f) => !IN_GRAPH(f) && !SPEC.test(f));

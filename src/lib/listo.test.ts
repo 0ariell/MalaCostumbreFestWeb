@@ -36,6 +36,11 @@ describe('npm run listo: qué controles corren', () => {
     expect(e2e(['src/components/staff/DoorApp.tsx'])).not.toContain('e2e/compra.spec.ts');
     expect(e2e(['src/components/staff/DoorApp.tsx'], ['--completo'])).not.toContain('.spec.ts');
   });
+  it('--completo corre todo aunque la rama no tenga cambios', () => {
+    const r = spawnSync(process.execPath, ['scripts/listo.mjs', '--completo'], { encoding: 'utf8', env: { ...process.env, MC_LISTO_BASE: 'HEAD', MC_LISTO_SOLO_PLAN: '1' } });
+    expect(r.stdout).not.toContain('no hay cambios');
+    expect(r.stdout).toContain('▶ Pruebas de pantallas');
+  }, 60_000);
   it('si git falla, corta con error en vez de dar verde', () => {
     const r = spawnSync(process.execPath, ['scripts/listo.mjs'], { encoding: 'utf8', env: { ...process.env, MC_LISTO_BASE: 'no-existe-esta-base' } });
     expect(r.status).toBe(1);

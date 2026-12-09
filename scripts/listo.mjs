@@ -1,6 +1,6 @@
 // Cadena fija de controles (lámina 2): cada paso es una compuerta; si uno falla, se frena ahí.
 // 1) pruebas  2) guías  3) tipos + build  4) base (si cambió supabase/)  5) pantallas (e2e)  6) revisión en paralelo.
-// Uso: npm run listo   ·   npm run listo -- --completo (todas las pantallas; --todo además corre aunque no haya cambios)
+// Uso: npm run listo   ·   npm run listo -- --completo (todos los controles, aunque no haya cambios; --todo es lo mismo)
 //      ·   npm run listo -- --sin-e2e
 // Pantallas: corre solo las pruebas de las páginas a las que llega el cambio (scripts/lib/impacto.mjs); lo que no se
 // puede deducir corre todas. Todas, siempre, con --completo: antes de cada fiesta y una vez por semana.
@@ -42,9 +42,10 @@ if (isMain) {
   // Contra el punto donde la rama salió de main (no contra main de hoy). MC_LISTO_BASE lo cambia (para las pruebas).
   const base = (process.env.MC_LISTO_BASE || git('merge-base origin/main HEAD')).trim();
   const changed = (git(`diff ${base} --name-only`) + git('ls-files --others --exclude-standard')).split('\n').filter(Boolean);
-  if (!changed.length && !args.includes('--todo')) { console.log('listo: no hay cambios contra main. Para correr igual todos los controles: npm run listo -- --todo'); process.exit(0); }
+  if (!changed.length && !args.includes('--todo') && !args.includes('--completo')) { console.log('listo: no hay cambios contra main. Para correr igual todos los controles: npm run listo -- --completo'); process.exit(0); }
   const steps = stepsFor({ changed, args, win: process.platform === 'win32', env: process.env });
-
+  // MC_LISTO_SOLO_PLAN=1: muestra qué correría y sale (para las pruebas de listo).
+  if (process.env.MC_LISTO_SOLO_PLAN === '1') { for (const s of steps) console.log(`${s.skip ? '–' : '▶'} ${s.name}`); process.exit(0); }
 
   const summary = [];
   for (const s of steps) {
