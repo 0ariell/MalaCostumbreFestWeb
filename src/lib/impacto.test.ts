@@ -15,6 +15,7 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
     expect(t.specs).not.toContain('e2e/compra.spec.ts');
     expect(t.specs).not.toContain('e2e/mails.spec.ts');
   });
+  // Camino real: StoryLanding.tsx → PublicHome.tsx → src/pages/index.astro (zona web).
   it('la portada prueba toda la web pública (también lo que se recorre con clics, como la compra)', () => {
     const t = e2eTargets(['src/components/web/StoryLanding.tsx']);
     expect(t.mode).toBe('some');
@@ -22,6 +23,7 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
     expect(t.specs).toContain('e2e/compra.spec.ts');
     expect(t.specs).not.toContain('e2e/door.spec.ts');
   });
+  // Camino real: door.ts → DoorApp.tsx → staff/puerta.astro, y door.ts → logout.ts → PanelApp.tsx → panel/[...section].astro.
   it('lo compartido entre zonas prueba todas las que lo usan: la lógica de puerta también llega al panel', () => {
     const t = e2eTargets(['src/lib/door/door.ts']);
     expect(t.specs).toContain('e2e/door.spec.ts');
@@ -53,6 +55,8 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
     expect(pageZone('src/pages/index.astro')).toBe('web');
     expect([...(zonesOfSpec("await page.goto('/fecha/27-11'); await page.goto(`/panel/x`)") as Set<string>)]).toEqual(['web', 'panel']);
     expect(zonesOfSpec('sin navegar')).toBeNull();
+    // Entra por la portada y llega al panel con un clic: cuenta como las dos zonas.
+    expect([...(zonesOfSpec("await page.goto('/'); await expect(page).toHaveURL(/\/panel/);") as Set<string>)].sort()).toEqual(['panel', 'web']);
     // Con un solo goto a una dirección armada en el momento ya no se sabe todo lo que visita: corre siempre.
     expect(zonesOfSpec("await page.goto('/terminos'); await page.goto(path);")).toBeNull();
   });

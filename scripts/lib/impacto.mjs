@@ -76,7 +76,11 @@ export function zonesOfSpec(text) {
   const literal = [...text.matchAll(/\bgoto\s*\(\s*[`'"]\/([a-z0-9-]*)/gi)];
   // Alcanza con un solo goto(variable) para no poder saber todo lo que visita.
   if (!all || literal.length < all) return null;
-  return new Set(literal.map((m) => zoneOf(m[1])));
+  const zones = new Set(literal.map((m) => zoneOf(m[1])));
+  // Si en cualquier parte menciona /panel o /staff (un clic que lleva ahí, un toHaveURL), también entra a esa zona.
+  if (/\/panel\b/.test(text)) zones.add('panel');
+  if (/\/staff\b/.test(text)) zones.add('staff');
+  return zones;
 }
 
 /**

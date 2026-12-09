@@ -1,6 +1,7 @@
 // Cadena fija de controles (lámina 2): cada paso es una compuerta; si uno falla, se frena ahí.
 // 1) pruebas  2) guías  3) tipos + build  4) base (si cambió supabase/)  5) pantallas (e2e)  6) revisión en paralelo.
-// Uso: npm run listo   ·   npm run listo -- --completo (todas las pantallas)   ·   npm run listo -- --sin-e2e
+// Uso: npm run listo   ·   npm run listo -- --completo (todas las pantallas; --todo además corre aunque no haya cambios)
+//      ·   npm run listo -- --sin-e2e
 // Pantallas: corre solo las pruebas de las páginas a las que llega el cambio (scripts/lib/impacto.mjs); lo que no se
 // puede deducir corre todas. Todas, siempre, con --completo: antes de cada fiesta y una vez por semana.
 // Las reglas de qué pasos corren están en stepsFor() y se prueban en src/lib/listo.test.ts.

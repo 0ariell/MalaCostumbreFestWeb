@@ -21,7 +21,8 @@ de la guía de agentes de Anthropic al proyecto. La tabla de quién hace qué y 
 `npm run listo` no corre siempre todas las pruebas de pantallas. Sigue los `import` del código desde cada archivo
 cambiado hasta las páginas que lo usan (`scripts/lib/impacto.mjs`) y corre las pruebas de esas **zonas**: web pública
 (portada, compra, mi cuenta, login…), panel, o puerta y barra (`/staff`). Va por zona y no por página porque las pruebas
-pasan de una página a otra con clics (portada → compra). Se arma solo: una página o prueba nueva entra sin tocar listas;
+pasan de una página a otra con clics (portada → compra); si una prueba menciona `/panel` o `/staff` en cualquier parte
+(un clic que lleva ahí), también cuenta para esa zona. Se arma solo: una página o prueba nueva entra sin tocar listas;
 el motivo y la cantidad se imprimen al correr.
 
 - **Red de seguridad (corre todas):** lo que llega a las tres zonas (estilos y botones compartidos), lo que usa el Worker,
