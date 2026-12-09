@@ -1,14 +1,17 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-ignore módulo .mjs de los scripts, sin tipos
-import { stepsFor } from '../../scripts/listo.mjs';
+import { stepsFor as stepsForJs } from '../../scripts/listo.mjs';
+
+type Step = { name: string; skip: unknown };
+const stepsFor = stepsForJs as unknown as (o: { changed: string[]; args?: string[] }) => Step[];
 
 const skipped = (changed: string[], args: string[] = []) =>
-  Object.fromEntries(stepsFor({ changed, args }).map((s: { name: string; skip: unknown }) => [s.name, Boolean(s.skip)]));
+  Object.fromEntries(stepsFor({ changed, args }).map((s: Step) => [s.name, Boolean(s.skip)]));
 
 describe('npm run listo: qué controles corren', () => {
   it('siempre corre pruebas, guías, build y pantallas, en ese orden', () => {
-    const names = stepsFor({ changed: ['README.md'] }).map((s: { name: string }) => s.name);
+    const names = stepsFor({ changed: ['README.md'] }).map((s: Step) => s.name);
     expect(names).toEqual(['Pruebas del código', 'Control de las guías', 'Tipos y build', 'Pruebas de la base', 'Pruebas de pantallas', 'Revisión en paralelo']);
     const s = skipped(['README.md']);
     expect(s['Pruebas del código'] || s['Control de las guías'] || s['Tipos y build'] || s['Pruebas de pantallas']).toBe(false);
