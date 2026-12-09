@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 
 // Con sesión iniciada la base manda solo los lugares que quedan: una mesa vendida por la web (cupo agotado) tiene que
 // verse "vendida", igual que una vendida por fuera, y nunca "no disponible".
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 const now = new Date().toISOString();
 const mesa = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ id, event_id: EVENT, name, kind: 'mesa', description: '', people_per_unit: 10, bar_credit: 200000, max_per_order: 1, sort_order: 30, sector: 'vip', vip: true, active: true, sellable: true, group_pass: true, detail: '', updated_at: now, ...extra });
 const batch = (id: string, typeId: string, available: number, sales: boolean) => ({ id, ticket_type_id: typeId, name: 'Mesa', sort_order: 1, price: 250000, service_fee: 0, free: false, bar_credit: null, entry_until: null, max_per_dni: null, updated_at: now,

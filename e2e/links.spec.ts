@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { install, login, USERS } from './mock';
 import { realCatalog, TYPES } from './fixtures/catalog';
+import { EVENT_ID } from './fixtures/ids';
 const cors = { 'access-control-allow-origin': '*' };
 
 test('una pública arma una mesa y el comprador recibe el carrito con código y precio vigente', async ({ page, context }) => {
@@ -8,8 +9,8 @@ test('una pública arma una mesa y el comprador recibe el carrito con código y 
   await install(page, { persona: 'owner', latency: 0 });
   await realCatalog(page);
   // Misma cuenta de la fixture, con permisos reales de pública (sin permisos de dueño).
-  await page.route(/rest\/v1\/event_roles/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(new URL(r.request().url()).searchParams.get('select') === 'role' ? [{ role: 'rrpp' }] : [{ user_id: USERS.owner.id, event_id: 'd7138412-78d0-4091-831a-7864c674dc00', role: 'rrpp', active: true }]) }));
-  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ user_id: USERS.owner.id, event_id: 'd7138412-78d0-4091-831a-7864c674dc00', slug: 'juana', code: 'JUANA', can_sell: true }]) }));
+  await page.route(/rest\/v1\/event_roles/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(new URL(r.request().url()).searchParams.get('select') === 'role' ? [{ role: 'rrpp' }] : [{ user_id: USERS.owner.id, event_id: EVENT_ID, role: 'rrpp', active: true }]) }));
+  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ user_id: USERS.owner.id, event_id: EVENT_ID, slug: 'juana', code: 'JUANA', can_sell: true }]) }));
   await page.goto('/panel/links');
   await expect(page.getByRole('link', { name: 'Links', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mesas y VIP', exact: true }).click();
@@ -75,7 +76,7 @@ test('si una mesa deja de venderse mientras se arma el link, se puede limpiar la
   let removed = false;
   await page.route(/rpc\/sync_markers/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ events: '2026-10-14T10:00:00Z|1', ticket_types: `${removed ? '2026-10-14T10:01:00Z' : '2026-10-14T10:00:00Z'}|6` }) }));
   await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(TYPES.map(({ batches, ...t }) => removed && t.id === 't-m5' ? { ...t, sellable: false } : t)) }));
-  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ user_id: USERS.owner.id, event_id: 'd7138412-78d0-4091-831a-7864c674dc00', slug: 'juana', code: 'JUANA', can_sell: true }]) }));
+  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ user_id: USERS.owner.id, event_id: EVENT_ID, slug: 'juana', code: 'JUANA', can_sell: true }]) }));
   await page.goto('/panel/links');
   await page.getByRole('button', { name: 'Mesas y VIP', exact: true }).click();
   await page.getByRole('button', { name: 'Agregar GASOLINA', exact: true }).click();

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { TEST_NOW, install, login } from './mock';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
 const ago = (min: number) => new Date(TEST_NOW.getTime() - min * 60_000).toISOString();
 

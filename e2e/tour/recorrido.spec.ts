@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { install, login } from '../mock';
 import { realCatalog } from '../fixtures/catalog';
+import { EVENT_ID } from '../fixtures/ids';
 // Recorrido visual (no es una prueba): capturas de todas las pantallas públicas, en celular y compu.
 // TOUR=1 OUT=/carpeta npx playwright test e2e/tour   (con `npm run build` antes)
 const OUT = process.env.OUT || '/tmp/claude-0/tour';
@@ -47,7 +48,7 @@ for (const vp of VP) {
     await page.setViewportSize({ width: vp.w, height: vp.h });
     await login(context, 'cliente');
     await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
-    const U = '11111111-1111-1111-1111-111111111111', E = 'd7138412-78d0-4091-831a-7864c674dc00', now = new Date().toISOString();
+    const U = '11111111-1111-1111-1111-111111111111', E = EVENT_ID, now = new Date().toISOString();
     const tk = (id: string, type: string, batch: string, extra: Record<string, unknown> = {}) => ({ id, order_id: 'o1', event_id: E, ticket_type_id: type, batch_id: batch, owner_id: U, holder_name: 'Lucía Fernández', holder_dni: '40123456', status: 'valida', transfers: 0, pass_id: null, wallet_id: null, updated_at: now, ...extra });
     const tickets = [tk('aaaaaaaa-0000-0000-0000-000000000001', 't-ent', 't-ent-b1', { wallet_id: 'w1' }), tk('aaaaaaaa-0000-0000-0000-000000000010', 't-m5', 't-m5-b0', { wallet_id: 'w2' }),
       ...[1, 2, 3].map((i) => tk(`aaaaaaaa-0000-0000-0000-00000000001${i}`, 't-m5', 't-m5-b0', { pass_id: 'aaaaaaaa-0000-0000-0000-000000000010', holder_name: 'Invitado' }))];

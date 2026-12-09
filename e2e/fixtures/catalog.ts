@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 // Catálogo con la forma del real (plan 14): QR gratis agotado, tanda con consumición vendiéndose,
 // entrada sola después, voucher VIP y mesas con nombre (una vendida). Para recorridos visuales y pruebas.
 const cors = { 'access-control-allow-origin': '*' };
-export const EVENT_ID = 'd7138412-78d0-4091-831a-7864c674dc00';
+import { EVENT_ID } from './ids';
+export { EVENT_ID };
 const iso = new Date(Date.now() - 1e6).toISOString();
 const T = (id: string, name: string, extra: Record<string, unknown>, batches: Record<string, unknown>[]) => ({
   id, event_id: EVENT_ID, name, kind: 'general', description: '', people_per_unit: 1, bar_credit: 0, max_per_order: 6, sort_order: 1, sector: 'comun', vip: false, active: true, sellable: true, group_pass: true, detail: null, commission_pct: null, updated_at: iso, ...extra,

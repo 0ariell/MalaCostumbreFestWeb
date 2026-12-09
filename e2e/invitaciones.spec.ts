@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
 
@@ -11,7 +12,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
     const mockInvitations = [
       {
         id: 'inv-1111-1111',
-        event_id: 'd7138412-78d0-4091-831a-7864c674dc00',
+        event_id: EVENT_ID,
         email: 'nuevapublica@example.com',
         name: 'Camila Pública',
         role: 'rrpp',
@@ -115,7 +116,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
     const mockInvitations = [
       {
         id: 'inv-cd-123',
-        event_id: 'd7138412-78d0-4091-831a-7864c674dc00',
+        event_id: EVENT_ID,
         email: 'agustin@example.com',
         name: 'Agustín Barra',
         role: 'barra',
@@ -163,7 +164,7 @@ test.describe('Gestión de invitaciones del equipo en el panel Owner', () => {
     const mockInvitations = [
       {
         id: 'inv-del-456',
-        event_id: 'd7138412-78d0-4091-831a-7864c674dc00',
+        event_id: EVENT_ID,
         email: 'cancela@example.com',
         name: 'Invitado Cancelar',
         role: 'puerta',

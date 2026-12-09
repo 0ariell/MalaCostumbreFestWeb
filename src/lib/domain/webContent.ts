@@ -170,14 +170,12 @@ export const DEFAULT_TEXTS: WebEventTexts = {
 export const DEFAULT_SECTIONS: SectionSetting[] = SECTION_IDS.map((id) => ({ id, on: id !== 'galeria' }));
 
 /** Por defecto para una fecha. `legacyLineup`: la fecha de Sucht traía su lineup del código (config/event.ts). */
-export function defaultEvent(legacyLineup = false): WebEvent {
+export function defaultEvent(): WebEvent {
   return {
     texts: DEFAULT_TEXTS,
     genres: SITE_SEED.genres,
     marquee: SITE_SEED.genres.length > 0,
-    lineup: legacyLineup && SITE_SEED.identity.name
-      ? EVENT_CONTENT.lineup.map((a, i) => ({ id: `a${i + 1}`, name: a.name, role: a.role, time: '', instagram: a.instagram, photo: '', featured: false, hidden: false }))
-      : [],
+    lineup: [],
     sections: DEFAULT_SECTIONS,
     gallery: [],
     heroVideo: '',
@@ -264,9 +262,9 @@ export function sanitizeBrand(v: unknown, d: WebBrand = DEFAULT_BRAND): WebBrand
   };
 }
 
-export function sanitizeEvent(v: unknown, legacyLineup = false): WebEvent {
+export function sanitizeEvent(v: unknown): WebEvent {
   const e = isObj(v) ? v : {};
-  const d = defaultEvent(legacyLineup);
+  const d = defaultEvent();
   const composition = sanitizeWebLayout(e.composition);
   const rawHero = isObj(e.hero) ? e.hero : {};
   const hero: WebHero = {};

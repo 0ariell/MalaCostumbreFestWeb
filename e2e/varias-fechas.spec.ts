@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as E20 } from './fixtures/ids';
 
-const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
 const E27 = 'e7777777-0000-0000-0000-000000000027';
 if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height: 900 } });
 const shot = (page: Page, name: string) => process.env.OUT ? page.screenshot({ path: `${process.env.OUT}/${name}.png`, fullPage: true }) : Promise.resolve();

@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { install } from './mock';
+import { EVENT_ID as E20 } from './fixtures/ids';
 
 // Web con varias fechas: selector de noche en la portada, link por fecha y la fecha en la compra.
 const cors = { 'access-control-allow-origin': '*' };
-const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
 const E27 = 'e7777777-0000-0000-0000-000000000027';
 const now = new Date().toISOString();
 const day = (d: number) => new Date(Date.now() + d * 864e5).toISOString();

@@ -1,8 +1,8 @@
 import { expect, test, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 const SHIFT = 'a1b2c3d4-0000-4000-8000-000000000001';
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
 const shot = (n: string) => process.env.OUT ? `${process.env.OUT}/${n}.png` : `test-results/${n}.png`;

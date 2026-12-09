@@ -1,8 +1,17 @@
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
 
-const EVENT_ID = 'd7138412-78d0-4091-831a-7864c674dc00';
 const MAILBOX = 'entradas@malacostumbrefest.com.ar';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+
+async function principalEvent(supabaseUrl: string, serviceKey: string): Promise<string | null> {
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/principal_event`, {
+    method: 'POST', headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+    body: '{}', signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`supabase_principal_${response.status}`);
+  const id = await response.json();
+  return typeof id === 'string' ? id : null;
+}
 
 function textFromHtml(value: unknown): string {
   return String(value || '')
@@ -91,8 +100,11 @@ Deno.serve(async (req) => {
     const email = await receivedEmail(providerId, apiKey);
     const rawAttachments = attachments(email.attachments);
     const text = String(email.text || '') || textFromHtml(email.html);
+    // La fecha del buzón: la que diga INBOUND_EVENT_ID o, si no, la fecha principal que decide la base (F6.2).
+    const eventId = Deno.env.get('INBOUND_EVENT_ID') || await principalEvent(supabaseUrl, serviceKey);
+    if (!eventId) throw new Error('sin_fecha_principal');
     const record = {
-      event_id: Deno.env.get('INBOUND_EVENT_ID') || EVENT_ID,
+      event_id: eventId,
       provider_id: providerId,
       message_id: typeof email.message_id === 'string' ? email.message_id : (typeof data.message_id === 'string' ? data.message_id : null),
       sender: String(email.from || data.from || ''),

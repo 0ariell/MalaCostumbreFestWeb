@@ -34,7 +34,7 @@ describe('vista previa con la web cerrada', () => {
 });
 
 describe('vista previa de cada fecha', () => {
-  const E20 = { id: 'd7138412-78d0-4091-831a-7864c674dc00', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', settings: {} };
+  const E20 = { id: 'e2000000-0000-4000-8000-000000000020', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', settings: {} };
   const E27 = { id: '29d20090-8c2b-4d60-8da6-846965cf7531', starts_at: '2026-11-28T02:00:00Z', venue: 'Vinicius', settings: { cover: 'https://x.supabase.co/storage/v1/object/public/portadas/a.jpg' } };
   it('elige la del link (por id o por día) o la próxima', () => {
     expect(pickPreviewEvent([E20, E27], null)?.venue).toBe('Sucht');

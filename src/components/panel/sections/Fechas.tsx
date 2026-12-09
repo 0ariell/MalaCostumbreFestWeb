@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { activeEventId, chooseEvent, markEventChosen, realEventId, sandboxEventId, slugOf } from '@/config/supabase';
+import { activeEventId, chooseEvent, markEventChosen, sandboxEventId, slugOf } from '@/config/supabase';
 import { navigate } from '../router';
 import { isGuestOnly } from '../nav';
 import { useSession } from '@/lib/data';
@@ -193,13 +193,11 @@ function EventMenu({ e, onChange, onEdit, onRemoved }: { e: MyEvent; onChange: (
     if (!r.ok) { toast(r.error || 'No se pudo completar. Probá de nuevo.', 'bad'); return; }
     onChange(patch); toast(done);
   }
-  // La fiesta principal es la que abre la web y el panel cuando nadie eligió fecha: no se ofrece borrarla.
   // Con ventas (decisión 013): si ya terminó y no queda plata en el aire, se puede "borrar con ventas" (se oculta para
   // todos, los registros quedan y se puede restaurar). Si falta algo, el motivo es lo que hay que resolver.
-  const principal = e.id === realEventId;
-  const withSales = !principal && !e.deletable && e.retireBlock !== undefined;
-  const deleteBlock = principal ? 'Es la fiesta principal: la web y el panel arrancan en ella.'
-    : e.deletable ? null : withSales ? e.retireBlock ?? null : e.deleteBlock || 'Tiene ventas o historial: no se puede borrar.';
+  // La fecha principal (la que abre la web cuando nadie eligió) la decide la base y pasa sola a otra: no frena el borrado.
+  const withSales = !e.deletable && e.retireBlock !== undefined;
+  const deleteBlock = e.deletable ? null : withSales ? e.retireBlock ?? null : e.deleteBlock || 'Tiene ventas o historial: no se puede borrar.';
   async function retire() {
     const ok = await confirmDelete({
       what: 'la fecha con sus ventas', name: e.name, okLabel: 'Borrar la fecha',

@@ -5,7 +5,7 @@ describe('editor de la web: saneado', () => {
   it('con la base vacía, la web queda como siempre', () => {
     expect(sanitizeBrand(null)).toEqual(DEFAULT_BRAND);
     expect(sanitizeEvent(undefined)).toEqual(defaultEvent());
-    expect(sanitizeEvent(null, true).lineup[0].name).toBe('Camitty');
+    expect(sanitizeEvent(null).lineup).toEqual([]);
   });
   it('solo links https', () => {
     expect(safeUrl('javascript:alert(1)')).toBe('');

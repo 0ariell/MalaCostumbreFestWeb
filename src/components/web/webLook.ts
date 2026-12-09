@@ -6,7 +6,7 @@
  * fuente, fondo, logo, cinta y pie) están en `webLookFull.ts`, que se baja SOLO si hay algo publicado: con la base
  * vacía la portada pesa casi lo mismo que antes (presupuesto de e2e/web.spec.ts) y se ve exactamente igual.
  */
-import { realEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { supabaseKey, supabaseUrl } from '@/config/supabase';
 import { EVENT_CONTENT } from '@/config/event';
 import { SITE_CACHE_SCOPE, SITE_COLORS, SITE_SEED } from '@/config/siteIdentity';
 import type { SectionId, WebBrand, WebEvent, WebTheme } from '@/lib/domain/webContent';
@@ -46,7 +46,7 @@ const BASE_THEME: WebTheme = {
   background: { kind: 'color', url: '', dim: 40 },
 };
 const SECTIONS: SectionId[] = ['portada', 'entradas', 'vip', 'lineup', 'noche', 'galeria', 'preguntas'];
-export function baseLook(eventId: string | null): WebLook {
+export function baseLook(): WebLook {
   return {
     brand: {
       theme: BASE_THEME, logo: '', identity: SITE_SEED.identity, instagram: SITE_SEED.instagram, contactEmail: SITE_SEED.contactEmail, ageNote: BASE_AGE,
@@ -56,10 +56,7 @@ export function baseLook(eventId: string | null): WebLook {
       texts: BASE_TEXTS,
       genres: SITE_SEED.genres,
       marquee: SITE_SEED.genres.length > 0,
-      // La fecha de Sucht traía su lineup del código (config/event.ts).
-      lineup: eventId === realEventId && SITE_SEED.identity.name
-        ? EVENT_CONTENT.lineup.map((a, i) => ({ id: `a${i + 1}`, name: a.name, role: a.role, time: '', instagram: a.instagram, photo: '', featured: false, hidden: false }))
-        : [],
+      lineup: [],
       sections: SECTIONS.map((id) => ({ id, on: id !== 'galeria' })),
       gallery: [],
       heroVideo: '',

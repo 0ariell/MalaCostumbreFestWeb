@@ -54,7 +54,7 @@ function useWebLook(eventId: string) {
   // Si lo pedido por index.astro ya llegó vacío (y no hay copia con algo), se decide al instante: la web de siempre.
   const [state, setState] = useState(() => {
     const early = prefetchedNow(eventId);
-    return { look: baseLook(eventId), settled: !editor && !!early && isEmptyPub(early.d) && isEmptyPub(cachedPublished(eventId)), inspect: editor };
+    return { look: baseLook(), settled: !editor && !!early && isEmptyPub(early.d) && isEmptyPub(cachedPublished(eventId)), inspect: editor };
   });
   useEffect(() => {
     let live = true;
@@ -64,11 +64,11 @@ function useWebLook(eventId: string) {
     // Nada publicado: la web de siempre, sin bajar nada. Algo publicado: se sanea y se aplica (webLookFull).
     const show = (pub: Published | null, inspect = editor) => {
       const n = ++seq;
-      if (isEmptyPub(pub) && !custom) { setState((s) => (s.settled && !s.look.custom ? { ...s, inspect } : { look: baseLook(eventId), settled: true, inspect })); return; }
+      if (isEmptyPub(pub) && !custom) { setState((s) => (s.settled && !s.look.custom ? { ...s, inspect } : { look: baseLook(), settled: true, inspect })); return; }
       custom = !isEmptyPub(pub);
       void loadFull().then((m) => {
         if (!live || n !== seq) return;
-        const look = m.lookFrom(pub, eventId);
+        const look = m.lookFrom(pub);
         m.applyLook(look);
         setState({ look, settled: true, inspect });
       }).catch(done);

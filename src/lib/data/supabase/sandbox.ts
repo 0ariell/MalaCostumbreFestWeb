@@ -2,7 +2,7 @@
  * Entorno de pruebas: abrir/reiniciar la fiesta de prueba, usuarios de prueba, pagos simulados y mails que no salieron.
  * Todo lo verifica la base (solo dueños y solo en la fiesta de prueba).
  */
-import { activeEventId, realEventId, sandboxEventId, SANDBOX_KEY } from '@/config/supabase';
+import { activeEventId, sandboxEventId, SANDBOX_KEY } from '@/config/supabase';
 import { request, rpc } from '@/lib/data/client';
 import { auth } from '@/lib/data/auth';
 import { fail, ok, type Result } from '@/lib/domain/types';
@@ -39,8 +39,20 @@ export const sandbox = {
     return rpc<string | null>('sandbox_current', {}, { anon: true, failMessage: 'No se pudo consultar la fiesta de prueba.' });
   },
 
-  /** Crea (o reinicia) la fiesta de prueba copiando la real. Devuelve el id nuevo. */
-  reset: () => call<string>('/rest/v1/rpc/sandbox_reset', { p_from: realEventId }),
+  /**
+   * Crea (o reinicia) la fiesta de prueba copiando una real: la fecha con la que se está trabajando o, desde adentro
+   * de la prueba, la fecha principal que dice la base. Devuelve el id nuevo.
+   */
+  async reset(): Promise<Result<string>> {
+    let from: string | null = sandboxEventId ? null : activeEventId || null;
+    if (!from) {
+      const p = await rpc<string | null>('principal_event', {}, { anon: true, failMessage: 'No se pudo saber qué fecha copiar.' });
+      if (!p.ok) return p;
+      from = p.value;
+    }
+    if (!from) return fail('Todavía no hay ninguna fecha para copiar.');
+    return call<string>('/rest/v1/rpc/sandbox_reset', { p_from: from });
+  },
   async overview(): Promise<Result<SandboxOverview>> {
     const r = await call<Record<string, any>>('/rest/v1/rpc/sandbox_overview', { p_event: activeEventId });
     if (!r.ok) return r;

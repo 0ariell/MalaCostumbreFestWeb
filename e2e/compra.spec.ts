@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { install, login } from './mock';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 const ENTRADA = 'aaaaaaa2-0000-0000-0000-000000000001';
 const MESA4 = 'aaaaaaa2-0000-0000-0000-000000000004';
 const MESA5 = 'aaaaaaa2-0000-0000-0000-000000000005';

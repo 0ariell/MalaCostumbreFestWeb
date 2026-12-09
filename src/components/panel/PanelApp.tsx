@@ -261,6 +261,11 @@ function PanelShell({ section }: { section: string }) {
       const upcoming = r.value.filter((e) => !isPast(e));
       if (upcoming.length > 1 || r.value.some((e) => e.roles.includes('owner'))) { navigate('/panel/fechas', { replace: true }); return; }
       if (upcoming.length === 1 && upcoming[0].id !== activeEventId) { chooseEvent(upcoming[0].id, location.pathname); return; }
+      // Sin fechas próximas y la abierta no es suya: la última en la que trabajó.
+      if (!upcoming.length && r.value.length && !r.value.some((e) => e.id === activeEventId)) {
+        const last = [...r.value].sort((a, b) => b.date.localeCompare(a.date))[0];
+        chooseEvent(last.id, location.pathname); return;
+      }
       markEventChosen();
       setDeciding(false);
     });

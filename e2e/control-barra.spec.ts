@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
+import { EVENT_ID } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
 const ok = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
@@ -121,7 +122,7 @@ test('panel: en la carta se carga cuánto nos sale cada bebida', async ({ page, 
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
   const saved: any[] = [];
-  await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([{ id: 'p1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', name: 'Fernet Branca', category: 'botellas', price: 30000, active: true, track_stock: true, stock_units: 1, updated_at: new Date().toISOString() }])));
+  await page.route(/rest\/v1\/bar_products/, (r) => r.fulfill(ok([{ id: 'p1', event_id: EVENT_ID, name: 'Fernet Branca', category: 'botellas', price: 30000, active: true, track_stock: true, stock_units: 1, updated_at: new Date().toISOString() }])));
   await page.route(/rest\/v1\/bar_product_costs/, (r) => r.fulfill(ok([])));
   await page.route(/rpc\/set_bar_product_cost/, (r) => { saved.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 204, headers: cors, body: '' }); });
   await page.setViewportSize({ width: 1280, height: 900 });

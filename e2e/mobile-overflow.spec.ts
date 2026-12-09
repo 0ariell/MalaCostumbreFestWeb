@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as E } from './fixtures/ids';
 
 // Ninguna pantalla puede ser más ancha que el celular, aunque haya textos largos sin espacios
 // (un historial con todos los ajustes, un alias, un mail). Caso real: el inicio del panel se cortaba.
 const cors = { 'access-control-allow-origin': '*' };
-const E = 'd7138412-78d0-4091-831a-7864c674dc00';
 const LONG = 'mala.costumbre.alias.larguisimo.sin.espacios.para.romper.el.ancho';
 const before = { mp_fee_pct: 0, transfer_alias: null, sector_capacity: { vip: 100, comun: 300 }, qr_rotation_seconds: 30 };
 const after = { ...before, transfer_alias: LONG, goal_mode: 'mayor', goal_basis: 'pagadas', transfer_reservation_minutes: 120 };

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { EVENT_ID } from './e2e/fixtures/ids';
 
 /**
  * Pruebas de punta a punta (plan 13 · B.10).
@@ -17,6 +18,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4399',
     ...devices['Pixel 7'],
     trace: 'retain-on-failure',
+    // Cada navegador de prueba ya conoce la fecha principal (en la web se la dice la base: principal_event).
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4399', localStorage: [{ name: 'mc-principal', value: EVENT_ID }] }] },
   },
   webServer: {
     command: 'npx astro preview --port 4399',

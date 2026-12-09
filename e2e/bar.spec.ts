@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 
 test('barra simple: efectivo o transferencia, sin señal queda en cola y se sube sin duplicar', async ({ page, context }) => {
   await login(context, 'owner');

@@ -1,8 +1,8 @@
 import { test, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID as E20 } from './fixtures/ids';
 
 // Panel → Editar la web (solo dueños): borrador que se guarda solo, publicar y la vista previa en vivo.
-const E20 = 'd7138412-78d0-4091-831a-7864c674dc00';
 const E27 = 'e7777777-0000-0000-0000-000000000027';
 const day = (d: number) => new Date(Math.floor(Date.now() / 864e5) * 864e5 + d * 864e5 + 2 * 3600e3).toISOString();
 const MINE = [

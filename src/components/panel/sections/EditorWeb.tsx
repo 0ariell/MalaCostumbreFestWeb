@@ -16,7 +16,7 @@ import { EIcon as Icon } from './editorweb/icons';
 import { Modal } from '@/components/ui/primitives';
 import { report, toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { activeEventId, realEventId } from '@/config/supabase';
+import { activeEventId } from '@/config/supabase';
 import { events, isPast, shortDate, type MyEvent } from '@/lib/data/supabase/events';
 import { webContent, type WebVersion } from '@/lib/data/supabase/webContent';
 import { dateTime } from '@/lib/domain/money';
@@ -43,7 +43,6 @@ import editorCss from '@/styles/editorweb.css?url';
 import { useStylesheet } from '@/lib/hooks/useStylesheet';
 
 const SCOPE_KEY = 'mc-editor-web-alcance';
-const isLegacy = (id: string) => id === realEventId;
 const eventLabel = (e: MyEvent) => `${shortDate(e.date)} · ${e.name}${e.venue ? ` en ${e.venue}` : ''}`;
 
 function savedScope(): string | null {
@@ -99,7 +98,7 @@ function EditorWeb() {
   if (!sorted || !scope) return <><PageHeader title="Editar la web" /><SectionSkeleton /></>;
 
   // La vista previa muestra una fecha: la que se edita, o en "Toda la marca" la abierta (o la primera de la lista).
-  const previewId = scope !== 'marca' ? scope : (sorted.find((e) => e.id === brandPreview) ?? sorted.find((e) => e.id === activeEventId) ?? sorted[0])?.id ?? realEventId;
+  const previewId = scope !== 'marca' ? scope : (sorted.find((e) => e.id === brandPreview) ?? sorted.find((e) => e.id === activeEventId) ?? sorted[0])?.id ?? activeEventId;
   const previewEvent = sorted.find((e) => e.id === previewId);
   const select = (change: (scope: string) => void) => (
     <select id="ew-scope" className="input" value={scope} onChange={(e) => change(e.target.value)}>
@@ -120,7 +119,7 @@ function EditorWeb() {
   return (
     <div className="ew" data-tab={tab}>
       <PageHeader title="Editar la web" />
-      <ScopeEditor key={scope} scope={scope} legacy={scope !== 'marca' && isLegacy(scope)} previewId={previewId} scopeName={scopeName}
+      <ScopeEditor key={scope} scope={scope} previewId={previewId} scopeName={scopeName}
         previewName={previewEvent ? shortDate(previewEvent.date) : 'la fecha'} cover={previewEvent?.cover ?? null}
         select={select} tab={tab} onTab={setTab} device={device} onDevice={setDevice}
         pending={pending} onPendingDone={() => setPending(null)} onSwitch={(s, t) => choose(s, t)} previewPicker={previewPicker} />
@@ -129,14 +128,14 @@ function EditorWeb() {
 }
 
 interface ScopeProps {
-  scope: string; legacy: boolean; previewId: string; scopeName: string; previewName: string; cover: string | null; select: (change: (scope: string) => void) => ReactNode;
+  scope: string; previewId: string; scopeName: string; previewName: string; cover: string | null; select: (change: (scope: string) => void) => ReactNode;
   tab: 'editar' | 'ver'; onTab: (t: 'editar' | 'ver') => void; device: Device; onDevice: (d: Device) => void;
   pending: string | null; onPendingDone: () => void; onSwitch: (scope: string, target: string | null) => void;
   previewPicker: ReactNode;
 }
 
-function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, select, tab, onTab, device, onDevice, pending, onPendingDone, onSwitch, previewPicker }: ScopeProps) {
-  const w = useWebDoc(scope, legacy);
+function ScopeEditor({ scope, previewId, scopeName, previewName, cover, select, tab, onTab, device, onDevice, pending, onPendingDone, onSwitch, previewPicker }: ScopeProps) {
+  const w = useWebDoc(scope);
   const { confirm, dialog } = useConfirm();
   const wide = useWide();
   const [other, setOther] = useState<{ scope: string; doc: WebBrand | WebEvent; published: boolean } | null>(null);
@@ -164,7 +163,7 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
     const otherScope = isBrand ? previewId : 'marca';
     void webContent.get(otherScope).then((r) => {
       if (!alive) return;
-      if (r.ok) setOther({ scope: otherScope, doc: isBrand ? sanitizeEvent(r.value.published, isLegacy(previewId)) : sanitizeBrand(r.value.published, SITE_BRAND), published: !!r.value.published });
+      if (r.ok) setOther({ scope: otherScope, doc: isBrand ? sanitizeEvent(r.value.published) : sanitizeBrand(r.value.published, SITE_BRAND), published: !!r.value.published });
       else setPreviewReadError(true);
     });
     return () => { alive = false; };
@@ -172,11 +171,11 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
 
   const ask = (title: string, text: string) => confirm({ title, text, ok: 'Quitar', danger: true });
   // Lo que se guarda y lo que ve la vista previa: siempre saneado (y el mismo objeto mientras no cambie nada).
-  const saved = useMemo(() => (w.doc ? sanitizeFor(scope, w.doc, legacy) : null), [w.doc, scope, legacy]);
+  const saved = useMemo(() => (w.doc ? sanitizeFor(scope, w.doc) : null), [w.doc, scope]);
   const complementState = other?.scope === (isBrand ? previewId : 'marca') ? other : null;
   const complement = complementState?.doc ?? null;
   const marca = useMemo(() => (isBrand ? saved as WebBrand | null : complement as WebBrand | null) ?? SITE_BRAND, [isBrand, saved, complement]);
-  const fecha = useMemo(() => (isBrand ? complement as WebEvent | null : saved as WebEvent | null) ?? sanitizeEvent(null, isLegacy(previewId)), [isBrand, saved, complement, previewId]);
+  const fecha = useMemo(() => (isBrand ? complement as WebEvent | null : saved as WebEvent | null) ?? sanitizeEvent(null), [isBrand, saved, complement]);
   const version = previewVersion === 'published' && complement && w.loaded ? 'published' : 'draft';
   const changes = useMemo(() => (saved && w.loaded ? describeChanges(isBrand ? 'marca' : 'fecha', saved, w.loaded.published) : []), [saved, w.loaded, isBrand]);
 
@@ -339,7 +338,7 @@ function ScopeEditor({ scope, legacy, previewId, scopeName, previewName, cover, 
     try {
       const decoded = readWebBackup(scope, await file.text());
       if (!decoded.ok) return toast(decoded.error, 'bad');
-      const next = sanitizeFor(scope, decoded.doc, legacy);
+      const next = sanitizeFor(scope, decoded.doc);
       if (!documentFits(next)) return toast('El respaldo tiene demasiado contenido para una sola página.', 'bad');
       const ok = await confirm({ title: '¿Importar este respaldo?', text: `Va a reemplazar el borrador de ${scopeName}. Podés deshacer el cambio antes de publicar. Las imágenes conservan sus enlaces.`, ok: 'Importar borrador' });
       if (ok) { w.update(() => next); setPreviewVersion('draft'); toast('Respaldo importado al borrador.'); }

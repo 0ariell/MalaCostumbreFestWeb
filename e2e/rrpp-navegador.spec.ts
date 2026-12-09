@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
 import { promoterPublic } from './fixtures/promoter-public';
+import { EVENT_ID } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
 async function capture(page: Parameters<typeof install>[0], name: string) {
@@ -159,7 +160,7 @@ test('premios: carga fallida nunca ofrece canjear; ranking fallido tiene reinten
 
 test('owner fuera de publicas ve selector aun con una sola publica', async ({ page, context }) => {
   await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
-  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ json: [{ user_id: 'p1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', code: 'JUANA', slug: 'juana', can_sell: true }], headers: cors }));
+  await page.route(/rest\/v1\/promoters/, (r) => r.fulfill({ json: [{ user_id: 'p1', event_id: EVENT_ID, code: 'JUANA', slug: 'juana', can_sell: true }], headers: cors }));
   await page.goto('/panel/links');
   await expect(page.getByRole('combobox', { name: 'P\u00fablica', exact: true })).toBeVisible();
   await expect(page.locator('#link-promoter')).toHaveValue('p1');

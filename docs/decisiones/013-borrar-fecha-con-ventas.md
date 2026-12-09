@@ -8,7 +8,7 @@
 - **Cómo se confirma:** escribiendo el nombre y tildando "Ya devolví todo lo que había que devolver de esta fecha".
 - **Se niega si queda plata en el aire:** compras pendientes (reservas vigentes o transferencias avisadas), pedidos de
   arrepentimiento sin resolver, pagos de Mercado Pago sin unir a una compra o cajas de barra abiertas. Dice cuál.
-  Tampoco la de prueba ni la única que queda; la fiesta principal no se ofrece en el panel.
+  Tampoco la de prueba ni la única que queda. (Desde el 09/12 la fecha principal la decide la base y pasa sola a otra: ya no frena el borrado.)
 - **Por dentro:** `owner_retire_event` apaga los roles del equipo en esa fecha, revoca las invitaciones pendientes, la pasa a
   terminada y la oculta de la web (todo guardado en `private.retired_events`); sin rol nadie la abre y deja de contar como
   fecha abierta. `owner_restore_event` repone todo (también permisos de invitados); solo puede un dueño de esa fecha que

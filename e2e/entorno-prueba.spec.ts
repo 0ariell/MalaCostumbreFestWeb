@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { install, login, USERS } from './mock';
+import { EVENT_ID } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
 const shot = (name: string) => process.env.OUT ? `${process.env.OUT}/${name}.png` : `test-results/${name}.png`;
@@ -32,7 +33,7 @@ test('fiesta real: el dueño crea la fiesta de prueba y entra con la franja amar
   await page.getByRole('button', { name: 'Crear fiesta de prueba' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Crear' }).click();
   await expect(page.locator('.prueba-franja')).toContainText('MODO PRUEBA');
-  expect(JSON.parse(calls[0])).toEqual({ p_from: 'd7138412-78d0-4091-831a-7864c674dc00' });
+  expect(JSON.parse(calls[0])).toEqual({ p_from: EVENT_ID });
   expect(await page.evaluate(() => localStorage.getItem('mc-prueba'))).toBe(SANDBOX);
   await expect(page.getByText('Todavía no creaste usuarios')).toBeVisible();
 });
