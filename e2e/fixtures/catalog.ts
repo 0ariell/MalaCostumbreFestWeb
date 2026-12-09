@@ -25,8 +25,12 @@ export const TYPES = [
   T('t-rp', 'REPLAY', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 7 }, [{ price: 200000, quota: 1, sold: 1 }]),
   T('t-sf', 'SAFAERA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 9 }, [{ price: 160000, quota: 1, sold: 0 }]),
 ];
+// Plano de prueba (F6.3): la imagen de Vinicius con una mesa del catálogo en cada lugar (números 1 a 7).
+const SPOTS = [[93, 528], [92, 630], [92, 722], [92, 820], [92, 910], [208, 636], [208, 832]];
+export const PLAN = { layout: 'image', image: '/brand/mapa-vinicius.jpg', ratio: 0.473,
+  tables: ['t-cor', 't-m4', 't-m5', 't-ra', 't-rm', 't-rp', 't-sf'].map((id, i) => ({ id: `s${i + 1}`, n: String(i + 1), x: Math.round(SPOTS[i][0] / 7.57 * 10) / 10, y: Math.round(SPOTS[i][1] / 16 * 10) / 10, w: 10.6, h: 4.8, shape: 'rect', ticketTypeId: id })) };
 export const EVENT_ROW = { id: EVENT_ID, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: iso,
-  settings: { venue_plan: { layout: 'legacy_sucht' }, sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
+  settings: { venue_plan: PLAN, sector_capacity: { comun: 300, vip: 100 }, transfer_alias: 'mala.costumbre.mp', transfer_holder: 'TTF SRL', transfer_reservation_minutes: 120 } };
 
 export async function realCatalog(page: Page, types = TYPES) {
   await page.route(/rest\/v1\/ticket_types/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(types.map(({ batches, ...t }) => t)) }));

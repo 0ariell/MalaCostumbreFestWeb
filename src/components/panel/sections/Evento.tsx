@@ -12,6 +12,7 @@ import { isSiteGateActive } from '@/lib/domain/siteGate';
 import { argentinaToIso, dayOf, events, hourOf } from '@/lib/data/supabase/events';
 import { useRef } from 'react';
 import { STATUS } from '@/lib/domain/status';
+import { PlanEditor } from './PlanEditor';
 
 const STATUS_LABEL = { borrador: STATUS.borrador.label, pausada: STATUS.cerrada.label, en_venta: STATUS.en_venta.label, agotado: STATUS.agotada.label, finalizado: STATUS.terminada.label } as const;
 
@@ -121,7 +122,7 @@ function EventoForm() {
       </div>
       <FeaturesCard />
       <CoverCard />
-      <VenuePlanCard key={db.event.id} />
+      <PlanEditor key={db.event.id} />
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
         <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>
@@ -216,69 +217,6 @@ function localDateTime(iso?: string | null) {
   if (Number.isNaN(date.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function VenuePlanCard() {
-  const plan = useBaseDB().settings.venuePlan;
-  const types = useBaseDB().ticketTypes.filter((t) => t.kind === 'mesa' && !t.archivedAt);
-  const [busy, setBusy] = useState(false);
-  const [selected, select] = useState('');
-  const draft = useDraft(plan?.layout === 'image' ? { image: plan.image, tables: plan.tables ?? [], remove: false } : { image: '', tables: [], remove: false });
-  const input = useRef<HTMLInputElement>(null);
-  const { image, tables } = draft.draft;
-
-  async function upload(file?: File) {
-    if (!file) return;
-    setBusy(true);
-    const result = await events.uploadCover(file);
-    if (result.ok) draft.set({ image: result.value, tables: [], remove: false });
-    else report(result, '');
-    setBusy(false);
-  }
-
-  async function save() {
-    setBusy(true);
-    if (report(await api.updateSettings({ venuePlan: image ? { layout: 'image', image, tables } : null }), 'Plano guardado')) draft.saved();
-    setBusy(false);
-  }
-
-  return <Card className="mt-4">
-    <CardTitle>Plano del lugar</CardTitle>
-    <p className="mb-3 text-sm text-muted">Subí una imagen. Para permitir reservas desde el plano, elegí una mesa y tocá su ubicación.</p>
-    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
-    <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" loading={busy} onClick={() => input.current?.click()}>{image ? 'Cambiar imagen' : 'Subir plano'}</Button>
-      {(image || plan) && <Button variant="ghost" disabled={busy} onClick={() => draft.set({ image: '', tables: [], remove: true })}>Quitar plano</Button>}
-      <Button variant="primary" disabled={busy || !draft.dirty} onClick={save}>Guardar plano</Button>
-    </div>
-    {image && <div className="mt-4 space-y-4">
-      <Field label="Mesa para ubicar"><select className="input" value={selected} onChange={(e) => select(e.target.value)}>
-        <option value="">Elegir mesa</option>
-        {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select></Field>
-      <button type="button" className="relative block max-w-md cursor-crosshair" aria-label="Ubicar la mesa en el plano" disabled={!selected}
-        onClick={(e) => {
-          if (e.detail === 0) return;
-          const box = e.currentTarget.getBoundingClientRect();
-          const x = Math.round((e.clientX - box.left) * 100 / box.width);
-          const y = Math.round((e.clientY - box.top) * 100 / box.height);
-          draft.set({ tables: [...tables.filter((t) => t.ticketTypeId !== selected), { ticketTypeId: selected, x, y }] });
-        }}>
-        <img src={image} className="block max-w-full" alt="Plano de la fecha" />
-        {tables.map((t) => <span key={t.ticketTypeId} style={{ left: `${t.x}%`, top: `${t.y}%` }} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-chrome px-2 py-1 text-xs font-bold text-black">{types.find((x) => x.id === t.ticketTypeId)?.name}</span>)}
-      </button>
-      {selected && <Field label="Posición manual (porcentaje desde el borde izquierdo y superior)">
-        <div className="flex gap-2">
-          {(['x', 'y'] as const).map((axis) => <input key={axis} className="input" type="number" aria-label={axis === 'x' ? 'Horizontal' : 'Vertical'} min={0} max={100} value={tables.find((t) => t.ticketTypeId === selected)?.[axis] ?? ''} onChange={(e) => {
-            const existing = tables.find((t) => t.ticketTypeId === selected) ?? { ticketTypeId: selected, x: 50, y: 50 };
-            const value = Math.max(0, Math.min(100, Number(e.target.value)));
-            draft.set({ tables: [...tables.filter((t) => t.ticketTypeId !== selected), { ...existing, [axis]: value }] });
-          }} />)}
-        </div>
-      </Field>}
-      {tables.some((t) => t.ticketTypeId === selected) && <Button variant="ghost" onClick={() => draft.set({ tables: tables.filter((t) => t.ticketTypeId !== selected) })}>Quitar posición de la mesa</Button>}
-    </div>}
-  </Card>;
 }
 
 /** Espera los datos básicos compartidos de la fecha (F5.4), sin "toda la base". */

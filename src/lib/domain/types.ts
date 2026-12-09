@@ -258,9 +258,11 @@ export interface AuditEntry {
   detail: string;
 }
 
-export type VenuePlan =
-  | { layout: 'legacy_sucht' | 'legacy_vinicius' }
-  | { layout: 'image'; image: string; tables?: { ticketTypeId: string; x: number; y: number }[] };
+/**
+ * Plano del lugar tal como está guardado (F6.3). Se lee siempre con `sanitizePlan` (venuePlan.ts): puede venir de una
+ * versión vieja de la web o con datos de más.
+ */
+export type VenuePlan = import('./venuePlan').Plan | Record<string, unknown>;
 
 export interface Settings {
   venuePlan?: VenuePlan | null;

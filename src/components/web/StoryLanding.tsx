@@ -15,7 +15,8 @@ import { remoteStore } from '@/lib/data/supabase/store';
 import { ChapterRail, Flyer, Pill, PillLink, Plate, ScrollPane } from './ui';
 import { CartBar } from './CartBar';
 import { TicketCardIcon, ticketCardIcon } from '@/components/ui/TicketCardIcon';
-import { tableKey, type MapTable } from './venueKeys';
+import type { MapTable } from './venueKeys';
+import { sanitizePlan, type Plan } from '@/lib/domain/venuePlan';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 import { eventMetadata, gateMetadata } from '@/lib/domain/gatePreview';
 import { activeEventId } from '@/config/supabase';
@@ -25,11 +26,9 @@ import { NightPicker, flyerDate, usePublicEvents } from './NightPicker';
 import type { PublicEvent } from '@/lib/data/supabase/publicEvents';
 
 // F4.4 parte 2: el mapa de mesas y la pantalla de espera se bajan solo cuando se usan (no en cada visita a la portada).
-const loadMap = () => import('./VenueMap');
-const loadTables = () => import('./ViniciusTables');
-const VenueMap = lazy(() => loadMap().then((m) => ({ default: m.VenueMap })));
-const ViniciusMap = lazy(() => loadMap().then((m) => ({ default: m.ViniciusMap })));
-const ViniciusTables = lazy(() => loadTables().then((m) => ({ default: m.ViniciusTables })));
+const loadPlan = () => import('./PlanMap');
+const PlanMap = lazy(() => loadPlan().then((m) => ({ default: m.PlanMap })));
+const PlanLegend = lazy(() => loadPlan().then((m) => ({ default: m.PlanLegend })));
 const WebGateScreen = lazy(() => import('./WebGateScreen'));
 
 // Solo con contenido de "Editar la web": se bajan cuando se usan (la portada de siempre no las paga).
@@ -347,7 +346,7 @@ function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layou
         <Countdown to={block.deadline ? `${block.deadline}:00-03:00` : ev.date} done={block.deadline ? 'Terminó la cuenta regresiva' : undefined} />
       </>;
       case 'details': return <NightStrip tk={tk} w={w} compact />;
-      case 'map': return tk.db.settings.venuePlan ? <MapButton tk={tk} /> : null;
+      case 'map': return planOf(tk) ? <MapButton tk={tk} /> : null;
       case 'lineup': return artists.length ? <Suspense fallback={null}><LineupChapter artists={artists} /></Suspense> : null;
       case 'gallery': return w.ev.gallery.length ? <Suspense fallback={null}><GalleryChapter items={w.ev.gallery} /></Suspense> : null;
       case 'faq': return faq.length ? <Suspense fallback={null}><FaqSection items={faq} embedded /></Suspense> : null;
@@ -598,15 +597,22 @@ const vipNoteOf = (vip: Line[], w: WebLook) => {
   return !v.allSold ? undefined : v.othersOpen ? w.ev.texts.vipTablesSoldOut : 'VIP sold out';
 };
 
-/** Estado de cada mesa para el mapa: elegida, libre, vendida o cerrada (sin tanda abierta). */
-function mapTables(lines: Line[]): Record<string, MapTable & { id: string }> {
-  const out: Record<string, MapTable & { id: string }> = {};
+/** El plano de la fecha (F6.3), ya revisado; null si no tiene o no sirve. */
+function planOf(tk: Tk): Plan | null {
+  const names: Record<string, string> = {};
+  for (const l of tk.lines) if (l.t.kind === 'mesa') names[l.t.id] = l.t.name;
+  return sanitizePlan(tk.db.settings.venuePlan, names);
+}
+
+/** Estado de cada mesa para el mapa, por id de entrada: elegida, libre, vendida o cerrada (sin tanda abierta). */
+function mapTables(lines: Line[]): Record<string, MapTable> {
+  const out: Record<string, MapTable> = {};
   for (const l of lines) {
     if (l.t.kind !== 'mesa') continue;
     const state = isSoldOut(l) ? 'vendida' : !l.b ? 'cerrada' : l.q > 0 ? 'elegida' : 'libre';
     const was = soldPrice(l.all);
     const label = state === 'vendida' ? `vendida${was ? ` a ${money(was)}` : ''}` : state === 'cerrada' ? 'no disponible' : `${l.t.peoplePerUnit} personas, ${money(unitPrice(l.b!) + unitFee(l.b!))}${state === 'elegida' ? ', elegida' : ''}`;
-    out[tableKey(l.t.name)] = { id: l.t.id, state, label };
+    out[l.t.id] = { state, label };
   }
   return out;
 }
@@ -626,8 +632,10 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
   // Ordenado: primero lo que se puede comprar; lo vendido queda abajo, junto y compacto.
   const open = vip.filter((l) => !isSoldOut(l));
   const gone = vip.filter((l) => isSoldOut(l));
-  const pick = (key: string) => {
-    const l = vip.find((x) => x.t.id === tables[key]?.id);
+  const plan = planOf(tk);
+  const onPlan = !!plan && plan.tables.some((s) => s.ticketTypeId && tables[s.ticketTypeId]);
+  const pick = (id: string) => {
+    const l = vip.find((x) => x.t.id === id);
     if (l && !tk.closed) tk.change(l.t.id, l.q > 0 ? -l.q : 1);
   };
   return (
@@ -694,9 +702,14 @@ function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
           </ul>
         </section>
       )}
-      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_sucht' && <MapDisclosure tables={tables} onPick={tk.closed ? undefined : pick} />}
-      {mesas.length > 0 && tk.db.settings.venuePlan?.layout === 'legacy_vinicius' && <Suspense fallback={null}><ViniciusTables tables={tables} onPick={tk.closed ? undefined : pick} /></Suspense>}
-      {tk.db.settings.venuePlan?.layout === 'image' && <MapButton tk={tk} />}
+      {plan && onPlan && <figure className="mt-6 mb-2 pr-6">
+        <figcaption className="flyer mb-3 px-1 text-[20px] text-white">Mapa de mesas</figcaption>
+        <div className="overflow-hidden rounded-[18px] border border-white/15 bg-black">
+          <Suspense fallback={null}><PlanMap plan={plan} tables={tables} onPick={tk.closed ? undefined : pick} title={`Mapa de mesas${tk.db.event.venue ? ` de ${tk.db.event.venue}` : ''}`} /></Suspense>
+        </div>
+        <Suspense fallback={null}><PlanLegend hint={!tk.closed && !allSold} /></Suspense>
+      </figure>}
+      {plan && !onPlan && <div className="mt-5 pr-6"><MapButton tk={tk} /></div>}
       </ScrollPane>
     </>
   );
@@ -762,7 +775,7 @@ function Night({ tk, w, artists, faqOn }: { tk: Tk; w: WebLook; artists: WebLook
           : <ul data-reveal-list="">{artists.map((a) => <li key={a.id}><a href={`https://instagram.com/${a.instagram}`} target="_blank" rel="noopener" className="flyer text-[34px] text-white underline-offset-4 hover:underline">{a.name}</a><span className="mt-1 block text-[15px] text-white/70">{a.role}</span></li>)}</ul>)}
         <div className="flex flex-wrap gap-2">
           {instagram && <PillLink href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" tone="outline" size="md">@{instagram}</PillLink>}
-          {(tk.db.settings.venuePlan) && <MapButton tk={tk} />}
+          {planOf(tk) && <MapButton tk={tk} />}
           {faqOn && <PillLink href="#preguntas" tone="outline" size="md">Preguntas</PillLink>}
         </div>
       </div>
@@ -771,41 +784,12 @@ function Night({ tk, w, artists, faqOn }: { tk: Tk; w: WebLook; artists: WebLook
   );
 }
 
-/** Mapa de mesas al final del VIP, cerrado de entrada: se despliega para ver dónde queda cada una. */
-function MapDisclosure({ tables, onPick }: { tables: Record<string, MapTable>; onPick?: (key: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  // Al abrir, la lista baja hasta el mapa (solo dentro de la lista, sin mover la página).
-  useEffect(() => {
-    if (!open) return;
-    const id = window.setTimeout(() => {
-      const el = box.current, pane = el?.closest('.ticket-list');
-      if (!el || !pane) return;
-      const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
-      pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    }, 260);
-    return () => window.clearTimeout(id);
-  }, [open]);
-  return (
-    <div ref={box} className="mt-5 pr-6">
-      <button type="button" aria-expanded={open} aria-controls="vip-map" onClick={() => setOpen(!open)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
-        <span><span className="flyer block text-[22px]">Mapa de mesas</span><span className="text-[15px] text-white/70">Dónde queda cada una en Sucht</span></span>
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40 transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}><Icon name="chevron" size={18} /></span>
-      </button>
-      <div id="vip-map" aria-hidden={!open} inert={!open || undefined} className={`disclosure-motion ${open ? 'is-open' : ''}`}>
-        <div className="min-h-0 overflow-hidden"><Suspense fallback={null}><VenueMap tables={tables} onPick={onPick} className="mx-auto max-w-[420px] pt-4" /></Suspense></div>
-      </div>
-    </div>
-  );
-}
-
 /** El plano de la sede de esta noche, en grande, para ubicar barra, pista y mesas. */
 function MapButton({ tk, label }: { tk: Tk; label?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(false);
   const [zoom, setZoom] = useState(false);
-  const vinicius = tk.db.settings.venuePlan?.layout === 'legacy_vinicius';
-  const plan = tk.db.settings.venuePlan;
+  const plan = planOf(tk);
   const title = tk.db.event.venue ? `Mapa de ${tk.db.event.venue}` : 'Mapa del lugar';
   useEffect(() => setMounted(true), []);
   // El diálogo va fuera de la tira de capítulos: si no, al abrirse la tira se desplaza y lo oculta.
@@ -817,24 +801,15 @@ function MapButton({ tk, label }: { tk: Tk; label?: string }) {
           <Flyer as="h2" size="md">{title}</Flyer>
           <Pill size="icon" tone="outline" onClick={() => ref.current?.close()} aria-label="Cerrar el mapa"><Icon name="close" size={20} /></Pill>
         </div>
-        {plan?.layout === 'image' ? <div className="relative mx-auto w-fit">
-          <img src={plan.image} alt={title} className="block max-w-full" />
-          {plan.tables?.map((spot) => {
-            const line = tk.lines.find((l) => l.t.id === spot.ticketTypeId);
-            if (!line) return null;
-            return <button key={spot.ticketTypeId} type="button"
-              className="absolute grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-bg px-1 text-xs font-bold text-white ring-2 ring-chrome disabled:opacity-60"
-              style={{ left: `${spot.x}%`, top: `${spot.y}%` }} aria-pressed={line.q > 0}
-              disabled={tk.closed || (!line.q && tk.maxFor(line) < 1)} onClick={() => tk.change(line.t.id, line.q ? -line.q : 1)}>
-              {line.t.name}
-            </button>;
-          })}
-        </div> : vinicius ? <>
+        {plan && <>
           <Pill tone="outline" size="head" aria-pressed={zoom} onClick={() => setZoom(!zoom)} className="mb-3">{zoom ? 'Ajustar a pantalla' : 'Ampliar plano'}</Pill>
-          <div className="overflow-x-auto overscroll-contain rounded-[var(--radius-box)]" tabIndex={zoom ? 0 : undefined} role="region" aria-label="Plano de Vinicius">
-            <div className={zoom ? 'w-[757px]' : 'w-full'}><Suspense fallback={null}><ViniciusMap /></Suspense></div>
+          <div className="overflow-x-auto overscroll-contain rounded-[var(--radius-box)]" tabIndex={zoom ? 0 : undefined} role="region" aria-label={`${title}, se puede desplazar`}>
+            <div className={zoom ? 'w-[200%] max-w-[1400px]' : 'w-full'}>
+              <Suspense fallback={null}><PlanMap plan={plan} tables={mapTables(tk.lines)} onPick={tk.closed ? undefined : (id) => { const l = tk.lines.find((x) => x.t.id === id); if (l) tk.change(id, l.q ? -l.q : 1); }} title={title} /></Suspense>
+            </div>
           </div>
-        </> : <Suspense fallback={null}><VenueMap tables={mapTables(tk.lines)} /></Suspense>}
+          {plan.tables.some((s) => s.ticketTypeId) && <Suspense fallback={null}><PlanLegend /></Suspense>}
+        </>}
       </dialog>, document.body)}
     </>
   );

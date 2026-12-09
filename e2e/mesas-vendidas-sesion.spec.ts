@@ -22,7 +22,7 @@ test('con sesión: Gasolina (agotada en la web) y Rakata (vendida por fuera) se 
     orders: [], tickets: [], wallets: [], secrets: {}, roles: [],
   }) }));
   await page.goto('/');
-  // El mapa solo sale con el plano de Sucht cargado (settings.venuePlan): se revisa la lista de mesas del VIP.
+  // Esta fecha no tiene plano (settings.venue_plan): se revisa la lista de mesas del VIP.
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
   const sold = page.getByRole('region', { name: /vendidas/i });
   await expect(sold.getByText('GASOLINA')).toBeVisible();

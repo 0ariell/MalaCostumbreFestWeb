@@ -32,9 +32,9 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
   Una **fecha terminada con ventas** se puede borrar igual desde ¿Qué fecha? → ⋯ (nombre + "Ya devolví todo"): desaparece
   del panel y de la web, sus ventas quedan guardadas y se restaura desde "Fechas borradas". Se niega mientras quede algo
   pendiente (compras, arrepentimientos, pagos sin unir, cajas abiertas) ([decisión 017](../decisiones/017-borrar-fecha-con-ventas.md)).
-- **Mapa de Sucht:** en la web, en VIP (para elegir mesa) y en La noche. Cada mesa vendida se apaga y sigue mostrando el
-  precio que tenía (el de la última tanda que vendió, o el de la primera si se vendió por fuera); con todas vendidas, el
-  mapa dice "Sold out". Una mesa vendida por fuera de la web (en mano, por WhatsApp) se marca en Panel → Precios y
+- **Plano de mesas:** si la fecha tiene plano, en la web sale en VIP (para elegir mesa tocándola) y en La noche. Cada
+  mesa vendida se apaga con el número tachado y sigue diciendo el precio que tenía (el de la última tanda que vendió, o
+  el de la primera si se vendió por fuera); con todas vendidas, la sección VIP dice "Sold out". Una mesa vendida por fuera de la web (en mano, por WhatsApp) se marca en Panel → Precios y
   entradas → el "⋯" de la mesa → "Marcar como vendida por fuera": figura vendida y la base no deja comprarla; se puede
   volver a poner a la venta. Si necesita sus QR, se regalan por Beneficios.
 - **Ventas por fuera:** categoría propia en Transacciones y filtro en Precios y entradas. Muestra las mesas marcadas y
@@ -101,5 +101,7 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
 - **Dispositivos:** Operación muestra lo último que reportó cada celular de puerta o barra y si confirmó su cola al día.
 - **Editar la web:** la marca y cada fecha tienen su contenido publicado (textos, colores, secciones, portada); se edita en
   Panel → Entradas y web → Editar la web, con vista previa, historial y "Qué cambia" antes de publicar.
-- **Planos de mesas:** hoy hay dos (Sucht y Vinicius) asociados a su lugar; el plan es que sean datos editables
-  ([plan de escalado](../plan-escalado.md), F6.3).
+- **Plano del lugar:** cada fecha tiene el suyo, como dato (F6.3). Se arma en Panel → Datos del evento → Plano del
+  lugar: se sube la imagen, se agregan las mesas (o "Sumar las mesas que faltan"), se arrastran a su lugar y a cada una
+  se le pone número, forma, tamaño y la entrada de mesa que la vende. Una mesa sin entrada es solo dibujo.
+  La biblioteca de lugares para reusarlo en otra fecha llega en F6.4.

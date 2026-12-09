@@ -494,7 +494,7 @@ convivencia, en la fiesta sandbox se calculan los dos y una prueba compara.
 |---|---|---|---|
 | F6.1 | **Fecha por URL** en la web (`/fecha/27-11` sirve la página, no redirige; `/e/<slug>` para eventos con nombre) resuelta en el Worker; el navegador deja de adivinar (`src/config/supabase.ts:44-104` se simplifica). | Codex `gpt-6.1-sol·high` | M |
 | F6.2 | Sacar valores fijos: `EVENT_ID` de `wrangler.jsonc`, `realEventId` de `src/config/supabase.ts:5`, IDs en `e2e/` → "fecha principal" = configuración de marca en la base. | Codex `gpt-6.1-sol·medium` | M |
-| F6.3 | **Planos de lugar**: tabla `venues` + `venue_layouts` (sectores, mesas con posición y forma), editor simple en el panel (mover mesas, numerarlas, asignar entrada). Vinicius se carga como dato; se borran `ViniciusMap`/`ViniciusTables` y `isVinicius()`. | Codex `gpt-6.1-sol·high` (diseño) | L |
+| F6.3 | **Planos de lugar**: tabla `venues` + `venue_layouts` (sectores, mesas con posición y forma), editor simple en el panel (mover mesas, numerarlas, asignar entrada). Vinicius se carga como dato; se borran `ViniciusMap`/`ViniciusTables` y `isVinicius()`. **Hecho 09/12** con un desvío: el plano va en los ajustes de cada fecha (`settings.venue_plan`); las tablas de lugares pasan a F6.4, que lo copia al crear una fecha. | Codex `gpt-6.1-sol·high` (diseño) | L |
 | F6.4 | Biblioteca de lugares y "crear fecha desde lugar": tipos de entrada, cupos y plano precargados. | Codex `gpt-6.1-sol·medium` | M |
 | F6.5 | *(Solo si D8 = sí)* **Varias productoras**: `organizations`, miembros, RLS por organización, MP por productora en la bóveda. | Codex `gpt-6.1-sol·high` + especialista revisión + Opus | L×2 |
 

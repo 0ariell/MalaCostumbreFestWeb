@@ -78,6 +78,11 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F6.2 (09/12) Sin fecha fija en el código: `principal_event()` en la base (próxima a la venta en la web; si no,
   la última pública; nunca prueba, oculta ni borrada). La web la recuerda; Fechas ya no frena borrar Sucht por ser
   "principal"; mails y prueba sin id fijo; carrito por fecha. Queda (F6.3): `EVENT_CONTENT` (edad) y mapas `legacy_*`.
+- [x] F6.3 (09/12) Plano del lugar como dato de cada fecha (`settings.venue_plan`: imagen + mesas con número, lugar,
+  tamaño, forma y entrada). Editor en Datos del evento (agregar, arrastrar o flechas, sumar las que faltan, avisos);
+  la web dibuja el plano con mesas vivas (`PlanMap`). Se borraron el mapa de Sucht y el de Vinicius en código.
+  Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
+  Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -107,5 +112,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 y F6.2 hechas, sigue F6.3 (planos de lugar). F4.1 destrabada (el dueño
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1–F6.3 hechas, sigue F6.4 (biblioteca de lugares). F4.1 destrabada (el dueño
 resolvió Cloudflare el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 (web rápida) según el plan (va en paralelo con F2/F3).

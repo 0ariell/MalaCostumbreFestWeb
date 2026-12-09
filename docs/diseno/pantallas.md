@@ -316,15 +316,20 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
   - no avanza sola;
   - “La noche se nos hizo mala costumbre…” es la única frase de marca de la portada, una vez por composición;
   - "que se agota" solo con datos reales.
-- **Mapa de Sucht** (`VenueMap`): el plano del lugar dibujado en neón violeta (el arte que mandó la organización,
-  rehecho en SVG). Es el único brillo de la web además del humo. En el capítulo VIP, al final de la lista y plegado
-  ("Mapa de mesas", se despliega al tocar y la lista baja hasta él): tocar una mesa la elige (igual que "Reservar"); la
-  elegida queda cromo con texto negro. Vendida: la mesa se apaga y queda rayada, con "Vendida" en cromo (sin rojo: no es
-  un error). Todas vendidas: se apaga el lugar y en la pista se prende "Sold out" como tubo de neón, con un parpadeo al
-  encender (quieto con `prefers-reduced-motion`). En la lista, lo que se puede comprar va arriba y lo vendido abajo, en
-  placas chicas rayadas con el sello "Vendida". Sin mesas (estén cuales estén): cartel de neón "Sold out" arriba de toda
-  la sección VIP, y el acceso desde Entradas lo avisa. También se abre en grande desde La noche ("Mapa de Sucht"), solo
-  para mirar. Las mesas se ubican por nombre: LA MALA, RAKATA, GASOLINA, SAFAERA, PERREO, ROMPE, REPLAY.
+- **Plano del lugar** (`PlanMap`, F6.3): es un dato de cada fecha, no código. La imagen que sube el dueño y, encima,
+  cada mesa en su lugar con su número. En el capítulo VIP va abierto al final de la lista ("Mapa de mesas"): libre =
+  borde blanco que late (quieto con `prefers-reduced-motion`), se toca para reservarla (igual que "Reservar"); elegida =
+  blanca con tilde; vendida = apagada con el número tachado (sin rojo: no es un error); cerrada = apagada. Abajo, la
+  leyenda Libre / Elegida / Vendida. Las mesas se cruzan por el id de la entrada (renombrar no rompe el plano); una mesa
+  sin entrada es solo dibujo y no se toca. También se abre en grande desde La noche ("Mapa de <lugar>"), con
+  "Ampliar plano", y ahí también se puede elegir. Sin plano (o con uno viejo que no sirve) no aparece nada.
+  En la lista, lo que se puede comprar va arriba y lo vendido abajo, en placas chicas rayadas con el sello "Vendida".
+  Sin mesas: cartel de neón "Sold out" arriba de toda la sección VIP, y el acceso desde Entradas lo avisa.
+- **Editor del plano** (panel, Datos del evento → Plano del lugar): subir o cambiar la imagen, "Agregar mesa", "Sumar
+  las N mesas que faltan" (una por cada entrada de mesa que no está en el plano), arrastrar o elegir y tocar dónde va,
+  flechas del teclado (con Mayúscula, de a 5 %). La mesa elegida muestra número, entrada que la vende (o "solo dibujo"),
+  forma, ancho y alto, "Duplicar abajo" y "Quitar mesa". Avisos antes de guardar: mesas a la venta fuera del plano,
+  dos mesas con la misma entrada o el mismo número.
 - **Tira de géneros:** Reggaeton · Perreo · Bellakeo sobre cromo, con Pausar / Reanudar visible; recorrido lineal de 32
   s. Con `prefers-reduced-motion` queda quieta, y el carrusel cambia sin desplazamiento suave.
 - **Debajo de la portada:** tira de géneros y preguntas; sin encuesta de portada.

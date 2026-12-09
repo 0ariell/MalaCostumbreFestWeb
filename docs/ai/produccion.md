@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-09 (F6.3): `20261209200000_plano_mesas` redefine `patch_event_settings`: el plano de cada fecha acepta mesas
+  con número, tamaño, forma y entrada opcional (solo dibujo), imagen HTTPS o de `/brand/`, hasta 120 mesas y 64 KB.
+  El resto de la función queda igual. `20261209200100_plano_vinicius` carga el plano de Vinicius como dato (7 mesas sobre
+  su imagen; antes estaba en el código). La web dibuja el plano de cada fecha (`PlanMap`) y el panel lo edita.
+  Riesgo: bajo (solo ajustes de fechas; nada de ventas). Volver atrás: en el encabezado de cada migración (función de la
+  línea base; `venue_plan` de Vinicius a `{"layout":"legacy_vinicius"}`) y `git revert` del commit.
 - 2026-12-09 (pedido del dueño: "Sucht borralo, la plata ignorala"): Sucht (20/11) borrada con ventas con
   `owner_retire_event` a nombre del dueño (auditado). Antes, su única compra marcada "para revisar" en Transacciones
   (sin pago de MP de ese monto) se dio por buena con `recon_accept` y una nota. Se oculta para todos; 111 compras y

@@ -1,50 +1,56 @@
 import { expect, test } from '@playwright/test';
-import { install } from './mock';
-import { EVENT_ROW, realCatalog, TYPES } from './fixtures/catalog';
+import { install, login } from './mock';
+import { EVENT_ROW, PLAN, realCatalog, TYPES } from './fixtures/catalog';
 
+// F6.3: el plano es un dato de la fecha (settings.venue_plan): imagen + mesas con número, lugar y la entrada que venden.
+// En el catálogo de prueba la mesa 2 (RAKATA) y la 6 (REPLAY) están vendidas; la 3 es GASOLINA.
 const cors = { 'access-control-allow-origin': '*' };
 const shot = (name: string) => process.env.OUT ? `${process.env.OUT}/${name}.png` : `test-results/${name}.png`;
+const withRow = async (page: import('@playwright/test').Page, row: Record<string, unknown>, types = TYPES) => {
+  await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
+    body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...row, ticket_types: types }] : [row]) }));
+  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ ...row, ticket_types: types }]) }));
+};
 
 for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`mapa de Sucht: mesas libres, vendidas y elegir en el mapa (${size.width}px)`, async ({ page }) => {
+  test(`plano de mesas: libres, vendidas y elegir en el plano (${size.width}px)`, async ({ page }) => {
     await install(page, { latency: 0 }); await realCatalog(page);
     await page.setViewportSize(size);
     await page.goto('/');
     if (size.width < 1024) await page.getByRole('button', { name: 'VIP', exact: true }).click();
     else await page.getByRole('button', { name: 'Mesas y VIP' }).click();
-    const toggle = page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const map = page.getByRole('group', { name: 'Mapa de Sucht con las mesas' }).filter({ visible: true }).first();
-    await page.waitForTimeout(700);
-    await expect(map).toBeVisible();
+    const map = page.getByRole('group', { name: /^Mapa de mesas de Sucht/ }).filter({ visible: true }).first();
+    await map.scrollIntoViewIfNeeded();
+    await expect(map).toHaveAccessibleName(/quedan 5 mesas libres\. Tocá una mesa libre para reservarla\.$/);
     await expect(page.getByText('Quedan 5 de 7 mesas').first()).toBeVisible();
-    await expect(map.getByRole('img', { name: 'Mesa RAKATA, vendida' })).toBeVisible();
-    await map.getByRole('button', { name: /Mesa GASOLINA/ }).click();
-    await expect(map.getByRole('button', { name: /Mesa GASOLINA, .*elegida/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(map.getByRole('img', { name: /^Mesa 2, vendida/ })).toBeVisible();
+    await map.getByRole('button', { name: /^Mesa 3,/ }).click();
+    await expect(map.getByRole('button', { name: /^Mesa 3, .*elegida/ })).toHaveAttribute('aria-pressed', 'true');
+    // Lo elegido en el plano es lo mismo que en la lista.
+    await expect(page.getByRole('button', { name: 'Quitar GASOLINA' }).filter({ visible: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(400);
     await page.screenshot({ path: shot(`mapa-mesas-${size.width}`) });
   });
 }
 
-test('todas las mesas vendidas: el mapa se apaga y dice sold out', async ({ page }) => {
-  await install(page, { latency: 0 }); await realCatalog(page);
-  const sold = TYPES.flatMap((t) => t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })));
-  await page.route(/rest\/v1\/batches/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(sold) }));
-  await page.route(/rest\/v1\/(events|rpc\/ticket_catalog)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ id: TYPES[0].event_id, name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00.000Z', venue: 'Sucht', address: 'Castelar', doors_open: '00:30', min_age: 18, capacity: 400, status: 'en_venta', updated_at: new Date().toISOString(), settings: { venue_plan: { layout: 'legacy_sucht' } }, ticket_types: TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) })) }]) }));
+test('todas las mesas vendidas: el plano lo dice y no deja tocar ninguna', async ({ page }) => {
+  await install(page, { latency: 0 });
+  const sold = TYPES.map((t) => ({ ...t, batches: t.batches.map((b) => ({ ...b, sold: t.kind === 'mesa' ? b.quota : b.sold })) }));
+  await realCatalog(page, sold);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
-  await page.getByRole('button', { name: /Mapa de mesas/ }).filter({ visible: true }).click();
-  await expect(page.getByRole('group', { name: 'Mapa de Sucht: todas las mesas están vendidas' })).toBeVisible();
   await expect(page.getByText('Se vendieron todas las mesas.')).toBeVisible();
   await expect(page.getByText('Sold').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Todavía quedan vouchers VIP.')).toBeVisible();
-  await page.waitForTimeout(1900);
+  const map = page.getByRole('group', { name: /^Mapa de mesas de Sucht: no quedan mesas libres$/ }).filter({ visible: true }).first();
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.getByRole('button')).toHaveCount(0);
+  await expect(map.getByRole('img', { name: /vendida/ })).toHaveCount(7);
   await page.screenshot({ path: shot('mapa-sold-out-390') });
 });
 
-test('el mapa también se abre desde La noche', async ({ page }) => {
+test('el plano también se abre desde La noche, y se puede elegir ahí', async ({ page }) => {
   await install(page, { latency: 0 }); await realCatalog(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
@@ -52,43 +58,131 @@ test('el mapa también se abre desde La noche', async ({ page }) => {
   await page.getByRole('button', { name: 'Mapa de Sucht' }).click();
   const dialog = page.getByRole('dialog', { name: 'Mapa de Sucht' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('img', { name: 'Mesa RAKATA, vendida' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: /^Mesa 2, vendida/ })).toBeVisible();
+  await dialog.getByRole('button', { name: /^Mesa 4,/ }).click();
+  await expect(dialog.getByRole('button', { name: /^Mesa 4,/ })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: shot('mapa-dialogo-390') });
   await dialog.getByRole('button', { name: 'Cerrar el mapa' }).click();
   await expect(dialog).toBeHidden();
 });
 
-// El plano de mesas es el de Sucht: en otra sede (Vinicius) no se muestra, ni el desplegable ni el botón.
-test('en otra sede no hay mapa de mesas', async ({ page }) => {
+for (const [what, venue_plan] of [['sin plano', null], ['con un plano viejo que ya no sirve', { layout: 'legacy_vinicius' }]] as const)
+test(`${what} no hay mapa`, async ({ page }) => {
   await install(page, { latency: 0 }); await realCatalog(page);
-  const row = { ...EVENT_ROW, venue: 'Vinicius', settings: { ...EVENT_ROW.settings, venue_plan: { layout: 'legacy_vinicius' } } };
-  await page.route(/rest\/v1\/events/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors,
-    body: JSON.stringify(new URL(r.request().url()).searchParams.get('select')?.includes('ticket_types(') ? [{ ...row, ticket_types: TYPES }] : [row]) }));
-  await page.route(/rpc\/ticket_catalog/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify([{ ...row, ticket_types: TYPES }]) }));
+  await withRow(page, { ...EVENT_ROW, venue: 'Vinicius', settings: { ...EVENT_ROW.settings, venue_plan } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
   await expect(page.getByText(/vouchers VIP/i).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Mapa de mesas/ })).toHaveCount(0);
-  await expect(page.getByText(/Mapa de Sucht/)).toHaveCount(0);
+  await expect(page.getByRole('group', { name: /Mapa de mesas/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Mapa de/ })).toHaveCount(0);
 });
 
-test('un plano configurado usa el ID de la mesa aunque cambien los nombres', async ({ page }) => {
-  await install(page, { latency: 0 });
-  const mesa = TYPES.find((type) => type.name === 'GASOLINA' || type.name === 'Mesa GASOLINA') ?? TYPES.find((type) => type.kind === 'mesa' && type.batches.some((batch) => !batch.sold));
-  if (!mesa) throw new Error('Falta una mesa libre en el catálogo de prueba');
-  const types = TYPES.map((type) => type.id === mesa.id ? { ...type, name: 'Mesa Norte' } : type);
-  const row = { ...EVENT_ROW, venue: 'Club Nuevo', ticket_types: types, settings: {
-    ...EVENT_ROW.settings,
-    venue_plan: { layout: 'image', image: '/brand/mapa-vinicius.jpg', tables: [{ ticketTypeId: mesa.id, x: 50, y: 30 }] },
-  } };
-  await page.route(/rest\/v1\/(events\?|rpc\/ticket_catalog)/, (route) => route.fulfill({ json: [row], headers: cors }));
+test('el plano usa el id de la mesa aunque cambie el nombre, y acepta el formato viejo', async ({ page }) => {
+  await install(page, { latency: 0 }); await realCatalog(page);
+  const types = TYPES.map((type) => type.id === 't-m5' ? { ...type, name: 'Mesa Norte' } : type);
+  // Formato de antes (solo entrada y posición): el número sale del nombre de la entrada.
+  await withRow(page, { ...EVENT_ROW, venue: 'Club Nuevo', settings: { ...EVENT_ROW.settings,
+    venue_plan: { layout: 'image', image: PLAN.image, tables: [{ ticketTypeId: 't-m5', x: 50, y: 30 }] } } }, types);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
-  await page.getByRole('article', { name: /VIP/ }).getByRole('button', { name: 'Mapa de Club Nuevo' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Mapa de Club Nuevo' });
-  const spot = dialog.getByRole('button', { name: 'Mesa Norte' });
+  const map = page.getByRole('group', { name: /^Mapa de mesas de Club Nuevo/ }).filter({ visible: true }).first();
+  await map.scrollIntoViewIfNeeded();
+  const spot = map.getByRole('button', { name: /^Mesa Norte,/ });
   await spot.click();
   await expect(spot).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('panel: el dueño agrega una mesa al plano, la mueve con el teclado y guarda', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page);
+  let sent: any = null;
+  await page.route(/rpc\/patch_event_settings/, (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*' }, body: '' }); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/evento');
+  const card = page.locator('div').filter({ has: page.getByText('Plano del lugar', { exact: true }) }).last();
+  await expect(page.getByText('Mesas en el plano (7)')).toBeVisible();
+  await page.getByRole('button', { name: 'Agregar mesa' }).click();
+  await expect(page.getByRole('group', { name: 'Mesa 8' })).toBeVisible();
+  await page.getByText('Redonda', { exact: true }).click();
+  const spot = page.getByRole('button', { name: /^Mesa 8, solo dibujo\. Posición 50 % y 50 %/ });
+  await spot.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByRole('button', { name: /^Mesa 8, solo dibujo\. Posición 55 % y 50 %/ })).toBeVisible();
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: shot('plano-editor-1280') });
+  // Arrastrar la mesa 1 con el mouse: se mueve lo mismo que el mouse (sin saltar al centro).
+  const one = page.getByRole('button', { name: /^Mesa 1, vende LA MALA\. Posición 12\.3 % y 33 %/ });
+  const box = (await one.boundingBox())!;
+  const board = (await one.locator('..').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 3 + board.width * 0.1, box.y + box.height / 2 + board.height * 0.05, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: /^Mesa 1, vende LA MALA\. Posición 22(\.\d)? % y 3[78](\.\d)? %/ })).toBeVisible();
+  // Duplicar y quitar: la copia aparece y al quitarla se vuelve a 8.
+  await page.getByRole('button', { name: 'Duplicar abajo' }).click();
+  await expect(page.getByText('Mesas en el plano (9)')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar mesa' }).click();
+  await expect(page.getByText('Mesas en el plano (8)')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar plano' }).click();
+  await expect.poll(() => sent?.p_patch?.venue_plan?.tables?.length).toBe(8);
+  const added = sent.p_patch.venue_plan.tables[7];
+  expect(added).toMatchObject({ n: '8', x: 55, y: 50, shape: 'round' });
+  expect(added.ticketTypeId).toBeUndefined();
+  expect(sent.p_patch.venue_plan.image).toBe(PLAN.image);
+  expect(sent.p_patch.venue_plan.tables[0].x).toBeGreaterThan(20);
+});
+
+test('panel: sumar las mesas que faltan, descartar y quitar el plano', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  // Plano con 5 de las 7 mesas: faltan PERREO (t-ra) y SAFAERA (t-sf).
+  const row = { ...EVENT_ROW, settings: { ...EVENT_ROW.settings, venue_plan: { ...PLAN, tables: PLAN.tables.filter((t) => t.ticketTypeId !== 't-ra' && t.ticketTypeId !== 't-sf') } } };
+  await realCatalog(page);
+  await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
+    event: row, ticket_types: TYPES.map(({ batches, ...t }) => t), batches: TYPES.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [] }) }));
+  await withRow(page, row);
+  const sent: any[] = [];
+  await page.route(/rpc\/patch_event_settings/, (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*' }, body: '' }); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/evento');
+  await expect(page.getByText('Mesas en el plano (5)')).toBeVisible();
+  await expect(page.getByText('2 mesas a la venta no están en el plano', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Sumar las 2 mesas que faltan' }).click();
+  await expect(page.getByText('Mesas en el plano (7)')).toBeVisible();
+  await expect(page.getByText(/no están en el plano/)).toHaveCount(0);
+  // Descartar vuelve a lo guardado, sin mandar nada.
+  await page.getByRole('button', { name: 'Descartar cambios' }).click();
+  await expect(page.getByText('Mesas en el plano (5)')).toBeVisible();
+  // Sumar y guardar: las nuevas llevan su entrada y el número sale del nombre.
+  await page.getByRole('button', { name: 'Sumar las 2 mesas que faltan' }).click();
+  await page.getByRole('button', { name: 'Guardar plano' }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].p_patch.venue_plan.tables.slice(5)).toMatchObject([{ n: 'PERREO', ticketTypeId: 't-ra' }, { n: 'SAFAERA', ticketTypeId: 't-sf' }]);
+  // Quitar el plano y guardar manda null.
+  await page.getByRole('button', { name: 'Quitar plano' }).click();
+  await page.getByRole('button', { name: 'Guardar plano' }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1].p_patch.venue_plan).toBeNull();
+});
+
+test('panel: un plano de una versión vieja se puede quitar', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const row = { ...EVENT_ROW, settings: { ...EVENT_ROW.settings, venue_plan: { layout: 'legacy_vinicius' } } };
+  await realCatalog(page);
+  await page.route(/rpc\/my_bootstrap/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({
+    event: row, ticket_types: TYPES.map(({ batches, ...t }) => t), batches: TYPES.flatMap((t) => t.batches), orders: [], tickets: [], wallets: [], secrets: {}, roles: [] }) }));
+  await withRow(page, row);
+  const sent: any[] = [];
+  await page.route(/rpc\/patch_event_settings/, (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*' }, body: '' }); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/panel/evento');
+  await expect(page.getByRole('button', { name: 'Subir plano' })).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar plano' }).click();
+  await page.getByRole('button', { name: 'Guardar plano' }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].p_patch.venue_plan).toBeNull();
 });

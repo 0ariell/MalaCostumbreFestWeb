@@ -82,10 +82,9 @@ de entradas simultáneas y las listas escalonan como máximo seis elementos. Al 
 transform que cree capas o encierre controles fijos. El teclado muestra sus controles de inmediato; reducir movimiento
 desactiva las entradas y los indicadores animados. La vista previa del editor permanece quieta para editar sin saltos.
 
-**Plano de Vinicius:** el JPG original entregado por el dueño, con las mesas numeradas 1–7, se abre desde
-«Mapa de mesas» al comienzo de VIP y desde «Mapa de Vinicius» en La noche. El diálogo permite ampliar el plano
-y volver a ajustarlo al ancho, mantiene Cerrar visible y admite Escape. La imagen conserva sus proporciones;
-los estados de disponibilidad siguen en la lista de mesas. El plano de Sucht sigue asociado a su propia sede.
+**Plano de Vinicius (histórico):** el JPG original entregado por el dueño, con las mesas numeradas 1–7. Desde el
+09/12/2026 (F6.3) ya no hay planos escritos en el código: el de Vinicius quedó cargado como dato de su fecha y cualquier
+fecha arma el suyo en el panel (ver "Plano del lugar" en `pantallas.md`). El mapa en neón de Sucht se retiró con su fecha.
 
 Pedido del dueño: acercar Fecha y VIP a la energía del flyer de Vinicius. Dirección corregida por el dueño: sin haces,
 líneas ni cuadrícula. Dentro de la portada, nebulosas violetas hechas con gradientes elípticos superpuestos y

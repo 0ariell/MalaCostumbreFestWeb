@@ -8,6 +8,7 @@ Las palabras del negocio, como se usan en el panel, en el código y en estas gu�
 | **Fecha / fiesta / noche** | Una fiesta concreta: día, lugar, catálogo, equipo habilitado y venta (`events`). "El día de la noche": antes de las 8 de la mañana cuenta como la noche anterior (sáb 01:15 → "Vie 27/11", link `/fecha/27-11`; también `/e/<nombre>`). |
 | **Fecha principal** | La que se abre cuando nadie eligió otra (ni el link, ni el celular, ni la prueba). La decide la base con `principal_event()`: la próxima a la venta en la web; si no hay, la próxima que no terminó; si no, la última que pasó. Nunca la de prueba ni una borrada. No está fija en el código (plan F6.2). |
 | **Lugar** | Dónde es la fiesta (Sucht Castelar, Vinicius). Tiene plano de mesas si vende mesas. |
+| **Plano del lugar** | Imagen del lugar con las mesas encima (número, lugar, tamaño, forma y la entrada que la vende). Se arma en Datos del evento; en la web se tocan las mesas libres para reservarlas. |
 | **Entrada / tipo de entrada** | Lo que se vende: general, mesa, voucher VIP, QR gratis (`ticket_types`). Nunca "ítem". |
 | **Tanda** | Un tramo de precio y cupo de una entrada (`batches`). Cuando una se agota o vence, se pasa sola a la siguiente. |
 | **Sector** | Sala común o VIP; cada uno con su tope de lugares. |
