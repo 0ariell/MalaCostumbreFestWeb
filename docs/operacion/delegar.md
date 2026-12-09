@@ -33,7 +33,12 @@ el motivo y la cantidad se imprimen al correr.
   base simulada: un cambio en lo que devuelve la base lo atrapan las pruebas de la base, no estas. El código de
   `supabase/functions` que la web usa (el mail con QR) sí se sigue como el resto.
 - **Todas, siempre:** `npm run listo -- --completo` antes del congelamiento de cada fiesta (72 h antes) y una vez por
-  semana, para atrapar lo que un cambio pudiera romper lejos de donde se tocó.
+  semana, para atrapar lo que un cambio pudiera romper lejos de donde se tocó. `--todo` hace lo mismo y además corre aunque no
+  haya cambios.
+- **Límites conocidos:** las funciones del servidor que la web llama por dirección (`crear-pago`, `conciliar-mp`…) no se
+  ejecutan en estas pruebas (Supabase simulado, `e2e/mock.ts`): las cubren sus pruebas propias y la revisión de plata.
+  Una prueba que navegue desde un archivo auxiliar (no desde el `.spec.ts`) no se ve: hoy no hay ninguna.
+  `src/lib/impacto.test.ts` usa archivos reales: si se renombra uno citado ahí, se actualiza el nombre en la prueba.
 
 ## Delegar una tarea
 1. **Escribirla** con [la plantilla](../ai/plantillas/spec-tarea.md): objetivo, archivos, permitido/prohibido, pruebas,
