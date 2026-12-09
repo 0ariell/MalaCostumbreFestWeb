@@ -7,7 +7,7 @@ type Target = { mode: 'all' | 'some' | 'none'; specs: string[]; reason: string }
 const e2eTargets = e2eTargetsJs as unknown as (changed: string[]) => Target;
 const zonesOfSpec = zonesOfSpecJs as unknown as (text: string) => Set<string> | null;
 
-describe('qué pruebas de pantallas corren según lo que cambió', () => {
+describe('qué pruebas de pantallas corren según lo que cambió', { timeout: 30_000 }, () => {
   it('la puerta prueba la zona de puerta y barra, no la compra ni los mails', () => {
     const t = e2eTargets(['src/components/staff/DoorApp.tsx']);
     expect(t.mode).toBe('some');

@@ -42,7 +42,14 @@ function resolveImport(from, spec, files) {
 }
 
 /** Mapa archivo → archivos que lo importan, y los import nuestros que no se pudieron resolver. */
+const cache = new Map();
 export function reverseImports(root = '.') {
+  // Leer todo el código lleva un momento: se hace una vez por corrida.
+  if (!cache.has(root)) cache.set(root, buildGraph(root));
+  return cache.get(root);
+}
+
+function buildGraph(root) {
   const rel = (p) => p.replace(/\\/g, '/').slice(root === '.' ? 0 : root.replace(/\\/g, '/').length + 1);
   const files = new Set(['src', 'worker', 'supabase/functions'].flatMap((d) => walk(join(root, d).replace(/\\/g, '/'))).map(rel).filter(IN_GRAPH));
   const users = new Map();

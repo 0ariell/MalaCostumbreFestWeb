@@ -9,7 +9,7 @@ const stepsFor = stepsForJs as unknown as (o: { changed: string[]; args?: string
 const skipped = (changed: string[], args: string[] = []) =>
   Object.fromEntries(stepsFor({ changed, args }).map((s: Step) => [s.name, Boolean(s.skip)]));
 
-describe('npm run listo: qué controles corren', () => {
+describe('npm run listo: qué controles corren', { timeout: 30_000 }, () => {
   it('siempre corre pruebas, guías y build; pantallas si el cambio llega a la web', () => {
     const names = stepsFor({ changed: ['README.md'] }).map((s: Step) => s.name);
     expect(names).toEqual(['Pruebas del código', 'Control de las guías', 'Tipos y build', 'Pruebas de la base', 'Pruebas de pantallas', 'Revisión en paralelo']);
