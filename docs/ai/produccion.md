@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-09 (F3.1, lo hizo el dueño): `MP_WEBHOOK_SECRET` vuelto a cargar en Supabase. "Simular notificación" de MP:
+  200, firma válida (`private.webhook_events`, 21:54 UTC). Los pagos vuelven a confirmarse al instante por el webhook;
+  la conciliación queda como red. Volver atrás: no aplica (si vuelve a fallar, recopiar la clave de MP → Webhooks).
 - 2026-12-09 (F6.2): función nueva `principal_event()` (migración `20261209120000_fecha_principal`, solo lee y
   devuelve un id de fecha pública). La web deja de tener fijo el id de Sucht: arranca en la fecha que dice la base (hoy
   Vinicius) y la recuerda; el carrito va siempre con el id de la fecha (un carrito sin id de antes se pierde: hoy no hay

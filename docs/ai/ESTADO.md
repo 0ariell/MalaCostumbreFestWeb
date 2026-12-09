@@ -58,7 +58,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.6 parte 1 (02/12): convención de códigos (`docs/errores.md`), compra `MC101` y puerta `42501`; la web decide por
   código. Parte 2 (03/12): barra (`MC301`, `42501`). Parte 3 (05/12): caja y editor web `42501`, último dueño `MC401`;
   ningún "sin permiso" sin código y la web ya no decide por texto. El resto, cuando una pantalla lo necesite.
-- [ ] F3.1 Webhook: espera que el dueño vuelva a copiar `MP_WEBHOOK_SECRET` (Bloqueos).
+- [x] F3.1 (09/12) Webhook: el dueño volvió a cargar `MP_WEBHOOK_SECRET`; "Simular notificación" dio 200 con firma válida.
 - [x] F3.2 (05/12) Avisos de MP guardados primero (`private.webhook_events`): repetido no hace nada, error se reintenta,
   firma inválida queda anotada con el motivo (sin el cuerpo). Prueba de la función con Deno simulado (`mpWebhook.test.ts`).
 - [x] F3.3 (05/12) Devoluciones propias (`refunds`, se llena sola, con quién y el número de MP) y `order_money`
@@ -108,12 +108,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **Cloudflare:** `main` publica bien (verificado el 30/11), pero las vistas previas de **todos los PR** fallan (configuración
   de builds que no son de producción) y "/" sale de la caché antes del Worker: revisar Builds y Caching → Cache Rules.
-- **Webhook de Mercado Pago** rechaza con `firma_no_coincide` desde el 19/11: volver a copiar `MP_WEBHOOK_SECRET` en
-  Supabase y probar con "Simular notificación". Mientras, la conciliación confirma en 1–2 min (y avisa "webhook perdido").
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
 orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 y F6.2 hechas, sigue F6.3 (planos de lugar). F4.1 espera F1.4 (Cloudflare: "/" sale de
-la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
-la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).
+la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). F3 terminada salvo F3.5 (salteada); F4 (web rápida) según el plan (va en paralelo con F2/F3).
