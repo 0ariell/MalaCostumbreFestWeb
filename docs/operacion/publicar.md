@@ -18,9 +18,10 @@ publica desde una copia local que no llegue a `main`. Desde 72 h antes de una fi
 5. Anotar en [docs/ai/produccion.md](../ai/produccion.md) qué se publicó, el riesgo y cómo volver atrás.
 
 ## Pruebas antes de publicar
-- `npm run verificar` (pruebas, guías y build) y `npm run e2e`.
-- Base: `npm run test:db` (Linux/CI) o `powershell -File scripts/test-db-local.ps1 -Repo .` (Windows, Postgres portátil).
-- Cambios con plata o permisos: revisión independiente de solo lectura antes de aplicar.
+- `npm run listo`: pruebas, guías, build, base si cambió, pantallas de las zonas tocadas y revisión si toca plata o
+  permisos ([delegar.md](delegar.md#pantallas-según-el-cambio)). Antes de cada fiesta, `npm run listo -- --completo`.
+- A mano, por partes: `npm run verificar` (pruebas, guías y build), `npm run e2e` (todas las pantallas) y la base con
+  `npm run test:db` (Linux) o `powershell -File scripts/test-db-local.ps1 -Repo .` (Windows, Postgres portátil).
 
 ## Sin CI en GitHub
 Desde el 08/12/2026 no se usa GitHub Actions ([decisión 013](../decisiones/013-sin-github-actions.md)). Las pruebas las

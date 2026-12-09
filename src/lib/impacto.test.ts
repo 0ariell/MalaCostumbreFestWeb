@@ -24,6 +24,7 @@ describe('qué pruebas de pantallas corren según lo que cambió', () => {
     expect(t.specs).not.toContain('e2e/door.spec.ts');
   });
   // Camino real: door.ts → DoorApp.tsx → staff/puerta.astro, y door.ts → logout.ts → PanelApp.tsx → panel/[...section].astro.
+  // logout.ts no lo importa arriba: lo carga en el momento con `import('./door')` (línea 30), y eso también cuenta.
   it('lo compartido entre zonas prueba todas las que lo usan: la lógica de puerta también llega al panel', () => {
     const t = e2eTargets(['src/lib/door/door.ts']);
     expect(t.specs).toContain('e2e/door.spec.ts');
