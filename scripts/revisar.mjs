@@ -4,7 +4,7 @@
 // (como mucho 3 rondas; después, al dueño). Uso: npm run revisar
 import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { askClaude, logRun } from './lib/claude.mjs';
+import { askClaude, logRun, verdictOf } from './lib/claude.mjs';
 
 const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 try { sh('git fetch -q origin main'); } catch { /* sin red: compara con lo que haya */ }
@@ -15,11 +15,13 @@ const newDiffs = untracked.map((f) => { try { return execFileSync('git', ['diff'
 const SKIP = ['--', '.', ':(exclude).agents', ':(exclude).codex', ':(exclude).claude/skills', ':(exclude)package-lock.json'];
 // git directo, sin consola: en Windows la consola no saca las comillas de los patrones.
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-const deleted = git('diff', 'origin/main', '--diff-filter=D', '--name-only', ...SKIP).trim().split('\n').filter(Boolean);
-const diff = git('diff', 'origin/main', '--diff-filter=d', ...SKIP) + newDiffs;
+// Contra el punto donde la rama salió de main: si main avanzó, lo nuevo de main no aparece como "borrado" por esta rama.
+const base = sh('git merge-base origin/main HEAD').trim() || 'origin/main';
+const deleted = git('diff', base, '--diff-filter=D', '--name-only', ...SKIP).trim().split('\n').filter(Boolean);
+const diff = git('diff', base, '--diff-filter=d', ...SKIP) + newDiffs;
 if (diff.length > 1_500_000) { console.error(`revisar: el cambio pesa ${Math.round(diff.length / 1024)} KB; partilo en PR más chicos.`); process.exit(1); }
 if (!diff.trim()) { console.log('revisar: no hay cambios contra main.'); process.exit(0); }
-const files = [...git('diff', 'origin/main', '--diff-filter=d', '--name-only', ...SKIP).trim().split('\n').filter(Boolean), ...untracked];
+const files = [...git('diff', base, '--diff-filter=d', '--name-only', ...SKIP).trim().split('\n').filter(Boolean), ...untracked];
 
 mkdirSync('.revision', { recursive: true });
 writeFileSync('.revision/cambio.diff', diff);
@@ -43,7 +45,7 @@ const reviewers = [
 const started = Date.now();
 const results = await Promise.all(reviewers.map(async (r) => {
   const res = await askClaude(`${base}\n\nTu foco: ${r.name}. ${r.focus}\n\n${close}`, { model: r.model, effort: r.effort });
-  const verdict = /VEREDICTO:\s*OK\s*$/i.test(res.text.trim()) ? 'OK' : /VEREDICTO:\s*BLOQUEA/i.test(res.text) ? 'BLOQUEA' : 'SIN VEREDICTO';
+  const verdict = verdictOf(res.text);
   writeFileSync(`.revision/${r.name.replace(/\s+/g, '-')}.md`, res.text);
   logRun({ what: `revisión: ${r.name}`, result: res.ok ? verdict : 'FALLÓ', model: res.model, costUsd: res.costUsd, detail: files.slice(0, 6).join(', ') });
   return { ...r, ...res, verdict };

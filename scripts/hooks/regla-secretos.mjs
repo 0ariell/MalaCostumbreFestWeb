@@ -2,7 +2,8 @@
 // las pruebas de src/lib/hooks.test.ts.
 
 const SECRET_FILE = /(^|[\\/])(\.env(\.(?!example\b)[\w.-]+)?|\.dev\.vars|[\w.-]*\.(pem|key|p12|pfx)|credentials[\w.-]*\.json|service[-_]?account[\w.-]*\.json)$/i;
-const SECRET_IN_COMMAND = /(^|[\s'"=\/\\<>|;&(])(\.env(\.(?!example\b)[\w.-]+)?|\.dev\.vars)(?=$|[\s'";|&)])|SERVICE_ROLE_KEY|MP_ACCESS_TOKEN|MP_WEBHOOK_SECRET|RESEND_API_KEY/i;
+// .env seguido de nada, de otro nombre o de comodines (* ?), salvo el ejemplo (.env.example).
+const SECRET_IN_COMMAND = /(^|[\s'"=\/\\<>|;&(])(\.env(?!\.example\b)[\w.*?-]*|\.dev\.vars[\w.*?-]*)(?=$|[\s'";|&)])|SERVICE_ROLE_KEY|MP_ACCESS_TOKEN|MP_WEBHOOK_SECRET|RESEND_API_KEY/i;
 
 export function blockReason(input) {
   const t = input?.tool_input ?? {};

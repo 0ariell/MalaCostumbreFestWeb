@@ -24,7 +24,7 @@ const steps = [
   { name: 'Pruebas de pantallas', cmd: 'npm run e2e -- --workers=3 --retries=1', env: win && !process.env.PLAYWRIGHT_CHANNEL ? { PLAYWRIGHT_CHANNEL: 'msedge' } : {},
     skip: args.includes('--sin-e2e') && 'pedido --sin-e2e' },
   { name: 'Revisión en paralelo', cmd: 'npm run revisar',
-    skip: !touches(/^(supabase\/|src\/lib\/data\/|src\/lib\/door\/|worker\/|src\/components\/web\/Checkout|scripts\/hooks\/)/) && 'no toca plata, permisos, base ni pagos' },
+    skip: !touches(/^(supabase\/|src\/lib\/data\/|src\/lib\/door\/|src\/lib\/domain\/permissions|worker\/|src\/components\/web\/Checkout|scripts\/hooks\/|scripts\/lib\/|scripts\/(listo|revisar)\.mjs|\.claude\/settings\.json|public\/_headers)/) && 'no toca plata, permisos, base, pagos ni las trabas' },
 ];
 
 const summary = [];

@@ -25,6 +25,16 @@ export function askClaude(prompt, { model = 'sonnet', effort = 'medium', timeout
   });
 }
 
+/** Lee el veredicto de la última línea que lo diga, sin importar negritas, comillas o punto final. */
+export function verdictOf(text) {
+  const lines = String(text).split('\n').map((l) => l.replace(/[*`_.]/g, '').trim()).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const m = lines[i].match(/^VEREDICTO:\s*(OK|BLOQUEA)\b/i);
+    if (m) return m[1].toUpperCase();
+  }
+  return 'SIN VEREDICTO';
+}
+
 /** Agrega una fila al registro de corridas (docs/ai/evals/registro.md). */
 export function logRun({ what, result, model, costUsd, detail = '' }) {
   const file = 'docs/ai/evals/registro.md';

@@ -37,7 +37,7 @@ const MAX_LINES = { 'AGENTS.md': 100, 'CLAUDE.md': 60, 'PRODUCT.md': 120, 'DESIG
 const STRICT_WIDTH = new Set(Object.keys(MAX_LINES));
 const OUTDATED = [/un solo evento/i, /Cloudflare Pages/i, /hasta el 20\/11/i, /orca orchestration/i, /worker-start/i];
 // Desde la decisión 016 (solo Claude), Codex no aparece en las guías que se leen al arrancar.
-const NO_CODEX = new Set(['AGENTS.md', 'CLAUDE.md', 'README.md', 'PRODUCT.md', 'DESIGN.md', 'docs/operacion/delegar.md', 'docs/ai/plantillas/spec-tarea.md', 'docs/ai/ESTADO.md']);
+const NO_CODEX = new Set(['AGENTS.md', 'CLAUDE.md', 'README.md', 'PRODUCT.md', 'DESIGN.md', 'docs/operacion/delegar.md', 'docs/ai/plantillas/spec-tarea.md', 'docs/ai/ESTADO.md', 'docs/operacion/publicar.md', 'docs/operacion/volver-atras.md', 'docs/operacion/incidentes.md', 'docs/operacion/noche.md']);
 
 for (const file of docs) {
   const text = read(file);

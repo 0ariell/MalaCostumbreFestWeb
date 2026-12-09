@@ -11,6 +11,7 @@ language sql stable security definer set search_path = public, private as $$
     -- Las fechas reales (no de prueba) de las últimas 2 semanas o las que vienen; las más viejas no se listan.
     select e.id, e.name from events e
      where not e.is_sandbox and e.starts_at > p_now - interval '14 days'
+       and not private.is_retired(e.id)   -- las fechas borradas (decisión 017) no se resumen
   ), semana as (
     select f.id, f.name,
       (select count(*) from orders o where o.event_id = f.id and o.status = 'pagada' and o.paid_at > p_now - interval '7 days') as ventas,

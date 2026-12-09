@@ -15,6 +15,9 @@ select pg_temp.check(:'cuerpo' like '%alarmas: 0 · mails con error: 0 · pagos 
 update events set is_sandbox = true where id = :'ev';
 select pg_temp.check(not exists(select 1 from private.weekly_summary() where event_id = :'ev'), 'una fecha de prueba no se resume');
 update events set is_sandbox = false where id = :'ev';
+insert into private.retired_events (event_id) values (:'ev');
+select pg_temp.check(not exists(select 1 from private.weekly_summary() where event_id = :'ev'), 'una fecha borrada no se resume');
+delete from private.retired_events where event_id = :'ev';
 select count(*) as antes from push_outbox \gset
 select private.send_weekly_summary() as n \gset
 select pg_temp.check(:n = (select count(*) from private.weekly_summary()) and (select count(*) from push_outbox) = :antes + :n, 'encola exactamente un aviso por fecha resumida');
@@ -26,7 +29,7 @@ select pg_temp.check(not has_function_privilege('authenticated', 'private.send_w
 -- La tarea de los lunes existe donde hay pg_cron (la base de prueba local no lo tiene).
 do $$ declare ok boolean := true; begin
   if to_regclass('cron.job') is null then
-    raise notice 'Salteado: esta base no tiene pg_cron (en producción la tarea resumen-semanal se comprobó el 08/12).';
+    raise notice 'NO PROBADO ACÁ: esta base no tiene pg_cron. En producción la tarea resumen-semanal (0 12 * * 1) se comprobó el 08/12.';
   else
     execute $q$select exists(select 1 from cron.job where jobname = 'resumen-semanal' and schedule = '0 12 * * 1')$q$ into ok;
   end if;

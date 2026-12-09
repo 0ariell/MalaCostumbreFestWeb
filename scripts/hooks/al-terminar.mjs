@@ -14,7 +14,8 @@ const sh = (cmd) => { try { return execFileSync(cmd, { shell: true, encoding: 'u
 const changed = (sh('git diff --name-only HEAD') + sh('git ls-files --others --exclude-standard')).split('\n')
   .filter((f) => /^src\/.*\.(tsx?|astro)$|^worker\/.*\.ts$/.test(f.trim()));
 const astro = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'astro.cmd' : 'astro');
-if (!changed.length || !existsSync(astro)) process.exit(0);
+if (!changed.length) process.exit(0);
+if (!existsSync(astro)) { process.stderr.write('Aviso: no se pudo revisar los tipos (falta node_modules/.bin/astro; corré npm install).\n'); process.exit(0); }
 
 try {
   execFileSync(astro, ['check'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', shell: process.platform === 'win32', timeout: 240_000 });

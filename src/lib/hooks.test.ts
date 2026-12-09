@@ -16,7 +16,7 @@ describe('traba de claves secretas (hooks de Claude)', () => {
     for (const f of ['.env.example', 'src/config/env.ts', 'docs/operacion/publicar.md', 'environment.md']) expect(read(f)).toBeNull();
   });
   it('bloquea comandos que muestran claves', () => {
-    for (const c of ['cat .env', 'type .env.local', 'grep KEY .dev.vars', 'echo $SUPABASE_SERVICE_ROLE_KEY', 'Get-Content .env']) expect(bash(c)).toBeTruthy();
+    for (const c of ['cat .env', 'type .env.local', 'grep KEY .dev.vars', 'echo $SUPABASE_SERVICE_ROLE_KEY', 'Get-Content .env', 'cat .env*', 'cat .env.*', 'Get-Content .env*', 'cat ./.env?']) expect(bash(c)).toBeTruthy();
   });
   it('bloquea buscar o listar archivos de claves (Grep y Glob)', () => {
     expect(blockReason({ tool_name: 'Grep', tool_input: { pattern: 'KEY', path: '.env' } })).toBeTruthy();
@@ -27,6 +27,18 @@ describe('traba de claves secretas (hooks de Claude)', () => {
   });
   it('no molesta a los comandos normales', () => {
     for (const c of ['npm test', 'git status', 'cat .env.example', 'node scripts/check-docs.mjs', 'grep -rn environment src']) expect(bash(c)).toBeNull();
+  });
+});
+
+// @ts-ignore módulo .mjs de los scripts, sin tipos
+import { verdictOf } from '../../scripts/lib/claude.mjs';
+
+describe('veredicto de los revisores', () => {
+  it('lo lee con o sin formato', () => {
+    expect(verdictOf('bla\nVEREDICTO: OK')).toBe('OK');
+    expect(verdictOf('bla\n**VEREDICTO: OK.**')).toBe('OK');
+    expect(verdictOf('bla\n`VEREDICTO: BLOQUEA`\n')).toBe('BLOQUEA');
+    expect(verdictOf('sin veredicto')).toBe('SIN VEREDICTO');
   });
 });
 

@@ -14,3 +14,7 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-09 01:24 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.528 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 01:24 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.068 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
 | 2026-12-09 01:24 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.630 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:41 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 1.744 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:41 | revisión: seguridad y plata | OK | claude-opus-5-5 | 3.356 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:42 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.567 | .claude/settings.json, .gitignore, AGENTS.md, CLAUDE.md, README.md, docs/README.md |
+| 2026-12-09 02:45 | prueba de guías (12 preguntas) | 0/12 | claude-haiku-5-5 | 0.424 | falló: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
