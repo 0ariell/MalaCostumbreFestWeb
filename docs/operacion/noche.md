@@ -4,7 +4,7 @@
 | Cuándo | Qué |
 |---|---|
 | **7 días antes** | Ensayo en el entorno de pruebas (compra, transferencia, puerta, barra); revisar entradas, tandas, horarios, equipo habilitado y plano. Anotar la fecha en `docs/ai/ESTADO.md` (congelamiento). |
-| **72 h antes** | Congelamiento: solo se publican arreglos urgentes. Revisar que lleguen los mails de compra y que la conciliación corra. |
+| **72 h antes** | Congelamiento: solo se publican arreglos urgentes. Correr `npm run listo -- --completo` (todas las pantallas). Revisar que lleguen los mails de compra y que la conciliación corra. |
 | **El día antes** | Celulares de puerta y barra listos (secciones 1 a 3), lista de puerta bajada e impresa. |
 | **La noche** | Panel → Escaneos de QR y Control de barra a la vista; ante un problema, [incidentes.md](incidentes.md). |
 | **2 días después** | Cerrar cajas pendientes, revisar Transacciones ("Para revisar"), devoluciones, liquidar públicas y anotar qué falló en `docs/ai/ESTADO.md`. |

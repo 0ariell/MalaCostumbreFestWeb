@@ -60,8 +60,8 @@ No digas que revisaste una pantalla si no la viste renderizada. No digas que usa
 
 ### Definición de "listo" (cada PR)
 - [ ] **`npm run listo` en verde.** Es una cadena fija que frena en el primer paso que falla: pruebas → guías → tipos y
-      build → pruebas de la base (si cambió `supabase/`) → pantallas (e2e) → revisión en paralelo (si toca plata,
-      permisos, base, pagos o las trabas). No hay CI en GitHub ([decisión 013](docs/decisiones/013-sin-github-actions.md));
+      build → pruebas de la base (si cambió `supabase/`) → pantallas (solo las páginas a las que llega el cambio; todas
+      si toca algo compartido) → revisión en paralelo (si toca plata, permisos, base, pagos o las trabas). No hay CI en GitHub ([decisión 013](docs/decisiones/013-sin-github-actions.md));
       Cloudflare repite pruebas y guías antes de publicar.
 - [ ] Si es visual: capturas del recorrido mirado en celular y compu.
 - [ ] La guía que corresponda actualizada si cambió una regla, una función o una pantalla.
