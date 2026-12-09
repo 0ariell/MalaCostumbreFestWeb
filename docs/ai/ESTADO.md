@@ -85,7 +85,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
 
 - [x] 09/12 Las 8 láminas de agentes al 100 % (decisión 016, solo Claude): `npm run listo` en verde con los 3 revisores en OK; trabas automáticas, `npm run listo`,
-  revisión en paralelo con veredicto, modelos según dificultad, `eval:guias` con registro y resumen semanal al dueño.
+  revisión en paralelo, modelos según dificultad, `eval:guias` y resumen semanal. Desde el 09/12 `listo` corre solo las pantallas de las zonas tocadas; `--completo` antes de cada fiesta y cada semana.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|

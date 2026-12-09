@@ -8,13 +8,39 @@ de la guía de agentes de Anthropic al proyecto. La tabla de quién hace qué y 
 | # | Lámina | Cómo se aplica acá |
 |---|---|---|
 | 1 | Un solo agente primero | Lo chico lo hace el director directo. Se suman ayudantes solo si la tarea no entra en una sesión o tiene partes independientes. |
-| 2 | Cadena fija con compuertas | `npm run listo`: pruebas → guías → tipos y build → base → pantallas → revisión. Frena en el primer paso que falla. |
+| 2 | Cadena fija con compuertas | `npm run listo`: pruebas → guías → tipos y build → base → pantallas → revisión. Frena en el primer paso que falla. Ver "Pantallas según el cambio". |
 | 3 | Modelo según dificultad | Haiku para lo simple (búsquedas, resúmenes, pruebas de guías), Sonnet para lo mediano, Opus para lo complejo y para revisar plata o permisos. |
 | 4 | En paralelo | Partes independientes van a ayudantes a la vez, cada uno en su copia de trabajo. La revisión corre tres revisores a la vez. |
 | 5 | Coordinador y ayudantes | El director planifica, reparte y junta. Cada ayudante devuelve **un resumen corto**, no todo lo que leyó. |
 | 6 | Escribe y otro corrige | `npm run revisar` termina con `VEREDICTO: OK` o `BLOQUEA`. Se corrige y se repite, como mucho 3 rondas; después, al dueño. |
 | 7 | El entorno ("harness") | Guías cortas que se leen bajo demanda, pocas herramientas y trabas automáticas (abajo). |
 | 8 | Medir | `npm run eval:guias` (12/12), registro de cada corrida con modelo y costo en [registro.md](../ai/evals/registro.md), y resumen semanal al celular del dueño. |
+
+
+## Pantallas según el cambio
+`npm run listo` no corre siempre todas las pruebas de pantallas. Sigue los `import` del código desde cada archivo
+cambiado hasta las páginas que lo usan (`scripts/lib/impacto.mjs`) y corre las pruebas de esas **zonas**: web pública
+(portada, compra, mi cuenta, login…), panel, o puerta y barra (`/staff`). Va por zona y no por página porque las pruebas
+pasan de una página a otra con clics (portada → compra); si una prueba menciona `/panel` o `/staff` en cualquier parte
+(un clic que lleva ahí), también cuenta para esa zona. Se arma solo: una página o prueba nueva entra sin tocar listas;
+el motivo y la cantidad se imprimen al correr.
+
+- **Red de seguridad (corre todas):** lo que llega a las tres zonas (estilos y botones compartidos), lo que usa el Worker,
+  y lo que no se puede seguir hasta una página: configuración, `public/`, datos de prueba de `e2e/fixtures`, un archivo
+  que nadie importa o un `import` que no se puede resolver. Una prueba que navega a direcciones armadas en el momento
+  (`goto(variable)`) corre siempre.
+- **Sin pantallas:** guías, migraciones y pruebas de la base, scripts y pruebas de código. Las pantallas corren con la
+  base simulada: un cambio en lo que devuelve la base lo atrapan las pruebas de la base, no estas. El código de
+  `supabase/functions` que la web usa (el mail con QR) sí se sigue como el resto.
+- **Todas, siempre:** `npm run listo -- --completo` antes del congelamiento de cada fiesta (72 h antes) y una vez por
+  semana, para atrapar lo que un cambio pudiera romper lejos de donde se tocó. `--todo` hace lo mismo y además corre aunque no
+  haya cambios.
+- **Límites conocidos:** las funciones del servidor que la web llama por dirección (`crear-pago`, `conciliar-mp`…) no se
+  ejecutan en estas pruebas (Supabase simulado, `e2e/mock.ts`): las cubren sus pruebas propias y la revisión de plata.
+  Una prueba que navegue desde un archivo auxiliar (no desde el `.spec.ts`) no se ve: hoy no hay ninguna. Una prueba que
+  entra al panel o a `/staff` y pasa a la web con un clic cuenta solo para su zona: hoy no hay ninguna así.
+  Si cambia `impacto.mjs`, `listo.mjs` o `playwright.config.ts`, corren todas.
+  `src/lib/impacto.test.ts` usa archivos reales: si se renombra uno citado ahí, se actualiza el nombre en la prueba.
 
 ## Delegar una tarea
 1. **Escribirla** con [la plantilla](../ai/plantillas/spec-tarea.md): objetivo, archivos, permitido/prohibido, pruebas,

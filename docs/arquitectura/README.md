@@ -53,4 +53,4 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 ## Pruebas
 - `npm test` (Vitest, reglas puras y datos), `npm run e2e` (Playwright contra Supabase simulado, `e2e/mock.ts`),
   `npm run test:db` / `scripts/test-db-local.ps1` (todas las migraciones + `supabase/tests/` en un Postgres descartable).
-- Sin CI en GitHub (decisión 013): `npm run verificar` antes de unir y Cloudflare corre pruebas y guías antes de publicar.
+- Sin CI en GitHub (decisión 013): `npm run listo` antes de unir y Cloudflare corre pruebas y guías antes de publicar.
