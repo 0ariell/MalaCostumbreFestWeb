@@ -14,8 +14,8 @@ for (const [caso, respuesta] of Object.entries(RESPUESTAS))
 test(`checkout: si la pública ya no vende, se suelta el código y se puede comprar sin él (${caso})`, async ({ page, context }) => {
   await login(context, 'cliente');
   await context.addInitScript(([id]) => {
-    sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 }));
-    localStorage.setItem('mc-ref', JSON.stringify({ slug: 'juana', at: Date.now() }));
+    sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 }));
+    localStorage.setItem(`mc-ref:${localStorage.getItem('mc-principal')}`, JSON.stringify({ slug: 'juana', at: Date.now() }));
   }, ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
@@ -34,7 +34,7 @@ test(`checkout: si la pública ya no vende, se suelta el código y se puede comp
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   await expect(page.getByRole('alert').filter({ hasText: 'Ese código de pública ya no está activo' })).toBeVisible();
   await expect(page.getByText('Código de pública:')).toHaveCount(0);
-  await expect.poll(async () => page.evaluate(() => localStorage.getItem('mc-ref'))).toBeNull();
+  await expect.poll(async () => page.evaluate(() => localStorage.getItem(`mc-ref:${localStorage.getItem('mc-principal')}`))).toBeNull();
   // La tarjeta sigue elegida: no vuelve a preguntar.
   await page.getByRole('button', { name: /Pagar/ }).first().click();
   await expect.poll(() => sent.length).toBe(2);

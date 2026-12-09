@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 153 funciones; 17 cerradas el 08/12 (quedan 136 que se pueden llamar desde afuera); 2 sin uso en el código
+Resumen: 154 funciones; 17 cerradas el 08/12 (quedan 137 que se pueden llamar desde afuera; `principal_event` sumada el 09/12); 2 sin uso en el código
 siguen abiertas a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)
@@ -118,6 +118,7 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `pass_check` | Con sesión | sí | lib/door/door.ts |
 | `patch_event_settings` | Con sesión | no | lib/data/supabase/catalog.ts |
 | `promoter_board` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `principal_event` | Anónimo + Con sesión | sí | config/supabase.ts, lib/data/supabase/sandbox.ts, functions/recibir-mail |
 | `public_home` | Anónimo + Con sesión | sí | lib/domain/publicHome.ts |
 | `public_promoter_ref` | Anónimo + Con sesión | sí | web/PublicHome.tsx |
 | `push_public_key` | Con sesión | sí | lib/data/supabase/push.ts |

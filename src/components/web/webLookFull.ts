@@ -4,7 +4,6 @@
  * - `applyLook`: lo que vive fuera de React (layout Astro): colores y fuente, fondo, logo, cinta de géneros y pie.
  * Con todo por defecto `applyLook` deja la página como la arma el layout.
  */
-import { realEventId } from '@/config/supabase';
 import {
   SITE_BRAND, DEFAULT_THEME, effectiveTheme, focalPosition, inkOn, sanitizeBrand, sanitizeEvent, themeVars,
   type WebBrand, type WebEvent, type WebTheme,
@@ -16,10 +15,10 @@ import { publishPublicIdentity } from './publicIdentity';
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Lo publicado (marca + fecha) → contenido listo para mostrar. Cualquier cosa rara vuelve a los valores por defecto. */
-export function lookFrom(pub: unknown, eventId: string | null): WebLook {
+export function lookFrom(pub: unknown): WebLook {
   const p = isObj(pub) ? pub : {};
   const brand = sanitizeBrand(p.marca, SITE_BRAND);
-  const ev = sanitizeEvent(p.fecha, eventId === realEventId);
+  const ev = sanitizeEvent(p.fecha);
   if (!isObj(p.fecha) || !isObj(p.fecha.texts) || typeof p.fecha.texts.tagline !== 'string') ev.texts = { ...ev.texts, tagline: brand.identity.tagline };
   const look: WebLook = { brand, ev, theme: effectiveTheme(brand, ev), lineupFromDb: isObj(p.fecha) && Array.isArray(p.fecha.lineup), custom: p.marca != null || p.fecha != null };
   if (look.custom) look.layout = { chapters: (hasVip) => chapterPlan(ev, hasVip), desk: desktopPlan(look) };

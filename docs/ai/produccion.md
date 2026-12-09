@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-09 (F6.2): función nueva `principal_event()` (migración `20261209120000_fecha_principal`, solo lee y
+  devuelve un id de fecha pública). La web deja de tener fijo el id de Sucht: arranca en la fecha que dice la base (hoy
+  Vinicius) y la recuerda; el carrito va siempre con el id de la fecha (un carrito sin id de antes se pierde: hoy no hay
+  nada a la venta). `recibir-mail` publicada: anota los mails en esa fecha. Riesgo: bajo (un navegador nuevo puede
+  recargar una vez al abrir el panel o una página que no es la portada). Volver atrás: `git revert` del commit y volver
+  a publicar `recibir-mail`; `drop function public.principal_event();` solo después de que la web vieja esté publicada.
 - 2026-12-08 (decisión 008): techo de JS de la portada en las pruebas de 386 → 387 KB, por los 107 bytes de la dirección de
   Sentry (portada: 386,1 KB). Es la prueba `e2e/web.spec.ts`; el objetivo del plan sigue siendo bajar la portada (F4.4).
 - 2026-12-08 (decisión 016, lámina 8; aplicada desde la rama `0ariell/solo-claude`, que se une a `main` en el mismo PR):

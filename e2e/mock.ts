@@ -2,7 +2,8 @@ import type { BrowserContext, Page, Route } from '@playwright/test';
 
 // Supabase simulado con page.route(): corre el código real del build en estados
 // con sesión / en venta sin tocar la base de verdad.
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+import { EVENT_ID as EVENT } from './fixtures/ids';
+
 const now = Date.now();
 const iso = (d = 0) => new Date(now + d).toISOString();
 const USERS = {
@@ -67,6 +68,7 @@ function routes(page: Page, { persona = 'cliente', latency = 400, orderStatus = 
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
     if (p === '/rest/v1/rpc/public_home') return json({ brand: null,
       event: { ...ev, slug: '20-11', ends_at: iso(864e5) }, events: [], server_now: iso() });
+    if (p === '/rest/v1/rpc/principal_event') return json(EVENT);
     if (p === '/rest/v1/rpc/public_promoter_ref') return json(u.searchParams.get('p_slug'));
     if (p === '/rest/v1/rpc/sync_markers') return json({ events: 'x|1' });
     if (p === '/rest/v1/rpc/my_ticket_secrets') return json(TICKETS.map((t) => ({ ticket_id: t.id, secret: 'secret-' + t.id })));

@@ -15,8 +15,8 @@ const RETRY = [3000, 6000, 12000, 30000];
 const LOCAL = `${SITE_CACHE_SCOPE}mc-editor-web-borrador:`;
 
 /** Saneado según el alcance: lo que se guarda y lo que ve la vista previa. */
-export function sanitizeFor(scope: WebScope, value: unknown, legacy: boolean): WebDoc {
-  return scope === 'marca' ? sanitizeBrand(value, SITE_BRAND) : sanitizeEvent(value, legacy);
+export function sanitizeFor(scope: WebScope, value: unknown): WebDoc {
+  return scope === 'marca' ? sanitizeBrand(value, SITE_BRAND) : sanitizeEvent(value);
 }
 
 interface Loaded {
@@ -59,7 +59,7 @@ const local = {
  *   (un campo), tipear seguido es un solo paso.
  * - Al volver a la pestaña (y antes de publicar) se fija si otra persona publicó o cambió el borrador.
  */
-export function useWebDoc(scope: WebScope, legacy: boolean) {
+export function useWebDoc(scope: WebScope) {
   const [hist, setHist] = useState<History<WebDoc> | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     if (!alive.current) return;
     if (!r.ok) { setLoadError(r.error); return; }
     const s = r.value;
-    const published = sanitizeFor(scope, s.published, legacy);
+    const published = sanitizeFor(scope, s.published);
     setLoaded({ published, hasPublished: !!s.published, publishedAt: s.publishedAt, draftAt: s.draftAt, versions: s.versions });
     known.current = revision(s);
     sent.current = null;
@@ -98,8 +98,8 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     setConflict(null);
     // Algo que quedó sin guardar en esta pestaña (más nuevo que el borrador de la base): se recupera y se guarda.
     const kept = discardLocal ? null : local.read(scope);
-    const remote = sanitizeFor(scope, s.draft ?? s.published, legacy);
-    const recoveredDoc = kept ? sanitizeFor(scope, kept.doc, legacy) : null;
+    const remote = sanitizeFor(scope, s.draft ?? s.published);
+    const recoveredDoc = kept ? sanitizeFor(scope, kept.doc) : null;
     const start = recoveredDoc ?? remote;
     const keptOk = !!kept && JSON.stringify(recoveredDoc) !== JSON.stringify(remote);
     setH(historyOf(start));
@@ -111,7 +111,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
       if (c) { conflictRef.current = c; remoteConflict.current = s; setConflict(c); setSave('idle'); }
       else { setSave('pending'); schedule(); }
     } else { local.clear(scope); setSaveError(null); setSave('idle'); }
-  }, [scope, legacy]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     alive.current = true;
@@ -121,14 +121,14 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
       if (timer.current) clearTimeout(timer.current);
       // La copia de esta pestaña se mantiene. Salir nunca dispara una escritura por fuera del control de versiones.
     };
-  }, [load, scope, legacy]);
+  }, [load, scope]);
 
   const inspectRemote = useCallback(async (): Promise<'ok' | 'error' | 'conflict'> => {
     const r = await webContent.get(scope);
     if (!r.ok || !alive.current) return 'error';
     const current = r.value;
     // El RPC de guardado no devuelve revisión. Se reconoce nuestra última escritura por el contenido saneado.
-    if (sent.current && current.draft && JSON.stringify(sanitizeFor(scope, current.draft, legacy)) === JSON.stringify(sent.current)) {
+    if (sent.current && current.draft && JSON.stringify(sanitizeFor(scope, current.draft)) === JSON.stringify(sent.current)) {
       known.current.draftAt = current.draftAt;
     }
     sent.current = null;
@@ -137,7 +137,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     remoteConflict.current = c ? current : null;
     setConflict(c);
     return c ? 'conflict' : 'ok';
-  }, [scope, legacy]);
+  }, [scope]);
 
   /** Serializa el guardado y verifica la versión antes de escribir. */
   const flush = useCallback(async (): Promise<boolean> => {
@@ -159,7 +159,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
         }
         return false;
       }
-      const snapshot = sanitizeFor(scope, histRef.current.present, legacy);
+      const snapshot = sanitizeFor(scope, histRef.current.present);
       if (!documentFits(snapshot)) {
         oversized = true;
         setSave('oversize');
@@ -193,7 +193,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     // Sin red: reintenta solo, cada vez más espaciado.
     if (!ok && !oversized) { const wait = RETRY[Math.min(tries.current, RETRY.length - 1)]; tries.current++; schedule(wait); }
     return ok;
-  }, [scope, legacy, inspectRemote]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope, inspectRemote]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   function schedule(wait = SAVE_DELAY) {
     if (timer.current) clearTimeout(timer.current);
@@ -244,18 +244,18 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     const current = histRef.current;
     if (!remote || !current) return;
     known.current = revision(remote);
-    setLoaded({ ...revision(remote), published: sanitizeFor(scope, remote.published, legacy), hasPublished: !!remote.published, versions: remote.versions });
+    setLoaded({ ...revision(remote), published: sanitizeFor(scope, remote.published), hasPublished: !!remote.published, versions: remote.versions });
     setHasDraft(!!remote.draft);
     conflictRef.current = null;
     remoteConflict.current = null;
     setConflict(null);
     changed(current);
-  }, [scope, legacy, flush]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope, flush]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Un contenido que ya está guardado en la base como borrador (volver a una versión). */
   const replaceSaved = useCallback((content: unknown) => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
-    const next = sanitizeFor(scope, content, legacy);
+    const next = sanitizeFor(scope, content);
     const h = histRef.current;
     setH(h ? record(h, next) : historyOf(next));
     dirty.current = false;
@@ -265,7 +265,7 @@ export function useWebDoc(scope: WebScope, legacy: boolean) {
     setSaveError(null);
     setRecovered(false);
     setSave('saved');
-  }, [scope, legacy]);
+  }, [scope]);
 
   /** Antes de descartar: lo pendiente ya no se guarda (y se espera lo que estaba en camino). */
   const cancelPending = useCallback(async () => {

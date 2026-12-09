@@ -87,7 +87,7 @@ export default function PublicHome() {
         else {
           const { applyLook, lookFrom } = await import('./webLookFull');
           if (!live) return;
-          const look = lookFrom({ marca: home.brand, fecha: null }, null);
+          const look = lookFrom({ marca: home.brand, fecha: null });
           applyLook(look);
           setAccount(<a className="web-action account-enter-face" href="/mi-cuenta">Mis entradas</a>);
           setContent(<ComingSoon identity={look.brand.identity} direct={!!date} />);

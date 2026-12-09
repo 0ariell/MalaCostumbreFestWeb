@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { TEST_NOW, install, login } from './mock';
 import { realCatalog, EVENT_ROW, TYPES } from './fixtures/catalog';
+import { EVENT_ID } from './fixtures/ids';
 
 // Plan 14 §3: un QR por grupo. Transferir y repartir cierran juntos, 24 h antes de la fiesta.
 const cors = { 'access-control-allow-origin': '*' };
-const U = '11111111-1111-1111-1111-111111111111', E = 'd7138412-78d0-4091-831a-7864c674dc00', LEAD = 'aaaaaaaa-0000-0000-0000-000000000001';
+const U = '11111111-1111-1111-1111-111111111111', E = EVENT_ID, LEAD = 'aaaaaaaa-0000-0000-0000-000000000001';
 
 async function groupOf3(page: Page, startsAt: string) {
   const now = TEST_NOW.toISOString();
@@ -37,7 +38,7 @@ test('pasado el límite: no se ofrece transferir ni repartir', async ({ page, co
 
 test('la compra avisa que es un QR por grupo', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(() => sessionStorage.setItem('mc-cart', JSON.stringify({ 't-ent': 3 })));
+  await context.addInitScript(() => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ 't-ent': 3 })));
   await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
   await page.goto('/checkout');
   await expect(page.getByText('un QR para 3').first()).toBeVisible();

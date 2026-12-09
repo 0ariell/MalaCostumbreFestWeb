@@ -2,9 +2,9 @@ import { expect, test, type WebSocketRoute } from '@playwright/test';
 import { install, login } from './mock';
 import { realCatalog } from './fixtures/catalog';
 import { scanSummary } from './fixtures/insights';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
 
 test('el panel recibe los cambios al instante: un QR leído aparece sin esperar', async ({ page, context }) => {
   await login(context, 'owner');

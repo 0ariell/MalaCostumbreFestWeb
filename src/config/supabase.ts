@@ -3,15 +3,26 @@ import { linkFecha, peekBootEventId } from '@/lib/domain/boot';
 export const MALACOSTUMBRE_BACKEND = 'https://tdjcdjnonufvieicazxz.supabase.co';
 export const supabaseUrl = (import.meta.env.PUBLIC_SUPABASE_URL || MALACOSTUMBRE_BACKEND).replace(/\/$/, '');
 export const supabaseKey = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3';
-/** La fiesta real. */
-export const realEventId = import.meta.env.PUBLIC_EVENT_ID || 'd7138412-78d0-4091-831a-7864c674dc00';
+/**
+ * La fecha principal: la que se abre cuando nadie eligió fecha (ni el link, ni este celular, ni la prueba).
+ * La decide la base (`principal_event`: la próxima a la venta; si no hay, la última que pasó), no el código (F6.2).
+ * El navegador recuerda la última que le dijo la base; `PUBLIC_EVENT_ID` solo sirve para un build propio sin base.
+ */
+export const PRINCIPAL_KEY = 'mc-principal';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function readPrincipal(): string {
+  if (typeof window !== 'undefined') {
+    try { const v = localStorage.getItem(PRINCIPAL_KEY); if (v && UUID_RE.test(v)) return v; } catch { /* sin almacenamiento */ }
+  }
+  return import.meta.env.PUBLIC_EVENT_ID || '';
+}
+export const principalEventId = readPrincipal();
 
 /**
  * Modo prueba: el navegador guarda en qué fiesta de prueba está (lo pone /prueba y lo saca "Salir de la prueba").
  * Mientras está, toda la web, el panel, la puerta y la barra trabajan sobre esa fiesta.
  */
 export const SANDBOX_KEY = 'mc-prueba';
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function readSandbox(): string | null {
   if (typeof window === 'undefined') return null;
   try { const v = localStorage.getItem(SANDBOX_KEY); return v && UUID_RE.test(v) ? v : null; } catch { return null; }
@@ -20,7 +31,7 @@ export const sandboxEventId = readSandbox();
 
 /**
  * Varias fechas: el panel, la puerta y la barra trabajan sobre la fecha que se eligió en este celular
- * ("¿Qué fecha?", /panel/fechas). Sin elegir, la fiesta principal.
+ * ("¿Qué fecha?", /panel/fechas). Sin elegir, la fecha principal.
  */
 export const FECHA_KEY = 'mc-fecha';
 function readChosen(): string | null {
@@ -88,7 +99,29 @@ function readWebEvent(): string | null {
 export const webEventId = readWebEvent();
 
 /** Evento provisionado; los permisos y consultas quedan limitados a él. */
-export let activeEventId = sandboxEventId ?? chosenEventId ?? webEventId ?? realEventId;
+export let activeEventId = sandboxEventId ?? chosenEventId ?? webEventId ?? principalEventId;
+
+/**
+ * Se abrió la fecha principal (nadie eligió otra): se le pregunta a la base cuál es hoy y se recuerda para la próxima
+ * (sin recargar: la puerta o la barra no se cortan en medio de la noche). Si este navegador todavía no la conocía,
+ * recarga una vez para arrancar en ella. En la portada no se pregunta: elige su fecha con `public_home` (y sigue
+ * abriendo sin pedidos extra a la base).
+ */
+const onHome = typeof window !== 'undefined' && (window.location?.pathname === '/' || !!linkFecha(window.location?.pathname ?? '', window.location?.search ?? ''));
+if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !onHome && !sandboxEventId && !chosenEventId && !webEventId) {
+  void (async () => {
+    try {
+      const r = await fetch(`${supabaseUrl}/rest/v1/rpc/principal_event`, { method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' }, body: '{}' });
+      const id = r.ok ? await r.json() : null;
+      if (typeof id !== 'string' || !UUID_RE.test(id)) return;
+      localStorage.setItem(PRINCIPAL_KEY, id);
+      if (!principalEventId && !sessionStorage.getItem(`${PRINCIPAL_KEY}-recargada`)) {
+        sessionStorage.setItem(`${PRINCIPAL_KEY}-recargada`, '1');
+        location.reload();
+      }
+    } catch { /* sin señal o sin almacenamiento: sigue con la que tenía */ }
+  })();
+}
 
 /** Se ejecuta en portada antes de cargar su catálogo, cuenta y analíticas. */
 export function selectPublicHomeEvent(id: string) {
@@ -99,7 +132,7 @@ export function selectPublicHomeEvent(id: string) {
 /** Cambia la fecha de este celular y recarga en `next` (los datos, permisos y colas son por fecha). */
 export function chooseEvent(id: string, next = '/panel') {
   try {
-    if (id === realEventId) localStorage.removeItem(FECHA_KEY); else localStorage.setItem(FECHA_KEY, id);
+    localStorage.setItem(FECHA_KEY, id);
     localStorage.setItem(`${FECHA_KEY}-elegida`, '1');
     localStorage.removeItem('mc-auth-roles');
     sessionStorage.clear();

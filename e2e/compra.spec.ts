@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { install, login } from './mock';
 
 const cors = { 'access-control-allow-origin': '*' };
-const EVENT = 'd7138412-78d0-4091-831a-7864c674dc00';
+import { EVENT_ID as EVENT } from './fixtures/ids';
 const ENTRADA = 'aaaaaaa2-0000-0000-0000-000000000001';
 const MESA4 = 'aaaaaaa2-0000-0000-0000-000000000004';
 const MESA5 = 'aaaaaaa2-0000-0000-0000-000000000005';
@@ -70,12 +70,12 @@ test('portada: se pasa tocando (derecha avanza, izquierda vuelve) y lo elegido v
   await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.25);
   await expect(page.getByText('Fecha, capítulo 1 de', { exact: false })).toBeAttached();
   // El carrito queda guardado para la compra
-  expect(await page.evaluate(() => sessionStorage.getItem('mc-cart'))).toContain(':1');
+  expect(await page.evaluate(() => sessionStorage.getItem(`mc-cart:${localStorage.getItem('mc-principal')}`))).toContain(':1');
 });
 
 test('QR gratis: sin pago, queda en la cuenta', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), [ENTRADA]);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), [ENTRADA]);
   await install(page, { persona: 'cliente', latency: 20 });
   let status = 'pendiente';
   await catalog(page, () => ({ status, total: 0, buyer_email: 'lucia@example.com', pay_method: 'gratis', short_code: 'MC-00001', reserved_until: null, transfer_reported_at: null }));
@@ -89,7 +89,7 @@ test('QR gratis: sin pago, queda en la cuenta', async ({ page, context }) => {
 
 test('transferencia: alias, monto y código; el comprador avisa y queda en revisión', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), [MESA4]);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), [MESA4]);
   await install(page, { persona: 'cliente', latency: 20 });
   let reported: string | null = null;
   let sent: Record<string, unknown> = {};
@@ -164,8 +164,8 @@ test('pago: si MP cobró y no hubo cupo, avisa que se devuelve y no manda a paga
 test('checkout con link de pública: la pública queda fija pero se puede sumar un cupón', async ({ page, context }) => {
   await login(context, 'cliente');
   await context.addInitScript(([id]) => {
-    sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 }));
-    localStorage.setItem('mc-ref', JSON.stringify({ slug: 'juana', at: Date.now() }));
+    sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 }));
+    localStorage.setItem(`mc-ref:${localStorage.getItem('mc-principal')}`, JSON.stringify({ slug: 'juana', at: Date.now() }));
   }, [ENTRADA]);
   await install(page, { persona: 'cliente', latency: 20 });
   await catalog(page);
@@ -179,7 +179,7 @@ test('checkout con link de pública: la pública queda fija pero se puede sumar 
 
 test('checkout: el cupón muestra el descuento y el total real antes de pagar', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => { sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })); }, [ENTRADA]);
+  await context.addInitScript(([id]) => { sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })); }, [ENTRADA]);
   await install(page, { persona: 'cliente', latency: 20 });
   await catalog(page);
   await page.route(/rpc\/coupon_preview/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, code: 'MALA10', discount: 3900 }) }));

@@ -7,7 +7,7 @@ const cors = { 'access-control-allow-origin': '*' };
 // Volvió de Mercado Pago con "atrás" sin pagar: su compra anterior sigue reservada y tiene que poder seguir pagando o cancelarla.
 test('checkout: una compra de Mercado Pago sin terminar se puede retomar o cancelar', async ({ page, context }) => {
   await login(context, 'cliente');
-  await context.addInitScript(([id]) => sessionStorage.setItem('mc-cart', JSON.stringify({ [id]: 1 })), ['t-ent']);
+  await context.addInitScript(([id]) => sessionStorage.setItem(`mc-cart:${localStorage.getItem('mc-principal')}`, JSON.stringify({ [id]: 1 })), ['t-ent']);
   await install(page, { persona: 'cliente', latency: 0 });
   await realCatalog(page);
   const pending = { id: 'cccccccc-0000-0000-0000-0000000000a1', event_id: EVENT_ID, buyer_id: USERS.cliente.id, buyer_name: 'Lucía', buyer_dni: '40123456', buyer_email: 'lucia@example.com', channel: 'online', status: 'pendiente', subtotal: 20000, fees: 0, total: 20000, pay_method: 'mp', mp_preference_id: 'pref-123', reserved_until: new Date(Date.now() + 600e3).toISOString(), created_by: USERS.cliente.id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };

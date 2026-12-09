@@ -2,11 +2,12 @@
  * Carrito y atribución de pública. Viven en el navegador del comprador.
  * La atribución dura 7 días y gana el último link usado (plan 14 · §4.1).
  */
-import { activeEventId, realEventId } from '@/config/supabase';
+import { activeEventId } from '@/config/supabase';
 import { FECHA_PATH } from '@/lib/domain/boot';
 
-// Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra (la principal conserva el nombre de siempre).
-const PER_EVENT = activeEventId === realEventId ? '' : `:${activeEventId}`;
+// Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra. Siempre con el id de la fecha
+// (la principal cambia con el tiempo: un carrito sin id podía terminar leyéndose en otra fecha).
+const PER_EVENT = activeEventId ? `:${activeEventId}` : '';
 const CART_KEY = `mc-cart${PER_EVENT}`;
 const REF_KEY = `mc-ref${PER_EVENT}`;
 const REF_DAYS = 7;

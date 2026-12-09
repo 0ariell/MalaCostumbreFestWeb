@@ -83,12 +83,12 @@ describe('carrito entre pestañas', () => {
     vi.stubGlobal('sessionStorage', store());
     const first = await import('./cart');
     first.setCart({ entrada: 1 });
-    shared.entries.set('mc-cart-shared', JSON.stringify({ cart: { entrada: 1 }, at: Date.now() - 25 * 3600e3 }));
+    shared.entries.set('mc-cart-shared:e0000000-0000-4000-8000-000000000001', JSON.stringify({ cart: { entrada: 1 }, at: Date.now() - 25 * 3600e3 }));
     vi.resetModules(); vi.stubGlobal('sessionStorage', store());
     expect((await import('./cart')).getCart()).toEqual({});
     vi.resetModules(); vi.stubGlobal('sessionStorage', store());
     const again = await import('./cart');
     again.setCart({ entrada: 3 }); again.clearCart();
-    expect(shared.entries.has('mc-cart-shared')).toBe(false);
+    expect(shared.entries.has('mc-cart-shared:e0000000-0000-4000-8000-000000000001')).toBe(false);
   });
 });

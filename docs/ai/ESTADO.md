@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-08 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-09 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -77,6 +77,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F6.1 (08/12) Fecha por link: `/fecha/27-11` y `/e/<nombre>` los sirve el Worker sin redirigir, con la fecha ya
   resuelta en la página; una fecha terminada lleva a la portada. `public_home` acepta el nombre (en producción).
   Probar en la web publicada: `/fecha/<día>` y `/e/<nombre>` de la próxima fecha a la venta.
+- [x] F6.2 (09/12) Sin fecha fija en el código: `principal_event()` en la base (próxima a la venta en la web; si no,
+  la última pública; nunca prueba, oculta ni borrada). La web la recuerda; Fechas ya no frena borrar Sucht por ser
+  "principal"; mails y prueba sin id fijo; carrito por fecha. Queda (F6.3): `EVENT_CONTENT` (edad) y mapas `legacy_*`.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -94,7 +97,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - `D:/MalaCostumbre/wt-f1` (rama `0ariell/f1-control`): fase F1.
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
 - PR #154 (ya traído a `main`, falta cerrarlo) y PR #171 (`fix/privacidad-publicas`, desde el 16/11): ver F1.1.
-- Ayudantes de Claude: ninguno corriendo.
 
 ## Herramientas
 - **Pruebas de base en Windows:** PostgreSQL 18 portátil en `%LOCALAPPDATA%\mc-tools\pg\pgsql\bin`;
@@ -112,6 +114,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 hecha, sigue F6.2. F4.1 espera F1.4 (Cloudflare: "/" sale de
+orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1 y F6.2 hechas, sigue F6.3 (planos de lugar). F4.1 espera F1.4 (Cloudflare: "/" sale de
 la caché antes del Worker; sin eso la pantalla de espera no se aplicaría). Después, F3 (pagos) en cuanto el dueño copie
 la clave del webhook; mientras, F4 (web rápida) según el plan (va en paralelo con F2/F3).

@@ -53,7 +53,7 @@ const withMarquee = props.marquee && marqueeGenres.length > 0;
     const home = !!document.querySelector('meta[data-home="true"]');
     const editor = isEditorPreview();
     if (!editor && !home) startTracking();
-    const show = (p: Published | null) => { void loadFull().then((m) => m.applyLook(m.lookFrom(p, activeEventId))); };
+    const show = (p: Published | null) => { void loadFull().then((m) => m.applyLook(m.lookFrom(p))); };
     const cached = cachedPublished(activeEventId);
     if (!home && !isEmptyPub(cached)) show(cached);
     // Se baja lo que hace falta solo si hay algo publicado (o había, para volver a la web de siempre).

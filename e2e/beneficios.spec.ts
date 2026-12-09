@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
+import { EVENT_ID } from './fixtures/ids';
 
 const cors = { 'access-control-allow-origin': '*' };
 const json = (b: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(b) });
@@ -70,8 +71,8 @@ test('dueño: el mensaje va adelante del link; copiando varios, uno por párrafo
   await install(page, { persona: 'owner', latency: 0 });
   let body: Record<string, unknown> = {};
   const now = new Date().toISOString();
-  const link = (id: string, token: string) => ({ id, benefit_id: 'b1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', token, claimed_by: null, claimed_at: null, redeemed_at: null, revoked: false, created_at: now });
-  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([{ id: 'b1', event_id: 'd7138412-78d0-4091-831a-7864c674dc00', title: 'Sorteo IG', kind: 'entrada', quantity: 1, note: 'Felicitaciones, este es el QR que ganaste', created_at: now, ticket_types: { name: 'FREE PASS' }, benefit_links: [link('l1', 'aaa111'), link('l2', 'bbb222')] }])));
+  const link = (id: string, token: string) => ({ id, benefit_id: 'b1', event_id: EVENT_ID, token, claimed_by: null, claimed_at: null, redeemed_at: null, revoked: false, created_at: now });
+  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([{ id: 'b1', event_id: EVENT_ID, title: 'Sorteo IG', kind: 'entrada', quantity: 1, note: 'Felicitaciones, este es el QR que ganaste', created_at: now, ticket_types: { name: 'FREE PASS' }, benefit_links: [link('l1', 'aaa111'), link('l2', 'bbb222')] }])));
   await page.route(/rpc\/create_benefit/, (r) => { body = JSON.parse(r.request().postData() || '{}'); return r.fulfill(json(['ccc333'])); });
   await page.goto('/panel/beneficios');
   // Crear uno con mensaje: se copia "Mensaje: link".
