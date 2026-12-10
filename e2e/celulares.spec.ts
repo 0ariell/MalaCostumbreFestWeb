@@ -36,6 +36,9 @@ test('Celulares: avisa lo grave primero y separa los de otras noches', async ({ 
   await expect(rows.nth(2)).toContainText('4G');
   await expect(page.getByText('Celulares de otras noches (1)')).toBeVisible();
   await page.screenshot({ path: 'test-results/celulares-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(rows).toHaveCount(3);
+  await page.screenshot({ path: 'test-results/celulares-desktop.png', fullPage: true });
 });
 
 test('Celulares: vacío y error dicen qué pasa', async ({ page, context }) => {
@@ -50,6 +53,8 @@ test('Celulares: vacío y error dicen qué pasa', async ({ page, context }) => {
   await mock(page, 'error');
   await page.goto('/panel/celulares');
   await expect(page.getByText('No pudimos consultar los celulares.')).toBeVisible();
+  await expect(page.getByText('Revisá la conexión y probá de nuevo.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
 });
 
 test('Operación resume los celulares y lleva al tablero', async ({ page, context }) => {
@@ -60,6 +65,17 @@ test('Operación resume los celulares y lleva al tablero', async ({ page, contex
     event: { name: 'Mala Costumbre', status: 'en_venta', starts_at: '2026-11-21T02:00:00.000Z' }, incidents: [], reminders: [], active_non_owner_accesses: 0, pending_invitations: 0 }) }));
   await page.goto('/panel/operacion');
   await expect(page.getByText('Un celular necesita atención · 3 sin subir.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/operacion-celulares.png', fullPage: true });
   await page.getByRole('link', { name: 'Ver celulares' }).click();
   await expect(page).toHaveURL(/\/panel\/celulares$/);
+});
+
+test('Operación: si no se pueden consultar los celulares, lo dice', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 10 });
+  await mock(page, 'error');
+  await page.route(/rpc\/owner_operations$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    event: { name: 'Mala Costumbre', status: 'en_venta', starts_at: '2026-11-21T02:00:00.000Z' }, incidents: [], reminders: [], active_non_owner_accesses: 0, pending_invitations: 0 }) }));
+  await page.goto('/panel/operacion');
+  await expect(page.getByText('No pudimos consultar los celulares.')).toBeVisible();
 });

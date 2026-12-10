@@ -85,6 +85,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   En producción (2 migraciones), revisión en 3 rondas. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
 - [x] F7.1 (10/12) Cola sin señal en IndexedDB (detalle en HISTORIAL); revertir la web solo sin nada por subir.
 - [x] F7.2 (10/12) QR firmados `MC2` (Ed25519); interruptor por fecha en Datos del evento (omisión: nuevos y viejos). Ver HISTORIAL.
+- [x] F7.3 (10/12) Tablero **Celulares** (La noche): batería, señal, pendientes, todo subido, lista; en producción.
 - [x] F6.4 (10/12) Lugares guardados, en producción (detalle en HISTORIAL). F6.5 no va (D8 = no).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
@@ -115,5 +116,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
-D8 = no por ahora). F7.1 y F7.2 hechas; sigue **F7.3** (tablero de celulares de puerta y barra). F4.1 destrabada
+D8 = no por ahora). F7.1 a F7.3 hechas; sigue **F7.4** (ensayo de carga en la fecha de prueba). F4.1 destrabada
 (Cloudflare resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.

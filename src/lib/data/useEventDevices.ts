@@ -11,7 +11,7 @@ export function useEventDevices(everyMs = 15_000) {
   const [now, setNow] = useState(() => Date.now());
   const load = useCallback(async () => {
     try { setDevices(await listEventDevices()); setError(''); }
-    catch (e) { setError((e as Error).message || 'No pudimos consultar los celulares.'); }
+    catch (e) { setError((e as Error).message || 'Revisá la conexión y probá de nuevo.'); }
     finally { setNow(Date.now()); }
   }, []);
   useEffect(() => {

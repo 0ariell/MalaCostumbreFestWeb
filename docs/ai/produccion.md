@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-10 (F7.3): `20261211120000_estado_celulares` (columnas `battery`, `charging`, `net`, `synced_at`, `list_at` en
+  `private.event_devices`; `report_event_device` acepta `p_status` opcional; `owner_event_devices` devuelve esas
+  columnas) + web: pantalla Panel → La noche → Celulares y resumen en Operación. Permisos verificados: anónimo sin acceso.
+  Riesgo: bajo (si falla el reporte, puerta y barra siguen igual; la web vieja llama sin `p_status`). Volver atrás: fila
+  F7.3 de volver-atras.md (encabezado de la migración y `git revert`).
 - 2026-12-10 (F7.2): `20261211100000_qr_firmados` + Edge Function nueva `qr-firmar` + `enviar-mails` (firma antes de
   mandar). QR firmados `MC2` (Ed25519): tablas privadas `qr_signing`, `qr_signatures`, `qr_state`; funciones nuevas
   `door_list_v3`, `door_qr_config`, `owner_set_qr_mode` (con sesión) y `qr_worker_*` (solo servidor); redefinidas

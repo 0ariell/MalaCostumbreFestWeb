@@ -4,7 +4,7 @@ import { realCatalog } from '../fixtures/catalog';
 // Recorrido visual del panel y las apps de staff (no es una prueba): TOUR=1 OUT=/carpeta npx playwright test e2e/tour/panel
 const OUT = process.env.OUT || '/tmp/claude-0/tour-panel';
 const VP = [{ n: 'm', w: 390, h: 844 }, { n: 'd', w: 1440, h: 900 }];
-const PAGES = ['', 'ventas', 'publicas', 'beneficios', 'compradores', 'estado', 'entradas', 'barra', 'evento', 'usuarios', 'operacion', 'blacklist', 'auditoria', 'bandeja'];
+const PAGES = ['', 'ventas', 'publicas', 'beneficios', 'compradores', 'estado', 'entradas', 'barra', 'evento', 'usuarios', 'operacion', 'celulares', 'blacklist', 'auditoria', 'bandeja'];
 test.skip(!process.env.TOUR, 'solo con TOUR=1');
 for (const vp of VP) {
   for (const p of PAGES) {

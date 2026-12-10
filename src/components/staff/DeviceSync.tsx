@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { reportDevice, type DeviceArea } from '@/lib/data/supabase/eventDevices';
 import { toast } from '@/components/ui/toast';
-import { deviceStatus } from '@/lib/door/deviceStatus';
+import { reportWithStatus } from '@/lib/door/deviceStatus';
 
 function getDevice() {
   const generated = crypto.randomUUID();
@@ -24,8 +24,7 @@ export function DeviceSync({ area, station, device, pending, online, operator, l
   useEffect(() => {
     if (!online || !operator || !station) return;
     // Cada reporte lleva batería, señal y lista (F7.3); si leerlas falla, se reporta igual sin ellas.
-    const report = () => { void deviceStatus(listAt).catch(() => undefined)
-      .then((status) => reportDevice(area, station, id, pending, false, status)).catch(() => undefined); };
+    const report = () => { void reportWithStatus((status) => reportDevice(area, station, id, pending, false, status), listAt).catch(() => undefined); };
     const start = window.setTimeout(report, 800);
     const heartbeat = window.setInterval(report, 60_000);
     return () => { window.clearTimeout(start); window.clearInterval(heartbeat); };
@@ -35,7 +34,7 @@ export function DeviceSync({ area, station, device, pending, online, operator, l
   return <button type="button" className="min-h-11 w-full px-3 text-left disabled:opacity-50" disabled={!online || pending > 0 || busy} onClick={async () => {
     setBusy(true);
     try {
-      await reportDevice(area, station, id, 0, true, await deviceStatus(listAt).catch(() => undefined));
+      await reportWithStatus((status) => reportDevice(area, station, id, 0, true, status), listAt);
       toast('Confirmaste el estado de la cola al equipo.', 'ok');
     } catch { toast('No se pudo confirmar. Revisá la conexión.', 'bad'); }
     finally { setBusy(false); }

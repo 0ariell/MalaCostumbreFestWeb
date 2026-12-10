@@ -3,6 +3,16 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · F7.3 Tablero de celulares
+- [x] `20261211120000_estado_celulares`: cada celular de puerta y barra reporta cada minuto (y al cambiar lo pendiente)
+  batería y carga (Android; iPhone no la da), tipo de señal y, en la puerta, cuándo bajó la lista
+  (`src/lib/door/deviceStatus.ts`); la base guarda "todo subido" (último reporte sin pendientes). Reglas en
+  `src/lib/domain/devices.ts`: rojo si tiene pendientes y no da noticias, o si con señal no suben en 5 min, o batería
+  ≤ 10 %; ámbar con batería ≤ 20 %, lista de más de 6 h o callado sin pendientes. Panel → La noche → **Celulares**
+  (cada 15 s, lo grave primero, los de otras noches aparte); Operación muestra el resumen. Pruebas: `99zz_zcelulares.sql`,
+  `devices.test.ts`, `deviceStatus.test.ts`, `e2e/celulares.spec.ts`. Revisión 1.ª ronda: pruebas y guías bloqueó por
+  registros sin anotar, recorrido de capturas y una prueba del reporte con estado; corregido.
+
 ## 2026-12-10 · F7.2 QR firmados
 - [x] `20261211100000_qr_firmados`: QR nuevo `MC2.<entrada>.<generación>.<firma Ed25519>`; clave privada en
   `private.qr_signing` (solo `service_role`), firmas guardadas en `private.qr_signatures`; la generación cambia al

@@ -19,9 +19,11 @@ test('operación reúne incidentes, recordatorios y exige la frase para cerrar',
   await install(page, { persona: 'owner', latency: 10 });
   await page.route(/rpc\/owner_operations$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) }));
   await page.route(/rpc\/owner_close_event$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ accesses_revoked: 6, invitations_revoked: 2, reminders_cancelled: 1 }) }));
+  await page.route(/rpc\/owner_event_devices$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.goto('/panel/operacion');
 
   await expect(page.getByRole('heading', { name: 'Operación' })).toBeVisible();
+  await expect(page.getByText('Ningún celular conectado esta noche.')).toBeVisible();
   await expect(page.getByText('Correo que no salió')).toBeVisible();
   await expect(page.getByText('Confirmar personal de puerta')).toBeVisible();
   await expect(page.getByText('6 invitaciones pendientes')).toHaveCount(0);

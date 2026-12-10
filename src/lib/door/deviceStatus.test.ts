@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { deviceStatus, netLabel, resetDeviceStatus } from './deviceStatus';
+import { deviceStatus, netLabel, reportWithStatus, resetDeviceStatus } from './deviceStatus';
 
 afterEach(resetDeviceStatus);
 
@@ -20,5 +20,23 @@ describe('estado del celular que se reporta', () => {
     expect(netLabel({ type: 'cellular', effectiveType: '3g' })).toBe('3g');
     expect(netLabel({ effectiveType: '<x>' })).toBeUndefined();
     expect(netLabel(undefined)).toBeUndefined();
+  });
+});
+
+describe('reporte con estado', () => {
+  it('manda el estado que hay', async () => {
+    const sent: unknown[] = [];
+    const nav = { getBattery: async () => ({ level: 0.5, charging: false }), connection: { type: 'wifi' } } as unknown as Navigator;
+    await reportWithStatus(async (s) => { sent.push(s); }, 99, nav);
+    expect(sent).toEqual([{ list_at: 99, battery: 50, charging: false, net: 'wifi' }]);
+  });
+  it('si leer el estado explota, reporta igual sin estado', async () => {
+    const sent: unknown[] = [];
+    const nav = { get connection() { throw new Error('roto'); } } as unknown as Navigator;
+    await reportWithStatus(async (s) => { sent.push(s); }, undefined, nav);
+    expect(sent).toEqual([undefined]);
+  });
+  it('si el envío falla, el error sube (el latido lo ignora, "Confirmar cola" avisa)', async () => {
+    await expect(reportWithStatus(async () => { throw new Error('sin señal'); }, undefined, {} as Navigator)).rejects.toThrow('sin señal');
   });
 });

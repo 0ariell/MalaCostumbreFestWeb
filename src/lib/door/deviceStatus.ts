@@ -37,5 +37,15 @@ export async function deviceStatus(listAt?: number, nav: Navigator | undefined =
   return out;
 }
 
+/**
+ * Arma el estado y reporta. Si leer batería o señal falla, reporta igual sin estado: el latido (pendientes, "sigo
+ * conectado") nunca se pierde por un dato de más.
+ */
+export async function reportWithStatus(send: (status?: DeviceStatus) => Promise<void>, listAt?: number, nav?: Navigator): Promise<void> {
+  let status: DeviceStatus | undefined;
+  try { status = await deviceStatus(listAt, nav); } catch { status = undefined; }
+  await send(status);
+}
+
 /** Solo para pruebas: olvida la batería pedida. */
 export function resetDeviceStatus() { battery = null; }

@@ -21,16 +21,16 @@ export interface EventDevice {
   list_at?: string | null;
 }
 
-async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
+async function call(name: string, args: Record<string, unknown>, failed: string): Promise<unknown> {
   const r = await rpc(name, { p_event: activeEventId, ...args }, { timeoutMs: 5000 });
-  if (!r.ok) throw new Error(r.code === 'PGRST301' ? 'Sesión vencida' : 'No pudimos registrar el estado del dispositivo');
+  if (!r.ok) throw new Error(r.code === 'PGRST301' ? 'Tu sesión venció: volvé a entrar.' : failed);
   return r.value;
 }
 export async function reportDevice(area: DeviceArea, station: string, device: string, pending: number, confirm: boolean, status?: DeviceStatus) {
-  await call('report_event_device', { p_area: area, p_station: station, p_device: device, p_pending: pending, p_confirm: confirm, ...(status ? { p_status: status } : {}) });
+  await call('report_event_device', { p_area: area, p_station: station, p_device: device, p_pending: pending, p_confirm: confirm, ...(status ? { p_status: status } : {}) }, 'No pudimos registrar el estado del celular.');
 }
 export async function listEventDevices(): Promise<EventDevice[]> {
-  const rows = await call('owner_event_devices', {});
-  if (!Array.isArray(rows)) throw new Error('No pudimos consultar los dispositivos');
+  const rows = await call('owner_event_devices', {}, 'Revisá la conexión y probá de nuevo.');
+  if (!Array.isArray(rows)) throw new Error('Revisá la conexión y probá de nuevo.');
   return rows;
 }
