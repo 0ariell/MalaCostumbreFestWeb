@@ -13,7 +13,7 @@ import { Icon } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
 import { Scanner } from './Scanner';
 import { MENU_ITEM, StaffShell } from './StaffShell';
-import { useFullscreen, useWakeLock } from './appMode';
+import { useWakeLock } from './appMode';
 import { scanFeedback } from './feedback';
 import { CloseShift } from './bar/CloseShift';
 import { LeadBoard } from './bar/LeadBoard';
@@ -26,6 +26,7 @@ import { useBarLive } from './bar/useBarLive';
 import { isNewer, parsePair, peersLabel, type LiveSale } from '@/lib/door/barLive';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 import { stockLevel, stockText, type StockLeft } from '@/lib/domain/barControl';
+import { FullscreenItem, ReviewBanner } from './BarBits';
 
 /**
  * Barra simple (plan 14 · §8): tocar lo que se llevó → Efectivo o Transferencia → listo.
@@ -387,24 +388,5 @@ export default function BarApp() {
       {me?.lead && <LeadBoard open={boardOpen} onClose={() => setBoardOpen(false)} onChanged={() => void refresh()} />}
       <ReasonModal open={undoLast} onClose={() => setUndoLast(false)} title="¿Por qué la deshacés?" submitLabel="Deshacer venta" onSubmit={undo} />
     </StaffShell>
-  );
-}
-
-function FullscreenItem() {
-  const fs = useFullscreen();
-  if (fs.full || !fs.can) return null;
-  return <button type="button" className={MENU_ITEM} onClick={fs.enter}>Pantalla completa</button>;
-}
-
-function ReviewBanner({ count }: { count: number }) {
-  const items = bar.reviewItems();
-  return (
-    <div role="status" className="flex items-start justify-between gap-3 rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2.5 text-sm font-semibold text-warn-ink">
-      <span>
-        {count === 1 ? 'Quedó algo sin resolver' : `Quedaron ${count} cosas sin resolver`}: anotalo y avisale a un dueño.
-        {items.slice(-2).map((i) => <span key={i.ref} className="mt-1 block font-normal">{i.message}</span>)}
-      </span>
-      <button type="button" className="min-h-11 shrink-0 cursor-pointer px-2 underline underline-offset-4" onClick={() => bar.clearReview()}>Entendido</button>
-    </div>
   );
 }

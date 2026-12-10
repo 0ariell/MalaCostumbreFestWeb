@@ -3,9 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type L
 import { api, useSession } from '@/lib/data';
 import { useRefs, type Refs } from '@/lib/data/refs';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
-import { useBackToClose } from '@/lib/hooks/navigation';
 import { ErrorBoundary } from '@/lib/monitoring';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/primitives';
 import { Toaster } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/useConfirm';
@@ -13,7 +11,7 @@ import { leaveSafely } from '@/lib/door/logout';
 import { Star } from '@/components/ui/Star';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState } from '@/components/ui/LoadingState';
-import { canOpenPanel, featureOk, href, isGuestOnly, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem, type RoleMenu } from './nav';
+import { canOpenPanel, featureOk, href, isGuestOnly, menusByRole, NAV, staffTabsFor, tabsFor, visibleFor, type NavItem } from './nav';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { RoleMenus } from './RoleMenus';
 import { PanelSearch } from './PanelSearch';
@@ -26,6 +24,8 @@ import { LiveBadge } from './LiveBadge';
 import { activeEventId, chooseEvent, hasChosenEvent, markEventChosen, sandboxEventId } from '@/config/supabase';
 import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 import { STATUS, EVENT_STATUS_KEY } from '@/lib/domain/status';
+import { MoreSheet } from './MoreSheet';
+import { NoAccess } from './NoAccess';
 
 /** Mientras llegan los datos básicos: el lugar de la fecha queda en blanco (load.ready decide qué se muestra). */
 const EMPTY_EVENT = { id: '', name: '', date: '', venue: '', status: 'borrador' } as unknown as Refs['event'];
@@ -155,30 +155,6 @@ function ChooserApp({ section }: { section: 'fechas' | 'nueva-fecha' }) {
   );
 }
 
-function NoAccess({ section }: { section: string }) {
-  const session = useSession();
-  const user = session.user;
-  // Lo más común: se registró con otro mail que el de la invitación, o le cancelaron la invitación.
-  return (
-    <div className="flex min-h-dvh items-center justify-center px-4">
-      <Card className="max-w-sm p-6 text-center">
-        <a href="/" className="display mb-4 inline-flex items-center gap-2 text-[13px]"><Star size={12} className="text-chrome" />{SITE_SEED.identity.name || 'Panel'}</a>
-        <h1 className="mb-2 text-xl font-bold">{user ? 'Este mail no tiene acceso al panel' : (SITE_SEED.identity.name ? `Panel de ${SITE_SEED.identity.name}` : 'Panel')}</h1>
-        {session.error ? <p className="mb-5 text-sm text-muted">{session.error}</p>
-          : user ? (
-            <div className="mb-5 flex flex-col gap-2 text-sm text-muted">
-              <p>Entraste como <b className="break-all text-ink">{user.email}</b>.</p>
-              <p>Si te invitaron, ingresá con el mismo mail al que te llegó la invitación. Si es este, pedile a quien te invitó que te la mande de nuevo: puede que la hayan cancelado.</p>
-            </div>
-          ) : <p className="mb-5 text-sm text-muted">Ingresá con el mail al que te llegó la invitación.</p>}
-        <div className="flex flex-col gap-2">
-          <LinkButton href={`/login?next=/panel${section ? '/' + section : ''}${user ? '&cambiar=1' : ''}`} variant="primary">{user ? 'Ingresar con otro mail' : 'Ingresar'}</LinkButton>
-          <LinkButton href={user ? '/mi-cuenta' : '/'} variant="ghost">{user ? 'Ir a mi cuenta' : 'Volver a la web'}</LinkButton>
-        </div>
-      </Card>
-    </div>
-  );
-}
 
 
 /**
@@ -400,51 +376,5 @@ function PanelShell({ section }: { section: string }) {
       {dialog}
       <Toaster />
     </div>
-  );
-}
-
-function MoreSheet({ open, onClose, groups, section, name, role, onLogout }: {
-  open: boolean; onClose: () => void; groups: RoleMenu[]; section: string; name: string; role: string;
-  onLogout: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useBackToClose(open, onClose);
-  // Al elegir una sección, la hoja se cierra (la navegación la hace el router del panel).
-  useEffect(() => { if (open) onClose(); }, [section]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  const link = 'flex items-center justify-between rounded-[var(--radius-ctl)] px-3 py-3 text-base hover:bg-surface-2 aria-[current=page]:text-chrome';
-  return (
-    <dialog
-      ref={ref}
-      aria-label="Menú"
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
-      className="panel-more-sheet mt-auto mb-0 w-full max-w-none rounded-t-[12px] border-t border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 sm:mx-auto sm:max-w-md"
-    >
-      <div className="max-h-[80dvh] overflow-y-auto px-3 pt-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
-        <div className="flex items-center justify-between px-3 pb-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-ctl)] bg-chrome text-sm font-bold text-on-chrome">{name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
-            <span className="min-w-0">
-              <p className="truncate font-semibold">{name}</p>
-              <p className="truncate text-xs text-muted">{role}</p>
-            </span>
-          </div>
-          <button onClick={onClose} className="cursor-pointer rounded-[var(--radius-ctl)] p-2 text-muted hover:bg-surface-2" aria-label="Cerrar"><Icon name="close" /></button>
-        </div>
-        <nav aria-label="Más secciones" className="border-t border-line pt-2">
-          <RoleMenus groups={groups} section={section} mobile />
-          <div className="my-2 border-t border-line" />
-          <a href="/mi-cuenta" className={link}><span className="flex items-center gap-3"><Icon name="qr" size={18} className="text-muted" />Mis entradas</span><Icon name="chevron" size={16} className="text-faint" /></a>
-          <a href="/" className={link}><span className="flex items-center gap-3"><Icon name="globe" size={18} className="text-muted" />Ver la web</span><Icon name="chevron" size={16} className="text-faint" /></a>
-          <button onClick={onLogout} className={`${link} w-full cursor-pointer text-muted`}>Salir</button>
-        </nav>
-      </div>
-    </dialog>
   );
 }
