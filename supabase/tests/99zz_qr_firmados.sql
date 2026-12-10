@@ -111,6 +111,17 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select owner_set_qr_mode(:'ev', 'ambos');
 reset role;
 
+\echo 'QR6b. La fecha de prueba abierta firma sus QR aunque ya haya pasado; la de una fecha vieja, no'
+update events set starts_at = now() - interval '30 days', ends_at = now() - interval '29 days' where id = :'ev';
+set role service_role;
+select pg_temp.check(not exists (select 1 from qr_worker_pending(2000) p join tickets t on t.id = p.ticket_id where t.event_id = :'ev'), 'fecha vieja: no se firma');
+reset role;
+update events set is_sandbox = true, sandbox_closed_at = null where id = :'ev';
+set role service_role;
+select pg_temp.check(exists (select 1 from qr_worker_pending(2000) p join tickets t on t.id = p.ticket_id where t.event_id = :'ev'), 'prueba abierta: se firma');
+reset role;
+update events set is_sandbox = false where id = :'ev';
+
 \echo 'QR7. Las tablas de firma no se leen desde la web'
 set role authenticated;
 select pg_temp.check(pg_temp.err('select * from private.qr_signing') like '%permission denied%', 'clave privada protegida');
