@@ -5,10 +5,11 @@
  *    (misma regla, ver offline.ts) y el ingreso queda en una cola en el celular.
  *  - La cola se sube sola al volver la señal (door_sync, sin duplicar). Si la misma entrada había
  *    entrado por otra puerta mientras no había señal, se avisa como "duplicado para revisar".
- * Todo queda guardado en el celular: recargar la página o quedarse sin batería no pierde ingresos.
+ * Todo queda guardado en el celular (IndexedDB, ver durable.ts): recargar la página o quedarse sin batería no pierde ingresos.
  */
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
+import { durable } from './durable';
 import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
 
 const KEY = 'mc-door-v1';
@@ -44,7 +45,7 @@ function parseSaved(raw: string | null, userId?: string): Saved | null {
   } catch { return null; }
 }
 function readSaved(key: string, userId?: string): Saved | null {
-  try { return parseSaved(localStorage.getItem(key), userId); } catch { return null; }
+  try { return parseSaved(durable.get(key), userId); } catch { return null; }
 }
 function mergeSaved(target: Saved, legacy: Saved, userId: string): Saved {
   const queue = [...target.queue];
@@ -71,13 +72,13 @@ function migrateLegacy(userId: string, targetKey: string): Saved | null {
   const legacy = readSaved(KEY);
   if (!legacy || (legacy.userId && legacy.userId !== userId)) return target;
   try {
-    const claimedBy = localStorage.getItem(MIGRATION_KEY);
+    const claimedBy = durable.get(MIGRATION_KEY);
     if (claimedBy && claimedBy !== targetKey) return target;
-    if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
+    if (!claimedBy) durable.set(MIGRATION_KEY, targetKey);
     const migrated = target ? mergeSaved(target, legacy, userId) : { ...legacy, userId };
-    localStorage.setItem(targetKey, JSON.stringify(migrated));
+    durable.set(targetKey, JSON.stringify(migrated));
     try {
-      localStorage.removeItem(KEY);
+      durable.remove(KEY);
       if (legacy.device) localStorage.setItem(DEVICE_KEY, legacy.device);
     } catch { /* se vuelve a fusionar sin duplicar al próximo inicio */ }
     return migrated;
@@ -94,7 +95,7 @@ function publish() {
 }
 function save(saved = state, key = scopeKey, notify = true): boolean {
   if (!key || !saved.userId) { if (notify) publish(); return false; }
-  try { localStorage.setItem(key, JSON.stringify(saved)); }
+  try { durable.set(key, JSON.stringify(saved)); }
   catch { publish(); return false; }
   if (notify) publish();
   return true;
@@ -105,6 +106,26 @@ function cloneState(): Saved {
 function restore(previous: Saved) { state = previous; publish(); }
 let snapshot: Saved = { ...state };
 let syncing = false;
+// Si la grabación en el celular falla después (sin espacio), la pantalla lo muestra.
+durable.subscribe(() => listeners.forEach((fn) => fn()));
+// Se empieza a cargar lo guardado apenas se abre la app, antes de que se vincule la cuenta.
+if (typeof window !== 'undefined') void durable.ready();
+/** Cuenta a vincular cuando termine de cargar lo guardado (undefined: ninguna pendiente). */
+let pendingBind: string | null | undefined;
+/** ¿Lo último que se guardó quedó grabado de verdad? (con IndexedDB la grabación termina un instante después) */
+/** Los ingresos sin señal se graban de a uno: si el celular se llena, deshacer uno no se lleva puesto al otro. */
+let offlineChain: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  const run = offlineChain.then(fn, fn);
+  offlineChain = run.catch(() => undefined);
+  return run;
+}
+async function stored(key = scopeKey): Promise<boolean> {
+  await durable.flush();
+  return !key || !durable.failed(key);
+}
+/** Se cumple cuando la cuenta pedida ya quedó vinculada: bajar la lista, escanear y subir esperan esto. */
+let bound: Promise<void> = Promise.resolve();
 
 async function rpc<T>(fn: string, body: unknown, timeout = 15000, expectedUserId = state.userId): Promise<T> {
   if (!expectedUserId || authStore.snapshot()?.id !== expectedUserId) throw Object.assign(new Error('Sin sesión'), { kind: 'auth' });
@@ -158,8 +179,15 @@ function fromServer(r: Record<string, any>, ticketId?: string): DoorVerdict {
 export const door = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   get: () => snapshot,
-  problem: () => syncProblem,
+  problem: () => syncProblem || durable.problem(),
   bindUser(userId: string | null) {
+    // Antes de tener lo guardado no se lee ni se escribe nada: se vincula apenas esté (la última cuenta pedida gana).
+    if (!durable.isReady()) {
+      const first = pendingBind === undefined;
+      pendingBind = userId;
+      if (first) bound = durable.ready().then(() => { const next = pendingBind ?? null; pendingBind = undefined; door.bindUser(next); });
+      return;
+    }
     if (!userId) {
       scopeKey = null;
       state = fresh();
@@ -170,7 +198,10 @@ export const door = {
     const nextKey = userKey(userId);
     scopeKey = nextKey;
     state = migrateLegacy(userId, nextKey) ?? readSaved(nextKey, userId) ?? fresh(userId);
-    save();
+    // Lo que quedó en localStorage para esta cuenta con la clave ya en IndexedDB se fusiona sin duplicar.
+    const left = parseSaved(durable.leftover(nextKey), userId);
+    if (left) state = mergeSaved(state, left, userId);
+    if (save() && left) durable.dropLeftover(nextKey);
   },
   setGate(gate: string) {
     const previous = state.gate;
@@ -181,6 +212,7 @@ export const door = {
 
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
   async download(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+    await bound;
     const seen = new Map<string, string>();
     usedDuringDownload = seen;
     try {
@@ -196,8 +228,8 @@ export const door = {
         passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null, balanceDue: Number(r.balance_due ?? 0),
       }));
       state.savedAt = Date.now();
-      if (!save()) {
-        restore(previous);
+      if (!save() || !(await stored())) {
+        restore(previous); save();
         return { ok: false, error: 'El celular no tiene espacio para guardar la lista. Liberá espacio del navegador y probá de nuevo.' };
       }
       return { ok: true, count: rows.length };
@@ -208,6 +240,7 @@ export const door = {
 
   /** Escaneo: primero la base; si no hay señal, la lista del celular. */
   async scan(raw: string): Promise<DoorVerdict> {
+    await bound;
     const ticketId = raw.split('.')[1];
     if ((typeof navigator === 'undefined' || navigator.onLine !== false) && Date.now() >= offlineUntil) {
       try {
@@ -221,7 +254,7 @@ export const door = {
         offlineUntil = Date.now() + OFFLINE_HOLD_MS;
       }
     }
-    return this.recordOffline(await checkOffline(raw, index));
+    return this.recordOfflineSaved(await checkOffline(raw, index));
   },
 
   /** Grupo de la lista del celular (para la búsqueda por DNI del titular). */
@@ -229,6 +262,7 @@ export const door = {
 
   /** Grupo: hacer entrar a `count` personas (después de escanear el QR del titular o buscarlo). */
   async enterGroup(passId: string, count: number): Promise<DoorVerdict> {
+    await bound;
     const lead = index.get(passId);
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       try {
@@ -250,24 +284,27 @@ export const door = {
     }
     // Sin señal: se marcan en el celular y se suben después (uno por persona).
     if (!lead) return { ok: false, reason: 'no_existe', offline: true };
-    const free = groupMembers(state.entries, passId).filter((e) => e.status === 'valida');
-    const first = admitOffline(free[0] ?? lead);
-    if (!first.ok) return first;
-    const k = Math.min(Math.max(count, 1), free.length);
-    const at = new Date().toISOString();
-    const previous = cloneState();
-    for (const m of free.slice(0, k)) { state.queue.push({ ticket_id: m.ticketId, at, gate: state.gate }); markUsed(m.ticketId, at); }
-    if (!save()) {
-      restore(previous);
-      return { ok: false, reason: 'almacenamiento', name: lead.holderName, dni: lead.holderDni, offline: true };
-    }
-    void this.sync();
-    const g = groupInfo(state.entries, passId);
-    return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, balanceDue: lead.balanceDue, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
+    return oneAtATime(async (): Promise<DoorVerdict> => {
+      const free = groupMembers(state.entries, passId).filter((e) => e.status === 'valida');
+      const first = admitOffline(free[0] ?? lead);
+      if (!first.ok) return first;
+      const k = Math.min(Math.max(count, 1), free.length);
+      const at = new Date().toISOString();
+      const previous = cloneState();
+      for (const m of free.slice(0, k)) { state.queue.push({ ticket_id: m.ticketId, at, gate: state.gate }); markUsed(m.ticketId, at); }
+      if (!save() || !(await stored())) {
+        restore(previous); save();
+        return { ok: false, reason: 'almacenamiento', name: lead.holderName, dni: lead.holderDni, offline: true };
+      }
+      void this.sync();
+      const g = groupInfo(state.entries, passId);
+      return { ok: true, ticketId: passId, name: lead.holderName, dni: lead.holderDni, typeName: lead.typeName, vip: lead.vip, balanceDue: lead.balanceDue, fijo: false, offline: true, manual: true, group: { ...g, pending: false, admitted: k } };
+    });
   },
 
   /** Ingreso manual desde la búsqueda (QR ilegible o celular sin batería): controlar el DNI físico. */
   async admit(ticketId: string): Promise<DoorVerdict> {
+    await bound;
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       try {
         const r = await rpc<Record<string, any>>('door_admit', { p_ticket: ticketId, p_gate: state.gate, p_device: state.device }, ONLINE_TIMEOUT);
@@ -281,10 +318,25 @@ export const door = {
     const e = index.get(ticketId);
     if (!e) return { ok: false, reason: 'no_existe', offline: true };
     const v = admitOffline(e);
-    return this.recordOffline(v.ok ? { ...v, manual: true } : v);
+    return this.recordOfflineSaved(v.ok ? { ...v, manual: true } : v);
   },
 
-  recordOffline(v: DoorVerdict): DoorVerdict {
+  /** Como recordOffline, pero solo dice "pasa" cuando el ingreso quedó grabado en el celular. */
+  async recordOfflineSaved(v: DoorVerdict): Promise<DoorVerdict> {
+    if (!shouldRecordOffline(v)) return v;
+    return oneAtATime(async () => {
+      const previous = cloneState();
+      const out = this.recordOffline(v, false);
+      if (out.ok && !(await stored())) {
+        restore(previous); save();
+        return { ok: false, reason: 'almacenamiento', ticketId: v.ticketId, name: v.name, dni: v.dni, offline: true } as DoorVerdict;
+      }
+      if (out.ok) void this.sync(); // se sube recién cuando quedó grabado en el celular
+      return out;
+    });
+  },
+
+  recordOffline(v: DoorVerdict, upload = true): DoorVerdict {
     if (shouldRecordOffline(v)) {
       const previous = cloneState();
       const at = new Date().toISOString();
@@ -294,19 +346,29 @@ export const door = {
         restore(previous);
         return { ok: false, reason: 'almacenamiento', ticketId: v.ticketId, name: v.name, dni: v.dni, offline: true };
       }
-      void this.sync();
+      if (upload) void this.sync();
     }
     return v;
   },
 
   /** Sube los ingresos hechos sin señal. Devuelve cuántos subió. */
   async sync(): Promise<number> {
+    await bound;
     if (!state.userId || !scopeKey) return 0;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     if (!state.queue.length) return 0;
     if (syncing) return 0;
     syncing = true;
-    try { return await this.syncNow(); } finally { syncing = false; }
+    // De a tandas de 200, seguidas, hasta vaciar la cola (con 500 pendientes, antes tardaba 40 s más en subir todo).
+    try {
+      let total = 0;
+      for (let round = 0; round < 50; round++) {
+        const n = await this.syncNow();
+        total += n;
+        if (!n || !state.queue.length) break;
+      }
+      return total;
+    } finally { syncing = false; }
   },
   async syncNow(): Promise<number> {
     const expectedUserId = state.userId;

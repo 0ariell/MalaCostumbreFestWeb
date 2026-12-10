@@ -72,6 +72,7 @@ export default function BarApp() {
   const scannerDialog = useRef<HTMLDialogElement>(null);
   const pending = useSyncExternalStore(bar.subscribe, bar.pending, () => 0);
   const review = useSyncExternalStore(bar.subscribe, bar.reviewCount, () => 0);
+  const storageProblem = useSyncExternalStore(bar.subscribe, bar.storageProblem, () => '');
   const [online, setOnline] = useState(true);
   useWakeLock(true);
   useEffect(() => {
@@ -262,6 +263,7 @@ export default function BarApp() {
         {/* Carta: es lo único que se toca en cada venta, ocupa la pantalla */}
         <div className="flex flex-col gap-5">
           {review > 0 && <ReviewBanner count={review} />}
+          {storageProblem && <p role="alert" className="rounded-[var(--radius-ctl)] bg-bad/15 px-3 py-2.5 text-sm font-semibold text-bad-ink">{storageProblem}</p>}
           {!products.length && <EmptyState title="La carta está vacía">Un dueño la carga en Panel → Carta de la barra.</EmptyState>}
           {categories.map((c) => (
             <section key={c} aria-labelledby={`cat-${c}`}>

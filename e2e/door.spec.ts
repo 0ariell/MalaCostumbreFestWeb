@@ -1,6 +1,22 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import { install, login, USERS } from './mock';
 import { EVENT_ID } from './fixtures/ids';
+
+/** La cola de la puerta guardada en el celular (IndexedDB desde F7.1). */
+async function stored(page: Page, key: string): Promise<string | null> {
+  return page.evaluate((k) => new Promise<string | null>((resolve, reject) => {
+    const r = indexedDB.open('mc-staff', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const g = r.result.transaction('kv', 'readonly').objectStore('kv').get(k);
+      g.onsuccess = () => { r.result.close(); resolve((g.result as string | undefined) ?? null); };
+      g.onerror = () => reject(g.error);
+    };
+  }), key);
+}
+const doorKey = `mc-door-v1:${EVENT_ID}:${USERS.owner.id}`;
+const doorQueue = async (page: Page) => (JSON.parse((await stored(page, doorKey)) || '{"queue":[]}').queue as { ticket_id: string }[]);
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const T1 = 'dddddddd-0000-0000-0000-000000000001';
@@ -67,13 +83,13 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
 
   await page.reload();
   await expect(page.getByRole('heading', { name: /Ingresos \(según la lista/ })).toBeVisible();
-  const queued = await page.evaluate(([ev, id]) => JSON.parse(localStorage.getItem(`mc-door-v1:${ev}:${id}`) || '{}').queue.length, [EVENT_ID, USERS.owner.id]);
+  const queued = await doorQueue(page).then((q) => q.length);
   expect(queued).toBe(3);
 
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => calls.filter((c) => c === 'door_sync').length).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate(([ev, id]) => JSON.parse(localStorage.getItem(`mc-door-v1:${ev}:${id}`) || '{}').queue.length, [EVENT_ID, USERS.owner.id])).toBe(0);
+  await expect.poll(() => doorQueue(page).then((q) => q.length)).toBe(0);
 });
 
 test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {
@@ -91,4 +107,98 @@ test('escáner solo: abre a pantalla completa con lo justo', async ({ page, cont
   await exit.focus();
   await exit.press('Enter');
   await expect(page).toHaveURL(/\/staff\/puerta$/);
+});
+
+/** Lista de la puerta con muchas entradas (DNI 50000000 + n) y door_sync que anota todo lo que se sube. */
+async function bigDoor(page: Page, n: number, synced: string[]) {
+  await page.route(/rpc\/(door_list_v2|pass_check|pass_admit|door_sync|door_admit)/, async (route: Route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (fn === 'door_list_v2') return json(Array.from({ length: n }, (_, i) => ({
+      ticket_id: `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`, holder_name: `Persona ${i}`, holder_dni: String(50000000 + i),
+      type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null })));
+    if (fn === 'door_sync') {
+      const items = JSON.parse(route.request().postData() || '{}').p_items as { ticket_id: string }[];
+      synced.push(...items.map((x) => x.ticket_id));
+      return json({ ok: items.length, conflicts: [] });
+    }
+    return json({ ok: true, name: 'X', manual: true });
+  });
+}
+
+test('500 ingresos sin señal: quedan en el celular (IndexedDB), sobreviven a recargar y se suben todos una sola vez', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const N = 500;
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const synced: string[] = [];
+  await bigDoor(page, N, synced);
+  await page.goto('/staff/puerta');
+  await expect(page.getByText(`Lista con ${N} entradas`)).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  for (let i = 0; i < N; i++) {
+    await page.fill('#door-q', String(50000000 + i));
+    await page.getByRole('button', { name: 'Dar ingreso' }).click();
+    await expect(page.locator('#door-q')).toHaveValue(''); // el ingreso quedó grabado y la puerta está lista para el próximo
+    if ((i + 1) % 50 === 0) await expect(page.getByText(`${i + 1} por subir`)).toBeVisible();
+  }
+  await expect(page.getByText(`${N} por subir`)).toBeVisible();
+  // Buscada de nuevo sin señal: ya entró, no se le puede volver a dar ingreso.
+  await page.fill('#door-q', '50000007');
+  await expect(page.getByText('Persona 7')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dar ingreso' })).toHaveCount(0);
+  await expect.poll(async () => (await doorQueue(page)).length).toBe(N);
+  // Nada de esto quedó en localStorage (ahí el tope es de ~5 MB).
+  expect(await page.evaluate((k) => localStorage.getItem(k), doorKey)).toBeNull();
+
+  await page.reload();
+  await expect(page.getByText(`${N} por subir`)).toBeVisible();
+
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(async () => (await doorQueue(page)).length, { timeout: 30_000 }).toBe(0);
+  expect(synced).toHaveLength(N);
+  expect(new Set(synced).size).toBe(N);
+});
+
+test('lo que el celular tenía guardado en localStorage pasa solo a IndexedDB y se sube', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const synced: string[] = [];
+  await bigDoor(page, 3, synced);
+  const at = '2026-11-15T03:00:00.000Z';
+  const old = { eventId: EVENT_ID, userId: USERS.owner.id, savedAt: Date.now(), entries: [], conflicts: [], device: 'cel-viejo', gate: 'Puerta vieja',
+    queue: [{ ticket_id: 'aaaaaaaa-0000-0000-0000-000000000000', at, gate: 'Puerta vieja' }, { ticket_id: 'aaaaaaaa-0000-0000-0000-000000000001', at, gate: 'Puerta vieja' }] };
+  // Como lo dejó la versión anterior de la app: en localStorage, antes de abrir la puerta (una sola vez).
+  await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('sembrado')) { sessionStorage.setItem('sembrado', '1'); localStorage.setItem(k, v); } }, [doorKey, JSON.stringify(old)]);
+  await page.goto('/staff/puerta');
+  // Se suben solas (con señal) y ninguna se pierde ni se repite; ya no queda nada en localStorage.
+  await expect.poll(() => synced.length, { timeout: 30_000 }).toBe(2);
+  expect(new Set(synced)).toEqual(new Set(old.queue.map((q) => q.ticket_id)));
+  expect(await page.evaluate((k) => localStorage.getItem(k), doorKey)).toBeNull();
+  await expect.poll(async () => (await doorQueue(page)).length).toBe(0);
+});
+
+test('sin espacio en el celular: la puerta no da por bueno el ingreso y lo avisa en rojo', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 0 });
+  const synced: string[] = [];
+  await bigDoor(page, 3, synced);
+  await page.goto('/staff/puerta');
+  await expect(page.getByText('Lista con 3 entradas')).toBeVisible();
+  // El celular se llena: IndexedDB y localStorage rechazan todo lo de la puerta.
+  await page.evaluate(() => {
+    const full = () => { throw new DOMException('lleno', 'QuotaExceededError'); };
+    IDBObjectStore.prototype.put = full as never;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) { if (k.startsWith('mc-door-v1') || k.startsWith('mc-staff')) full(); return set.call(this, k, v); };
+  });
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.fill('#door-q', '50000001');
+  await page.getByRole('button', { name: 'Dar ingreso' }).click();
+  await expect(page.getByText(/no pudo guardar este ingreso/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'El celular no tiene espacio' })).toBeVisible();
+  await expect(page.getByText(/1 por subir/)).toHaveCount(0);
 });

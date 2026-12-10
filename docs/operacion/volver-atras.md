@@ -12,6 +12,7 @@ general por tipo de cambio. Ante la duda: primero frenar el daño (cerrar la ven
 | **Una tarea programada** | `select cron.unschedule('<nombre>')` (la lista: `select jobname, schedule from cron.job`). | 1 min |
 | **Una Edge Function** | Publicar la versión anterior del archivo (historia de git) con el mismo nombre. | 5 min |
 | **Un permiso revocado** | `grant execute on function <firma> to authenticated` (o `anon`). | 1 min |
+| **Dónde guardan puerta y barra lo de sin señal** (F7.1, IndexedDB) | Antes de revertir la web, que ningún celular de puerta o barra tenga "por subir" (con señal se suben solos): la versión anterior solo mira `localStorage` y no vería lo pendiente en IndexedDB. Si hay que revertir con cosas pendientes, publicar una versión puente que copie de IndexedDB (`mc-staff`) a `localStorage`. | 2–10 min |
 | **Un ajuste de una fecha** | Panel → la fecha → el mismo ajuste (todo lo del negocio se cambia desde el panel). | 1 min |
 | **La venta en problemas** | Panel → Inicio → cerrar la venta. La gente ve "Venta cerrada"; nada se pierde. | 10 s |
 

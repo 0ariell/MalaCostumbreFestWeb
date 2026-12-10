@@ -3,6 +3,21 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · F7.1 Cola sin señal en IndexedDB
+- [x] `src/lib/door/durable.ts`: lista de la puerta, ingresos y ventas sin señal en IndexedDB (lectura desde memoria,
+  grabación estricta); lo de `localStorage` se pasa solo y lo que choca se fusiona sin duplicar; sin IndexedDB sigue en
+  `localStorage`; si no abre en un celular que ya lo usaba, aviso y la caja no cierra. Ventas e ingresos sin señal se
+  confirman cuando quedaron grabados; aviso en rojo sin espacio (se apaga solo); borrados que fallan se repiten; varias
+  pestañas se avisan entre sí. Al volver la señal la puerta sube todo seguido. Pruebas: 16 en `durable.test.ts` y 3 e2e
+  nuevas (500 ingresos sin señal con recarga, paso desde `localStorage`, sin espacio). Revisión: la 1.ª ronda pidió
+  estos arreglos (seguridad y lógica en OK, pruebas bloqueó por la falta de anotación en producción); la 2.ª, todo OK, y
+  se cerraron igual sus observaciones medias (deshacer y limpiar la cola esperan la grabación; ingresos sin señal de a uno).
+
+## 2026-12-10 · F6.4 Lugares guardados
+- [x] Tabla `venues` (solo por funciones de dueño) con entradas, tandas, precios, cupos, topes por sector y plano.
+  "Guardar este lugar" en Datos del evento y "Lugar guardado" en Nueva fecha (la fecha nace con todo eso y el plano
+  apunta a sus mesas nuevas). Pruebas de base y 4 e2e; revisión en OK en la 1.ª ronda; en producción.
+
 ## 2026-12-05 · F5.1 Cliente de datos único
 - [x] F5.1 (05/12) Cliente de datos único `src/lib/data/client.ts` (`rpc`, `request`, `select` paginado; sesión, tiempo
   máximo, cancelación, reintento solo de lecturas, códigos `PGRST301`/`42501`/`SERVER`/`OFFLINE`/`ABORT`; 14 pruebas).

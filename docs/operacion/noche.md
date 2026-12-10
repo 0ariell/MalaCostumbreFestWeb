@@ -39,7 +39,9 @@
 
 - **Escáner:** apuntá al QR. Verde = pasa, rojo = no pasa (dice por qué). Si es un grupo, elegí cuántos entran. Para buscar por DNI: mantené apretado el botón de abajo.
 - **Barra:** tocá los productos → **Efectivo** o **Transferencia**. Si tiene consumición o beneficio: **Escanear QR del cliente** antes de cobrar. Te equivocaste: **Deshacer** (con motivo, hasta 5 minutos; después lo resuelve el encargado).
-- **Sin señal:** las dos siguen andando. Arriba dice "Sin señal · N por subir": se sube solo cuando vuelve.
+- **Sin señal:** las dos siguen andando. Arriba dice "Sin señal · N por subir": se sube solo cuando vuelve, todo seguido.
+  Lo pendiente queda guardado en el celular aunque se recargue o se apague. Si aparece en rojo "El celular no tiene espacio",
+  no cierres la pantalla, liberá espacio (fotos, apps) y avisá.
 
 ## 5. Al cerrar
 

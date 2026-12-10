@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-09 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-10 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -12,7 +12,7 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
 ### Hecho: F0 · Guías nuevas (PR #224, unido el 30/11)
 Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12.
 
-### Fase actual: F1 · Control y alarmas (lo que no depende del dueño)
+### Fases en marcha: F7 · Puerta y barra a prueba de noche (antes: F1 a F6; lo de F1 que depende del dueño, en Bloqueos)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
   PR #154 y #171: lo suyo ya está en `main`; quedan abiertos en GitHub (el dueño los deja así por ahora, 09/12).
@@ -83,9 +83,8 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   la web dibuja el plano con mesas vivas (`PlanMap`). Se borraron el mapa de Sucht y el de Vinicius en código.
   Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
   En producción (2 migraciones), revisión en 3 rondas. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
-- [x] F6.4 (10/12) Lugares guardados: "Guardar este lugar" en Datos del evento (entradas, tandas, precios, cupos, topes y
-  plano) y "Lugar guardado" en Nueva fecha (nace con todo eso y el plano apunta a sus mesas nuevas). Solo dueños. En
-  producción; revisión en OK en la 1.ª ronda. F6.5 no va (D8 = no por ahora).
+- [x] F7.1 (10/12) Cola sin señal en IndexedDB (detalle en HISTORIAL); revertir la web solo sin nada por subir.
+- [x] F6.4 (10/12) Lugares guardados, en producción (detalle en HISTORIAL). F6.5 no va (D8 = no).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -115,5 +114,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
-D8 = no por ahora). **Sigue F7** (puerta y barra a prueba de noche), empezando por F7.1. F4.1 destrabada (Cloudflare
+D8 = no por ahora). **Sigue F7.2** (QR firmados). F4.1 destrabada (Cloudflare
 resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.

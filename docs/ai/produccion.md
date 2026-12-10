@@ -5,6 +5,13 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-10 (F7.1, solo web): la puerta y la barra guardan la lista, los ingresos y las ventas sin señal en IndexedDB
+  (`src/lib/door/durable.ts`) en vez de `localStorage`; lo que cada celular tenía se pasa solo al abrir. Una venta o un
+  ingreso sin señal se confirma recién cuando quedó grabado; sin espacio, aviso en rojo; si IndexedDB no abre en un
+  celular que ya lo usaba, aviso y la caja no cierra. Al volver la señal la puerta sube todo seguido (de a 200).
+  Riesgo: medio (puerta y barra de noche; probado con 500 ingresos sin señal, recarga y subida sin repetir). Volver
+  atrás: seguir [volver-atras.md](../operacion/volver-atras.md) (fila F7.1): `git revert` solo con los celulares sin nada
+  por subir; si no, hay que escribir antes una versión puente. No hay cambios en la base.
 - 2026-12-10 (F6.4): `20261210120000_lugares`: tabla nueva `venues` (RLS sin políticas, sin acceso directo) y 4
   funciones solo para dueños: `owner_venues`, `owner_save_venue`, `owner_apply_venue` (solo en una fecha sin entradas:
   crea entradas y tandas sin ventas, topes por sector y el plano apuntando a las mesas nuevas) y `owner_delete_venue`

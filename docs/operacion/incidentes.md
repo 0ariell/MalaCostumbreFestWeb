@@ -37,7 +37,9 @@ Panel → Ventas → transferencias por confirmar. Nunca confirmar sin ver el di
 3. El QR siempre está en Mi cuenta: la persona puede entrar con su cuenta aunque el mail no llegue.
 
 ## Puerta o barra sin señal
-Siguen funcionando: validan con la lista bajada y suben la cola al volver la señal. Si un celular se quedó sin lista
+Siguen funcionando: validan con la lista bajada y suben la cola al volver la señal (de a 200, seguidas, hasta 10.000 por vez; lo que sobre, a los 20 s).
+Lo pendiente se guarda en el almacenamiento grande del navegador (IndexedDB, F7.1; si no abre, en el chico como antes):
+no se pierde al recargar. Si el celular avisa "no tiene espacio", liberar espacio sin cerrar la app. Si un celular se quedó sin lista
 (nunca la bajó), conectarlo a otra red un minuto. Detalle en [noche.md](noche.md).
 
 ## Incidentes anteriores

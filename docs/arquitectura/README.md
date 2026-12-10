@@ -40,7 +40,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 | Cliente de datos | `src/lib/data/client.ts` | Única puerta a Supabase: sesión, tiempo, errores con código, paginación (F5.1) |
 | Acciones | `src/lib/data/supabase/*.ts` | Una función por acción que llama a su RPC por el cliente de datos |
 | Reglas puras | `src/lib/domain/` | Tandas, permisos, estados, QR, reportes (con pruebas) |
-| Sin señal | `src/lib/door/` | Lista bajada al celular, cola de escaneos y cobros, sincronización cada 20 s |
+| Sin señal | `src/lib/door/` | Lista bajada al celular, cola de escaneos y cobros en IndexedDB (`durable.ts`, F7.1; si no abre, `localStorage`), sincronización cada 20 s y al volver la señal |
 | Tiempo real | `src/lib/realtime/` | Un canal por pestaña; avisa qué tabla cambió |
 | Plata de una compra | `public.refunds`, `order_money` (base) | Cada devolución o contracargo queda en `refunds` (lo anota un disparador al pasar a reembolsada, con quién, cómo y el número de MP); `order_money` da cobrado, devuelto y neto |
 | Errores | `src/lib/monitoring.tsx`, `src/lib/errorLog.ts` | Guarda errores en el navegador; manda a Sentry si hay DSN |

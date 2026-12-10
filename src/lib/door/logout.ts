@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { activeEventId } from '@/config/supabase';
+import { durable } from './durable';
 
 /** Ingresos de puerta y ventas de barra hechos sin señal que este celular todavía no subió, para esta persona. */
 export function pendingFor(userId: string): { ingresos: number; ventas: number } {
   const count = (key: string, pick: (v: unknown) => unknown) => {
-    try { const v = pick(JSON.parse(localStorage.getItem(key) || 'null')); return Array.isArray(v) ? v.length : 0; } catch { return 0; }
+    try { const v = pick(JSON.parse(durable.get(key) || 'null')); return Array.isArray(v) ? v.length : 0; } catch { return 0; }
   };
   return {
     ingresos: count(`mc-door-v1:${activeEventId}:${userId}`, (v) => (v as { queue?: unknown } | null)?.queue),
@@ -25,6 +26,8 @@ type Ask = { title: string; text: ReactNode; ok: string; danger?: boolean };
  * Devuelve true si se puede salir.
  */
 export async function leaveSafely(userId: string, confirm: (ask: Ask) => Promise<boolean>): Promise<boolean> {
+  // Lo pendiente puede estar en IndexedDB: hay que cargarlo antes de contar (desde el panel nadie lo cargó todavía).
+  await durable.ready();
   if (!pendingFor(userId).ingresos && !pendingFor(userId).ventas) return confirmOpenShift(userId, confirm);
   try {
     const [{ door }, { bar }] = await Promise.all([import('./door'), import('./bar')]);

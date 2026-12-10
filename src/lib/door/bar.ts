@@ -15,6 +15,7 @@ import { remoteStore } from '@/lib/data/supabase/store';
 import { money } from '@/lib/domain/money';
 import { parseStock, parseStockLeft, type StockKind, type StockLeft, type StockRow } from '@/lib/domain/barControl';
 import { fail, ok, type Result } from '@/lib/domain/types';
+import { durable } from './durable';
 
 export interface BarPerk { linkId: string; kind: 'producto' | 'descuento'; title: string; productId: string | null; productName: string | null; quantity: number; pct: number | null; amount: number | null; category: string | null }
 export interface BarClient { ticketId: string; name: string; type: string; seatRole: string | null; walletId: string | null; balance: number | null; initial: number | null; perks: BarPerk[]; dni?: string; fijo: boolean }
@@ -77,37 +78,53 @@ const isNetwork = (e: unknown) => e instanceof TypeError || (e as { kind?: strin
 
 function readQueue(key = boundQueueKey): Queued[] {
   if (!key) return [];
-  try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+  try { const value = JSON.parse(durable.get(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
 }
 function writeQueue(q: Queued[], key = boundQueueKey, notify = true): boolean {
   if (!key) return false;
-  try { localStorage.setItem(key, JSON.stringify(q)); }
+  try { durable.set(key, JSON.stringify(q)); }
   catch { listeners.forEach((fn) => fn()); return false; }
   if (notify && key === boundQueueKey) listeners.forEach((fn) => fn());
   return true;
 }
 function migrateLegacy(targetKey: string) {
   try {
-    const legacyRaw = localStorage.getItem(QUEUE_KEY);
+    const legacyRaw = durable.get(QUEUE_KEY);
     if (!legacyRaw) return;
     const legacy = JSON.parse(legacyRaw) as Queued[];
     if (!Array.isArray(legacy)) return;
-    const claimedBy = localStorage.getItem(MIGRATION_KEY);
+    const claimedBy = durable.get(MIGRATION_KEY);
     if (claimedBy && claimedBy !== targetKey) return;
-    if (!claimedBy) localStorage.setItem(MIGRATION_KEY, targetKey);
-    const targetRaw = localStorage.getItem(targetKey);
+    if (!claimedBy) durable.set(MIGRATION_KEY, targetKey);
+    const targetRaw = durable.get(targetKey);
     const target = targetRaw ? JSON.parse(targetRaw) as Queued[] : [];
     if (!Array.isArray(target)) return;
     const merged = [...target];
     const refs = new Set(target.map((item) => item.ref));
     for (const item of legacy) if (!refs.has(item.ref)) { refs.add(item.ref); merged.push(item); }
-    localStorage.setItem(targetKey, JSON.stringify(merged));
-    try { localStorage.removeItem(QUEUE_KEY); }
+    durable.set(targetKey, JSON.stringify(merged));
+    try { durable.remove(QUEUE_KEY); }
     catch { /* se vuelve a fusionar por referencia al próximo inicio */ }
+  } catch { /* se reintenta al volver a vincular la cuenta */ }
+}
+/** Ventas que quedaron en localStorage con la clave ya en IndexedDB: se suman sin repetir (cada venta tiene su referencia). */
+function mergeLeftover(targetKey: string) {
+  try {
+    const left = JSON.parse(durable.leftover(targetKey) || 'null') as Queued[] | null;
+    if (!Array.isArray(left)) return;
+    const current = readQueue(targetKey);
+    const refs = new Set(current.map((item) => item.ref));
+    const merged = [...current, ...left.filter((item) => item && typeof item.ref === 'string' && !refs.has(item.ref))];
+    if (writeQueue(merged, targetKey, false)) durable.dropLeftover(targetKey);
   } catch { /* se reintenta al volver a vincular la cuenta */ }
 }
 const listeners = new Set<() => void>();
 let syncing = false;
+let pendingBind: string | null | undefined;
+/** Se cumple cuando la cuenta pedida ya quedó vinculada: cobrar, subir y consultar la caja esperan esto. */
+let bound: Promise<void> = Promise.resolve();
+durable.subscribe(() => listeners.forEach((fn) => fn()));
+if (typeof window !== 'undefined') void durable.ready();
 type UploadOutcome = { started: boolean; uploaded: boolean; storageOk: boolean; stop: boolean };
 const uploads = new Map<string, Promise<UploadOutcome>>();
 
@@ -120,17 +137,23 @@ const reviewKey = () => (boundUserId ? `mc-bar-review:${activeEventId}:${boundUs
 function readReview(): ReviewItem[] {
   const key = reviewKey();
   if (!key) return [];
-  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+  try { const v = JSON.parse(durable.get(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 function writeReview(items: ReviewItem[]) {
   const key = reviewKey();
   if (!key) return;
-  try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* sin almacenamiento */ }
+  try { durable.set(key, JSON.stringify(items)); } catch { /* sin almacenamiento */ }
   listeners.forEach((fn) => fn());
 }
 
-function removeQueued(ref: string, key = boundQueueKey): boolean {
-  return writeQueue(readQueue(key).filter((x) => x.ref !== ref), key);
+/** Como writeQueue, pero espera a que quede grabado (con IndexedDB la grabación termina un instante después). */
+async function saveQueue(q: Queued[], key = boundQueueKey): Promise<boolean> {
+  if (!writeQueue(q, key)) return false;
+  await durable.flush();
+  return !key || !durable.failed(key);
+}
+function removeQueued(ref: string, key = boundQueueKey): Promise<boolean> {
+  return saveQueue(readQueue(key).filter((x) => x.ref !== ref), key);
 }
 
 function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> {
@@ -144,12 +167,12 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
     if (boundUserId !== userId || boundQueueKey !== key) return { started: false, uploaded: false, storageOk: true, stop: true };
     // Se persiste antes del pedido: si se pierde la respuesta o la app se recarga, no podemos
     // asegurar que la venta no llegó y "deshacer" deberá consultar al servidor.
-    const marked = writeQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, uploadStarted: true } : x), key);
+    const marked = await saveQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, uploadStarted: true } : x), key);
     if (!marked) return { started: false, uploaded: false, storageOk: false, stop: true };
     try {
       await rpc('bar_charge_v2', { p_event: activeEventId, p_wallet: null, p_items: q.items, p_method: q.method, p_station: q.station, p_ref: q.ref, p_perk: null, p_at: q.at }, 10000, userId);
       // Una venta que el barman ya deshizo sin señal se carga igual (así queda el registro) y se anula enseguida con su motivo.
-      const storageOk = q.undoRequested ? true : removeQueued(q.ref, key);
+      const storageOk = q.undoRequested ? true : await removeQueued(q.ref, key);
       return { started: true, uploaded: true, storageOk, stop: !storageOk };
     } catch (e) {
       if (isNetwork(e)) return { started: true, uploaded: false, storageOk: true, stop: true };
@@ -157,13 +180,13 @@ function upload(q: Queued, key: string, userId: string): Promise<UploadOutcome> 
       // se saca de la cola para que no frene al resto ni bloquee el cierre de caja, y queda anotada para que un dueño la cargue.
       // MC301 (docs/errores.md); el texto queda de respaldo para respuestas viejas.
       if ((e as { kind?: string }).kind === 'server' && ((e as { code?: string }).code === 'MC301' || /no est[aá] en la carta/i.test((e as Error).message))) {
-        const removed = removeQueued(q.ref, key);
+        const removed = await removeQueued(q.ref, key);
         if (removed) writeReview([...readReview(), { ref: q.ref, message: `Una venta${q.total ? ` de ${money(q.total)}` : ''} no se pudo cargar: un producto ya no está en la carta.`, at: Date.now() }]);
         return { started: true, uploaded: false, storageOk: removed, stop: !removed };
       }
       const attempts = (q.attempts ?? 0) + 1;
       const delay = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
-      const storageOk = writeQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x), key);
+      const storageOk = await saveQueue(readQueue(key).map((x) => x.ref === q.ref ? { ...x, attempts, nextTryAt: Date.now() + delay, lastError: (e as Error).message } : x), key);
       return { started: true, uploaded: false, storageOk, stop: !storageOk || (e as { kind?: string }).kind === 'auth' };
     }
   });
@@ -232,7 +255,16 @@ export const bar = {
   reviewCount: () => readReview().length,
   reviewItems: () => readReview(),
   clearReview() { writeReview([]); },
+  /** Vacío si el celular está guardando bien lo que se vende sin señal. */
+  storageProblem: () => durable.problem(),
   bindUser(userId: string | null) {
+    // Antes de tener lo guardado no se lee ni se escribe la cola: se vincula apenas esté (la última cuenta pedida gana).
+    if (!durable.isReady()) {
+      const first = pendingBind === undefined;
+      pendingBind = userId;
+      if (first) bound = durable.ready().then(() => { const next = pendingBind ?? null; pendingBind = undefined; bar.bindUser(next); });
+      return;
+    }
     meCache = null;
     if (!userId) {
       boundUserId = null;
@@ -240,6 +272,7 @@ export const bar = {
     } else {
       const nextKey = queueKey(userId);
       migrateLegacy(nextKey);
+      mergeLeftover(nextKey);
       boundUserId = userId;
       boundQueueKey = nextKey;
     }
@@ -247,6 +280,7 @@ export const bar = {
   },
 
   async lookup(raw: string): Promise<Result<BarClient>> {
+    await bound;
     try {
       const r = await rpc('bar_lookup_v2', { p_token: raw });
       if (!r?.ok) return fail(REASONS[r?.reason] ?? 'No se pudo leer el QR.');
@@ -261,13 +295,14 @@ export const bar = {
 
   /** Registra la venta. Sin señal y sin QR: queda en cola y se sube sola (no se pierde ni se duplica). */
   async charge(input: { walletId: string | null; total?: number; items: { productId: string; quantity: number }[]; method: BarMethod; station: string; ref: string; perkId?: string | null }): Promise<Result<BarResult>> {
+    await bound;
     const items = input.items.map((i) => ({ product_id: i.productId, quantity: i.quantity }));
     const at = new Date().toISOString();
     if (!readShift()) return fail('Abrí tu caja antes de cobrar.');
     // Si la caja se abrió sin señal, primero se le avisa al servidor (si no hay señal, la venta común espera en la cola).
     if (readShift()?.id === null) await openShiftNow();
     const usesQr = !!input.walletId || !!input.perkId;
-    if (!usesQr && typeof navigator !== 'undefined' && navigator.onLine === false) return this.enqueue({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
+    if (!usesQr && typeof navigator !== 'undefined' && navigator.onLine === false) return this.enqueueSaved({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
     try {
       const r = await rpc('bar_charge_v2', {
         p_event: activeEventId, p_wallet: input.walletId, p_items: items, p_method: input.method, p_station: input.station,
@@ -276,11 +311,21 @@ export const bar = {
       void remoteStore.sync();
       return ok(toResult(r));
     } catch (e) {
-      if (isNetwork(e) && !usesQr) return this.enqueue({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
+      if (isNetwork(e) && !usesQr) return this.enqueueSaved({ ref: input.ref, items, total: input.total, method: input.method, station: input.station, at });
       return fail(isNetwork(e) ? 'Sin señal: no se pudo usar el saldo. Probá de nuevo (no se cobra dos veces) o cobrá todo aparte.' : (e as Error).message);
     }
   },
 
+  /** Como enqueue, pero solo confirma la venta cuando quedó grabada en el celular (con IndexedDB, un instante después). */
+  async enqueueSaved(q: Queued): Promise<Result<BarResult>> {
+    const r = this.enqueue(q);
+    const key = boundQueueKey;
+    if (!r.ok || r.value.repeated || !key) return r;
+    await durable.flush();
+    if (!durable.failed(key)) return r;
+    writeQueue(readQueue(key).filter((x) => x.ref !== q.ref), key);
+    return fail('El celular no pudo guardar la venta. Liberá espacio del navegador y volvé a cobrarla.');
+  },
   enqueue(q: Queued): Result<BarResult> {
     if (!boundUserId || !boundQueueKey) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
     const current = readQueue();
@@ -291,6 +336,7 @@ export const bar = {
 
   /** Sube las ventas hechas sin señal. Devuelve cuántas subió. */
   async sync(): Promise<number> {
+    await bound;
     if (!boundUserId || !boundQueueKey) return 0;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     if (syncing) return 0;   // una subida a la vez
@@ -298,6 +344,7 @@ export const bar = {
     try { return await this.syncNow(); } finally { syncing = false; }
   },
   async syncNow(): Promise<number> {
+    await bound;
     const expectedUserId = boundUserId;
     const expectedQueueKey = boundQueueKey;
     if (!expectedUserId || !expectedQueueKey || authStore.snapshot()?.id !== expectedUserId) return 0;
@@ -319,12 +366,12 @@ export const bar = {
         }
         try {
           await rpc('bar_void_v2', { p_ref: current.ref, p_reason: current.undoReason || 'Deshecha sin señal' }, 10000, expectedUserId);
-          if (!removeQueued(current.ref, expectedQueueKey)) break;
+          if (!(await removeQueued(current.ref, expectedQueueKey))) break;
           void remoteStore.sync();
         } catch (e) {
           // Sin señal o sin permiso: se corta y se reintenta después. Un rechazo del servidor no se arregla esperando.
           if (isNetwork(e) || (e as { kind?: string }).kind !== 'server') break;
-          if (!removeQueued(current.ref, expectedQueueKey)) break;
+          if (!(await removeQueued(current.ref, expectedQueueKey))) break;
           writeReview([...readReview(), { ref: current.ref, message: (e as Error).message, at: Date.now() }]);
         }
         continue;
@@ -343,6 +390,7 @@ export const bar = {
    * genera un pedido para el encargado ('pedido'). Si todavía estaba en cola, queda anotada para anularse al subirse.
    */
   async undo(ref: string, reason: string): Promise<Result<{ status: 'anulada' | 'pedido' }>> {
+    await bound;
     const why = reason.trim();
     if (why.length < 3) return fail('Escribí el motivo.');
     const currentQueueKey = boundQueueKey;
@@ -356,7 +404,7 @@ export const bar = {
     // La intención y el motivo quedan guardados antes de hablar con el servidor: si se corta la conexión o se recarga la app,
     // la sincronización reintentará la anulación y jamás volverá a cobrar esta referencia.
     if (queued && (!queued.undoRequested || queued.undoReason !== why)) {
-      const marked = writeQueue(readQueue().map((x) => x.ref === ref ? { ...x, undoRequested: true, undoReason: why } : x));
+      const marked = await saveQueue(readQueue().map((x) => x.ref === ref ? { ...x, undoRequested: true, undoReason: why } : x));
       if (!marked) return fail('El celular no pudo preparar el deshacer. Liberá espacio del navegador y volvé a intentarlo.');
     }
     // Sin subida en curso ni confirmación del servidor, la anulación se hace cuando la venta se suba.
@@ -364,7 +412,7 @@ export const bar = {
 
     try {
       const r = await rpc('bar_void_v2', { p_ref: ref, p_reason: why }, 10000, currentUserId);
-      if (readQueue().some((x) => x.ref === ref) && !removeQueued(ref)) {
+      if (readQueue().some((x) => x.ref === ref) && !(await removeQueued(ref))) {
         return fail('La venta se deshizo, pero el celular no pudo limpiar el pendiente. Liberá espacio y volvé a intentarlo.');
       }
       void remoteStore.sync();
@@ -380,6 +428,7 @@ export const bar = {
 
   /** Abre la caja con el fondo que le dieron. Sin señal queda abierta en el celular y se avisa sola al volver. */
   async openShift(station: string, float: number): Promise<Result<BarShift>> {
+    await bound;
     if (!boundUserId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
     const name = station.trim();
     if (!name || name.length > 40) return fail('Ponele un nombre a la barra (hasta 40 letras).');
@@ -395,6 +444,7 @@ export const bar = {
 
   /** Trae del servidor la caja, los retiros y los pedidos. Si el servidor ya tiene una caja abierta de este usuario, esa es la suya. */
   async refreshMe(): Promise<Result<BarMe>> {
+    await bound;
     const userId = boundUserId;
     if (!userId) return fail('Tu sesión todavía no está lista. Volvé a intentar.');
     try {
@@ -415,6 +465,7 @@ export const bar = {
 
   /** Las ventas de la caja abierta, con las que todavía están en el celular sin subir. Sin totales acumulados: el cierre es a ciegas. */
   async mySales(nameOf: (productId: string) => string): Promise<Result<BarSaleRow[]>> {
+    await bound;
     const queued = readQueue().map((q): BarSaleRow => ({
       ref: q.ref, at: q.at, total: q.total ?? 0, cash: q.method === 'efectivo' ? q.total ?? 0 : 0, digital: q.method === 'qr_mp' ? q.total ?? 0 : 0, wallet: 0, discount: 0,
       voidedAt: q.undoRequested ? new Date().toISOString() : null, reason: q.undoReason ?? null, request: null, pending: true,
@@ -436,6 +487,9 @@ export const bar = {
 
   /** Cierre de caja a ciegas: se cuenta la plata y el servidor compara con lo que debería haber. */
   async close(counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
+    await bound;
+    // Si lo guardado en el celular no se pudo abrir, puede haber ventas sin subir que no se ven: no se cierra a ciegas.
+    if (durable.degraded()) return fail('No se pudo abrir lo que este celular tenía guardado. Recargá la página antes de cerrar la caja.');
     if (readQueue().length) return fail('Todavía hay ventas por subir. Conectá el celular y esperá a que se suban antes de cerrar la caja.');
     if (!readShift()) return fail('No tenés una caja abierta.');
     if ((await openShiftNow()) !== 'ok') return fail('El cierre necesita señal. Conectá el celular y volvé a intentar.');
@@ -449,6 +503,7 @@ export const bar = {
 
   /** Encargado o dueño: cajas abiertas (con lo que deberían tener) y pedidos por resolver. */
   async board(): Promise<Result<Board>> {
+    await bound;
     try {
       const r = await rpc('bar_board', { p_event: activeEventId }, 10000, currentUser());
       return ok({
@@ -458,31 +513,37 @@ export const bar = {
     } catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
   },
   async decide(requestId: string, approve: boolean, note?: string): Promise<Result> {
+    await bound;
     try { await rpc('bar_void_decide', { p_request: requestId, p_approve: approve, p_note: note?.trim() || null }, 10000, currentUser()); void remoteStore.sync(); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo.' : (e as Error).message); }
   },
   /** Retirar plata de la caja de otra persona. `ref` identifica el retiro: reintentar nunca lo duplica. */
   async withdraw(shiftId: string, amount: number, ref: string, note?: string): Promise<Result<{ expected: number }>> {
+    await bound;
     try { const r = await rpc('bar_withdraw', { p_event: activeEventId, p_shift: shiftId, p_amount: amount, p_ref: ref, p_note: note?.trim() || null }, 10000, currentUser()); return ok({ expected: r.esperado }); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: probá de nuevo (no se retira dos veces).' : (e as Error).message); }
   },
   /** Encargado o dueño: cerrar la caja de otra persona (por ejemplo si se fue sin cerrarla). */
   async closeOther(shiftId: string, counted: number, note?: string): Promise<Result<{ expected: number; counted: number; difference: number }>> {
+    await bound;
     try { const r = await rpc('bar_shift_close', { p_event: activeEventId, p_counted: counted, p_note: note?.trim() || null, p_shift: shiftId }, 10000, currentUser()); return ok({ expected: r.esperado, counted: r.contado, difference: r.diferencia }); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal: el cierre necesita señal.' : (e as Error).message); }
   },
   /** Encargado o dueño: inventario de los productos que se cuentan. */
   async stock(): Promise<Result<StockRow[]>> {
+    await bound;
     try { return ok(parseStock(await rpc('bar_stock_status', { p_event: activeEventId }, 10000, currentUser()))); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
   },
   /** Cuántas quedan de cada producto que se cuenta (para "quedan 3" y "agotado" en la caja). */
   async stockLeft(): Promise<Result<Record<string, StockLeft>>> {
+    await bound;
     try { return ok(parseStockLeft(await rpc('bar_stock_left', { p_event: activeEventId }, 10000, currentUser()))); }
     catch (e) { return fail(isNetwork(e) ? 'Sin señal.' : (e as Error).message); }
   },
   /** Cargar un conteo. `items[].ref` identifica cada renglón: reintentar nunca lo duplica. */
   async countStock(kind: StockKind, items: { productId: string; qty: number; ref: string }[], note?: string): Promise<Result<{ saved: number }>> {
+    await bound;
     try {
       const r = await rpc('bar_stock_count', { p_event: activeEventId, p_kind: kind, p_items: items.map((i) => ({ product_id: i.productId, qty: i.qty, ref: i.ref })), p_note: note?.trim() || null }, 15000, currentUser());
       return ok({ saved: r.guardados });
@@ -490,24 +551,29 @@ export const bar = {
   },
   /** Dueño: marcar qué productos se cuentan y cuántas unidades gasta cada venta. */
   async setTracking(productId: string, track: boolean, units: number): Promise<Result> {
+    await bound;
     try { await rpc('set_bar_stock_tracking', { p_event: activeEventId, p_product: productId, p_track: track, p_units: units }, 10000, currentUser()); void remoteStore.sync(); void invalidate('refs'); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   /** Dueño: todas las cajas de la noche con los números para detectar problemas. */
   async control(): Promise<Result<Record<string, any>>> {
+    await bound;
     try { return ok(await rpc('bar_control', { p_event: activeEventId }, 15000, authStore.snapshot()?.id ?? null)); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   async review(shiftId: string, note: string): Promise<Result> {
+    await bound;
     try { await rpc('bar_shift_review', { p_shift: shiftId, p_note: note }, 10000, authStore.snapshot()?.id ?? null); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
   async setLead(userId: string, lead: boolean): Promise<Result> {
+    await bound;
     try { await rpc('set_bar_lead', { p_event: activeEventId, p_user: userId, p_lead: lead }, 10000, authStore.snapshot()?.id ?? null); void remoteStore.sync(); void invalidate('refs'); return ok(undefined); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
   },
 
   async summary(): Promise<Result<Record<string, any>>> {
+    await bound;
     // El resumen se mira desde el panel (no hay una barra "abierta" con usuario atado): vale la sesión que está activa ahora.
     try { return ok(await rpc('bar_summary', { p_event: activeEventId }, 15000, authStore.snapshot()?.id ?? null)); }
     catch (e) { return fail(isNetwork(e) ? 'Sin conexión.' : (e as Error).message); }
