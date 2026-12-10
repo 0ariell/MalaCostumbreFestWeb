@@ -54,7 +54,7 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
 3. **Implementar** con los tokens y primitivas de `src/styles/global.css` y `src/components/ui/`. Nada de colores sueltos.
 4. **Verificar visualmente:** `npm run build` y `TOUR=1 OUT=<carpeta> npx playwright test e2e/tour` (390×844 y 1440×900);
    mirar todas las capturas; probar teclado, tema claro/oscuro del panel y estados vacío, cargando, error y sin señal.
-5. **Criticar y corregir** con `impeccable` (audit, polish) y `web-design-guidelines` hasta que no queden problemas.
+5. **Criticar y corregir** con `impeccable`, `web-design-guidelines` y el [ciclo de pulido](DESIGN.md#cómo-se-verifica) hasta que no queden problemas.
 
 No digas que revisaste una pantalla si no la viste renderizada. No digas que usaste una skill si no la cargaste.
 

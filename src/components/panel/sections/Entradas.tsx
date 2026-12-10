@@ -17,7 +17,9 @@ import { BulkBar, SelectAll, SelectBox, useSelection } from '../Bulk';
 import { Segmented } from '../Charts';
 import { Menu, type MenuItem } from './entradas/Menu';
 import { BatchSheet, NewEntrySheet, TypeSheet } from './entradas/Sheets';
-import '@/styles/entradas.css';
+// F8.1: los estilos de esta pantalla bajan solo al entrar (antes, con todo el panel).
+import entradasCss from '@/styles/entradas.css?url';
+import { useStylesheet } from '@/lib/hooks/useStylesheet';
 
 /** Lo único que se usa del envío de un formulario. */
 type Submit = { preventDefault(): void };
@@ -34,7 +36,8 @@ const FILTER_OF: Partial<Record<TypeState, Filter>> = { en_venta: 'en_venta', ag
  */
 export default function Entradas() {
   const refs = useRefs();
-  if (!refs.data) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
+  const styled = useStylesheet(entradasCss);
+  if (!refs.data || !styled) return refs.error ? <LoadError message={refs.error} retry={() => void refs.refetch()} /> : <SectionSkeleton />;
   return <TypesList db={asDB(refs.data)} />;
 }
 

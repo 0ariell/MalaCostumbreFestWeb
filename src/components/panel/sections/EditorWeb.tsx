@@ -37,7 +37,7 @@ import { NODES, nodeOf, scopeOf, searchSettings, TEXT_FIELDS, type NodeId } from
 import { sanitizeFor, useWebDoc, type SaveState } from './editorweb/useWebDoc';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { LoadingGlyph } from '@/components/ui/LoadingState';
-import '@/styles/entradas.css';
+import entradasCss from '@/styles/entradas.css?url';
 // Los estilos del editor bajan solo al entrar (plan F5.6), no con todo el panel.
 import editorCss from '@/styles/editorweb.css?url';
 import { useStylesheet } from '@/lib/hooks/useStylesheet';
@@ -61,7 +61,10 @@ function useWide() {
 }
 
 export default function EditorWebPage() {
-  return useStylesheet(editorCss) ? <EditorWeb /> : <SectionSkeleton label="Abriendo el editor…" />;
+  // Las dos hojas se piden a la vez (el editor usa también los menús de Precios y entradas).
+  const editor = useStylesheet(editorCss);
+  const entradas = useStylesheet(entradasCss);
+  return editor && entradas ? <EditorWeb /> : <SectionSkeleton label="Abriendo el editor…" />;
 }
 
 function EditorWeb() {

@@ -3,6 +3,13 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · F8.1 Un solo sistema de estilos
+- [x] `entradas.css` se pide al entrar a Precios y entradas o al editor web (`useStylesheet`), ya no con cada página
+  del panel: CSS del panel 30,4 → 28,0 KB comprimido (meta < 30). `panel.css` queda como piel del panel (tokens claro y
+  oscuro, barra lateral, movimiento): no son utilidades. DESIGN.md suma la lista de cosas prohibidas que trajo el dueño
+  (degradados de relleno, 3 tarjetas de funciones, etiquetas sobre títulos, íconos que laten, emojis, datos inventados…)
+  y el ciclo de pulido; AGENTS.md lo enlaza en el paso 5. F7.4 (ensayo de carga) la hizo el dueño.
+
 ## 2026-12-10 · F7.3 Tablero de celulares
 - [x] `20261211120000_estado_celulares`: cada celular de puerta y barra reporta cada minuto (y al cambiar lo pendiente)
   batería y carga (Android; iPhone no la da), tipo de señal y, en la puerta, cuándo bajó la lista

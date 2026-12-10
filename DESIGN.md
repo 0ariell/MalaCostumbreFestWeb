@@ -202,7 +202,21 @@ La web es la fiesta; el panel y el staff son herramientas de producción.
 - Títulos repetidos (cabecera más h1 con el mismo texto) y párrafos explicativos antes de la acción.
 - Un botón que se vea igual activo que deshabilitado (el primario deshabilitado queda en contorno).
 - Componentes cuya única justificación sea "verse moderno".
+- Lo que delata una interfaz hecha "por defecto" (lista del dueño, 10/12/2026): degradados violetas de relleno (el violeta
+  es dato y marca, no fondo decorativo), la fila de 3 tarjetas de "funciones" con ícono arriba, etiquetas chicas encima
+  de cada título, íconos que laten o titilan (solo lo que está en vivo o cargando se mueve), texto con brillo o
+  degradado, emojis, un ícono en cada renglón, tableros o capturas falsas de adorno, muros de texto y nombres o datos
+  inventados que parezcan reales en pantallas, ejemplos y textos de ayuda (en pruebas, nombres obvios de prueba).
 
 ## Cómo se verifica
+**Ciclo de pulido** antes de dar por terminada una pantalla, mirando capturas reales de cada estado (no el código):
+1. **Datos extremos:** nombres larguísimos, montos de 8 cifras, 0 y 500 filas, sin foto, sin conexión.
+2. **Sin saltos al cargar:** el esqueleto ocupa lo mismo que el contenido; nada empuja a otra cosa al llegar.
+3. **En el celular de verdad:** 390 px, con el pulgar (toques de 44 px o más), teclado abierto y área segura.
+4. **Movimiento:** corto, con propósito y apagado con `prefers-reduced-motion`.
+5. **Detalles:** radios que encajan (el de adentro = el de afuera menos el espacio), alineación óptica de íconos y
+   texto, cifras tabulares, foco visible con teclado, contraste en claro y oscuro.
+Para algo nuevo se parte de una referencia (una pantalla propia que ya funciona o una real que se nombra), no de cero.
+
 Recorrido de capturas `TOUR=1 OUT=<carpeta> npx playwright test e2e/tour` (390×844 y 1440×900), teclado, tema claro y
 oscuro del panel, y los estados de arriba. Flujo completo en [AGENTS.md](AGENTS.md#flujo-para-cualquier-trabajo-de-pantalla-uxui).

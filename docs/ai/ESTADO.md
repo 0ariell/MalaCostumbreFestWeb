@@ -12,7 +12,7 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
 ### Hecho: F0 · Guías nuevas (PR #224, unido el 30/11)
 Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12.
 
-### Fases en marcha: F7 · Puerta y barra a prueba de noche (antes: F1 a F6; lo de F1 que depende del dueño, en Bloqueos)
+### Fases en marcha: F8 · Diseño y código de interfaz (F7 terminada) (antes: F1 a F6; lo de F1 que depende del dueño, en Bloqueos)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
   privacidad de públicas (PR #171), idénticas a lo aplicado (md5); registradas las dos del 24/11. Pruebas de base 232/232.
   PR #154 y #171: lo suyo ya está en `main`; quedan abiertos en GitHub (el dueño los deja así por ahora, 09/12).
@@ -84,7 +84,7 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
   En producción (2 migraciones), revisión en 3 rondas. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
 - [x] F7.1 (10/12) Cola sin señal en IndexedDB (detalle en HISTORIAL); revertir la web solo sin nada por subir.
-- [x] F7.2 (10/12) QR firmados `MC2` (Ed25519), interruptor por fecha. F7.3 (10/12) tablero **Celulares** (La noche). Ver HISTORIAL.
+- [x] F7.2 (10/12) QR firmados `MC2` (Ed25519), interruptor por fecha. F7.3 (10/12) tablero **Celulares** (La noche). F7.4: lo hizo el dueño. Ver HISTORIAL.
 - [x] F6.4 (10/12) Lugares guardados, en producción (detalle en HISTORIAL). F6.5 no va (D8 = no).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
@@ -115,5 +115,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
-D8 = no por ahora). F7.1 a F7.3 hechas; sigue **F7.4** (ensayo de carga en la fecha de prueba). F4.1 destrabada
+D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 hecha (10/12, panel 28 KB de CSS); sigue **F8.2** (partir componentes de más de 400 líneas). F4.1 destrabada
 (Cloudflare resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.
