@@ -331,6 +331,11 @@ La web vende; el panel y el staff operan (Backstage). La web es el arte de la ma
   o escribiendo ancho y alto; una mesa nueva sale del tamaño de la última. La mesa elegida muestra número, entrada que la
   vende (o "solo dibujo"), forma, ancho y alto, "Duplicar abajo", "Mismo tamaño en todas" y "Quitar mesa". Avisos antes de guardar: mesas a la venta fuera del plano,
   dos mesas con la misma entrada o el mismo número.
+- **Lugar guardado** (panel, Datos del evento, solo dueños; `LugarCard`): nombre del lugar (sale el de la fecha) y
+  "Guardar este lugar" (si el nombre ya existe pide confirmar que se reemplaza); lista con qué trae cada uno ("4 entradas ·
+  7 mesas · plano · aforo 650") y Borrar con confirmación; si la fecha no tiene entradas, "Cargar lugar". En Nueva fecha,
+  paso 1, el selector "Lugar guardado" (solo si hay alguno) y en el paso 2 el interruptor "Entradas, precios y plano de
+  <lugar>"; si la fecha se crea pero el lugar falla, lo avisa y ofrece "Ir a la fecha nueva".
 - **Tira de géneros:** Reggaeton · Perreo · Bellakeo sobre cromo, con Pausar / Reanudar visible; recorrido lineal de 32
   s. Con `prefers-reduced-motion` queda quieta, y el carrusel cambia sin desplazamiento suave.
 - **Debajo de la portada:** tira de géneros y preguntas; sin encuesta de portada.

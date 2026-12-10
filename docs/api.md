@@ -80,6 +80,7 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `order_mail_history` | Con sesión | sí | lib/data/supabase/mail.ts |
 | `outside_sales_list` | Con sesión | sí | lib/data/supabase/transactions.ts |
 | `owner_account_deletable` | Con sesión | sí | lib/data/supabase/accounts.ts |
+| `owner_apply_venue` | Con sesión | sí | lib/data/supabase/venues.ts |
 | `owner_cancel_invitation` | Con sesión | sí | lib/data/supabase/accounts.ts |
 | `owner_close_event` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
 | `owner_create_event` | Con sesión | sí | lib/data/supabase/events.ts |
@@ -88,6 +89,7 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `owner_delete_benefit` | Con sesión | sí | lib/data/supabase/benefits.ts |
 | `owner_delete_event` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_delete_goal` | Con sesión | sí | lib/data/supabase/sales.ts |
+| `owner_delete_venue` | Con sesión | sí | lib/data/supabase/venues.ts |
 | `owner_restore_event` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_retire_event` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_retired_events` | Con sesión | sí | lib/data/supabase/events.ts |
@@ -107,8 +109,10 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `owner_reminder_create` | Con sesión | sí | lib/data/supabase/ownerOperations.ts |
 | `owner_remove_team_member` | Con sesión | sí | lib/data/supabase/accounts.ts |
 | `owner_resend_team_invitation` | Con sesión | sí | lib/data/supabase/catalog.ts |
+| `owner_save_venue` | Con sesión | sí | lib/data/supabase/venues.ts |
 | `owner_set_promoter_sales` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `owner_set_web_visible` | Con sesión | sí | lib/data/supabase/events.ts |
+| `owner_venues` | Con sesión | sí | lib/data/supabase/venues.ts |
 | `owner_web_discard` | Con sesión | sí | lib/data/supabase/webContent.ts |
 | `owner_web_get` | Con sesión | sí | lib/data/supabase/webContent.ts |
 | `owner_web_publish` | Con sesión | sí | lib/data/supabase/webContent.ts |

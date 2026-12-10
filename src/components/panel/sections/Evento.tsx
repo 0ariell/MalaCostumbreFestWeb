@@ -13,6 +13,9 @@ import { argentinaToIso, dayOf, events, hourOf } from '@/lib/data/supabase/event
 import { useRef } from 'react';
 import { STATUS } from '@/lib/domain/status';
 import { PlanEditor } from './PlanEditor';
+import { LugarCard } from './LugarCard';
+import { useSession } from '@/lib/data';
+import { sandboxEventId } from '@/config/supabase';
 
 const STATUS_LABEL = { borrador: STATUS.borrador.label, pausada: STATUS.cerrada.label, en_venta: STATUS.en_venta.label, agotado: STATUS.agotada.label, finalizado: STATUS.terminada.label } as const;
 
@@ -31,6 +34,8 @@ function EventoForm() {
   const ev = useDraft({ name: db.event.name, day: dayOf(db.event.date), hour: hourOf(db.event.date), end: db.event.endsAt ? `${dayOf(db.event.endsAt, true)}T${hourOf(db.event.endsAt)}` : '', venue: db.event.venue, address: db.event.address, doorsOpen: db.event.doorsOpen, capacity: db.event.capacity, minAge: db.event.minAge });
   const st = useDraft({ ...db.settings, capComun: db.settings.sectorCapacity?.comun, capVip: db.settings.sectorCapacity?.vip });
   const last = useLastChange(db.event.id);
+  // Lugares guardados: solo dueños y nunca en la fecha de prueba (la base también lo frena).
+  const owner = useSession().roles.includes('owner') && !sandboxEventId;
   const [busy, setBusy] = useState<'ev' | 'st' | null>(null);
   const e = ev.draft;
   const s = st.draft;
@@ -123,6 +128,7 @@ function EventoForm() {
       <FeaturesCard />
       <CoverCard />
       <PlanEditor key={db.event.id} />
+      {owner && <LugarCard key={`lugar-${db.event.id}`} />}
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
         <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>

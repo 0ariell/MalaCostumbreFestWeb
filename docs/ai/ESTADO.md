@@ -82,8 +82,10 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
   tamaño, forma y entrada). Editor en Datos del evento (agregar, arrastrar o flechas, sumar las que faltan, avisos);
   la web dibuja el plano con mesas vivas (`PlanMap`). Se borraron el mapa de Sucht y el de Vinicius en código.
   Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
-  En producción (2 migraciones). Revisión: 3 rondas, seguridad y lógica en OK; las pruebas que pidió el de pruebas en
-  la 3.ª se sumaron y pasan. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
+  En producción (2 migraciones), revisión en 3 rondas. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
+- [x] F6.4 (10/12) Lugares guardados: "Guardar este lugar" en Datos del evento (entradas, tandas, precios, cupos, topes y
+  plano) y "Lugar guardado" en Nueva fecha (nace con todo eso y el plano apunta a sus mesas nuevas). Solo dueños. En
+  producción; revisión en OK en la 1.ª ronda. F6.5 no va (D8 = no por ahora).
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -112,6 +114,6 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 
 ## Próximo paso
-F1 terminada salvo lo que depende del dueño (Bloqueos). Con su OK (02/12) se sigue con F2 en
-orden: F2.5 terminada (08/12); F2.6 sigue de a una función. F5 terminada; F6.1–F6.3 hechas, sigue F6.4 (biblioteca de lugares). F4.1 destrabada (el dueño
-resolvió Cloudflare el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 (web rápida) según el plan (va en paralelo con F2/F3).
+F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
+D8 = no por ahora). **Sigue F7** (puerta y barra a prueba de noche), empezando por F7.1. F4.1 destrabada (Cloudflare
+resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.

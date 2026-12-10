@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-10 (F6.4): `20261210120000_lugares`: tabla nueva `venues` (RLS sin políticas, sin acceso directo) y 4
+  funciones solo para dueños: `owner_venues`, `owner_save_venue`, `owner_apply_venue` (solo en una fecha sin entradas:
+  crea entradas y tandas sin ventas, topes por sector y el plano apuntando a las mesas nuevas) y `owner_delete_venue`
+  (borra solo la plantilla). Todo auditado. Probado en producción dentro de una transacción deshecha (Vinicius: 8
+  entradas, 7 mesas, plano). Riesgo: bajo (no toca ventas, pagos ni personas). Volver atrás: en el encabezado de la
+  migración (drop de las 4 funciones y la tabla) y `git revert` del commit.
 - 2026-12-09 (F6.3): `20261209200000_plano_mesas` redefine `patch_event_settings`: el plano de cada fecha acepta mesas
   con número, tamaño, forma y entrada opcional (solo dibujo), imagen HTTPS o de `/brand/`, hasta 120 mesas y 64 KB.
   El resto de la función queda igual. `20261209200100_plano_vinicius` carga el plano de Vinicius como dato (7 mesas sobre

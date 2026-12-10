@@ -7,6 +7,8 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Choice, Field, ToggleRow } from '@/components/ui/primitives';
 import { SectionSkeleton } from './shared';
 import { Icon } from '@/components/ui/Icon';
+import { venues, type Venue } from '@/lib/data/supabase/venues';
+import { venueSummary } from './LugarCard';
 
 const COPY_LABELS: { key: keyof CopyOptions; label: string; detail: string }[] = [
   { key: 'entradas', label: 'Entradas y precios', detail: 'Los mismos tipos, tandas, precios y cupos, sin ventas. Después los ajustás en Precios y entradas.' },
@@ -38,6 +40,14 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
   const [cover, setCover] = useState<{ url: string | null; preview: string | null; busy: boolean; error: string }>({ url: null, preview: null, busy: false, error: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Lugares guardados (F6.4): si se elige uno, la fecha nace con sus entradas, tandas, precios y plano.
+  const [saved, setSaved] = useState<Venue[]>([]);
+  const [venueId, setVenueId] = useState('');
+  const [useVenue, setUseVenue] = useState(true);
+  // Si la fecha se creó pero el lugar no se pudo cargar, se ofrece ir igual (se carga después desde Datos del evento).
+  const [created, setCreated] = useState('');
+  const place = saved.find((v) => v.id === venueId);
+  const fromVenue = Boolean(place && useVenue);
   const fileRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -48,6 +58,12 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
     const src = desde ? own.find((e) => e.id === desde) : null;
     if (src) setForm((f) => ({ ...f, name: src.name || f.name, venue: src.venue || f.venue, capacity: src.capacity || f.capacity }));
   }); }, []);
+  useEffect(() => { void venues.list().then((r) => { if (r.ok) setSaved(r.value); }); }, []);
+  function pickVenue(id: string) {
+    setVenueId(id);
+    const v = saved.find((x) => x.id === id);
+    if (v) set({ venue: v.name, ...(v.address ? { address: v.address } : {}), ...(v.capacity ? { capacity: v.capacity } : {}) });
+  }
   useEffect(() => () => { if (cover.preview) URL.revokeObjectURL(cover.preview); }, [cover.preview]);
   useEffect(() => { titleRef.current?.focus(); }, [step]);
 
@@ -80,8 +96,12 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
     const end = form.end ? new Date(`${form.end}:00-03:00`) : null;
     if (end && (!Number.isFinite(end.getTime()) || end.getTime() <= Date.parse(startsAt))) return setError('El fin de la noche tiene que ser posterior al inicio.');
     setBusy(true);
-    const r = await events.create(from, { ...form, startsAt, endsAt: end?.toISOString(), cover: cover.url, bar, door, web, showRemaining }, { ...copy, barra: copy.barra && bar });
+    const r = await events.create(from, { ...form, startsAt, endsAt: end?.toISOString(), cover: cover.url, bar, door, web, showRemaining }, { ...copy, entradas: copy.entradas && !fromVenue, barra: copy.barra && bar });
     if (!r.ok) { setBusy(false); setError(r.error); return; }
+    if (place && fromVenue) {
+      const a = await venues.apply(r.value, place.id);
+      if (!a.ok) { setBusy(false); setCreated(r.value); setError(`La fecha se creó, pero no se pudieron cargar las entradas de ${place.name}: ${a.error} Podés cargarlas desde Datos del evento.`); return; }
+    }
     chooseEvent(r.value, '/panel/estado');
   }
 
@@ -106,6 +126,14 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
             <Field label="Día"><input className="input num" type="date" required min={today} value={form.day} onChange={(x) => set({ day: x.target.value })} /></Field>
             <Field label="Hora de inicio" hint="Hora argentina. Antes de las 8 cuenta como madrugada de esa noche (27 a la 01:15 = sábado 28)."><input className="input num" type="time" required value={form.hour} onChange={(x) => set({ hour: x.target.value })} /></Field>
             <Field label="Fin de la noche" hint="Hora argentina. Si se deja vacío se usan 18 horas desde el inicio."><input className="input num" type="datetime-local" value={form.end} onChange={(e) => set({ end: e.target.value })} /></Field>
+            {saved.length > 0 && (
+              <Field label="Lugar guardado" hint={place ? `${venueSummary(place)}. Completa lugar, dirección y aforo, y trae sus entradas, precios y plano.` : 'Completa lugar, dirección y aforo, y trae sus entradas, precios y plano.'} className="sm:col-span-2">
+                <select className="input" value={venueId} onChange={(x) => pickVenue(x.target.value)}>
+                  <option value="">Ninguno (cargar a mano)</option>
+                  {saved.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                </select>
+              </Field>
+            )}
             <Field label="Lugar"><input className="input" value={form.venue} onChange={(x) => set({ venue: x.target.value })} placeholder="Nombre del lugar" /></Field>
             <Field label="Apertura de puertas" hint="Por ejemplo: 00:30"><input className="input num" value={form.doorsOpen} onChange={(x) => set({ doorsOpen: x.target.value })} /></Field>
             <Field label="Dirección" hint="Calle y número, como en Google Maps." className="sm:col-span-2"><input className="input" value={form.address} onChange={(x) => set({ address: x.target.value })} /></Field>
@@ -141,13 +169,22 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
               <Button variant="secondary" onClick={() => setCopy({ entradas: true, barra: false, equipo: false, comisiones: false, bloqueados: false })}>Solo entradas</Button>
               <Button variant="secondary" onClick={() => setCopy({ entradas: true, barra: true, equipo: true, comisiones: true, bloqueados: true })}>Operación completa</Button>
             </div>
-            {COPY_LABELS.filter((c) => c.key !== 'barra' || bar).map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
+            {place && (
+              <ToggleRow label={`Entradas, precios y plano de ${place.name}`} detail={useVenue ? `${venueSummary(place)}, sin ventas. Reemplaza "Entradas y precios" de la otra fecha.` : 'No se usan: las entradas salen de la fecha que copiás.'} checked={useVenue} onChange={setUseVenue} />
+            )}
+            {COPY_LABELS.filter((c) => (c.key !== 'barra' || bar) && (c.key !== 'entradas' || !fromVenue)).map((c) => <ToggleRow key={c.key} label={c.label} detail={c.detail} checked={copy[c.key]} onChange={(v) => setCopy((s) => ({ ...s, [c.key]: v }))} />)}
           </div>
           <p className="text-[14px] text-muted">La fecha nace en <b className="text-ink">borrador</b>: no aparece en la web hasta que abras la venta. Al crearla, el panel pasa a esta fecha y te muestra qué falta para vender.</p>
           {error && <p role="alert" className="text-[14px] font-medium text-bad-ink">{error}</p>}
           <div className="nueva-actions">
-            <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>Volver</Button>
-            <Button variant="primary" onClick={create} loading={busy}>Crear fecha</Button>
+            {created ? (
+              <Button variant="primary" onClick={() => chooseEvent(created, '/panel/evento')}>Ir a la fecha nueva</Button>
+            ) : (
+              <>
+                <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>Volver</Button>
+                <Button variant="primary" onClick={create} loading={busy}>Crear fecha</Button>
+              </>
+            )}
           </div>
         </div>
       )}

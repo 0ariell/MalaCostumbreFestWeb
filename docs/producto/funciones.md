@@ -105,4 +105,8 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
   lugar: se sube la imagen, se agregan las mesas (o "Sumar las mesas que faltan"), se arrastran a su lugar (y de la esquina, para
   agrandarlas) y a cada una se le pone número, forma, tamaño y la entrada de mesa que la vende; "Mismo tamaño en todas"
   las iguala. Una mesa sin entrada es solo dibujo.
-  La biblioteca de lugares para reusarlo en otra fecha llega en F6.4.
+- **Lugares guardados** (F6.4, solo dueños): en Datos del evento → Lugar guardado se guarda el lugar de la fecha con un
+  nombre (dirección, aforo, entradas con tandas, precios y cupos, topes por sector y plano con sus mesas; nada de ventas
+  ni personas). Con el mismo nombre se actualiza. En Nueva fecha, "Lugar guardado" completa lugar, dirección y aforo, y la
+  fecha nace con esas entradas y el plano apuntando a sus mesas nuevas (reemplaza "Entradas y precios" de la otra fecha).
+  Si la fecha no tiene entradas, también se puede cargar un lugar desde Datos del evento. Borrar un lugar no toca las fechas.
