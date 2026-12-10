@@ -72,6 +72,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   entradas: () => import('./sections/Entradas'), barra: () => import('./sections/Barra'), evento: () => import('./sections/Evento'),
   usuarios: () => import('./sections/Usuarios'), blacklist: () => import('./sections/Blacklist'), auditoria: () => import('./sections/Auditoria'),
   operacion: () => import('./sections/Operacion'),
+  celulares: () => import('./sections/Celulares'),
   'control-barra': () => import('./sections/ControlBarra'),
   transacciones: () => import('./sections/Transacciones'),
   escaneos: () => import('./sections/Escaneos'),

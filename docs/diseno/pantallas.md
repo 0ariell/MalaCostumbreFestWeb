@@ -17,7 +17,7 @@ Especificación detallada por pantalla. Las reglas generales (tokens, tipografí
   **Ventas** (Todas las ventas, Transacciones, Compradores, Links de venta) · **Entradas y web** (Precios y entradas,
   Beneficios y premios, Editar la web, Analíticas de la web) ·
   **Equipo** (Públicas, Accesos del equipo) · **Gente** (Usuarios registrados, Personas bloqueadas) ·
-  **La noche** (Escaneos de QR, Control de barra, Carta de la barra, Operación, Control de ingreso, Cobrar en barra) ·
+  **La noche** (Escaneos de QR, Control de barra, Carta de la barra, Celulares, Operación, Control de ingreso, Cobrar en barra) ·
   **La fecha** (Datos del evento, Puesta en marcha, siempre visible) · **Sistema** (Avisos al celular, Bandeja,
   Historial, Entorno de pruebas, Soporte técnico).
   Públicas y organizadores ven lo suyo bajo **Mi actividad**. Cada función aparece una sola vez, en el rol más

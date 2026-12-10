@@ -66,6 +66,7 @@ export const NAV: NavItem[] = [
   { section: 'escaneos', label: 'Escaneos de QR', short: 'Escaneos', icon: 'scan', perms: ['config.edit'], group: 'La noche', needs: 'scan' },
   { section: 'control-barra', label: 'Control de barra', icon: 'wallet', perms: ['config.edit'], group: 'La noche', needs: 'bar' },
   { section: 'barra', label: 'Carta de la barra', short: 'Carta', icon: 'glass', perms: ['config.edit'], group: 'La noche', needs: 'bar' },
+  { section: 'celulares', label: 'Celulares de puerta y barra', short: 'Celulares', icon: 'phone', perms: ['operations.manage'], group: 'La noche', needs: 'scan' },
   { section: 'operacion', label: 'Operación', icon: 'alert', perms: ['operations.manage'], group: 'La noche' },
   { section: 'evento', label: 'Datos del evento', icon: 'calendar', perms: ['config.edit'], group: 'La fecha' },
   { section: 'estado', label: 'Puesta en marcha', icon: 'check', perms: ['config.edit'], group: 'La fecha' },

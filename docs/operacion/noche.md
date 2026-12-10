@@ -42,6 +42,11 @@
 - **Sin señal:** las dos siguen andando. Arriba dice "Sin señal · N por subir": se sube solo cuando vuelve, todo seguido.
   Lo pendiente queda guardado en el celular aunque se recargue o se apague. Si aparece en rojo "El celular no tiene espacio",
   no cierres la pantalla, liberá espacio (fotos, apps) y avisá.
+- **Para los dueños:** Panel → La noche → **Celulares** muestra cada celular de puerta y barra (se actualiza solo cada
+  15 s): si está conectado, cuánto le falta subir, batería (en iPhone no se ve), tipo de señal y, en la puerta, cuándo
+  bajó la lista. Arriba de todo, rojo si alguno tiene ingresos o ventas guardados y no da noticias: andá a ese celular,
+  que no se cierre y que agarre señal. Ámbar: batería baja, lista de hace más de 6 h o un celular callado sin nada
+  pendiente (puede ser solo la pantalla apagada).
 
 ## 5. Al cerrar
 

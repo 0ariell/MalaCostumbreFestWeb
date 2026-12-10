@@ -101,7 +101,7 @@ export default function DoorApp() {
       perm="door.scan"
       status={<StatusPill tone={online ? 'ok' : 'warn'}>{online ? 'Con señal' : 'Sin señal'}{state.queue.length ? ` · ${state.queue.length} por subir` : ''}</StatusPill>}
       menu={<>
-        <DeviceSync area="puerta" station={state.gate} device={state.device} pending={state.queue.length} online={online} operator={session.user?.id} />
+        <DeviceSync area="puerta" station={state.gate} device={state.device} pending={state.queue.length} online={online} operator={session.user?.id} listAt={state.savedAt || undefined} />
         <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
         <button type="button" className={MENU_ITEM} onClick={async () => { const g = await askName('Nombre de la puerta', 'Cómo se llama esta puerta', state.gate); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
       </>}

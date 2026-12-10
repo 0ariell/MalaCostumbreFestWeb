@@ -102,7 +102,7 @@ No se pueden llamar con sesión ni sin sesión; las usan las Edge Functions con 
 | `owner_retire_event` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_retired_events` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_delete_ticket_type` | Con sesión | sí | lib/data/supabase/catalog.ts |
-| `owner_event_devices` | Con sesión | sí | lib/data/supabase/eventDevices.ts |
+| `owner_event_devices` | Con sesión | sí | lib/data/supabase/eventDevices.ts (tablero Celulares, F7.3: batería, señal, todo subido, lista) |
 | `owner_event_options` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_guest_list` | Con sesión | sí | lib/data/supabase/guests.ts |
 | `owner_guest_set_access` | Con sesión | sí | lib/data/supabase/guests.ts |
@@ -153,7 +153,7 @@ No se pueden llamar con sesión ni sin sesión; las usan las Edge Functions con 
 | `regret_resolve` | Con sesión | sí | lib/data/supabase/regret.ts |
 | `reject_transfer` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `reorder_ticket_types` | Con sesión | sí | lib/data/supabase/catalog.ts |
-| `report_event_device` | Con sesión | sí | lib/data/supabase/eventDevices.ts |
+| `report_event_device` | Con sesión | sí | lib/data/supabase/eventDevices.ts (`p_status` opcional desde F7.3) |
 | `report_transfer` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `resend_ticket_mail` | Con sesión | sí | lib/data/supabase/mail.ts |
 | `revoke_benefit_link` | Con sesión | sí | lib/data/supabase/benefits.ts |

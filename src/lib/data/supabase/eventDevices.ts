@@ -1,5 +1,6 @@
 import { activeEventId } from '@/config/supabase';
 import { rpc } from '@/lib/data/client';
+import type { DeviceStatus } from '@/lib/door/deviceStatus';
 
 export type DeviceArea = 'puerta' | 'barra';
 export interface EventDevice {
@@ -10,6 +11,14 @@ export interface EventDevice {
   pending: number;
   seen_at: string;
   confirmed_at: string | null;
+  /** F7.3: lo que el celular informó (vacío si el navegador no lo da o es una versión vieja de la web). */
+  battery?: number | null;
+  charging?: boolean | null;
+  net?: string | null;
+  /** Última vez que reportó con todo subido. */
+  synced_at?: string | null;
+  /** Cuándo bajó la lista de la puerta. */
+  list_at?: string | null;
 }
 
 async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
@@ -17,8 +26,8 @@ async function call(name: string, args: Record<string, unknown>): Promise<unknow
   if (!r.ok) throw new Error(r.code === 'PGRST301' ? 'Sesión vencida' : 'No pudimos registrar el estado del dispositivo');
   return r.value;
 }
-export async function reportDevice(area: DeviceArea, station: string, device: string, pending: number, confirm: boolean) {
-  await call('report_event_device', { p_area: area, p_station: station, p_device: device, p_pending: pending, p_confirm: confirm });
+export async function reportDevice(area: DeviceArea, station: string, device: string, pending: number, confirm: boolean, status?: DeviceStatus) {
+  await call('report_event_device', { p_area: area, p_station: station, p_device: device, p_pending: pending, p_confirm: confirm, ...(status ? { p_status: status } : {}) });
 }
 export async function listEventDevices(): Promise<EventDevice[]> {
   const rows = await call('owner_event_devices', {});
