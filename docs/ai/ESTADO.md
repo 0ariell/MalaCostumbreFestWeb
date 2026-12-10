@@ -115,5 +115,5 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
-D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 hecha (10/12, panel 28 KB de CSS); sigue **F8.2** (partir componentes de más de 400 líneas). F4.1 destrabada
+D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 y F8.2 hechas (10/12: panel 28 KB de CSS; ningún componente pasa de 400 líneas); sigue **F8.3** (capturas de referencia). F4.1 destrabada
 (Cloudflare resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.

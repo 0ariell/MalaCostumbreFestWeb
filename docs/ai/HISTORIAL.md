@@ -3,6 +3,14 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · F8.2 Componentes de menos de 400 líneas
+- [x] Se partieron en piezas, sin cambiar comportamiento, los archivos grandes: editor web (`editorweb/Partes`,
+  `ScopeEditor`), Transacciones, Entradas (`NewEntrySheet`, `Partes`), Usuarios (`Miembro`), Invitado (`Paneles`),
+  Públicas, barra (`BarBits`), panel (`MoreSheet`, `NoAccess`), resultado de compra y la portada pública
+  (`landing/comun`, `Ventas`, `Portada`, `Escritorio`). El más grande queda en 392 (`BarApp`). La lógica pura movida (vendida, dirección, puertas, plazo de pago, "hace N min",
+  tandas iniciales) tiene pruebas nuevas (`landing/comun.test.ts`, `sections/partes.test.ts`, 15). Tipos 0 errores, 531 pruebas,
+  338 pruebas de pantalla en verde (fallan solo las 2 intermitentes conocidas: editor :376 y RRPP "cambiar modo").
+
 ## 2026-12-10 · shadcn/ui (decisión 018)
 - [x] El dueño autorizó shadcn y similares. Se sumaron `radix-ui`, `clsx`, `tailwind-merge`, `components.json` y
   `src/lib/utils.ts` (`cn`). Primera pieza: `src/components/ui/shadcn/dropdown-menu.tsx`, adaptada (colores y radios de la
