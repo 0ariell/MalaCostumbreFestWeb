@@ -51,6 +51,7 @@ const REASONS: Record<string, string> = {
   vencido: 'QR vencido (captura). Pedile que abra "Mis entradas".',
   anulada: 'Entrada anulada: no tiene saldo.',
   otra_fiesta: 'QR de otra fecha: el saldo vale solo en la fiesta en la que se compró.',
+  qr_viejo: 'QR viejo: esta fecha acepta solo el QR nuevo. Pedile que abra "Mis entradas".',
 };
 
 let boundUserId: string | null = null;
@@ -285,7 +286,7 @@ export const bar = {
       const r = await rpc('bar_lookup_v2', { p_token: raw });
       if (!r?.ok) return fail(REASONS[r?.reason] ?? 'No se pudo leer el QR.');
       return ok({
-        ticketId: r.ticket_id, name: r.name, dni: r.dni ?? undefined, fijo: raw.split('.')[2] === 'S', type: r.type, seatRole: r.seat_role, walletId: r.wallet_id, balance: r.balance, initial: r.initial,
+        ticketId: r.ticket_id, name: r.name, dni: r.dni ?? undefined, fijo: raw.startsWith('MC2.') || raw.split('.')[2] === 'S', type: r.type, seatRole: r.seat_role, walletId: r.wallet_id, balance: r.balance, initial: r.initial,
         perks: (r.perks ?? []).map((p: any) => ({ linkId: p.link_id, kind: p.kind, title: p.title, productId: p.product_id, productName: p.product_name, quantity: p.quantity, pct: p.pct, amount: p.amount, category: p.category })),
       });
     } catch (e) {

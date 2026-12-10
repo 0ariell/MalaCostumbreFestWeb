@@ -27,6 +27,7 @@ export const REASON_LABEL: Record<string, string> = {
   formato: 'No es un QR de la fiesta',
   no_existe: 'Entrada que no existe',
   otra_fiesta: 'QR de otra fecha',
+  qr_viejo: 'QR viejo (la fecha pide el nuevo)',
   desconocido: 'Error desconocido',
 };
 /** Qué hacer con cada motivo de rechazo, para el resumen de la puerta. */
@@ -40,6 +41,7 @@ export const REASON_HINT: Record<string, string> = {
   formato: 'Leyeron otro QR (no de la fiesta).',
   no_existe: 'El QR tiene formato nuestro pero la entrada no existe.',
   otra_fiesta: 'Mostraron un QR de otra fecha (o de la prueba): vale solo en la fiesta en la que se compró.',
+  qr_viejo: 'Mostraron el QR de antes de los QR firmados: que abra Mis entradas o el último mail.',
 };
 export const ACTION_LABEL: Record<ScanAction, string> = {
   ingreso: 'Escaneo en puerta',

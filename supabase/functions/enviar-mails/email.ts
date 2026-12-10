@@ -85,7 +85,8 @@ function buildNoticeEmail(mail: TicketMail, siteUrl: string) {
   };
 }
 
-export const STATIC_TOKEN = /^MC1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.S\.[0-9a-f]{12}$/i;
+// QR que va en el mail: el de siempre (MC1, fijo) o el firmado por el servidor (MC2, F7.2).
+export const STATIC_TOKEN = /^(MC1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.S\.[0-9a-f]{12}|MC2\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]{8}\.[A-Za-z0-9_-]{86})$/i;
 
 const ROLE_LABELS: Record<string, string> = {
   rrpp: 'Pública',

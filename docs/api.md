@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 154 funciones; 17 cerradas el 08/12 (quedan 137 que se pueden llamar desde afuera; `principal_event` sumada el 09/12); 2 sin uso en el código
+Resumen: 154 funciones; 17 cerradas el 08/12 (quedan 137 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12); 3 sin uso en el código
 siguen abiertas a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)
@@ -20,12 +20,19 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 
 `add_guest`, `bar_charge`, `bar_close`, `bar_lookup`, `bar_void`, `cash_void`, `check_in_token`, `create_benefit`, `data_version`, `door_guests`, `door_list`, `guest_admit`, `mail_set_reply_to`, `owner_guest_set_scopes`, `receive_cash`, `reconcile_cash`, `remove_guest` (`bar_charge` en sus dos versiones).
 
+## Solo para el servidor (`service_role`)
+
+No se pueden llamar con sesión ni sin sesión; las usan las Edge Functions con la clave de servicio. QR firmados (F7.2):
+`qr_worker_authorize`, `qr_worker_pending`, `qr_worker_key`, `qr_worker_init_key`, `qr_worker_save` (`qr-firmar` y
+`enviar-mails`, vía `supabase/functions/_shared/qrsign.ts`).
+
 ## Sin uso en el código pero abiertas
 
 | Función | Quién puede llamarla | Definer | Por qué sigue abierta |
 |---|---|---|---|
 | `catalog_batches` | Anónimo + Con sesión | sí | la llama por dentro `ticket_catalog` (catálogo público), que corre con los permisos del visitante |
 | `order_money` | Con sesión | sí | nueva (F3.3): estado de plata de una compra, solo dueños; espera la pantalla de detalle |
+| `door_list_v2` | Con sesión | sí | reemplazada por `door_list_v3` (F7.2, 10/12); celulares con la web vieja en caché todavía pueden llamarla: cerrarla después de 7 días sin llamadas |
 
 ## En uso
 | Función | Quién puede llamarla | Definer | Dónde se usa |
@@ -66,7 +73,8 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
 | `create_ticket_type_with_batch` | Anónimo + Con sesión | no | lib/data/supabase/catalog.ts |
 | `door_admit` | Con sesión | sí | lib/door/door.ts |
-| `door_list_v2` | Con sesión | sí | lib/door/door.ts |
+| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2) |
+| `door_qr_config` | Con sesión | sí | lib/door/door.ts (modo de QR de la fecha y clave pública, F7.2) |
 | `door_sync` | Con sesión | sí | lib/door/door.ts |
 | `event_sale_offer` | Anónimo + Con sesión | sí | lib/data/supabase/eventOffer.ts |
 | `guest_buyers` | Con sesión | sí | lib/data/supabase/guests.ts |
@@ -110,6 +118,7 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 | `owner_remove_team_member` | Con sesión | sí | lib/data/supabase/accounts.ts |
 | `owner_resend_team_invitation` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `owner_save_venue` | Con sesión | sí | lib/data/supabase/venues.ts |
+| `owner_set_qr_mode` | Con sesión | sí | components/panel/sections/QrCard.tsx (qué QR acepta la fecha, F7.2) |
 | `owner_set_promoter_sales` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `owner_set_web_visible` | Con sesión | sí | lib/data/supabase/events.ts |
 | `owner_venues` | Con sesión | sí | lib/data/supabase/venues.ts |

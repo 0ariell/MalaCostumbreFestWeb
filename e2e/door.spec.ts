@@ -29,11 +29,11 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await login(context, 'owner');
   const calls: string[] = [];
   await install(page, { persona: 'owner', latency: 50 });
-  await page.route(/rpc\/(door_list_v2|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
+  await page.route(/rpc\/(door_list_v3|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     calls.push(fn);
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
-    if (fn === 'door_list_v2') return json([
+    if (fn === 'door_list_v3') return json([
       { ticket_id: T1, holder_name: 'Lucía Fernández', holder_dni: '40123456', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
       { ticket_id: T2, holder_name: 'Sofía Pérez', holder_dni: '41222333', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
       { ticket_id: G1, pass_id: G1, holder_name: 'Mesa Martina', holder_dni: '30111222', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true, balance_due: 300000 },
@@ -95,7 +95,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
 test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
-  await page.route(/rpc\/door_list_v2/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await page.route(/rpc\/door_list_v3/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   await page.goto('/staff/escaner');
   await expect(page.getByRole('heading', { name: 'Preparar escáner' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lista para trabajar sin señal' })).toBeVisible();
@@ -111,10 +111,10 @@ test('escáner solo: abre a pantalla completa con lo justo', async ({ page, cont
 
 /** Lista de la puerta con muchas entradas (DNI 50000000 + n) y door_sync que anota todo lo que se sube. */
 async function bigDoor(page: Page, n: number, synced: string[]) {
-  await page.route(/rpc\/(door_list_v2|pass_check|pass_admit|door_sync|door_admit)/, async (route: Route) => {
+  await page.route(/rpc\/(door_list_v3|pass_check|pass_admit|door_sync|door_admit)/, async (route: Route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
-    if (fn === 'door_list_v2') return json(Array.from({ length: n }, (_, i) => ({
+    if (fn === 'door_list_v3') return json(Array.from({ length: n }, (_, i) => ({
       ticket_id: `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`, holder_name: `Persona ${i}`, holder_dni: String(50000000 + i),
       type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null })));
     if (fn === 'door_sync') {
@@ -201,4 +201,66 @@ test('sin espacio en el celular: la puerta no da por bueno el ingreso y lo avisa
   await expect(page.getByText(/no pudo guardar este ingreso/)).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'El celular no tiene espacio' })).toBeVisible();
   await expect(page.getByText(/1 por subir/)).toHaveCount(0);
+});
+
+/** F7.2: firma Ed25519 como la del servidor (supabase/functions/_shared/qrsign.ts). */
+async function signer() {
+  const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']) as CryptoKeyPair;
+  const b64url = (b: ArrayBuffer) => Buffer.from(b).toString('base64url');
+  const pub = b64url(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const sign = async (id: string, gen: string) => `MC2.${id}.${gen}.${b64url(await crypto.subtle.sign({ name: 'Ed25519' }, pair.privateKey, new TextEncoder().encode(`MC2.${id}.${gen}`)))}`;
+  return { pub, sign };
+}
+
+test('QR firmado sin señal: el bueno pasa, uno inventado o de otra generación no, y el viejo no en "solo nuevos"', async ({ page, context }) => {
+  await login(context, 'owner');
+  await install(page, { persona: 'owner', latency: 20 });
+  const real = await signer();
+  const fake = await signer();
+  const GEN = '0a1b2c3d';
+  let mode = 'ambos';
+  await page.route(/rpc\/(door_list_v3|door_qr_config)/, async (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (fn === 'door_qr_config') return json({ mode, public_key: real.pub });
+    return json([T1, T2].map((id, i) => ({ ticket_id: id, holder_name: i ? 'Sofía Pérez' : 'Lucía Fernández', holder_dni: i ? '41222333' : '40123456',
+      type_name: 'General', status: 'valida', blocked: false, verify_key: mode === 'solo' ? null : K, qr_gen: GEN, used_at: null })));
+  });
+  await page.addInitScript(() => {
+    (window as any).BarcodeDetector = class { static async getSupportedFormats() { return ['qr_code']; } async detect() { const v = (window as any).__scan; (window as any).__scan = null; return v ? [{ rawValue: v }] : []; } };
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d')!; setInterval(() => { g.fillStyle = `#${Math.floor(Math.random() * 999)}`; g.fillRect(0, 0, 8, 8); }, 50); return (c as any).captureStream(20); } } });
+  });
+  await page.goto('/staff/puerta');
+  await expect(page.getByText('Lista con 2 entradas')).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const scan = async (token: string) => {
+    const cam = page.getByRole('button', { name: 'Escanear con la cámara' });
+    if (await cam.isVisible()) await cam.click();
+    await page.evaluate((t) => { (window as any).__scan = t; }, token);
+  };
+
+  await scan(await fake.sign(T2, GEN));
+  await expect(page.getByText(/No pasó: QR no válido/)).toHaveCount(1);
+  await scan(await real.sign(T2, 'ffffffff'));
+  await expect(page.getByText(/No pasó: QR no válido/)).toHaveCount(2);
+  await scan(await real.sign(T1, GEN));
+  await expect(page.getByText('Registrado sin señal')).toBeVisible();
+  await expect(page.getByText(/1 por subir/)).toBeVisible();
+
+  // Fecha en "solo nuevos": con la lista nueva, el QR de siempre (MC1) ya no pasa.
+  mode = 'solo';
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('button', { name: /Actualizar lista/ }).click();
+  await expect(page.getByText('Lista con 2 entradas')).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const old = await (async () => {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(K), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${T2}.S`))).toString('hex').slice(0, 12);
+    return `MC1.${T2}.S.${sig}`;
+  })();
+  await scan(old);
+  await expect(page.getByText(/^QR viejo: esta fecha acepta solo el QR nuevo/)).toBeVisible();
 });

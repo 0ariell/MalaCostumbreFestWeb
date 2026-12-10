@@ -31,7 +31,7 @@
 
 ## 3. Antes de abrir
 
-- Puerta: abrí **/staff/puerta** con señal y tocá **Actualizar lista** (para trabajar sin señal). Imprimí la lista (plan B).
+- Puerta: abrí **/staff/puerta** con señal y tocá **Actualizar lista** (para trabajar sin señal; también trae los QR nuevos y lo que eligió el dueño en "QR de las entradas"). Imprimí la lista (plan B).
 - Barra: revisá que se vea la carta y que el nombre de la barra sea el correcto (Barra 1, Barra VIP…).
 - Brillo alto, modo no molestar, cargador o batería externa.
 

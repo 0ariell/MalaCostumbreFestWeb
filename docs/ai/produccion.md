@@ -5,6 +5,15 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-10 (F7.2): `20261211100000_qr_firmados` + Edge Function nueva `qr-firmar` + `enviar-mails` (firma antes de
+  mandar). QR firmados `MC2` (Ed25519): tablas privadas `qr_signing`, `qr_signatures`, `qr_state`; funciones nuevas
+  `door_list_v3`, `door_qr_config`, `owner_set_qr_mode` (con sesión) y `qr_worker_*` (solo servidor); redefinidas
+  `qr_verify`, `verify_qr` (barra), `door_list_v2` (sin clave en "solo nuevos"), `mail_pass`, `my_ticket_secrets`,
+  `sandbox_qr_list` y `tick`; disparador en `ticket_secrets`. Todas las
+  fechas quedan en "Nuevos y viejos": los QR de antes siguen pasando. Riesgo: medio (puerta, mails y Mis entradas; si la
+  firma falla, todo sigue con el QR de siempre). Volver atrás: por fecha, "Como antes" en Datos del evento; todo,
+  todas en "Como antes" primero y después el encabezado de la migración, `git revert` y volver a publicar
+  `enviar-mails` (fila F7.2 de volver-atras.md).
 - 2026-12-10 (F7.1, solo web): la puerta y la barra guardan la lista, los ingresos y las ventas sin señal en IndexedDB
   (`src/lib/door/durable.ts`) en vez de `localStorage`; lo que cada celular tenía se pasa solo al abrir. Una venta o un
   ingreso sin señal se confirma recién cuando quedó grabado; sin espacio, aviso en rojo; si IndexedDB no abre en un

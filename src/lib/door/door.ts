@@ -10,7 +10,7 @@
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { durable } from './durable';
-import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict } from './offline';
+import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict, type QrConfig } from './offline';
 
 const KEY = 'mc-door-v1';
 const DEVICE_KEY = 'mc-staff-device-v1';
@@ -22,7 +22,9 @@ let offlineUntil = 0;
 
 interface Queued { ticket_id: string; at: string; gate: string }
 interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
-interface Saved { eventId: string; userId?: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string }
+interface Saved { eventId: string; userId?: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string;
+  /** QR firmados (F7.2): modo de la fecha y clave pública, bajados con la lista. */
+  qr?: QrConfig }
 
 function newDevice(): string {
   const created = `cel-${Math.random().toString(36).slice(2, 8)}`;
@@ -65,7 +67,8 @@ function mergeSaved(target: Saved, legacy: Saved, userId: string): Saved {
     const at = pending.get(entry.ticketId);
     return at ? { ...entry, status: 'usada' as const, usedAt: at } : entry;
   });
-  return { ...target, userId, savedAt: Math.max(target.savedAt, legacy.savedAt), entries, queue, conflicts: conflicts.slice(0, 50) };
+  const qr = target.savedAt >= legacy.savedAt ? target.qr : legacy.qr;
+  return { ...target, userId, savedAt: Math.max(target.savedAt, legacy.savedAt), entries, queue, conflicts: conflicts.slice(0, 50), qr };
 }
 function migrateLegacy(userId: string, targetKey: string): Saved | null {
   const target = readSaved(targetKey, userId);
@@ -216,17 +219,21 @@ export const door = {
     const seen = new Map<string, string>();
     usedDuringDownload = seen;
     try {
-      const rows = await rpc<any[]>('door_list_v2', { p_event: activeEventId }, 30000);
+      const [rows, qr] = await Promise.all([
+        rpc<any[]>('door_list_v3', { p_event: activeEventId }, 30000),
+        rpc<{ mode?: string; public_key?: string | null }>('door_qr_config', { p_event: activeEventId }, 30000),
+      ]);
       const previous = cloneState();
       // Lo que esta puerta marcó y todavía no subió sigue contando como usado, igual que lo que se escaneó con señal
       // mientras la lista se estaba bajando (el servidor la armó antes de esos ingresos).
       const pending = new Map([...seen, ...state.queue.map((q): [string, string] => [q.ticket_id, q.at])]);
       state.entries = rows.map((r) => ({
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
-        status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key,
+        status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key ?? null, qrGen: r.qr_gen ?? undefined, qrCheck: r.qr_check ?? null,
         usedAt: pending.get(r.ticket_id) ?? r.used_at,
         passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null, balanceDue: Number(r.balance_due ?? 0),
       }));
+      state.qr = { mode: qr?.mode === 'no' || qr?.mode === 'solo' ? qr.mode : 'ambos', publicKey: qr?.public_key ?? null };
       state.savedAt = Date.now();
       if (!save() || !(await stored())) {
         restore(previous); save();
@@ -254,7 +261,7 @@ export const door = {
         offlineUntil = Date.now() + OFFLINE_HOLD_MS;
       }
     }
-    return this.recordOfflineSaved(await checkOffline(raw, index));
+    return this.recordOfflineSaved(await checkOffline(raw, index, Date.now(), state.qr));
   },
 
   /** Grupo de la lista del celular (para la búsqueda por DNI del titular). */

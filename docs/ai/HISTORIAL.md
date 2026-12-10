@@ -3,6 +3,20 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · F7.2 QR firmados
+- [x] `20261211100000_qr_firmados`: QR nuevo `MC2.<entrada>.<generación>.<firma Ed25519>`; clave privada en
+  `private.qr_signing` (solo `service_role`), firmas guardadas en `private.qr_signatures`; la generación cambia al
+  transferir o repartir. Firma la Edge Function `qr-firmar` (la despierta la base al crear o transferir entradas y cada
+  minuto si quedó algo) y `enviar-mails` antes de armar los mails (`_shared/qrsign.ts`). En línea, `qr_verify` compara
+  con la firma guardada; sin señal, la puerta comprueba con la clave pública (`door_qr_config`) y la generación de
+  `door_list_v3`. Modo por fecha (`owner_set_qr_mode`, auditado): como antes / nuevos y viejos (omisión) / solo nuevos
+  (la lista no trae la clave del QR viejo, motivo `qr_viejo`). `qr_static` no cambia (los mails "recibida" lo usan para
+  no repetirse); el mail usa `qr_display`. Pruebas: `99zz_qr_firmados.sql`, `qrFirmado.test.ts` (firma del servidor
+  comprobada por la puerta), e2e puerta sin señal con QR firmado y tarjeta del panel. Revisión 1.ª ronda (seguridad bloqueó):
+  la barra usaba `verify_qr` (solo MC1) → ahora pasa por `qr_verify`; `door_list_v2` sin clave en "solo nuevos"; celular
+  sin Ed25519 compara la huella de la firma (`qr_check`) en vez de dejar pasar; aviso a la función sin hacer fila en las
+  compras; mails de fechas "solo nuevos" esperan si no se pudo firmar; vuelta atrás en orden seguro.
+
 ## 2026-12-10 · F7.1 Cola sin señal en IndexedDB
 - [x] `src/lib/door/durable.ts`: lista de la puerta, ingresos y ventas sin señal en IndexedDB (lectura desde memoria,
   grabación estricta); lo de `localStorage` se pasa solo y lo que choca se fusiona sin duplicar; sin IndexedDB sigue en

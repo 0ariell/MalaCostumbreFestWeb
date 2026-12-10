@@ -85,3 +85,7 @@ verify_jwt = false
 # Verifica la sesión por su cuenta (/auth/v1/user) y solo actúa sobre la propia cuenta o, si es dueño, sobre otra.
 [functions.borrar-cuenta]
 verify_jwt = false
+
+# Firma de QR: la llama la base con su clave propia (qr_worker_authorize), no un JWT de Supabase.
+[functions.qr-firmar]
+verify_jwt = false

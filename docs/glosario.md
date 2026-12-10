@@ -16,6 +16,7 @@ Las palabras del negocio, como se usan en el panel, en el código y en estas gu�
 | **Mesa** | Entrada VIP única con nombre, varios ingresos y consumo incluido; un QR por grupo y saldo compartido. |
 | **Voucher** | Entrada VIP con ingresos y consumo, sin mesa asignada. |
 | **QR / pase** | La entrada en el celular. Uno por compra o grupo; vale solo en su fiesta; se puede repartir. |
+| **QR firmado / QR nuevo** | El QR que arma el sistema con una firma que no se puede inventar (`MC2…`, F7.2); la puerta lo comprueba sin señal. "QR de antes" = el de siempre (`MC1…`). Cada fecha elige si acepta los dos. |
 | **Ingresos** | Cuántas personas entran con un QR. "Adentro" = QR usados en la puerta. |
 | **Saldo / consumo** | Plata cargada en un QR para gastar en la barra (`wallets`). |
 | **Seña** | Pago parcial de una mesa que la admite; el resto se paga antes de un horario o en la puerta. |

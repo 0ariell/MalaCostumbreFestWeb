@@ -94,7 +94,7 @@ describe('estado offline de puerta por cuenta', () => {
     let releaseList!: () => void;
     const listReady = new Promise<void>((r) => { releaseList = r; });
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('/door_list_v2')) {
+      if (url.endsWith('/door_list_v3')) {
         await listReady;   // el servidor armó la lista ANTES del escaneo: trae el ticket como válido
         return new Response(JSON.stringify([{ ticket_id: T1, holder_name: 'Ana', holder_dni: '30111222', type_name: 'General', status: 'valida', blocked: false, verify_key: 'k', used_at: null }]));
       }

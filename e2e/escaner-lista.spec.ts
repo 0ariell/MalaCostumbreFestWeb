@@ -8,7 +8,7 @@ test('modo solo escáner: renueva la lista cada 5 minutos', async ({ page, conte
   await install(page, { persona: 'owner', latency: 0 });
   await realCatalog(page);
   let bajadas = 0;
-  await page.route(/rpc\/door_list_v2/, (r) => { bajadas++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }); });
+  await page.route(/rpc\/door_list_v3/, (r) => { bajadas++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }); });
   await page.clock.install();
   await page.goto('/staff/escaner');
   await expect.poll(() => bajadas).toBe(1);         // la primera vez en el celular baja sola

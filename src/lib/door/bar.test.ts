@@ -40,6 +40,8 @@ describe('cola de barra sin señal', () => {
     const rotativo = await bar.lookup('MC1.aaaaaaaa-0000-0000-0000-000000000001.58123456.123456789abc');
     expect(fijo.ok && fijo.value.fijo && fijo.value.dni).toBe('30123456');
     expect(rotativo.ok && rotativo.value.fijo).toBe(false);
+    const firmado = await bar.lookup(`MC2.aaaaaaaa-0000-0000-0000-000000000001.0a1b2c3d.${'A'.repeat(86)}`);
+    expect(firmado.ok && firmado.value.fijo).toBe(true);
   });
 
   it('no informa una venta como guardada si el almacenamiento está lleno', () => {

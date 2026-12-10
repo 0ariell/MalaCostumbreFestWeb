@@ -42,5 +42,14 @@ Lo pendiente se guarda en el almacenamiento grande del navegador (IndexedDB, F7.
 no se pierde al recargar. Si el celular avisa "no tiene espacio", liberar espacio sin cerrar la app. Si un celular se quedó sin lista
 (nunca la bajó), conectarlo a otra red un minuto. Detalle en [noche.md](noche.md).
 
+## QR que no pasa: "QR viejo" o "QR no válido" (QR firmados, F7.2)
+- **"QR viejo":** la fecha está en "Solo nuevos" y la persona mostró el QR de antes (mail viejo o captura). Que abra
+  Mis entradas (ahí está el nuevo) o buscarla por DNI. Si pasa con mucha gente: Panel → Datos del evento → QR de las
+  entradas → **Nuevos y viejos**, y que las puertas toquen "Actualizar lista".
+- **"QR no válido" con un QR nuevo (empieza distinto al de antes):** la entrada se transfirió o se repartió después de
+  bajar la lista. "Actualizar lista" con señal; si no hay, buscar por DNI.
+- **Los QR nuevos no aparecen** (Mis entradas sigue mostrando el de antes): la firma la hace la función `qr-firmar`;
+  mirar sus logs. Mientras tanto todo sigue con el QR de siempre (en "Nuevos y viejos" no cambia nada para la gente).
+
 ## Incidentes anteriores
 - [2026-11-16 · Pagos](incidentes/2026-11-16-pagos.md) (compras Gasolina y General entregadas a mano; scripts al lado).

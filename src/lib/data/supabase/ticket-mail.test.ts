@@ -30,6 +30,12 @@ describe('correo de entradas', () => {
     expect(email.html).toContain('lang="es-AR" dir="ltr"');
     expect(email.text).toContain('/qr#MC1.');
   });
+  it('acepta el QR firmado (MC2) y rechaza uno mal armado', () => {
+    const mc2 = `MC2.aaaaaaaa-0000-0000-0000-000000000001.0a1b2c3d.${'A_-b'.repeat(21)}Ab`;
+    const email = buildTicketEmail({ ...message, passes: [{ ...message.passes[0], token: mc2 }] }, config.siteUrl);
+    expect(email.text).toContain(`/qr#${mc2}`);
+    expect(() => buildTicketEmail({ ...message, passes: [{ ...message.passes[0], token: mc2.slice(0, -1) }] }, config.siteUrl)).toThrow();
+  });
   it('la prueba no inventa un QR', () => {
     const email = buildTicketEmail({ ...message, kind: 'prueba', passes: [] }, config.siteUrl);
     expect(email.text).toContain('no es una entrada');

@@ -48,6 +48,11 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 ## Seguridad
 - RLS en todas las tablas; las escrituras importantes solo por funciones del servidor que validan rol y fecha.
 - Claves de QR en `ticket_secrets`, nunca en el navegador salvo las de su dueño. Un QR solo pasa en su fiesta.
+- QR firmados (F7.2): `MC2.<entrada>.<generación>.<firma Ed25519>`. Firma el servidor (`qr-firmar` y `enviar-mails`,
+  con `_shared/qrsign.ts`; clave privada en `private.qr_signing`, solo `service_role`); la puerta comprueba sin señal
+  con la clave pública (`door_qr_config`) y la generación de su lista (`door_list_v3`; un celular sin Ed25519 compara
+  la huella de la firma, `qr_check`). La barra verifica igual que la puerta (`verify_qr` → `qr_verify`). Cada fecha elige: como antes,
+  nuevos y viejos (por omisión) o solo nuevos (la lista ya no trae la clave del QR de siempre).
 - Cabeceras de seguridad y CSP en `public/_headers`. Las Edge Functions validan su propio acceso (`verify_jwt = false`).
 
 ## Pruebas

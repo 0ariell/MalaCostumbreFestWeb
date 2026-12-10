@@ -14,6 +14,7 @@ import { useRef } from 'react';
 import { STATUS } from '@/lib/domain/status';
 import { PlanEditor } from './PlanEditor';
 import { LugarCard } from './LugarCard';
+import { QrCard } from './QrCard';
 import { useSession } from '@/lib/data';
 import { sandboxEventId } from '@/config/supabase';
 
@@ -129,6 +130,7 @@ function EventoForm() {
       <CoverCard />
       <PlanEditor key={db.event.id} />
       {owner && <LugarCard key={`lugar-${db.event.id}`} />}
+      {owner && <QrCard key={`qr-${db.event.id}`} />}
       <Card className="mt-4">
         <CardTitle>Pantalla de espera</CardTitle>
         <p className="mb-4 max-w-[64ch] text-sm text-muted">Cerrá la web pública temporalmente mientras preparan la fiesta. El equipo sigue entrando al panel y la pantalla se abre sola cuando termina la cuenta.</p>

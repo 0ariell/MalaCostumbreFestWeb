@@ -164,7 +164,7 @@ plan-multifiesta 175, 3 specs de tareas, 3 incidentes, regla de Codex).
 | D2 | Sincronización por sondeo + tiempo real + control completo cada 15 min; varias pantallas además tienen su propio `setInterval`. | `store.ts:378,470-493`; `Analiticas.tsx:43`, `Invitado.tsx:43`, `realtime/changes.ts:115-116` | 🟡 |
 | D3 | Capa de datos hecha a mano (sesión, REST, tiempo real, ~1.000 líneas): funciona y está probada, pero cada función nueva repite el patrón `fetch` + traducción de errores en 31 archivos. | `src/lib/data/auth.ts`, `src/lib/data/supabase/*.ts` (31), `src/lib/realtime/live.ts` | 🟡 |
 | D4 | La fecha activa del panel vive en `localStorage` y cambiarla recarga la página. Correcto para hoy; limita trabajar dos fechas a la vez. | `src/config/supabase.ts:21-31,109-118` | ⚪ |
-| D5 | Puerta/barra sin señal: cola en `localStorage` (pasó a IndexedDB en F7.1), sincroniza cada 20 s; sesión válida 48 h sin red. Bien pensado; falta firma criptográfica del QR para validar sin red con seguridad (era D.12). | `src/lib/door/offline.ts`, `door.ts:359`, `bar.ts:524`; `auth.ts:28` | 🟡 |
+| D5 | Puerta/barra sin señal: cola en `localStorage` (pasó a IndexedDB en F7.1), sincroniza cada 20 s; sesión válida 48 h sin red. Bien pensado; faltaba firma criptográfica del QR para validar sin red con seguridad (era D.12): hecha en F7.2. | `src/lib/door/offline.ts`, `door.ts:359`, `bar.ts:524`; `auth.ts:28` | 🟡 |
 | D6 | Secciones del panel ya se cargan a demanda (`lazy`), bien. Pero `EditorWeb` pesa 124 KB y su CSS (39 KB) se carga con el panel aunque no se abra. | `src/components/panel/PanelApp.tsx:87`; `dist/panel.html` | ⚪ |
 
 ### 3.6 Seguridad
@@ -510,7 +510,7 @@ viejos se borran en un PR aparte, después de una fiesta real con el plano nuevo
 | ID | Tarea | Quién | Tam. |
 |---|---|---|---|
 | F7.1 | Cola sin señal en IndexedDB (hoy `localStorage`, tope ~5 MB y bloqueante). **Hecho 10/12**: `src/lib/door/durable.ts` (lista, ingresos y ventas; pasa lo viejo sola; si no abre, sigue en `localStorage`); al volver la señal sube todo seguido. | Codex `gpt-6.1-sol·medium` | M |
-| F7.2 | **QR firmados** (Ed25519 con Web Crypto, sin librerías): la puerta valida firma y lista descargada sin red; la clave privada solo en la base. Compatible con QR viejos durante una fecha. | Codex `gpt-6.1-sol·high` + revisión Opus | L |
+| F7.2 | **QR firmados** (Ed25519 con Web Crypto, sin librerías): la puerta valida firma y lista descargada sin red; la clave privada solo en la base. Compatible con QR viejos durante una fecha. **Hecho 10/12**: `MC2.<entrada>.<generación>.<firma>`; firma la función `qr-firmar` (la despierta la base) y `enviar-mails` antes de mandar; interruptor por fecha en Datos del evento (nuevos y viejos / solo nuevos / como antes). Desvío: la clave privada se guarda en la base pero firma una Edge Function (Postgres no trae Ed25519). | Codex `gpt-6.1-sol·high` + revisión Opus | L |
 | F7.3 | Estado de cada dispositivo (ya existe `estado_dispositivos` en producción, F1.1): batería, señal, cola pendiente, última sincronización; tablero en el panel la noche. | Codex `gpt-6.1-sol·medium` | M |
 | F7.4 | **Ensayo de carga** antes de cada fecha grande: script con Playwright que simula 300 compras en 10 min y 3 puertas escaneando 1.000 QR en la fiesta sandbox; reporte en `docs/metricas/`. | Codex `gpt-6.1-sol·medium` | M |
 
