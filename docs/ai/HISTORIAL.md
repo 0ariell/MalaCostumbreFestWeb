@@ -15,7 +15,9 @@ Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tare
   comprobada por la puerta), e2e puerta sin señal con QR firmado y tarjeta del panel. Revisión 1.ª ronda (seguridad bloqueó):
   la barra usaba `verify_qr` (solo MC1) → ahora pasa por `qr_verify`; `door_list_v2` sin clave en "solo nuevos"; celular
   sin Ed25519 compara la huella de la firma (`qr_check`) en vez de dejar pasar; aviso a la función sin hacer fila en las
-  compras; mails de fechas "solo nuevos" esperan si no se pudo firmar; vuelta atrás en orden seguro.
+  compras; mails de fechas "solo nuevos" esperan si no se pudo firmar; vuelta atrás en orden seguro. 2.ª ronda: los 3 OK.
+  `20261211110000_qr_firmados_prueba`: la fecha de prueba abierta también firma. En producción: 332 QR firmados, firma
+  validada por el código de la puerta; e2e completo 335 pasan (falla solo `editor-web` :376, que ya fallaba).
 
 ## 2026-12-10 · F7.1 Cola sin señal en IndexedDB
 - [x] `src/lib/door/durable.ts`: lista de la puerta, ingresos y ventas sin señal en IndexedDB (lectura desde memoria,

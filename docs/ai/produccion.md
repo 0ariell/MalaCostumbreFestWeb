@@ -13,7 +13,9 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
   fechas quedan en "Nuevos y viejos": los QR de antes siguen pasando. Riesgo: medio (puerta, mails y Mis entradas; si la
   firma falla, todo sigue con el QR de siempre). Volver atrás: por fecha, "Como antes" en Datos del evento; todo,
   todas en "Como antes" primero y después el encabezado de la migración, `git revert` y volver a publicar
-  `enviar-mails` (fila F7.2 de volver-atras.md).
+  `enviar-mails` (fila F7.2 de volver-atras.md). Más `20261211110000_qr_firmados_prueba` (la fecha de prueba abierta
+  también firma). Verificado: clave creada, 332 QR de prueba firmados, 0 pendientes; una firma real la valida el código
+  de la puerta y una alterada no; `qr_verify` y la barra aceptan el `MC2`; `enviar-mails` v24 igual al repo.
 - 2026-12-10 (F7.1, solo web): la puerta y la barra guardan la lista, los ingresos y las ventas sin señal en IndexedDB
   (`src/lib/door/durable.ts`) en vez de `localStorage`; lo que cada celular tenía se pasa solo al abrir. Una venta o un
   ingreso sin señal se confirma recién cuando quedó grabado; sin espacio, aviso en rojo; si IndexedDB no abre en un
