@@ -24,9 +24,12 @@
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "astro": "7.3.5",
+    "clsx": "^2.1.1",
     "qrcode": "^1.5.4",
+    "radix-ui": "^1.8.4",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

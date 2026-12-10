@@ -23,7 +23,7 @@ Lo que está en `docs/historico/` no describe el sistema actual: no lo uses como
 3. **Secretos.** Nunca pedir que se peguen claves en el chat, ni leer o mostrar `.env` ni secretos.
 4. **Protecciones.** No desactivar sandbox, RLS, permisos de funciones ni confirmaciones para destrabar una tarea.
 5. **Lo visual no cambia reglas.** Un trabajo de pantalla no toca reglas de negocio, permisos, cobros ni autenticación.
-6. **Sin bibliotecas nuevas** si el stack actual lo resuelve; si hace falta una, se anota como decisión del dueño.
+6. **Sin bibliotecas nuevas** si el stack lo resuelve; si hace falta, decide el dueño (shadcn/Radix: [018](docs/decisiones/018-shadcn.md)).
 7. **Producción.** El dueño autoriza de antemano push, merge, deploy, migraciones y cambios en producción
    ([decisión 001](docs/decisiones/001-autorizacion.md)). Cada cambio en producción se anota en
    [docs/ai/produccion.md](docs/ai/produccion.md) con qué cambió, el riesgo y cómo se vuelve atrás.

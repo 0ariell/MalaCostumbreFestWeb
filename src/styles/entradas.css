@@ -9,23 +9,15 @@
 .panel-shell .mc-menu-btn-text { display: inline-flex; width: auto; gap: 6px; padding: 0 16px 0 12px; font-size: 14px; font-weight: 600; }
 .panel-shell .mc-menu-btn:active { scale: .94; }
 .panel-shell .mc-menu-btn[aria-expanded="true"] { background: var(--color-chrome); color: var(--color-on-chrome); border-color: transparent; }
-.panel-shell .mc-menu-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 45; width: min(19rem, calc(100vw - 2rem)); max-height: min(70vh, 30rem); overflow-y: auto;
-  padding: 6px; border-radius: 18px; border: 1px solid var(--color-line-strong); background: var(--color-surface); box-shadow: 0 20px 50px rgb(0 0 0 / .4);
-  transform-origin: top right; animation: mc-menu-in 180ms var(--ease-out) both; }
-.panel-shell .mc-menu-list[data-up] { top: auto; bottom: calc(100% + 6px); transform-origin: bottom right; animation-name: mc-menu-up; }
+/* La lista es el menú de shadcn/ui (decisión 018) y se dibuja fuera del panel (portal): por eso estas reglas no van
+   dentro de .panel-shell. Aparece desde 97 % y desde el lado del botón (arriba o abajo, lo decide Radix). */
+.mc-dropdown[data-state="open"] { animation: mc-menu-in 180ms var(--ease-out) both; }
+.mc-dropdown[data-state="open"][data-side="top"] { animation-name: mc-menu-up; }
 @keyframes mc-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes mc-menu-up { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
-.panel-shell .mc-menu-list [role="menuitem"] { display: flex; width: 100%; gap: 12px; align-items: flex-start; min-height: 48px; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; color: var(--color-ink); font-size: 15px; }
-.panel-shell .mc-menu-list [role="menuitem"] svg { margin-top: 2px; flex-shrink: 0; color: var(--color-chrome); }
-.panel-shell .mc-menu-list [role="menuitem"]:active:not(:disabled), .panel-shell .mc-menu-list [role="menuitem"]:focus-visible { background: var(--color-surface-2); }
-.panel-shell .mc-menu-list [role="menuitem"]:disabled { cursor: not-allowed; opacity: .6; }
-.panel-shell .mc-menu-list [role="menuitem"][data-danger], .panel-shell .mc-menu-list [role="menuitem"][data-danger] svg { color: var(--color-bad-ink); }
-/* Sin poder hacerlo: apagado pero legible (el motivo está en la segunda línea) y con foco. */
-.panel-shell .mc-menu-list [role="menuitem"][aria-disabled="true"] { cursor: not-allowed; color: var(--color-muted); background: transparent; }
-.panel-shell .mc-menu-list [role="menuitem"][aria-disabled="true"] svg { color: var(--color-faint); }
+@media (prefers-reduced-motion: reduce) { .mc-dropdown[data-state="open"] { animation: none; } }
 @media (hover: hover) and (pointer: fine) {
   .panel-shell .mc-menu-btn:not([aria-expanded="true"]):hover { background: var(--color-surface-2); }
-  .panel-shell .mc-menu-list [role="menuitem"]:hover:not(:disabled) { background: var(--color-surface-2); }
 }
 
 /* Encabezado: cupos por sector en una línea y aviso de venta cerrada. */

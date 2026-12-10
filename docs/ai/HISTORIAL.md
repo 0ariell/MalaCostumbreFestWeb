@@ -3,6 +3,14 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-10 · shadcn/ui (decisión 018)
+- [x] El dueño autorizó shadcn y similares. Se sumaron `radix-ui`, `clsx`, `tailwind-merge`, `components.json` y
+  `src/lib/utils.ts` (`cn`). Primera pieza: `src/components/ui/shadcn/dropdown-menu.tsx`, adaptada (colores y radios de la
+  casa, íconos propios, sin lucide), reemplaza por dentro el menú "⋯" de Precios y entradas y del editor (misma API):
+  ahora suma letra inicial, posición automática arriba/abajo y portal. Una opción que no se puede sigue en el recorrido
+  y se lee apagada. ~38 KB más al abrir esas dos pantallas. 40 pruebas de pantalla con el menú: pasan (falla solo la
+  intermitente del editor :376).
+
 ## 2026-12-10 · F8.1 Un solo sistema de estilos
 - [x] `entradas.css` se pide al entrar a Precios y entradas o al editor web (`useStylesheet`), ya no con cada página
   del panel: CSS del panel 30,4 → 28,0 KB comprimido (meta < 30). `panel.css` queda como piel del panel (tokens claro y
