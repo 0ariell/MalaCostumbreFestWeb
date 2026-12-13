@@ -1,8 +1,9 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { SITE_SEED } from '@/config/siteIdentity';
 import { useSession } from '@/lib/data';
 import { auth, authStore } from '@/lib/data/auth';
-import { mfaNeed, type MfaNeed } from '@/lib/domain/mfa';
+import { enrollTotp, verifyTotp } from '@/lib/data/mfa';
+import { mfaNeed, tokenAal, verifiedTotp, type MfaNeed } from '@/lib/domain/mfa';
 import { Button } from '@/components/ui/Button';
 import { Card, Field } from '@/components/ui/primitives';
 import { Star } from '@/components/ui/Star';
@@ -11,9 +12,14 @@ import { Star } from '@/components/ui/Star';
  * F9.1 · Segundo paso de los dueños (decisión D9). En el panel se pide activarlo antes de entrar; en la puerta y la
  * barra solo se pide el código si ya está activado (de noche, sin señal, no se frena a nadie por activarlo).
  */
+function useMfaState() {
+  const raw = useSyncExternalStore(authStore.subscribe, authStore.sessionSnapshot, authStore.sessionSnapshot);
+  return useMemo(() => ({ aal: tokenAal(raw?.access_token), verified: verifiedTotp(raw?.user.factors) }), [raw]);
+}
+
 export function useMfaNeed(askToActivate: boolean): MfaNeed {
   const session = useSession();
-  const st = useSyncExternalStore(authStore.subscribe, authStore.mfaSnapshot, authStore.mfaSnapshot);
+  const st = useMfaState();
   if (!session.ready || !session.user) return 'ok';
   return mfaNeed({ aal: st.aal, verifiedFactors: st.verified.length, owner: session.roles.includes('owner'), askToActivate });
 }
@@ -45,7 +51,7 @@ function CodeForm({ submit, label }: { submit: (code: string) => Promise<void>; 
 
 export function DosPasos({ need, next }: { need: Exclude<MfaNeed, 'ok'>; next: string }) {
   const session = useSession();
-  const st = useSyncExternalStore(authStore.subscribe, authStore.mfaSnapshot, authStore.mfaSnapshot);
+  const st = useMfaState();
   const [setup, setSetup] = useState<{ id: string; qr: string; secret: string; uri: string } | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -53,7 +59,7 @@ export function DosPasos({ need, next }: { need: Exclude<MfaNeed, 'ok'>; next: s
   async function leave() { await auth.logout(); location.href = `/login?next=${encodeURIComponent(next)}`; }
   async function start() {
     setStarting(true); setStartError('');
-    try { setSetup(await auth.mfa.enroll()); } catch (e) { setStartError(errorText(e)); } finally { setStarting(false); }
+    try { setSetup(await enrollTotp()); } catch (e) { setStartError(errorText(e)); } finally { setStarting(false); }
   }
   async function copy(secret: string) {
     try { await navigator.clipboard.writeText(secret); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* se puede copiar a mano */ }
@@ -66,7 +72,7 @@ export function DosPasos({ need, next }: { need: Exclude<MfaNeed, 'ok'>; next: s
         {need === 'verificar' && factor ? (<>
           <h1 className="mb-2 text-xl font-bold text-balance">Escribí el código de tu app</h1>
           <p className="mb-5 text-[15px] text-muted">Abrí tu app de verificación (Google Authenticator, Authy o la que uses) y escribí los 6 números de Mala Costumbre.</p>
-          <CodeForm label="Entrar" submit={(code) => auth.mfa.verify(factor.id, code)} />
+          <CodeForm label="Entrar" submit={(code) => verifyTotp(factor.id, code)} />
         </>) : !setup ? (<>
           <h1 className="mb-2 text-xl font-bold text-balance">Protegé tu cuenta de dueño</h1>
           <p className="mb-4 text-[15px] text-muted">Desde tu cuenta se ve y se mueve la plata. Por eso, además de la contraseña, vas a entrar con un código que te da una app del celular: aunque alguien sepa tu contraseña, no puede entrar.</p>
@@ -90,7 +96,7 @@ export function DosPasos({ need, next }: { need: Exclude<MfaNeed, 'ok'>; next: s
               <Button size="sm" onClick={() => void copy(setup.secret)}>{copied ? 'Copiada' : 'Copiar'}</Button>
             </div>
           </details>
-          <CodeForm label="Activar y entrar" submit={(code) => auth.mfa.verify(setup.id, code)} />
+          <CodeForm label="Activar y entrar" submit={(code) => verifyTotp(setup.id, code)} />
         </>)}
         <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">
           Entraste como <b className="break-all text-ink">{session.user?.email}</b>.{' '}

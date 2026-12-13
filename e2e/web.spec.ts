@@ -64,7 +64,8 @@ test.describe('web pública', () => {
     // 04/12/2026 (F4.4): +0,4 KB por leer los datos que mete el Worker y −9 KB por bajar el mapa de mesas y la pantalla de
     // espera solo cuando se usan: 381 KB. Lo que queda es casi todo React (209 KB) y la capa de datos (40 KB).
     // 08/12/2026: +0,1 KB por la dirección (DSN) de Sentry para avisos de error (decisión 008): 386,1 KB.
-    expect(sizes.script, 'JS de la portada').toBeLessThan(387_000); // +1 KB el 08/12: el store compartido solo baja la base si una pantalla la pidió (F5.5).
+    // 13/12/2026 (F9.1): +0,3 KB por lo mínimo del 2FA de dueños en la capa de sesión (el resto baja solo con su pantalla).
+    expect(sizes.script, 'JS de la portada').toBeLessThan(388_000); // +1 KB el 08/12: el store compartido solo baja la base si una pantalla la pidió (F5.5).
     // 25/11/2026: 700 → 800 KB por el logo nuevo de la portada (135 KB contra 20 del anterior) y el PR #219: 793 KB.
     // Desde el 01/12 el logo de carga y el de portada son el mismo archivo (antes se bajaban dos: 216 KB).
     // 05/12/2026 (F4.6): logo en AVIF de 72 KB en vez del WebP de 135 KB: 666 KB → techo 700 KB.
