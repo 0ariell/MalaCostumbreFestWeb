@@ -154,7 +154,7 @@ function TransferModal({ transfer, onClose }: { transfer: { ticket: Ticket; size
         <Field label="Nombre y apellido"><input id="tr-name" className="input" required value={f.name} onChange={(e) => edit({ name: e.target.value })} minLength={3} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="DNI"><input id="tr-dni" className="input" inputMode="numeric" required pattern="[0-9. ]{7,10}" title="El DNI tiene 7 u 8 números" value={f.dni} onChange={(e) => edit({ dni: e.target.value })} /></Field>
-          <Field label="Mail"><input id="tr-email" className="input" type="email" required value={f.email} onChange={(e) => edit({ email: e.target.value })} /></Field>
+          <Field label="Mail"><input id="tr-email" className="input" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} required value={f.email} onChange={(e) => edit({ email: e.target.value })} /></Field>
         </div>
         {sure && <p role="status" className="text-sm font-semibold text-chrome">¿Seguro? Va a {f.name}, mail {f.email}. No se puede deshacer.</p>}
         <Pill type="submit" loading={busy} className="mt-2 w-full">{sure ? 'Sí, transferir' : group ? 'Transferir el grupo' : 'Transferir'}</Pill>
@@ -185,7 +185,7 @@ function SplitModal({ split, onClose }: { split: { lead: Ticket; left: number } 
         <Field label="Nombre y apellido de quien los recibe"><input id="sp-name" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="DNI"><input id="sp-dni" className="input" inputMode="numeric" required value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} /></Field>
-          <Field label="Mail"><input id="sp-email" className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <Field label="Mail"><input id="sp-email" className="input" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         </div>
         <Pill type="submit" loading={busy} className="mt-2 w-full">Repartir</Pill>
       </form>

@@ -18,7 +18,7 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
     return (
       <>
         <Flyer as="h2" className="text-white">La venta<br />abre pronto</Flyer>
-        {tk.opensAt && <p className="flyer mt-4 text-[24px] text-chrome">Abre el {tk.opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
+        {tk.opensAt && <p className="flyer mt-4 text-[24px] text-chrome">Abre el {tk.opensAt.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })}</p>}
         <p className="mt-4 max-w-[32ch] text-[17px] text-white/80">Creá tu cuenta para comprar cuando abra la venta.</p>
         <PillLink href="/registro?next=/%23entradas" className="mt-auto w-full">Crear mi cuenta</PillLink>
       </>

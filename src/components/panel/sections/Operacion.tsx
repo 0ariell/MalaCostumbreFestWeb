@@ -212,7 +212,7 @@ function ReminderForm({ eventStartsAt, defaultEmail, onCreated }: { eventStartsA
       <form onSubmit={submit} className="grid gap-3 border-t border-line px-5 py-5 sm:grid-cols-2">
         <Field label="Tarea" className="sm:col-span-2"><input className="input" maxLength={120} required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Confirmar personal de puerta" /></Field>
         <Field label="Cuándo avisar"><input className="input" type="datetime-local" max={latest} required value={form.remindAt} onChange={(event) => setForm({ ...form, remindAt: event.target.value })} /></Field>
-        <Field label="Mail que recibe el aviso"><input className="input" type="email" required value={form.recipientEmail} onChange={(event) => setForm({ ...form, recipientEmail: event.target.value })} /></Field>
+        <Field label="Mail que recibe el aviso"><input className="input" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} required value={form.recipientEmail} onChange={(event) => setForm({ ...form, recipientEmail: event.target.value })} /></Field>
         <Field label="Detalle" className="sm:col-span-2"><textarea className="input min-h-24 py-3" maxLength={1000} value={form.detail} onChange={(event) => setForm({ ...form, detail: event.target.value })} /></Field>
         <Button type="submit" variant="primary" loading={busy} disabled={!form.title.trim() || !form.remindAt || !form.recipientEmail.trim()}>Programar aviso</Button>
       </form>

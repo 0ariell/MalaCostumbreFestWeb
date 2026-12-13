@@ -3,6 +3,16 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F8.4 Auditoría de diseño (web y panel)
+- [x] Revisado todo `src/` contra la guía de interfaz (`web-design-guidelines`): sin `transition: all`, sin pegar bloqueado,
+  sin zoom bloqueado, botones y enlaces bien usados, foco visible global, saltar al contenido, `lang`, `color-scheme`,
+  `theme-color`, tamaños táctiles. Arreglado: la hora de apertura de la venta en la portada se mostraba en la hora del
+  celular (ahora siempre Buenos Aires, como el resto); la búsqueda de Developer sin nombre accesible; los 3 campos de mail
+  de destinatario ya no ofrecen autocompletado ni corrector. Queda como mejora chica (no urgente): `<img>` de portada
+  y de fotos del editor sin ancho y alto declarados (la pantalla ya reserva el lugar con CSS, CLS medido bajo).
+  No se corrió `impeccable audit`: su lanzador descarga un binario y el proyecto pide avisar antes; si el dueño quiere esa
+  pasada, se hace aparte. 9 pruebas de pantallas tocadas y 21 capturas de referencia: iguales.
+
 ## 2026-12-13 · F8.3 Capturas de referencia
 - [x] `e2e/capturas.spec.ts`: 21 pantallas (portada, checkout, cuenta, login, registro, términos y 404 en celular; panel
   Inicio, Ventas, Entradas, Evento, Operación, Celulares y Usuarios en celular y compu) se comparan contra imágenes base

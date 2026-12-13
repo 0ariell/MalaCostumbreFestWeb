@@ -46,7 +46,7 @@ export default function Developer() {
         <Card>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Registro de errores</CardTitle>
-            <input className="input max-w-xs" placeholder="Buscar error, área o ruta…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input max-w-xs" type="search" aria-label="Buscar error, área o ruta" autoComplete="off" spellCheck={false} placeholder="Buscar error, área o ruta…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           {filtered.length ? <div className="divide-y divide-line">{filtered.map((log) => <ErrorRow key={log.id} log={log} />)}</div> : <Empty>{logs.length ? 'No hay errores que coincidan.' : 'Todavía no se registraron errores en este navegador.'}</Empty>}
         </Card>
