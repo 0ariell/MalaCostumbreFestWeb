@@ -86,8 +86,7 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
   los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
 - [x] F9.2 (13/12) CSP sin `unsafe-inline` en scripts: huellas calculadas en el build (`scripts/csp.mjs`), prueba
   `e2e/csp.spec.ts` y sitio real sin bloqueos propios (detalle en HISTORIAL).
-- [x] F9.3 (13/12) Sesión: se renueva sola antes de vencer y de a una pestaña por vez; cookie vía Worker evaluada: no
-  por ahora (`docs/arquitectura`). Detalle en HISTORIAL.
+- [x] F9.3 (13/12) Sesión: se renueva sola antes de vencer y de a una pestaña por vez; cookie vía Worker: no por ahora (detalle en HISTORIAL).
 - [x] F9.4 (13/12) Política de datos aprobada ([decisión 019](../decisiones/019-politica-datos.md)): mails recibidos 1 año
   (purga diaria, en producción) y `/privacidad` con plazos. Detalle en HISTORIAL.
 ## Fechas y congelamiento

@@ -3,6 +3,14 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F9.4 Política de datos (en producción)
+- El dueño aprobó las 4 recomendaciones ([decisión 019](../decisiones/019-politica-datos.md),
+  [politica-datos.md](../producto/politica-datos.md)): compras 10 años y después sin datos personales (A), cuentas sin
+  uso 3 años con aviso (B), texto de mails recibidos 1 año (C), `/privacidad` con plazos (D).
+- C en producción: la purga diaria (`private.purge_technical_logs`) vacía los mails de más de un año; prueba
+  `supabase/tests/99zz_zretencion_mails.sql`. D publicado (Sentry sumado a proveedores). A y B se construyen antes de
+  10/2036 y 10/2029 (recordatorio en ESTADO, Bloqueos).
+
 ## 2026-12-13 · F9.3 Sesión (en producción, solo web)
 - [x] `auth.ts`: renovación sola 5 min antes de vencer (cada minuto, con la pantalla a la vista y señal; también al volver
   la señal o la pestaña). Con varias pestañas, una sola renueva (`navigator.locks` 'mc-auth-refresh'); la que espera usa

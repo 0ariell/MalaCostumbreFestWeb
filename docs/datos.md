@@ -52,7 +52,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 ## Mensajes y registros
 | Tabla | Qué guarda | Retención |
 |---|---|---|
-| `mail_outbox`, `inbound_emails` | Mails a enviar/enviados (sin el texto) y mails recibidos | Enviados: con la compra; recibidos: el texto 1 año ([019](decisiones/019-politica-datos.md)) |
+| `mail_outbox`, `inbound_emails` | Mails a enviar/enviados (sin el texto) y mails recibidos | Enviados: con la compra; recibidos: el texto 1 año, después remitente `[borrado]` ([019](decisiones/019-politica-datos.md)) |
 | `push_subscriptions`, `push_outbox` | Celulares de dueños con avisos y avisos en cola | Suscripción: mientras esté activa; cola: técnico |
 | `audit_log` | Historial de cambios hechos por personas (quién, qué, cuándo) | Siempre |
 | `page_events` | Analítica propia de la web (visitas, clics, scroll) | Técnico: detalle 90 días, resumen por día siempre |

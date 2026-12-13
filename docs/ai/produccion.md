@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-13 (F9.4, decisión 019): `20261213150000_retencion_mails_recibidos` redefine `private.purge_technical_logs`
+  (la purga diaria) para que, en los mails recibidos (`inbound_emails`) de más de un año, borre asunto, cuerpo, copias,
+  lista de adjuntos y remitente (queda la fila con la fecha y la casilla). Los archivos adjuntos no se guardan en la
+  base (quedan en Resend con su propio plazo). Al aplicarla no había ningún mail de más de un año (0 afectados); la
+  purga corrió bien y sigue cerrada para anónimos y usuarios. Más `/privacidad` con los plazos (web). Riesgo: bajo hoy;
+  lo borrado no vuelve. Volver atrás: fila F9.4 de volver-atras.md (recrear la función como en `20261205140000`).
 - 2026-12-13 (F9.3, solo web): la sesión se renueva sola 5 min antes de vencer (pantalla a la vista y con señal; también
   al volver la señal o la pestaña) y, con varias pestañas, renueva una sola por vez con el candado del navegador
   (`navigator.locks`); si otra pestaña ya la renovó, se usa esa en vez de cerrar la sesión por una clave ya usada.
