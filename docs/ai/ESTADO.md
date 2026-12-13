@@ -88,10 +88,8 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
 - [x] 09/12 Las 8 láminas de agentes al 100 % (decisión 016, solo Claude): `npm run listo` en verde con los 3 revisores en OK; trabas automáticas, `npm run listo`,
   revisión en paralelo, modelos según dificultad, `eval:guias` y resumen semanal. Desde el 09/12 `listo` corre solo las pantallas de las zonas tocadas; `--completo` antes de cada fiesta y cada semana.
-- [ ] F9.1 (en curso, 13/12) 2FA de dueños. Criterios: (1) la base no da poderes de dueño a una sesión sin segundo paso
-  si la cuenta ya lo activó, y con "estricto" prendido tampoco a una sin activarlo (prueba de base); (2) devolver pagos,
-  conciliar, borrar cuentas y entorno de prueba lo exigen igual; (3) el panel pide activarlo (QR) o escribir el código
-  (e2e); (4) en producción con "estricto" apagado hasta que los 2 dueños lo activen; (5) revisión de 3 en OK. Sin aplicar en producción hasta pasar la revisión.
+- [x] F9.1 (13/12) 2FA de dueños, en producción con "estricto" apagado (detalle en HISTORIAL). Falta del dueño: que
+  los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
@@ -112,6 +110,7 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
+- **2FA (F9.1):** los 2 dueños tienen que activar el código en el panel; recién ahí se prende "estricto".
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:

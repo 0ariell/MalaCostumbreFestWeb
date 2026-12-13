@@ -5,6 +5,16 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-13 (F9.1): `20261213120000_dos_pasos_duenos` (tabla `private.mfa_policy` con "estricto" apagado,
+  `private.owner_mfa_ok`, `public.owner_mfa_ok_for` solo servidor; redefinidas `has_role`, `is_any_owner`,
+  `my_owned_events`, `is_real_owner`, `owner_health`, `refunds_pending` y la regla "mi perfil" de `profiles`) y las 5
+  funciones del servidor con `_shared/mfa.ts`: devolver-pago v21, conciliar-mp v19, conciliar-auto v8, borrar-cuenta v4,
+  entorno-prueba v4 (todas `verify_jwt` apagado, como antes). Verificado: anónimo y usuarios no pueden llamar a
+  `owner_mfa_ok_for`; los 4 dueños activos siguen entrando (nadie activó todavía el código); las 5 funciones arrancan y
+  sin sesión responden 401. Riesgo: medio (permisos de dueño; mientras "estricto" esté apagado, un dueño sin el código
+  no nota nada). Volver atrás: si alguien quedó afuera, `update private.mfa_policy set strict = false`; todo, en este
+  orden: `git revert`, volver a publicar las 5 funciones y recién después el encabezado de la migración (fila F9.1 de
+  volver-atras.md).
 - 2026-12-10 (F7.3): `20261211120000_estado_celulares` (columnas `battery`, `charging`, `net`, `synced_at`, `list_at` en
   `private.event_devices`; `report_event_device` acepta `p_status` opcional; `owner_event_devices` devuelve esas
   columnas) + web: pantalla Panel → La noche → Celulares y resumen en Operación. Permisos verificados: anónimo sin acceso.
