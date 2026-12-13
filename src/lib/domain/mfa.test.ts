@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mfaNeed } from './mfa';
+import { mfaErrorText, mfaNeed, tokenAal, verifiedTotp } from './mfa';
 
 describe('mfaNeed (F9.1)', () => {
   const base = { aal: 'aal1' as const, verifiedFactors: 0, owner: true, askToActivate: true };
@@ -20,7 +20,6 @@ describe('mfaNeed (F9.1)', () => {
   });
 });
 
-import { mfaErrorText, tokenAal, verifiedTotp } from './mfa';
 describe('tokenAal, verifiedTotp y mfaErrorText', () => {
   const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   it('lee el nivel del token; si no se puede leer, null', () => {

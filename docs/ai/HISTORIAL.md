@@ -11,7 +11,10 @@ Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tare
   QR o clave, o escribir el código; puerta y barra: solo el código y solo con señal), `auth.mfa` en `auth.ts`,
   `mfaNeed` en `src/lib/domain/mfa.ts`. Pruebas: base `99zz_zdos_pasos` (DP1–DP5), `mfa.test`, `mfaShared.test`,
   `devolverPago.test` (403 sin segundo paso) y e2e `dos-pasos` (3). La prueba de pantalla encontró que pegar el código
-  con espacios lo cortaba: arreglado.
+  con espacios lo cortaba: arreglado. `mfaFunciones.test`: las otras 4 funciones dan 403 sin segundo paso y no hacen nada
+  más. La base cuenta solo factores TOTP (igual que la web). Pendiente chico conocido: comprar como dueño
+  (`create_order_for`, cortesías) no pide el segundo paso; no da plata ni datos, queda para cuando "estricto" se prenda.
+  En `ESTADO.md` se sacó la línea vieja de `.gitattributes` (los finales de línea ya estaban resueltos desde F0).
 
 ## 2026-12-13 · F8.4 Auditoría de diseño (web y panel)
 - [x] Revisado todo `src/` contra la guía de interfaz (`web-design-guidelines`): sin `transition: all`, sin pegar bloqueado,

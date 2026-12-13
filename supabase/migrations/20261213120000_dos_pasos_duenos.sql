@@ -8,11 +8,13 @@
 --
 -- Volver atrás:
 --   1) update private.mfa_policy set strict = false;    (si alguien quedó afuera con "estricto" prendido)
---   2) para sacar todo: volver a crear has_role, is_any_owner, my_owned_events, is_real_owner, owner_health y
+--   2) para sacar todo, en este orden: primero volver a publicar las 5 funciones del servidor de arriba en su versión
+--      anterior (sin _shared/mfa.ts; si no, quedan llamando a owner_mfa_ok_for y frenan a todos), después volver a crear has_role, is_any_owner, my_owned_events, is_real_owner, owner_health y
 --      refunds_pending como estaban en 00000000000000_baseline.sql (owner_health y refunds_pending: la versión vigente
 --      antes de esta migración, que se copia abajo sin la línea "private.owner_mfa_ok"), volver a crear la política
---      "mi perfil" de profiles sin "and private.owner_mfa_ok()" y borrar private.owner_mfa_ok, public.owner_mfa_ok_for
---      y private.mfa_policy.
+--      "mi perfil" de profiles sin "and private.owner_mfa_ok()" y recién al final borrar private.owner_mfa_ok,
+--      public.owner_mfa_ok_for y private.mfa_policy.
+-- Se cuentan solo los factores TOTP verificados, igual que la web (si algún día se suma otro tipo, revisar los dos lados).
 
 create table if not exists private.mfa_policy (
   id boolean primary key default true check (id),
@@ -35,7 +37,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
     when p_user = auth.uid() and coalesce(auth.jwt()->>'aal', '') = 'aal2' then true
     when auth.uid() is null and coalesce(auth.jwt()->>'role', '') <> 'anon' then true
     else not coalesce((select m.strict from private.mfa_policy m where m.id), false)
-         and not exists (select 1 from auth.mfa_factors f where f.user_id = p_user and f.status = 'verified')
+         and not exists (select 1 from auth.mfa_factors f where f.user_id = p_user and f.status = 'verified' and f.factor_type = 'totp')
   end
 $$;
 revoke all on function private.owner_mfa_ok(uuid) from public;
@@ -47,7 +49,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select p_user is not null and (
     coalesce(p_aal, '') = 'aal2'
     or (not coalesce((select m.strict from private.mfa_policy m where m.id), false)
-        and not exists (select 1 from auth.mfa_factors f where f.user_id = p_user and f.status = 'verified')))
+        and not exists (select 1 from auth.mfa_factors f where f.user_id = p_user and f.status = 'verified' and f.factor_type = 'totp')))
 $$;
 revoke all on function public.owner_mfa_ok_for(uuid, text) from public, anon, authenticated;
 grant execute on function public.owner_mfa_ok_for(uuid, text) to service_role;

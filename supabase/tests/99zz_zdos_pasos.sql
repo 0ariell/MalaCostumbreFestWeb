@@ -30,7 +30,7 @@ select pg_temp.check(pg_temp.err(format('select owner_health(%L)', :'ev')) like 
 select pg_temp.check(not exists (select 1 from refunds_pending(:'ev')) , 'devoluciones pendientes: nada');
 select pg_temp.check(not exists (select 1 from profiles where id <> :'own'::uuid), 'no ve perfiles del equipo');
 select pg_temp.check(pg_temp.err(format('update events set address = %L where id = %L', 'X', :'ev')) = 'SIN ERROR'
-  and (select address from events where id = :'ev') <> 'X', 'no puede editar la fecha (la regla no la deja ver como dueño)');
+  and (select address from events where id = :'ev') <> 'X', 'el cambio a la fecha no se aplica: la regla no lo deja escribir como dueño');
 reset role;
 
 \echo 'DP3. Con el segundo paso (aal2) vuelve a ser dueño'

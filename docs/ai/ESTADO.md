@@ -91,7 +91,7 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
 - [ ] F9.1 (en curso, 13/12) 2FA de dueños. Criterios: (1) la base no da poderes de dueño a una sesión sin segundo paso
   si la cuenta ya lo activó, y con "estricto" prendido tampoco a una sin activarlo (prueba de base); (2) devolver pagos,
   conciliar, borrar cuentas y entorno de prueba lo exigen igual; (3) el panel pide activarlo (QR) o escribir el código
-  (e2e); (4) en producción con "estricto" apagado hasta que los 2 dueños lo activen; (5) revisión de 3 en OK.
+  (e2e); (4) en producción con "estricto" apagado hasta que los 2 dueños lo activen; (5) revisión de 3 en OK. Sin aplicar en producción hasta pasar la revisión.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
