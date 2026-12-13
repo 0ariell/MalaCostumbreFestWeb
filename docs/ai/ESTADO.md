@@ -115,5 +115,6 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
-D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 a F8.3 hechas (panel 28 KB de CSS; ningún componente pasa de 400 líneas; `npm run capturas` compara 21 pantallas); F8.4 hecha (auditoría de la guía de interfaz); F8 terminada. F9.1 y F9.2 hechas; sigue **F9.3** (sesión) y después F9.4. F4.1 destrabada
+D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 a F8.3 hechas (panel 28 KB de CSS; ningún componente pasa de 400 líneas; `npm run capturas` compara 21 pantallas); F8.4 hecha (auditoría de la guía de interfaz); F8 terminada.
+F9.1 y F9.2 hechas; sigue **F9.3** (sesión) y después F9.4. F4.1 destrabada
 (Cloudflare resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.
