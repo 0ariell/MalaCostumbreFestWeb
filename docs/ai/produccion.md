@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-13 (F9.2, solo web): la CSP publicada ya no permite scripts sueltos (`'unsafe-inline'` en script-src): el build
+  (`scripts/csp.mjs`) pone la huella de los 12 scripts que hay dentro de las páginas. Verificado en el sitio real con
+  Chromium (portada, link de fecha, login, registro, Mi cuenta, Términos, Privacidad, Premios, prueba, panel, puerta,
+  barra y 404): ningún bloqueo propio. Lo único bloqueado es el contador de visitas de Cloudflare
+  (`static.cloudflareinsights.com`), que ya estaba bloqueado antes (no figuraba en la CSP). Riesgo: bajo. Volver
+  atrás: fila F9.2 de volver-atras.md (sacar `node scripts/csp.mjs` del build y publicar).
 - 2026-12-13 (F9.1): `20261213120000_dos_pasos_duenos` (tabla `private.mfa_policy` con "estricto" apagado,
   `private.owner_mfa_ok`, `public.owner_mfa_ok_for` solo servidor; redefinidas `has_role`, `is_any_owner`,
   `my_owned_events`, `is_real_owner`, `owner_health`, `refunds_pending` y la regla "mi perfil" de `profiles`) y las 5

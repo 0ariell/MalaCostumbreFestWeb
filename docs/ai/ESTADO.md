@@ -87,10 +87,8 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   revisión en paralelo, modelos según dificultad, `eval:guias` y resumen semanal. Desde el 09/12 `listo` corre solo las pantallas de las zonas tocadas; `--completo` antes de cada fiesta y cada semana.
 - [x] F9.1 (13/12) 2FA de dueños, en producción con "estricto" apagado (detalle en HISTORIAL). Falta del dueño: que
   los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
-- [ ] F9.2 (en curso, 13/12) CSP sin `unsafe-inline` en scripts. Criterios: (1) el build calcula la huella (sha256) de
-  cada script dentro de las páginas y la pone en `dist/_headers` en lugar de `unsafe-inline`; falla si hay `onclick=` o
-  `javascript:` o si la cabecera pasa 2000 caracteres; (2) e2e: las pantallas principales con esa cabecera no dan
-  ningún bloqueo; (3) en producción, la web publicada sin bloqueos (Chromium contra el sitio real).
+- [x] F9.2 (13/12) CSP sin `unsafe-inline` en scripts: huellas calculadas en el build (`scripts/csp.mjs`), prueba
+  `e2e/csp.spec.ts` y sitio real sin bloqueos propios (detalle en HISTORIAL).
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|

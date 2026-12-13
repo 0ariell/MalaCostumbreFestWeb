@@ -541,7 +541,7 @@ serias; capturas de referencia en CI.
 | ID | Tarea | Quién | Tam. |
 |---|---|---|---|
 | F9.1 | 2FA obligatorio para dueños; protección de contraseñas filtradas encendida (D9). **Hecho 13/12** en producción con "estricto" apagado hasta que los 2 dueños activen el código (detalle en HISTORIAL); contraseñas filtradas: la prendió el dueño (el aviso de Supabase sigue: puede pedir el plan Pro). | **Hecho (13/12)** · Claude | M |
-| F9.2 | CSP sin `unsafe-inline` en scripts: los scripts del layout a archivos o con hash. | Codex `gpt-6.1-sol·medium` | M |
+| F9.2 | CSP sin `unsafe-inline` en scripts: los scripts del layout a archivos o con hash. **Hecho 13/12** (con hash calculado en el build; detalle en HISTORIAL). | **Hecho (13/12)** · Claude | M |
 | F9.3 | Sesión: renovación cerca del vencimiento; evaluar cookie de sesión vía Worker para la web pública. | Codex `gpt-6.1-sol·high` + Opus | M |
 | F9.4 | Política de datos: qué se guarda, cuánto tiempo, quién lo ve (Ley 25.326 y registros de cobros). El link de arrepentimiento queda fuera del pie (D10 = no). | Director → dueño | S |
 | F9.5 | Revisión independiente completa de permisos (Opus `high`) sobre el inventario de F2.5. | Claude `opus·high` | M |

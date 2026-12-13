@@ -3,6 +3,15 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F9.2 CSP sin `unsafe-inline` en scripts (en producción)
+- [x] `scripts/csp.mjs` corre al final de `npm run build`: calcula la huella sha256 de cada script dentro de las páginas
+  (12: islas de Astro y los `is:inline` de los layouts y páginas), la pone en `dist/_headers` en lugar de
+  `'unsafe-inline'` y frena si aparece un `onclick=`/`javascript:` o si la cabecera pasa 2000 caracteres (hoy 1252).
+  `style-src` sigue con `'unsafe-inline'` (estilos de React; fuera del alcance de F9.2). El Worker de la portada solo
+  agrega un `<script type="application/json">` (datos, no se ejecuta). Pruebas: `csp.test` (5) y `e2e/csp.spec.ts` (15,
+  sirve cada página con la CSP del build; sacando 3 huellas a propósito fallan 4). Cloudflare no mete scripts propios en
+  el HTML. En el sitio real, ningún bloqueo propio; solo el contador de visitas de Cloudflare, bloqueado desde antes.
+
 ## 2026-12-13 · F9.1 2FA de dueños (en producción, "estricto" apagado)
 - [x] `20261213120000_dos_pasos_duenos`: `private.owner_mfa_ok()` (aal2; o cuenta sin 2FA mientras `private.mfa_policy.strict`
   esté apagado) dentro de `has_role(…, 'owner')`, `is_any_owner`, `my_owned_events`, `is_real_owner`, `owner_health`,
