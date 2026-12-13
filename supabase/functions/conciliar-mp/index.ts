@@ -7,6 +7,8 @@
  *  - devuelto_en_mp: MP lo devolvió (o hubo contracargo) pero las entradas siguen válidas.
  *  - monto_distinto: el monto de MP no coincide con el total de la compra.
  */
+import { MFA_REQUIRED, ownerMfaOk } from '../_shared/mfa.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
@@ -44,6 +46,7 @@ Deno.serve(async (req) => {
   if (!input.eventId || !UUID_RE.test(input.eventId)) return json({ error: 'Pedido inválido.' }, 400, origin);
   const owner = await db(`event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${user.id}&role=eq.owner&active=eq.true`);
   if (!owner?.length) return json({ error: 'Solo un dueño puede conciliar.' }, 403, origin);
+  if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, user.id, jwt)) return json({ error: MFA_REQUIRED }, 403, origin);
 
   // Pagos de MP de los últimos N días (máximo 90), de a 100.
   const days = Math.min(Math.max(Number(input.days) || 60, 1), 90);

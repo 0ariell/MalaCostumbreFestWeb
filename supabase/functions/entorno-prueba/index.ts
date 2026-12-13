@@ -4,6 +4,8 @@
  *  - entrar_como: devuelve una sesión de un usuario de prueba, para usar la web como esa persona.
  * Siempre verifica que quien pide sea dueño de una fiesta de prueba abierta, y que el usuario sea de prueba.
  */
+import { MFA_REQUIRED, ownerMfaOk } from '../_shared/mfa.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
@@ -52,6 +54,7 @@ Deno.serve(async (req) => {
   if (!event?.is_sandbox || event.sandbox_closed_at) return json({ error: 'Esto solo funciona en la fiesta de prueba.' }, 403, origin);
   const role = await rest(`/rest/v1/event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${me.id}&role=eq.owner&active=eq.true`);
   if (!(role.data as unknown[] | null)?.length) return json({ error: 'Solo un dueño puede usar las herramientas de prueba.' }, 403, origin);
+  if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, me.id, jwt)) return json({ error: MFA_REQUIRED }, 403, origin);
 
   if (input.action === 'crear_usuario') {
     const r = ROLES.includes(input.role ?? '') ? input.role! : 'cliente';

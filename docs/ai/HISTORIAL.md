@@ -3,6 +3,16 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F9.1 2FA de dueños
+- [x] `20261213120000_dos_pasos_duenos`: `private.owner_mfa_ok()` (aal2; o cuenta sin 2FA mientras `private.mfa_policy.strict`
+  esté apagado) dentro de `has_role(…, 'owner')`, `is_any_owner`, `my_owned_events`, `is_real_owner`, `owner_health`,
+  `refunds_pending` y la regla "mi perfil" de `profiles`. `owner_mfa_ok_for` (solo servidor) para devolver-pago,
+  conciliar-mp, conciliar-auto, borrar-cuenta y entorno-prueba (`_shared/mfa.ts`). Web: `DosPasos` (panel: activar con
+  QR o clave, o escribir el código; puerta y barra: solo el código y solo con señal), `auth.mfa` en `auth.ts`,
+  `mfaNeed` en `src/lib/domain/mfa.ts`. Pruebas: base `99zz_zdos_pasos` (DP1–DP5), `mfa.test`, `mfaShared.test`,
+  `devolverPago.test` (403 sin segundo paso) y e2e `dos-pasos` (3). La prueba de pantalla encontró que pegar el código
+  con espacios lo cortaba: arreglado.
+
 ## 2026-12-13 · F8.4 Auditoría de diseño (web y panel)
 - [x] Revisado todo `src/` contra la guía de interfaz (`web-design-guidelines`): sin `transition: all`, sin pegar bloqueado,
   sin zoom bloqueado, botones y enlaces bien usados, foco visible global, saltar al contenido, `lang`, `color-scheme`,

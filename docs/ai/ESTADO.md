@@ -9,8 +9,7 @@ Hoja de ruta: [docs/plan-escalado.md](../plan-escalado.md) (fases F0 a F10). Ped
 desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende del dueño, se para y se le avisa
 (regla en `CLAUDE.md`, 02/12).
 
-### Hecho: F0 · Guías nuevas (PR #224, unido el 30/11)
-Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba de guías 12/12.
+F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de guías 12/12.
 
 ### Fases en marcha: F8 · Diseño y código de interfaz (F7 terminada) (antes: F1 a F6; lo de F1 que depende del dueño, en Bloqueos)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
@@ -24,11 +23,9 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.5 Inventario `docs/api.md` (01/12) y parte 2 (08/12): 17 funciones sin uso y sin llamadas en 7 días
   cerradas en producción (revisión Opus sin bloqueantes); `catalog_batches` sigue abierta (la usa el catálogo público).
 - [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
-- [x] F2.3 medida: `sync_markers` suma ~28 ms para un dueño (ninguna de las 20 partes pasa de 2,6 ms). No es urgente con
-  este volumen: se rehace junto con el panel por consultas (F5), cuando cambie el formato que usa `store.ts`.
+- [x] F2.3 medida: `sync_markers` ~28 ms para un dueño; no urgente (detalle en HISTORIAL).
 - [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días) y F2.1b (02/12):
   resumen diario de la analítica (`page_stats`) y borrado del detalle de más de 90 días ya resumido.
-- [x] `.gitattributes`: los `.sql` siempre con saltos de línea Unix (las migraciones comparan texto exacto).
 - [x] F1.3/F1.9 Sin GitHub Actions (decisión 013): `npm run verificar` antes de unir; Cloudflare corre pruebas y guías
   antes de publicar.
 - [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
@@ -89,9 +86,12 @@ Guías reescritas, `docs/` ordenado, decisiones 001–012, `check:docs`, prueba 
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
-
 - [x] 09/12 Las 8 láminas de agentes al 100 % (decisión 016, solo Claude): `npm run listo` en verde con los 3 revisores en OK; trabas automáticas, `npm run listo`,
   revisión en paralelo, modelos según dificultad, `eval:guias` y resumen semanal. Desde el 09/12 `listo` corre solo las pantallas de las zonas tocadas; `--completo` antes de cada fiesta y cada semana.
+- [ ] F9.1 (en curso, 13/12) 2FA de dueños. Criterios: (1) la base no da poderes de dueño a una sesión sin segundo paso
+  si la cuenta ya lo activó, y con "estricto" prendido tampoco a una sin activarlo (prueba de base); (2) devolver pagos,
+  conciliar, borrar cuentas y entorno de prueba lo exigen igual; (3) el panel pide activarlo (QR) o escribir el código
+  (e2e); (4) en producción con "estricto" apagado hasta que los 2 dueños lo activen; (5) revisión de 3 en OK.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|

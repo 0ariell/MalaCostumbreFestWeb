@@ -12,7 +12,7 @@ beforeAll(async () => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.stubGlobal('Deno', { env: { get: (k: string) => env[k] } }); });
 
-function setup(opts: { refund?: number; paymentStatus?: string; detailOk?: boolean } = {}) {
+function setup(opts: { refund?: number; paymentStatus?: string; detailOk?: boolean; mfa?: boolean } = {}) {
   const calls: { fn: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
     const u = String(input);
@@ -25,6 +25,7 @@ function setup(opts: { refund?: number; paymentStatus?: string; detailOk?: boole
     const fn = u.split('/rpc/')[1];
     const body = JSON.parse(String(init?.body ?? '{}'));
     calls.push({ fn, body });
+    if (fn === 'owner_mfa_ok_for') return Response.json(opts.mfa ?? true);
     if (fn === 'reserve_order_refund') return Response.json({ payment_id: '9001', reservation_token: 'tk' });
     if (fn === 'mark_order_refunded') return Response.json('devuelto');
     if (fn === 'refund_mp_detail') return opts.detailOk === false ? new Response('{}', { status: 500 }) : new Response(null, { status: 204 });
@@ -37,12 +38,19 @@ const refund = () => handler(new Request('https://fn.test/devolver-pago', {
 }));
 
 describe('devolver-pago', () => {
+  it('F9.1: sin el segundo paso no devuelve nada ni reserva', async () => {
+    const calls = setup({ mfa: false });
+    const res = await refund();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/código de tu app de verificación/);
+    expect(calls.map((c) => c.fn)).toEqual(['owner_mfa_ok_for']);
+  });
   it('devuelve, anota la venta y guarda el número de devolución de MP', async () => {
     const calls = setup();
     const res = await refund();
     expect(res.status).toBe(200);
-    expect(calls.map((c) => c.fn)).toEqual(['reserve_order_refund', 'mp_refund', 'mark_order_refunded', 'refund_mp_detail']);
-    expect(calls[3].body).toEqual({ p_order: ORDER, p_payment_id: '9001', p_refund_id: '4455', p_status: 'approved' });
+    expect(calls.map((c) => c.fn)).toEqual(['owner_mfa_ok_for', 'reserve_order_refund', 'mp_refund', 'mark_order_refunded', 'refund_mp_detail']);
+    expect(calls[4].body).toEqual({ p_order: ORDER, p_payment_id: '9001', p_refund_id: '4455', p_status: 'approved' });
   });
 
   it('si ya estaba devuelto en MP, lo anota como "ya_devuelto"', async () => {
@@ -59,6 +67,6 @@ describe('devolver-pago', () => {
   it('MP rechazó y el pago sigue aprobado: libera la reserva y no anota nada', async () => {
     const calls = setup({ refund: 400 });
     expect((await refund()).status).toBe(502);
-    expect(calls.map((c) => c.fn)).toEqual(['reserve_order_refund', 'mp_refund', 'release_order_refund']);
+    expect(calls.map((c) => c.fn)).toEqual(['owner_mfa_ok_for', 'reserve_order_refund', 'mp_refund', 'release_order_refund']);
   });
 });

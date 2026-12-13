@@ -7,6 +7,7 @@
  * Le pasa a la base cuántos recuperó: si fueron más de cero, el webhook no anduvo y se avisa a los dueños (F3.4).
  * La base decide la emisión y verifica el cupo (confirm_mp_payment), y después concilia.
  */
+import { MFA_REQUIRED, ownerMfaOk } from '../_shared/mfa.ts';
 import { failureMessage, mapPayment, windowDays } from '../_shared/recon.ts';
 import { recoverPayments, type ApiPayment, type RecoverableOrder } from '../_shared/recoverPayments.ts';
 
@@ -98,6 +99,7 @@ Deno.serve(async (req) => {
     if (!input.eventId || !UUID_RE.test(input.eventId)) return json({ error: 'Pedido inválido.' }, 400, origin);
     const owner = await fetch(`${SUPABASE_URL}/rest/v1/event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${user.id}&role=eq.owner&active=eq.true`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
     if (!(await owner.json().catch(() => []) as unknown[]).length) return json({ error: 'Solo un dueño puede conciliar.' }, 403, origin);
+    if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, user.id, bearer)) return json({ error: MFA_REQUIRED }, 403, origin);
     const out = await reconcile(input.eventId, 'manual', windowDays('manual', input.days));
     return json(out, out.ok ? 200 : 502, origin);
   } catch {

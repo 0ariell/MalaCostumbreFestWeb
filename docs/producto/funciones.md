@@ -17,6 +17,10 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
   persona y por fecha cuatro interruptores, todos apagados al invitar: Ventas y plata, Ingreso, Barra y Compradores
   (datos personales: pide confirmar). Su inicio es "Lo que podés ver"; no vende, no escanea, no cobra ni edita, y no se
   copia a otras fechas. Cada cambio queda en el historial (`invitado.permisos`).
+- **Segundo paso de los dueños (F9.1):** un dueño entra con contraseña y un código de 6 números de una app del celular
+  (Google Authenticator, Authy…). La primera vez el panel le pide activarlo (QR o clave a mano); después, el código. La
+  base no le da poderes de dueño a una sesión sin ese paso si la cuenta ya lo activó (y a ninguna cuando "estricto" está
+  prendido). En la puerta y la barra solo se pide el código si ya está activado y hay señal.
 - **Equipo y cuentas:** "Quitar acceso" apaga el acceso (se devuelve con el interruptor); "Quitar del equipo" (Accesos
   del equipo → Ajustes) borra el rol en esa fecha, solo si ahí no tiene ventas, escaneos, cajas, cobros, pagos, premios
   ni lista; "Cancelar invitación" borra una invitación pendiente. "Borrar cuenta" (Usuarios registrados y Ajustes del

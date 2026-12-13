@@ -24,7 +24,8 @@ servidor (`service_role`). Migración `20261208015107_cerrar_funciones_sin_uso.s
 
 No se pueden llamar con sesión ni sin sesión; las usan las Edge Functions con la clave de servicio. QR firmados (F7.2):
 `qr_worker_authorize`, `qr_worker_pending`, `qr_worker_key`, `qr_worker_init_key`, `qr_worker_save` (`qr-firmar` y
-`enviar-mails`, vía `supabase/functions/_shared/qrsign.ts`).
+`enviar-mails`, vía `supabase/functions/_shared/qrsign.ts`). 2FA de dueños (F9.1): `owner_mfa_ok_for(usuario, aal)` (las
+funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 
 ## Sin uso en el código pero abiertas
 

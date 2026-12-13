@@ -8,6 +8,8 @@
  * → se borra el login con la Admin API (el perfil se va por cascade). Si el último paso falla, se puede reintentar.
  * Nunca escribe datos personales en los registros.
  */
+import { MFA_REQUIRED, ownerMfaOk } from '../_shared/mfa.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://malacostumbrefest.com.ar').replace(/\/$/, '');
@@ -65,6 +67,7 @@ Deno.serve(async (req) => {
     // Solo un dueño activo de una fecha real (un "dueño" de la fiesta de prueba no cuenta).
     const roles = await rest(`/rest/v1/event_roles?select=event_id,events!inner(is_sandbox)&user_id=eq.${me.id}&role=eq.owner&active=eq.true&events.is_sandbox=eq.false&limit=1`);
     if (!roles.ok || !(roles.data as unknown[] | null)?.length) return json({ error: 'Solo un dueño puede borrar cuentas de otras personas.' }, 403, origin);
+    if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, me.id, jwt)) return json({ error: MFA_REQUIRED }, 403, origin);
     const prof = await rest(`/rest/v1/profiles?select=name,email&id=eq.${target}`);
     const p = (prof.data as { name: string; email: string }[] | null)?.[0];
     if (!p) return json({ error: 'Esa cuenta ya no existe.' }, 404, origin);

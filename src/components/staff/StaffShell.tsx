@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/lib/monitoring';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { InstallApp, useAppInstall } from './InstallApp';
+import { DosPasos, useMfaNeed } from '@/components/panel/DosPasos';
 
 export const MENU_ITEM = 'flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-left text-[15px] text-ink hover:bg-surface-3';
 
@@ -24,6 +25,8 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
   const session = useSession();
   const { confirm, dialog } = useConfirm();
   const installation = useAppInstall();
+  // F9.1: si la cuenta tiene el segundo paso activado, se pide el código (solo con señal: sin señal no se frena a nadie).
+  const mfa = useMfaNeed(false);
   // Modo sin señal: la pantalla de puerta/barra queda guardada en el celular (public/staff/sw.js).
   useEffect(() => {
     if ('serviceWorker' in navigator && location.pathname.startsWith('/staff/')) {
@@ -36,6 +39,7 @@ export function StaffShell({ title, perm, right, status, menu, wide, children }:
   }, []);
   if (!session.ready)
     return <LoadingState fullPage label={`Abriendo ${title.toLowerCase()}…`} detail="Comprobando tu acceso del equipo." />;
+  if (mfa === 'verificar' && navigator.onLine) return <DosPasos need="verificar" next={location.pathname} />;
   if (!session.user || !session.can(perm))
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">

@@ -3,7 +3,8 @@ import { supabaseUrl, supabaseKey, activeEventId, FECHA_KEY } from '@/config/sup
 import type { Profile, Role } from '@/lib/domain/types';
 import { recordError } from '@/lib/errorLog';
 
-type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
+export type MfaFactor = { id: string; factor_type?: string; status?: string; friendly_name?: string };
+type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown>; factors?: MfaFactor[] };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: AuthUser };
 const KEY = 'mc-auth-session';
 /**
@@ -83,6 +84,10 @@ export function humanAuthError(status: number, raw: string, code = ''): string {
   if (m.includes('already registered') || m.includes('already been registered') || code === 'user_already_exists') return 'Ya hay una cuenta con ese mail. Ingresá o recuperá tu contraseña.';
   if (m.includes('weak') || m.includes('pwned') || code === 'weak_password') return 'Esa contraseña es muy común o ya apareció en filtraciones. Elegí otra (una frase corta funciona bien).';
   if (m.includes('should be different') || code === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
+  // F9.1 · segundo paso (código de la app de verificación)
+  if (code === 'mfa_verification_failed' || m.includes('invalid totp')) return 'El código no coincide. Escribí el que se ve ahora en la app (cambia cada 30 segundos).';
+  if (code === 'mfa_challenge_expired') return 'Pasó demasiado tiempo. Escribí el código nuevo que muestra la app.';
+  if (code.startsWith('mfa_') && code.includes('not_enabled')) return 'La verificación en dos pasos no está habilitada en el sistema. Avisá a quien maneja la web.';
   if (m.includes('expired') || (m.includes('invalid') && m.includes('token')) || code === 'otp_expired') return 'El link venció o ya se usó. Pedí uno nuevo.';
   if ((m.includes('signup') && m.includes('not allowed')) || code === 'signup_disabled') return 'El registro está cerrado por ahora.';
   if (m.includes('invalid format') || code === 'email_address_invalid') return 'Ese mail no parece válido. Revisalo.';
@@ -157,7 +162,31 @@ async function consumeConfirmation() {
     history.replaceState(null,'',location.pathname + location.search);
   }
 }
+/**
+ * F9.1 · Nivel de la sesión: aal2 = entró con contraseña y código de la app. null = el token no se puede leer (nunca pasa
+ * con Supabase; así se tratan las sesiones simuladas de las pruebas). La autoridad es la base: esto solo decide qué
+ * pantalla mostrar.
+ */
+export function tokenAal(token: string | undefined): 'aal1' | 'aal2' | null {
+  try {
+    const part = (token || '').split('.')[1];
+    if (!part) return null;
+    const claims = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='))) as { aal?: unknown };
+    return claims.aal === 'aal2' ? 'aal2' : claims.aal === 'aal1' ? 'aal1' : null;
+  } catch { return null; }
+}
+type MfaState = { aal: 'aal1' | 'aal2' | null; verified: MfaFactor[] };
+let mfaCache: { key: string; value: MfaState } | null = null;
+function mfaState(): MfaState {
+  const key = `${session?.access_token ?? ''}|${JSON.stringify(session?.user.factors ?? [])}`;
+  if (mfaCache?.key !== key) {
+    const verified = (session?.user.factors ?? []).filter((f) => f.status === 'verified' && (f.factor_type ?? 'totp') === 'totp');
+    mfaCache = { key, value: { aal: tokenAal(session?.access_token), verified } };
+  }
+  return mfaCache.value;
+}
 export const authStore = {
+  mfaSnapshot: () => { load(); return mfaState(); },
   rolesSnapshot: () => { load(); return verifiedRoles; },
   statusSnapshot: () => { load(); return status; },
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
@@ -246,6 +275,31 @@ export const auth = {
       } finally { refreshPending = null; }
     })();
     return refreshPending;
+  },
+  /** F9.1 · Segundo paso con una app de verificación (Google Authenticator, Authy…). */
+  mfa: {
+    /** Empieza a activarlo: devuelve el QR para escanear y la clave para cargar a mano. */
+    async enroll(): Promise<{ id: string; qr: string; secret: string; uri: string }> {
+      const token = await auth.accessToken();
+      if (!token) throw new Error('Tu sesión venció. Volvé a ingresar.');
+      // Un intento anterior que no se terminó deja un factor sin verificar: se borra para empezar limpio.
+      const user = await request('user', undefined, token, 'GET') as AuthUser;
+      for (const f of user.factors ?? []) if (f.status !== 'verified') await request(`factors/${f.id}`, undefined, token, 'DELETE').catch(() => undefined);
+      const data = await request('factors', { factor_type: 'totp', friendly_name: `Celular ${new Date().toISOString().slice(0, 16)}`, issuer: 'Mala Costumbre' }, token);
+      return { id: String(data.id), qr: String(data.totp?.qr_code ?? ''), secret: String(data.totp?.secret ?? ''), uri: String(data.totp?.uri ?? '') };
+    },
+    /** Verifica el código de 6 números: la sesión pasa a aal2 (y, si se estaba activando, queda activado). */
+    async verify(factorId: string, code: string) {
+      const token = await auth.accessToken();
+      if (!token) throw new Error('Tu sesión venció. Volvé a ingresar.');
+      const attempt = epoch;
+      const challenge = await request(`factors/${factorId}/challenge`, {}, token);
+      const data = await request(`factors/${factorId}/verify`, { challenge_id: challenge.id, code: code.replace(/\D/g, '') }, token);
+      if (!saveSession(data, attempt)) throw new Error('La solicitud de acceso fue reemplazada. Intentá nuevamente.');
+      // Los factores nuevos llegan con el usuario de /user.
+      try { const user = await request('user', undefined, data.access_token, 'GET') as AuthUser; if (session && attempt === epoch) persist({ ...session, user }); } catch { /* se actualiza en la próxima verificación */ }
+      try { await loadRoles(attempt); if (attempt === epoch) setStatus(); } catch { /* los roles de antes siguen */ }
+    },
   },
   async updatePassword(password: string,token: string) { await request('user',{password},token,'PUT'); },
   async logout() {

@@ -6,6 +6,7 @@
  *  4. refund_mp_detail: guarda el número y estado de la devolución que contestó MP (plan de escalado F3.3).
  */
 import { UUID_RE } from '../_shared/mp.ts';
+import { MFA_REQUIRED, ownerMfaOk } from '../_shared/mfa.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -46,6 +47,7 @@ Deno.serve(async (req) => {
   const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }) : null;
   if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const user = await who.json() as { id: string };
+  if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, user.id, jwt)) return json({ error: MFA_REQUIRED }, 403, origin);
 
   let input: { orderId?: string; paymentId?: string };
   try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }

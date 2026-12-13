@@ -26,6 +26,7 @@ import { events, isPast, shortDate } from '@/lib/data/supabase/events';
 import { STATUS, EVENT_STATUS_KEY } from '@/lib/domain/status';
 import { MoreSheet } from './MoreSheet';
 import { NoAccess } from './NoAccess';
+import { DosPasos, useMfaNeed } from './DosPasos';
 
 /** Mientras llegan los datos básicos: el lugar de la fecha queda en blanco (load.ready decide qué se muestra). */
 const EMPTY_EVENT = { id: '', name: '', date: '', venue: '', status: 'borrador' } as unknown as Refs['event'];
@@ -124,6 +125,9 @@ function useTheme() {
  */
 export default function PanelApp({ section: initialSection }: { section: string }) {
   const section = usePanelSection(initialSection);
+  // F9.1: un dueño entra con el segundo paso (activarlo la primera vez; después, el código de la app).
+  const mfa = useMfaNeed(true);
+  if (mfa !== 'ok') return <div className="panel-shell min-h-dvh"><DosPasos need={mfa} next={`/panel${section ? `/${section}` : ''}`} /></div>;
   if (section === 'fechas' || section === 'nueva-fecha') return <ChooserApp section={section} />;
   return <PanelShell section={section} />;
 }
