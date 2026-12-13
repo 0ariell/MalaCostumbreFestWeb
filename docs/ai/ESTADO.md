@@ -7,9 +7,7 @@ las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 ## Misión vigente: plan de escalado y reconstrucción
 Hoja de ruta: [docs/plan-escalado.md](../plan-escalado.md) (fases F0 a F10). Pedido del dueño (30/11/2026): "empezá a
 desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende del dueño, se para y se le avisa
-(regla en `CLAUDE.md`, 02/12).
-
-F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de guías 12/12.
+(regla en `CLAUDE.md`, 02/12). F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`.
 
 ### Fases en marcha: F8 · Diseño y código de interfaz (F7 terminada) (antes: F1 a F6; lo de F1 que depende del dueño, en Bloqueos)
 - [x] F1.1 Repo = producción: sumadas `20261026175708_rrpp_arreglos` (PR #154) y `20261116213942`/`214145` de
