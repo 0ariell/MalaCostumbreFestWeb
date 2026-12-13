@@ -1,6 +1,6 @@
 # Política de datos (F9.4)
 
-**Estado:** propuesta del 13/12/2026, **pendiente de aprobación del dueño**. Las decisiones abiertas están al final.
+**Estado:** aprobada por el dueño el 13/12/2026 ([decisión 019](../decisiones/019-politica-datos.md)).
 Qué guarda cada tabla, en detalle técnico: [datos.md](../datos.md). Lo que ve el público: la página `/privacidad`.
 Marco: Ley 25.326 de Protección de Datos Personales (los datos se guardan solo mientras hacen falta para lo que se
 pidieron, la persona puede pedir verlos, corregirlos o borrarlos) y la obligación de guardar los registros de cobros.
@@ -36,7 +36,7 @@ pidieron, la persona puede pedir verlos, corregirlos o borrarlos) y la obligaci�
 La base aplica estas reglas en el servidor (cada tabla con reglas por rol): una pantalla no puede mostrar más de lo que
 la base deja.
 
-## Cuánto tiempo se guarda (propuesta)
+## Cuánto tiempo se guarda
 | Qué | Cuánto | Cómo se cumple |
 |---|---|---|
 | Compras, pagos, devoluciones, cajas de barra, comisiones | **10 años** (documentación de cobros: Código Civil y Comercial, art. 328) | Después: se borran nombre, DNI y mail del comprador; quedan montos y fechas (decisión A) |
@@ -44,7 +44,7 @@ la base deja.
 | Cuentas sin uso | Ver decisión B | — |
 | Ingresos y lecturas de QR | Igual que la compra | El nombre y el DNI del titular se borran junto con los de la compra |
 | DNI bloqueados | Mientras el dueño lo mantenga | El dueño lo saca desde el panel |
-| Mails recibidos en la casilla | **1 año** | Purga automática del texto (decisión C) |
+| Mails recibidos en la casilla | **1 año** | Purga diaria del texto (decisión C, en producción) |
 | Registro de mails enviados | Igual que la compra | No guarda el texto del mail, solo a quién y qué tipo |
 | Visitas a la web | Detalle **90 días**, resumen por día siempre (sin personas) | Ya funciona (decisión 007) |
 | Avisos de error (Sentry) | Lo que guarde Sentry en el plan gratis (30 días) | Sin datos personales |
@@ -60,12 +60,12 @@ la base deja.
 - **Lo que no se borra aunque lo pida:** el registro de la compra (monto, fecha) mientras corra el plazo de 10 años; queda
   sin su nombre, DNI ni mail.
 
-## Decisiones abiertas (las aprueba el dueño)
+## Decisiones (aprobadas el 13/12: las 4 recomendadas)
 - **A.** Compras: guardar 10 años y después borrar los datos personales del comprador (recomendado), o guardar todo siempre.
 - **B.** Cuentas sin uso: borrar los datos personales de una cuenta sin compras ni ingresos en **3 años**, con un mail
   de aviso 30 días antes (recomendado), o no borrar nunca por falta de uso.
 - **C.** Mails recibidos en la casilla: borrar el texto al año (recomendado) o guardarlo siempre.
 - **D.** Actualizar la página `/privacidad` con la tabla de plazos y sumar a Sentry entre los proveedores (recomendado).
 
-Cuando estén aprobadas: ficha en `docs/decisiones/`, la página `/privacidad` al día y las purgas automáticas (A, B y C)
-como migraciones con su prueba. A y B recién se notan dentro de años; C y D, apenas se publiquen.
+Hecho el 13/12: C (purga diaria del texto, `20261213150000_retencion_mails_recibidos`) y D (página `/privacidad`).
+Pendiente de construir, antes de su primer caso: B (octubre de 2029) y A (octubre de 2036).

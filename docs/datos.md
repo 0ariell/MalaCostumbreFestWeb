@@ -4,7 +4,8 @@ Inventario de la base (esquema `public`, 53 tablas, todas con RLS) al 30/11/2026
 son los datos y cuánto tiempo se guardan. La autoridad es la base: RLS y las funciones deciden quién ve qué.
 Quién puede llamar cada función y desde dónde se usa: [api.md](api.md).
 
-**Retención:** *Siempre* = datos del negocio, nunca los borra un agente ([decisión 003](decisiones/003-borrar-como-accion.md)).
+**Retención:** *Siempre* = datos del negocio, nunca los borra un agente ([decisión 003](decisiones/003-borrar-como-accion.md));
+la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 10 años para los datos personales de las compras.
 *Técnico* = se purga con retención automática ([decisión 007](decisiones/007-limpieza-registros-tecnicos.md)).
 
 ## Fechas, catálogo y web
@@ -51,7 +52,7 @@ Quién puede llamar cada función y desde dónde se usa: [api.md](api.md).
 ## Mensajes y registros
 | Tabla | Qué guarda | Retención |
 |---|---|---|
-| `mail_outbox`, `inbound_emails` | Mails a enviar/enviados y mails recibidos | Siempre (contenido de compra) |
+| `mail_outbox`, `inbound_emails` | Mails a enviar/enviados (sin el texto) y mails recibidos | Enviados: con la compra; recibidos: el texto 1 año ([019](decisiones/019-politica-datos.md)) |
 | `push_subscriptions`, `push_outbox` | Celulares de dueños con avisos y avisos en cola | Suscripción: mientras esté activa; cola: técnico |
 | `audit_log` | Historial de cambios hechos por personas (quién, qué, cuándo) | Siempre |
 | `page_events` | Analítica propia de la web (visitas, clics, scroll) | Técnico: detalle 90 días, resumen por día siempre |
