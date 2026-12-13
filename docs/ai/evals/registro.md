@@ -94,3 +94,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-13 15:46 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.016 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, e2e/csp.spec.ts, package.json, public/_headers |
 | 2026-12-13 15:46 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.256 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, e2e/csp.spec.ts, package.json, public/_headers |
 | 2026-12-13 15:46 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.529 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, e2e/csp.spec.ts, package.json, public/_headers |
+| 2026-12-13 20:55 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.009 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, src/lib/data/auth.test.ts, src/lib/data/auth.ts |
+| 2026-12-13 20:56 | revisión: errores de lógica | OK | claude-sonnet-5-5 | 0.165 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, src/lib/data/auth.test.ts, src/lib/data/auth.ts |
+| 2026-12-13 20:56 | revisión: seguridad y plata | OK | claude-opus-5-5 | 0.522 | docs/ai/ESTADO.md, docs/arquitectura/README.md, docs/operacion/volver-atras.md, src/lib/data/auth.test.ts, src/lib/data/auth.ts |

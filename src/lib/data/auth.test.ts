@@ -191,6 +191,32 @@ describe('F9.3 · renovación de la sesión',()=>{
     expect(request).toHaveBeenCalledWith('mc-auth-refresh',expect.any(Function));
     expect(JSON.parse(localStorage.getItem('mc-auth-session')!).refresh_token).toBe('nueva');
   });
+  it('dos pestañas a la vez: con el candado, una sola pide la renovación y la otra usa esa',async()=>{
+    let chain=Promise.resolve();
+    const request=vi.fn((_n:string,fn:()=>Promise<boolean>)=>{ const run=chain.then(fn); chain=run.then(()=>undefined,()=>undefined); return run; });
+    vi.stubGlobal('navigator',{locks:{request},onLine:true});
+    let renewals=0;
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=password')) return login();
+      if(url.includes('grant_type=refresh_token')) { renewals++; await new Promise(r=>setTimeout(r,5)); return renewals===1 ? login('nueva') : response({message:'Invalid Refresh Token: Already Used'},400); }
+      return response([]);
+    }));
+    const tabA=await import('./auth');
+    await tabA.auth.login('u@example.invalid','password');
+    vi.resetModules();
+    const tabB=await import('./auth');               // otra pestaña: lee la misma sesión guardada
+    expect(await Promise.all([tabA.auth.refresh(),tabB.auth.refresh()])).toEqual([true,true]);
+    expect(renewals).toBe(1);
+    expect(tabB.authStore.snapshot()?.id).toBe('user');
+  });
+  it('si el navegador no da el candado, renueva igual sin él',async()=>{
+    vi.stubGlobal('navigator',{locks:{request:()=>Promise.reject(new DOMException('no','SecurityError'))},onLine:true});
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('grant_type=password') ? login() : url.includes('grant_type=refresh_token') ? login('nueva') : response([])));
+    const {auth}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(await auth.refresh()).toBe(true);
+    expect(JSON.parse(localStorage.getItem('mc-auth-session')!).refresh_token).toBe('nueva');
+  });
   it('si cerró sesión mientras esperaba su turno, no la vuelve a abrir',async()=>{
     let release!:()=>void;
     const gate=new Promise<void>(r=>release=r);
@@ -206,9 +232,10 @@ describe('F9.3 · renovación de la sesión',()=>{
     expect(authStore.snapshot()).toBeNull();
     expect(fetcher.mock.calls.some(([u])=>String(u).includes('grant_type=refresh_token'))).toBe(false);
   });
-  async function withTimer(expires:number,onLine=true,visible='visible'){
+  async function withTimer(expires:number,onLine=true,visible='visible',trigger:'timer'|'online'|'visibilitychange'='timer'){
     let tick!:()=>void;
-    vi.stubGlobal('window',{addEventListener:vi.fn(),setInterval:vi.fn((fn:()=>void,ms:number)=>{ if(ms===60e3) tick=fn; })});
+    const on:Record<string,()=>void>={};
+    vi.stubGlobal('window',{addEventListener:vi.fn((name:string,fn:()=>void)=>{ on[name]=fn; }),setInterval:vi.fn((fn:()=>void,ms:number)=>{ if(ms===60e3) tick=fn; })});
     vi.stubGlobal('document',{visibilityState:visible});
     vi.stubGlobal('navigator',{onLine});
     vi.stubGlobal('location',{origin:'https://site.example.org',pathname:'/panel',search:'',hash:''});
@@ -216,11 +243,16 @@ describe('F9.3 · renovación de la sesión',()=>{
     vi.stubGlobal('fetch',fetcher);
     const {auth}=await import('./auth');
     await auth.login('u@example.invalid','password');
-    tick();
+    (trigger==='timer' ? tick : on[trigger])();
     await Promise.resolve(); await Promise.resolve();
     return fetcher.mock.calls.filter(([u])=>String(u).includes('grant_type=refresh_token')).length;
   }
   it('renueva sola 5 minutos antes de vencer',async()=>{ expect(await withTimer(200)).toBe(1); });
+  it('al volver la señal o la pestaña, renueva si está por vencer',async()=>{
+    expect(await withTimer(200,true,'visible','online')).toBe(1);
+    vi.resetModules(); localStorage.removeItem('mc-auth-session');
+    expect(await withTimer(200,true,'visible','visibilitychange')).toBe(1);
+  });
   it('lejos del vencimiento no pide nada',async()=>{ expect(await withTimer(3600)).toBe(0); });
   it('sin señal o con la pestaña escondida no insiste',async()=>{
     expect(await withTimer(200,false)).toBe(0);

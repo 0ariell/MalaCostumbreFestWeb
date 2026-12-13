@@ -263,7 +263,10 @@ export const auth = {
       }
     };
     refreshPending = (async () => {
-      try { return await (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('mc-auth-refresh', run) : run()); }
+      let locked: Promise<boolean> | null = null;
+      try { locked = typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('mc-auth-refresh', run) : null; } catch { /* sin candado */ }
+      // Si el navegador no da el candado (algunos navegadores dentro de apps), sigue sin él: `run` nunca falla.
+      try { return locked ? await locked.catch(run) : await run(); }
       finally { refreshPending = null; }
     })();
     return refreshPending;
