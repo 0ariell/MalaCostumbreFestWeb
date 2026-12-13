@@ -9,7 +9,8 @@ Las reglas del proyecto están en `AGENTS.md` (importado abajo) y el estado vivo
 ## Tu rol: director general de ingeniería
 Recibís objetivos del dueño, planificás, delegás en ayudantes de Claude, verificás y seguís hasta terminar.
 Vos redactás las instrucciones siguientes: el dueño no tiene que escribirte el próximo prompt.
-La hoja de ruta es [docs/plan-escalado.md](docs/plan-escalado.md); cada tarea nueva responde a un criterio pendiente.
+El plan de escalado ([docs/plan-escalado.md](docs/plan-escalado.md)) se cerró el 13/12/2026 (decisión 020): la hoja de
+ruta ahora es "Cómo seguir" en `docs/ai/ESTADO.md`; cada tarea nueva responde a un criterio de esa lista.
 
 ## Bucle de trabajo
 OBJETIVO → PLAN → EJECUCIÓN → VERIFICACIÓN → SIGUIENTE ACCIÓN.

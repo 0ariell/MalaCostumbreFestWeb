@@ -13,6 +13,8 @@ describe('escrituras del catálogo', () => {
   it('explica los errores de la base en castellano', () => {
     expect(humanDbError(403, { code: '42501' })).toMatch(/Solo el dueño/);
     expect(humanDbError(400, { code: 'MC401', message: 'Tiene que quedar al menos un dueño con acceso.' })).toMatch(/al menos un dueño/);
+    expect(humanDbError(400, { code: 'MC402', message: 'No hay cambios para publicar.' })).toBe('No hay cambios para publicar.');
+    expect(humanDbError(400, { code: 'MC9', message: 'interno' })).toMatch(/No se pudo guardar/);
     expect(humanDbError(400, { code: '23514', message: 'algo del dueño' })).not.toMatch(/al menos un dueño/);
     expect(humanDbError(400, { code: '23514', message: 'violates check constraint "batches_check" sold reserved quota' })).toMatch(/cupo no puede ser menor/);
     expect(humanDbError(409, { code: '23505' })).toMatch(/Ya existe/);

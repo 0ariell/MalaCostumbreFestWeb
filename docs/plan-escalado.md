@@ -1,5 +1,8 @@
 # Plan de escalado y reconstrucción · Mala Costumbre
 
+> **Cerrado el 13/12/2026** ([decisión 020](decisiones/020-plan-cerrado.md)). Resultado: [metricas/2026-12-cierre.md](metricas/2026-12-cierre.md).
+> Sin hacer y pasadas a "cómo seguir" (`docs/ai/ESTADO.md`): F9.5 y F4.1.
+
 Redactado el 30/11/2026 por el director (Claude). Es un plan, no un cambio: no se tocó código, producción ni datos.
 Horizonte: **7 a 10 semanas** de trabajo continuo, en 11 fases (F0 a F10), más mejora continua después.
 **Primero van las guías** (F0): los `.md` que leen las IAs y las personas antes de trabajar se reformulan antes que el código,
@@ -319,7 +322,7 @@ docs/
  ├─ arquitectura/        README.md: cómo está armado HOY, con diagrama; varias-fiestas.md
  ├─ datos.md             Tablas, qué guarda cada una, cuánto tiempo, quién la ve
  ├─ api.md               Funciones de la base: quién la llama, desde qué pantalla, errores (se completa en F2.5)
- ├─ errores.md           Códigos de error estables (se completa en F2.6)
+ ├─ errores.md           Códigos de error estables (completo desde F2.6, 13/12)
  ├─ decisiones/          Una ficha por decisión del dueño (número, fecha, qué, por qué, cómo se revierte)
  ├─ operacion/
  │    ├─ publicar.md       Cómo se publica web, migraciones y funciones (y quién puede)
@@ -407,7 +410,7 @@ docs/
 | F2.3 | **Versiones por tabla**: `private.table_versions` + disparadores en las 17 tablas de `sync_markers`; `sync_markers` v2 lee esa tabla (misma forma de respuesta, el front no cambia). | Codex `gpt-6.1-sol·high` + revisión Opus | M |
 | F2.4 | Advisors de rendimiento: índices de las 30 claves foráneas (solo las de tablas que se consultan), arreglar las 3 políticas fila-por-fila, quitar índices sin uso tras 30 días de observación. | Codex `gpt-6-luna·low` | S |
 | F2.5 | Advisors de seguridad: `search_path` fijo en las 4 funciones, mover `pg_net` a `extensions`, **inventario de las 151 funciones públicas** (tabla en `docs/api.md`: quién la llama, desde qué pantalla) y `revoke execute` en las que el front no usa. | Codex `gpt-6.1-sol·high` + revisión Opus | L |
-| F2.6 | **Códigos de error estables**: convención `raise exception using errcode = 'MC###'` + tabla `docs/errores.md`; el front traduce por código. Se migra función por función (empezando por compra y puerta). | Codex `gpt-6.1-sol·medium` | M |
+| F2.6 | **Códigos de error estables**: convención `raise exception using errcode = 'MC###'` + tabla `docs/errores.md`; el front traduce por código. Se migra función por función (empezando por compra y puerta). **Hecho 13/12** (ningún error sin código). | **Hecho (13/12)** · Claude | M |
 | F2.7 | **Línea base de migraciones**: `supabase/migrations/00000000000000_baseline.sql` generada del esquema real; las 140 viejas pasan a `supabase/archivo/`. `test-db.sh` arranca de la línea base. | Codex `gpt-6.1-sol·high` | M |
 | F2.8 | **Respaldo fuera de la base**: la Edge Function del respaldo diario escribe además un archivo en el almacenamiento (bucket privado) o R2; retención 30 días; prueba de restauración mensual en un Postgres local. | Codex `gpt-6.1-sol·medium` | M |
 

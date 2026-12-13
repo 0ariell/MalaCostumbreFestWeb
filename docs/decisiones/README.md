@@ -24,3 +24,4 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [017](017-borrar-fecha-con-ventas.md) | Borrar una fecha terminada con ventas: se oculta, los registros quedan y se puede restaurar | 05/12/2026 |
 | [018](018-shadcn.md) | shadcn/ui (Radix) como fuente de componentes, adaptados a la casa y reemplazando, no duplicando | 10/12/2026 |
 | [019](019-politica-datos.md) | Política de datos: compras 10 años, cuentas sin uso 3 años con aviso, mails recibidos 1 año | 13/12/2026 |
+| [020](020-plan-cerrado.md) | Plan de escalado cerrado: lo pendiente (F9.5, F4.1) pasa a "cómo seguir" | 13/12/2026 |

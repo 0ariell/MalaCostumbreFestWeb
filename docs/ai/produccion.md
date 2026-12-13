@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-13 (F2.6 cierre): `20261213170000_codigos_de_error` redefine 13 funciones (venta por link, premios de
+  objetivos, confirmación de pago, saldo de seña, caja, editor web, barra vieja y 2 internas) solo para sumar el código
+  de error a 28 avisos (antes salían como P0001). Verificado: misma definición que el repo (md5), ningún aviso sin
+  código, permisos iguales (`confirm_payment` sigue solo para el servidor) y `sales_link_preview` con un link
+  inexistente da MC104. Riesgo: bajo (nadie decidía por P0001 ni por esos textos). Volver atrás: recrear cada función
+  como en su migración anterior (encabezado de la migración).
 - 2026-12-13 (F9.4, decisión 019): `20261213150000_retencion_mails_recibidos` redefine `private.purge_technical_logs`
   (la purga diaria) para que, en los mails recibidos (`inbound_emails`) de más de un año, borre asunto, cuerpo, copias,
   lista de adjuntos y remitente (queda la fila con la fecha y la casilla). Los archivos adjuntos no se guardan en la
