@@ -29,6 +29,11 @@ se sigue mostrando tal cual.
 | `42501` | `check_in`, `check_in_token`, `pass_check_core`, `pass_enter` | Quien escanea no tiene permiso en la puerta de esa fecha | El escáner lo trata como "sin permiso", no como falla de red (`door.ts`) |
 | `MC401` | `trg_keep_one_owner`, `trg_keep_one_owner_on_delete` (apagar o borrar un rol) | Se quedaría la fecha sin ningún dueño con acceso | El panel muestra "Tiene que quedar al menos un dueño con acceso." (`catalog.ts`) |
 | `42501` | `receive_cash`, `reconcile_cash`, editor de la web (`private.web_guard`) | No tiene permiso para esa caja o no es dueño | Muestra el mensaje de la base |
+| `MC102`–`MC105` | `create_sales_link_order_for`, `sales_link_preview` | Link de venta: era con seña y ahora se paga completo (102), cambió el precio (103), venció o ya se usó (104), ya tiene una compra (105) | Muestra el mensaje de la base |
+| `MC106`–`MC108` | `create_sales_link` | Producto no disponible (106), no admite seña (107), la pública no tiene código activo (108) | Muestra el mensaje de la base |
+| `MC109`, `MC110` | `claim_goal_reward` | Objetivo no alcanzado (109), premio ya no disponible (110) | Muestra el mensaje de la base |
+| `MC402`, `MC403` | `owner_web_publish`, `owner_web_save` | No hay cambios para publicar (402), demasiado contenido (403) | Muestra el mensaje de la base |
+| `MC501`–`MC503` | `confirm_payment`, `settle_order_balance` | Compra inexistente (501) o no pendiente (502); saldo antes de confirmar la seña (503) | Lo registra el servidor (no lo ve el comprador) / muestra el mensaje |
 
 ## Cómo llega a la web
 - Funciones llamadas directo (`/rest/v1/rpc/...`): el código viene en `code` del cuerpo del error; los helpers lo pasan en
@@ -39,6 +44,6 @@ se sigue mostrando tal cual.
 - Por Edge Functions: la función reenvía `code` solo si es `MC###` (hoy `crear-pago`).
 
 ## Estado (F2.6)
-Desde el 05/12 ninguna función avisa "sin permiso" o "solo un dueño" sin código (lo comprueba
-`supabase/tests/99zk_codigos_panel.sql`) y la web ya no decide leyendo textos de la base. Lo que queda: errores de
-negocio del panel que hoy van con `22023` o sin código; se pasan a `MC4xx` cuando una pantalla necesite distinguirlos.
+**Terminada el 13/12:** ningún `raise exception` de la base sale sin código (antes, 28 en 13 funciones devolvían el
+genérico `P0001`). Lo comprueba `supabase/tests/99zz_zcodigos_cierre.sql`: una función nueva sin código hace fallar las
+pruebas. La web muestra tal cual el mensaje de cualquier `MC###` y de `22023`.

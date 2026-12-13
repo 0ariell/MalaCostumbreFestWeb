@@ -45,7 +45,7 @@ export function humanDbError(status: number, body: { code?: string; message?: st
     ? 'No se puede borrar: ya hay entradas vendidas o reservadas. Si no querés venderla más, poné el cupo igual a lo vendido.'
     : 'No se puede borrar: hay ventas o datos que dependen de esto.';
   if (code === '22P02' || code === '23502') return 'Falta completar un dato o tiene un formato inválido.';
-  if (code === '22023' && body.message) return body.message;
+  if ((code === '22023' || /^MC\d{3}$/.test(code ?? '')) && body.message) return body.message; // mensajes propios de la base
   if (status === 0) return 'No hay conexión. Revisá tu internet y probá de nuevo.';
   return 'No se pudo guardar. Probá de nuevo en un momento.';
 }

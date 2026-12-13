@@ -25,7 +25,7 @@ async function rpc(name: string, body: Record<string, unknown>): Promise<GuestRe
   const r = await call<any>(name, body);
   if (r.ok) return r;
   const code = r.code ?? '';
-  const own = OWN_CODES.has(code) ? r.error : '';
+  const own = OWN_CODES.has(code) || /^MC\d{3}$/.test(code) ? r.error : '';
   if (code === 'PGRST301') return failAs('sesion', SESSION_EXPIRED);
   if (code === 'OFFLINE') return failAs('red', 'No hay conexión. Revisá tu internet.');
   if (code === '42501') return failAs('acceso', own || 'No tenés acceso a esta fecha.');
