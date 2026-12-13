@@ -22,8 +22,7 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   (objetivo 2,5), CLS de Mi cuenta 0,129, Términos baja 98 KB de JS. Falta el panel con datos (sesión de dueño).
 - [x] F2.5 Inventario `docs/api.md` (01/12) y parte 2 (08/12): 17 funciones sin uso y sin llamadas en 7 días
   cerradas en producción (revisión Opus sin bloqueantes); `catalog_batches` sigue abierta (la usa el catálogo público).
-- [x] F2.4 Advisors de rendimiento: 0 WARN. F2.5 parcial: `search_path` fijo en 4 funciones. F4.7 analítica cada 20 s.
-- [x] F2.3 medida: `sync_markers` ~28 ms para un dueño; no urgente (detalle en HISTORIAL).
+- [x] F2.4 Advisors de rendimiento: 0 WARN; F2.5 parcial (`search_path` en 4 funciones); F4.7 analítica cada 20 s; F2.3 medida.
 - [x] F2.1 Retención de registros técnicos en producción (cron 7 días, conciliación 30/90 días) y F2.1b (02/12):
   resumen diario de la analítica (`page_stats`) y borrado del detalle de más de 90 días ya resumido.
 - [x] F1.3/F1.9 Sin GitHub Actions (decisión 013): `npm run verificar` antes de unir; Cloudflare corre pruebas y guías
@@ -80,9 +79,7 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   la web dibuja el plano con mesas vivas (`PlanMap`). Se borraron el mapa de Sucht y el de Vinicius en código.
   Desvío del plan: la tabla `venues` (biblioteca) se hace en F6.4, que copia el plano al crear una fecha.
   En producción (2 migraciones), revisión en 3 rondas. Queda chico: `EVENT_CONTENT` (edad de Sucht en el registro).
-- [x] F7.1 (10/12) Cola sin señal en IndexedDB (detalle en HISTORIAL); revertir la web solo sin nada por subir.
-- [x] F7.2 (10/12) QR firmados `MC2` (Ed25519), interruptor por fecha. F7.3 (10/12) tablero **Celulares** (La noche). F7.4: lo hizo el dueño. Ver HISTORIAL.
-- [x] F6.4 (10/12) Lugares guardados, en producción (detalle en HISTORIAL). F6.5 no va (D8 = no).
+- [x] F7.1 (10/12) Cola sin señal en IndexedDB (revertir la web solo sin nada por subir). F7.2 (10/12) QR firmados `MC2` (Ed25519), interruptor por fecha. F7.3 (10/12) tablero **Celulares** (La noche). F7.4: lo hizo el dueño. F6.4 (10/12) lugares guardados; F6.5 no va. Ver HISTORIAL.
 - [x] F2.8 (02/12) Respaldo por fecha (antes se pisaban: solo había de Vinicius) y copia diaria fuera de la base
   (almacenamiento privado `respaldos`, 30 días, alarma si se atrasa). Falta: prueba de restauración mensual (necesita
   bajar un archivo con permiso de servicio: la hace el dueño o una sesión con esa clave).
@@ -90,6 +87,10 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   revisión en paralelo, modelos según dificultad, `eval:guias` y resumen semanal. Desde el 09/12 `listo` corre solo las pantallas de las zonas tocadas; `--completo` antes de cada fiesta y cada semana.
 - [x] F9.1 (13/12) 2FA de dueños, en producción con "estricto" apagado (detalle en HISTORIAL). Falta del dueño: que
   los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
+- [ ] F9.2 (en curso, 13/12) CSP sin `unsafe-inline` en scripts. Criterios: (1) el build calcula la huella (sha256) de
+  cada script dentro de las páginas y la pone en `dist/_headers` en lugar de `unsafe-inline`; falla si hay `onclick=` o
+  `javascript:` o si la cabecera pasa 2000 caracteres; (2) e2e: las pantallas principales con esa cabecera no dan
+  ningún bloqueo; (3) en producción, la web publicada sin bloqueos (Chromium contra el sitio real).
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|

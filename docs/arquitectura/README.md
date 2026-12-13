@@ -53,7 +53,11 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
   con la clave pública (`door_qr_config`) y la generación de su lista (`door_list_v3`; un celular sin Ed25519 compara
   la huella de la firma, `qr_check`). La barra verifica igual que la puerta (`verify_qr` → `qr_verify`). Cada fecha elige: como antes,
   nuevos y viejos (por omisión) o solo nuevos (la lista ya no trae la clave del QR de siempre).
-- Cabeceras de seguridad y CSP en `public/_headers`. Las Edge Functions validan su propio acceso (`verify_jwt = false`).
+- Cabeceras de seguridad y CSP en `public/_headers`. Scripts sin `'unsafe-inline'` (F9.2): al terminar el build,
+  `scripts/csp.mjs` pone en `dist/_headers` la huella sha256 de cada script dentro de las páginas (los de Astro y los
+  `is:inline`), así que un script nuevo en una página no necesita nada a mano. Lo que no se puede: manejadores en el
+  HTML (`onclick="…"`) ni links `javascript:`; el build frena si aparece uno. Prueba: `e2e/csp.spec.ts`.
+  Las Edge Functions validan su propio acceso (`verify_jwt = false`).
 
 ## Pruebas
 - `npm test` (Vitest, reglas puras y datos), `npm run e2e` (Playwright contra Supabase simulado, `e2e/mock.ts`),

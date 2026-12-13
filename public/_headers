@@ -1,4 +1,6 @@
-# Cloudflare Pages · cabeceras de seguridad (docs/seguridad.md §6)
+# Cloudflare · cabeceras de seguridad (docs/arquitectura/README.md).
+# 'unsafe-inline' de script-src NO se publica: al terminar el build, scripts/csp.mjs lo cambia en dist/_headers por la
+# huella de cada script dentro de las páginas (F9.2). En style-src queda (estilos de React).
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
