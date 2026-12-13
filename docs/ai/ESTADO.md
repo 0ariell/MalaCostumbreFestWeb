@@ -27,12 +27,11 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   resumen diario de la analítica (`page_stats`) y borrado del detalle de más de 90 días ya resumido.
 - [x] F1.3/F1.9 Sin GitHub Actions (decisión 013): `npm run verificar` antes de unir; Cloudflare corre pruebas y guías
   antes de publicar.
-- [x] F4.2 Términos, Privacidad y 404 sin React: JS 98 → 16 KB comprimido (01/12).
 - [x] Pruebas de pantalla: reloj fijo en el 15/11/2026 (`TEST_NOW`) y 5 pruebas viejas al día: de 26 en rojo a **1**.
   `anuncio` resuelta (05/12, [decisión 015](../decisiones/015-boton-comprar-por-fecha.md)): el botón queda debajo del
   logo y el dueño elige "Arriba del logo" por fecha cuando hace anuncios; la prueba verifica esa opción.
-  Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…".
-- [x] F4.3 (03/12) Estilos en capas: CSS público 30 → 20 KB comprimido (meta < 12: el resto es base y componentes
+  Intermitentes: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido", `rrpp-navegador` "cambiar modo…", `cuenta` "QR ampliado…" (1–2 de 6, desde antes de F9).
+- [x] F4.2 (01/12) Términos, Privacidad y 404 sin React: JS 98 → 16 KB. F4.3 (03/12) Estilos en capas: CSS público 30 → 20 KB comprimido (meta < 12: el resto es base y componentes
   compartidos; se puede seguir recortando). 93 capturas idénticas antes/después.
 - [x] F4.4 (04/12) La portada trae sus datos en la página (Worker; vale solo si es de la fecha pedida y reciente: en
   producción abre sin pedidos a la base). Mapa y pantalla de espera diferidos (JS 390 → 381 KB); sin redibujar cada
@@ -89,6 +88,9 @@ F0 hecha (PR #224, 30/11): guías, decisiones 001–012, `check:docs`, prueba de
   los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
 - [x] F9.2 (13/12) CSP sin `unsafe-inline` en scripts: huellas calculadas en el build (`scripts/csp.mjs`), prueba
   `e2e/csp.spec.ts` y sitio real sin bloqueos propios (detalle en HISTORIAL).
+- [ ] F9.3 (en curso, 13/12) Sesión: (1) se renueva sola 5 min antes de vencer (visible y con señal); (2) con varias
+  pestañas renueva una sola y ninguna cierra la sesión de las otras por una clave ya usada; (3) cookie vía Worker
+  evaluada y anotada (`docs/arquitectura`); (4) pruebas de `auth.test` y revisión de 3 en OK.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|

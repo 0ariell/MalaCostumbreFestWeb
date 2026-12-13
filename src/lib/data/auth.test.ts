@@ -149,3 +149,82 @@ describe('mensajes de error de cuentas',()=>{
     expect(humanAuthError(400,'some_internal_code happened')).toMatch(/No se pudo completar/);
   });
 });
+describe('F9.3 · renovación de la sesión',()=>{
+  const login=(refresh='refresh',expires=3600)=>response({access_token:'access',refresh_token:refresh,expires_in:expires,user:{id:'user'}});
+  const other=(expiresIn=3600)=>JSON.stringify({access_token:'otra',refresh_token:'otra-r',expires_at:Math.floor(Date.now()/1000)+expiresIn,user:{id:'user'}});
+  it('si otra pestaña ya la renovó, usa esa sin pedir otra',async()=>{
+    const fetcher=vi.fn(async(url:string)=>url.includes('grant_type=password') ? login() : response([]));
+    vi.stubGlobal('fetch',fetcher);
+    const {auth}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    localStorage.setItem('mc-auth-session',other());
+    expect(await auth.refresh()).toBe(true);
+    expect(await auth.accessToken()).toBe('otra');
+    expect(fetcher.mock.calls.some(([u])=>String(u).includes('grant_type=refresh_token'))).toBe(false);
+  });
+  it('clave ya usada por otra pestaña: se queda con la renovada en vez de cerrar la sesión',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+      if(url.includes('grant_type=password')) return login();
+      if(url.includes('grant_type=refresh_token')) { localStorage.setItem('mc-auth-session',other()); return response({message:'Invalid Refresh Token: Already Used',code:'refresh_token_already_used'},400); }
+      return response([]);
+    }));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(await auth.refresh()).toBe(true);
+    expect(authStore.snapshot()?.id).toBe('user');
+    expect(await auth.accessToken()).toBe('otra');
+  });
+  it('clave rechazada y nadie la renovó: cierra la sesión',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('grant_type=password') ? login() : url.includes('grant_type=refresh_token') ? response({message:'Invalid Refresh Token'},400) : response([])));
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(await auth.refresh()).toBe(false);
+    expect(authStore.snapshot()).toBeNull();
+  });
+  it('con varias pestañas, renueva una a la vez (candado del navegador)',async()=>{
+    const request=vi.fn(async(_name:string,fn:()=>Promise<boolean>)=>fn());
+    vi.stubGlobal('navigator',{locks:{request},onLine:true});
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('grant_type=password') ? login() : url.includes('grant_type=refresh_token') ? login('nueva') : response([])));
+    const {auth}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    expect(await auth.refresh()).toBe(true);
+    expect(request).toHaveBeenCalledWith('mc-auth-refresh',expect.any(Function));
+    expect(JSON.parse(localStorage.getItem('mc-auth-session')!).refresh_token).toBe('nueva');
+  });
+  it('si cerró sesión mientras esperaba su turno, no la vuelve a abrir',async()=>{
+    let release!:()=>void;
+    const gate=new Promise<void>(r=>release=r);
+    vi.stubGlobal('navigator',{locks:{request:async(_n:string,fn:()=>Promise<boolean>)=>{ await gate; return fn(); }},onLine:true});
+    const fetcher=vi.fn(async(url:string)=>url.includes('grant_type=password') ? login() : url.includes('grant_type=refresh_token') ? login('nueva') : response([]));
+    vi.stubGlobal('fetch',fetcher);
+    const {auth,authStore}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    const refreshing=auth.refresh();
+    await auth.logout();
+    release();
+    expect(await refreshing).toBe(false);
+    expect(authStore.snapshot()).toBeNull();
+    expect(fetcher.mock.calls.some(([u])=>String(u).includes('grant_type=refresh_token'))).toBe(false);
+  });
+  async function withTimer(expires:number,onLine=true,visible='visible'){
+    let tick!:()=>void;
+    vi.stubGlobal('window',{addEventListener:vi.fn(),setInterval:vi.fn((fn:()=>void,ms:number)=>{ if(ms===60e3) tick=fn; })});
+    vi.stubGlobal('document',{visibilityState:visible});
+    vi.stubGlobal('navigator',{onLine});
+    vi.stubGlobal('location',{origin:'https://site.example.org',pathname:'/panel',search:'',hash:''});
+    const fetcher=vi.fn(async(url:string)=>url.includes('grant_type=password') ? login('refresh',expires) : url.includes('grant_type=refresh_token') ? login('nueva') : response([]));
+    vi.stubGlobal('fetch',fetcher);
+    const {auth}=await import('./auth');
+    await auth.login('u@example.invalid','password');
+    tick();
+    await Promise.resolve(); await Promise.resolve();
+    return fetcher.mock.calls.filter(([u])=>String(u).includes('grant_type=refresh_token')).length;
+  }
+  it('renueva sola 5 minutos antes de vencer',async()=>{ expect(await withTimer(200)).toBe(1); });
+  it('lejos del vencimiento no pide nada',async()=>{ expect(await withTimer(3600)).toBe(0); });
+  it('sin señal o con la pestaña escondida no insiste',async()=>{
+    expect(await withTimer(200,false)).toBe(0);
+    vi.resetModules(); localStorage.removeItem('mc-auth-session');
+    expect(await withTimer(200,true,'hidden')).toBe(0);
+  });
+});

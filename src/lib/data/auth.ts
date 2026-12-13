@@ -27,6 +27,7 @@ function writeRolesCache(value: RolesCache | null) {
  * más tiempo sin señal: la identidad guardada sigue valiendo (el servidor revalida todo al subir) hasta este margen.
  */
 const SESSION_GRACE_S = 48 * 3600;
+const RENEW_BEFORE_S = 300;
 let verifiedAt = 0;
 const listeners = new Set<() => void>();
 const EMPTY_ROLES: Role[] = [];
@@ -41,14 +42,17 @@ let status = { ready: false, error: '' };
 const authConfigured = Boolean(supabaseUrl && supabaseKey);
 const emit = () => listeners.forEach(fn => fn());
 function setStatus(error = '') { status = { ready: true, error }; emit(); }
+function stored(): Session | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null') as Session | null;
+    return s?.access_token && s.refresh_token && s.user?.id && Number.isFinite(s.expires_at) ? s : null;
+  } catch { return null; }
+}
 function load() {
   if (initialized) return;
   initialized = true;
   if (typeof localStorage === 'undefined') return;
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null') as Session | null;
-    session = saved?.access_token && saved.refresh_token && saved.user?.id && Number.isFinite(saved.expires_at) ? saved : null;
-  } catch { session = null; }
+  session = stored();
   const cached = session ? readRolesCache() : null;
   const fresh = session && session.expires_at > Date.now()/1000 + 60;
   // Los roles de la última verificación se usan siempre que sean de esta misma persona: sin señal no hay otra fuente.
@@ -239,14 +243,28 @@ export const auth = {
     if (refreshPending) return refreshPending;
     load();
     if (!session?.refresh_token) return false;
-    const token = session.refresh_token;
-    const attempt = epoch;
-    refreshPending = (async () => {
+    const token = session.refresh_token, user = session.user.id;
+    // F9.3 · Con varias pestañas, renueva una a la vez. Si otra ya la renovó (la clave de renovación sirve una sola
+    // vez), se usa esa en vez de pedir otra o, peor, cerrar la sesión de todas por una clave ya usada.
+    const renewedElsewhere = () => {
+      const s = stored();
+      if (!s || s.user.id !== user || s.refresh_token === token || s.expires_at <= Date.now()/1000 + 60) return false;
+      persist(s); return true;
+    };
+    const run = async () => {
+      if (renewedElsewhere()) return true;
+      if (session?.user.id !== user) return false;   // cerró sesión mientras esperaba su turno
+      const attempt = epoch;
       try { return saveSession(await request('token?grant_type=refresh_token',{refresh_token:token}),attempt); }
       catch (error) {
+        if (renewedElsewhere()) return true;
         if (attempt === epoch && error instanceof AuthError && [400,401,403].includes(error.status)) { epoch++; persist(null); }
         return false;
-      } finally { refreshPending = null; }
+      }
+    };
+    refreshPending = (async () => {
+      try { return await (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('mc-auth-refresh', run) : run()); }
+      finally { refreshPending = null; }
     })();
     return refreshPending;
   },
@@ -269,4 +287,10 @@ if (typeof window !== 'undefined') {
   // Re-verificación espaciada: cada 5 min con la pantalla visible y al volver a la pestaña (si ya pasaron 5 min).
   window.setInterval(() => { if (session && document.visibilityState === 'visible') void auth.bootstrap(); },VERIFY_EVERY_MS);
   window.addEventListener('focus',() => { void auth.bootstrap(); });
+  // F9.3 · Renovación antes de vencer (5 min antes), con la pantalla a la vista y señal: ningún pedido sale con un
+  // permiso vencido ni espera a renovarlo. Sin señal no insiste; vuelve a mirar al recuperarla o al volver a la pestaña.
+  const renewSoon = () => { if (session && document.visibilityState === 'visible' && navigator.onLine !== false && session.expires_at - Date.now()/1000 < RENEW_BEFORE_S) void auth.refresh(); };
+  window.setInterval(renewSoon, 60e3);
+  window.addEventListener('visibilitychange', renewSoon);   // sale del documento y llega a la ventana
+  window.addEventListener('online', renewSoon);
 }

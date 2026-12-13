@@ -32,7 +32,7 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | Configuración de fecha y proyecto | `src/config/supabase.ts` | URL y clave pública; qué fecha usa la pestaña (link, sesión, lista guardada); encabezado `x-mc-evento` para el equipo |
-| Sesión | `src/lib/data/auth.ts` | Login, renovación, roles verificados (caché local, gracia de 48 h sin red para staff) |
+| Sesión | `src/lib/data/auth.ts` | Login, renovación sola 5 min antes de vencer y de a una pestaña por vez (F9.3), roles verificados (caché local, gracia de 48 h sin red para staff) |
 | Datos del panel | `src/lib/data/supabase/store.ts` | Baja las tablas según el rol, guarda copia en el celular y trae solo lo que cambió (`sync_markers` + tiempo real) |
 | Datos de la web | `store.ts` (alcance público) + `public_home`, `catalog`, `my_bootstrap` | Catálogo en un pedido; con sesión, "todo lo mío" en un pedido |
 | Consultas | `src/lib/data/query.ts` | `useQuery`: cada pantalla pide lo suyo, con caché y refresco por tablas (F5.2) |
@@ -53,6 +53,11 @@ cómo se reparte la información entre fiestas, en [varias-fiestas.md](varias-fi
   con la clave pública (`door_qr_config`) y la generación de su lista (`door_list_v3`; un celular sin Ed25519 compara
   la huella de la firma, `qr_check`). La barra verifica igual que la puerta (`verify_qr` → `qr_verify`). Cada fecha elige: como antes,
   nuevos y viejos (por omisión) o solo nuevos (la lista ya no trae la clave del QR de siempre).
+- Sesión en `localStorage`, no en cookie (evaluado en F9.3, 13/12): una cookie que el código no pueda leer obligaría
+  a pasar cada pedido a la base, las funciones y el canal en vivo por el Worker (más demora y más usos del plan
+  gratis en la noche) y le sacaría a puerta y barra la sesión guardada que usan sin señal. El riesgo que cubriría
+  (un script metido que lea la sesión) ya lo corta la CSP de F9.2. Se vuelve a mirar si algún día hay un Worker
+  delante de los datos o aparece un hallazgo de scripts metidos.
 - Cabeceras de seguridad y CSP en `public/_headers`. Scripts sin `'unsafe-inline'` (F9.2): al terminar el build,
   `scripts/csp.mjs` pone en `dist/_headers` la huella sha256 de cada script dentro de las páginas (los de Astro y los
   `is:inline`), así que un script nuevo en una página no necesita nada a mano. Lo que no se puede: manejadores en el
