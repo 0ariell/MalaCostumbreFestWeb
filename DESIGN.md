@@ -57,6 +57,16 @@ typography:
     fontSize: "16px"
     fontWeight: 600
     letterSpacing: "-0.02em"
+  titulo-anton:
+    fontFamily: '"Anton", "Helvetica Neue", Arial, sans-serif'
+  titulo-bebas:
+    fontFamily: '"Bebas Neue", "Helvetica Neue", Arial, sans-serif'
+  titulo-unbounded:
+    fontFamily: '"Unbounded", "Helvetica Neue", Arial, sans-serif'
+  titulo-syne:
+    fontFamily: '"Syne", "Helvetica Neue", Arial, sans-serif'
+  titulo-dela:
+    fontFamily: '"Dela Gothic One", "Helvetica Neue", Arial, sans-serif'
 rounded:
   ctl: "10px"
   box: "16px"
@@ -134,6 +144,10 @@ La web es la fiesta; el panel y el staff son herramientas de producción.
 - **Archivo** variable (fuente propia recortada a castellano, con fallback Helvetica Neue / Arial). El ancho es la firma:
   `.flyer` al 62 % (títulos de la web), `.display` al 125 % (solo la palabra "Mala Costumbre"), 72–110 % en las
   herramientas según la primitiva. `.code` (monoespaciada) para DNI y códigos.
+- Escala de tamaños en uso: 11–13 px etiquetas y notas, 14–15 px texto de apoyo y listas, 17–18 px
+  énfasis, 20–34 px cifras y títulos de bloque. Cuando algo nuevo no entra, se usa el escalón más cercano.
+- Títulos elegibles en "Editar la web" (`titulo-*`): Anton, Bebas Neue, Unbounded, Syne y Dela Gothic One; se bajan solo
+  si la fecha la eligió. La casa sigue siendo Archivo.
 - Cifras siempre tabulares. La plata manda: número grande, ancho 110 %.
 - Panel: títulos `panel-page` y `panel-section`, apoyo de 14 px con interlínea 1,6, etiquetas de 10–13 px. Campos de 16 px
   en el celular (evita el zoom de iOS) y 14 px en la compu.

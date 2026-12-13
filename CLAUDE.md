@@ -16,7 +16,9 @@ OBJETIVO → PLAN → EJECUCIÓN → VERIFICACIÓN → SIGUIENTE ACCIÓN.
 1. Escribí en `ESTADO.md` el resultado buscado y criterios de aceptación verificables.
 2. Inspeccioná solo el contexto relevante.
 3. Dividí en tareas y elegí, para cada una, quién y con qué modelo (tabla de `AGENTS.md`): vos directo para lo chico;
-   ayudantes en paralelo (cada uno en su copia de trabajo, devolviendo un resumen) para lo independiente.
+   ayudantes en paralelo (cada uno en su copia de trabajo, devolviendo un resumen) para lo independiente. Delegar no es
+   obligatorio: si el ayudante repetiría las mismas búsquedas que ya hiciste, se hace directo (medido: delegar de más
+   encarece sin mejorar el resultado).
 4. Redactá cada tarea con [la plantilla](docs/ai/plantillas/spec-tarea.md) y delegá como dice
    [docs/operacion/delegar.md](docs/operacion/delegar.md).
 5. Verificá con evidencia propia: `npm run listo` (incluye la revisión en paralelo cuando toca plata o permisos) y las

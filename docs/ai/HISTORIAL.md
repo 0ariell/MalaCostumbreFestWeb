@@ -10,8 +10,11 @@ Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tare
   celular (ahora siempre Buenos Aires, como el resto); la búsqueda de Developer sin nombre accesible; los 3 campos de mail
   de destinatario ya no ofrecen autocompletado ni corrector. Queda como mejora chica (no urgente): `<img>` de portada
   y de fotos del editor sin ancho y alto declarados (la pantalla ya reserva el lugar con CSS, CLS medido bajo).
-  No se corrió `impeccable audit`: su lanzador descarga un binario y el proyecto pide avisar antes; si el dueño quiere esa
-  pasada, se hace aparte. 9 pruebas de pantallas tocadas y 21 capturas de referencia: iguales.
+  `impeccable detect` (13/12, a pedido del dueño): 5 fallas, todas de documentación (DESIGN.md no declaraba las 5 tipografías
+  elegibles de "Editar la web"): declaradas, ahora 0 fallas. Quedan 680 avisos "fuera de la escala" (tamaños de 11 a 34 px,
+  sobre todo 13/14/15 px, y unos radios y colores de la vista previa del editor y de la impresión): la escala real quedó
+  escrita en DESIGN.md y no se tocó código. El rebote de "spring" en VisualPage es una opción que elige el dueño. También
+  se aflojó la regla de delegar (CLAUDE.md): no es obligatoria si el ayudante repetiría las mismas búsquedas. 9 pruebas de pantallas tocadas y 21 capturas de referencia: iguales.
 
 ## 2026-12-13 · F8.3 Capturas de referencia
 - [x] `e2e/capturas.spec.ts`: 21 pantallas (portada, checkout, cuenta, login, registro, términos y 404 en celular; panel
