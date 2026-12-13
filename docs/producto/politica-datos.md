@@ -39,12 +39,12 @@ la base deja.
 ## Cuánto tiempo se guarda
 | Qué | Cuánto | Cómo se cumple |
 |---|---|---|
-| Compras, pagos, devoluciones, cajas de barra, comisiones | **10 años** (documentación de cobros: Código Civil y Comercial, art. 328) | Después: se borran nombre, DNI y mail del comprador; quedan montos y fechas (decisión A) |
+| Compras, pagos, devoluciones, cajas de barra, comisiones | **10 años** (documentación de cobros: Código Civil y Comercial, art. 328) | Después: se borran nombre, DNI y mail del comprador; quedan montos y fechas (decisión A). **Falta construir la purga**: la primera compra (10/2026) llega a 10 años en 10/2036 |
 | Datos de una cuenta | Mientras exista | La persona la borra desde Mi cuenta o un dueño desde el panel: se borran sus datos y sus compras quedan anónimas (ya funciona, decisión 003) |
-| Cuentas sin uso | Ver decisión B | — |
+| Cuentas sin uso | **3 años** sin compras ni ingresos, con mail de aviso 30 días antes (decisión B) | **Falta construir**: las cuentas más viejas (10/2026) llegan a 3 años en 10/2029 |
 | Ingresos y lecturas de QR | Igual que la compra | El nombre y el DNI del titular se borran junto con los de la compra |
 | DNI bloqueados | Mientras el dueño lo mantenga | El dueño lo saca desde el panel |
-| Mails recibidos en la casilla | **1 año** | Purga diaria del texto (decisión C, en producción) |
+| Mails recibidos en la casilla | **1 año** | Purga diaria del texto (decisión C, en producción). La copia que guarda Resend (el proveedor de mails) sigue el plazo de Resend |
 | Registro de mails enviados | Igual que la compra | No guarda el texto del mail, solo a quién y qué tipo |
 | Visitas a la web | Detalle **90 días**, resumen por día siempre (sin personas) | Ya funciona (decisión 007) |
 | Avisos de error (Sentry) | Lo que guarde Sentry en el plan gratis (30 días) | Sin datos personales |

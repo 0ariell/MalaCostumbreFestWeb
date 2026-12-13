@@ -10,7 +10,7 @@ select (select count(*) from orders) as orders_antes, (select count(*) from prof
 select private.purge_technical_logs() as r \gset
 select pg_temp.check((:'r'::jsonb->>'mails_recibidos')::int = 1, 'avisa cuántos mails borró');
 select pg_temp.check(exists(select 1 from inbound_emails where provider_id = 'p-viejo' and sender = '[borrado]' and subject = ''
-  and text_body = '' and html_body is null and cc = '{}' and attachments = '[]'::jsonb), 'borra el texto del mail de hace más de un año');
+  and text_body = '' and html_body is null and cc = '{}' and attachments = '[]'::jsonb and attachment_count = 0), 'borra el texto del mail de hace más de un año');
 select pg_temp.check(exists(select 1 from inbound_emails where provider_id = 'p-viejo' and recipients = '{hola@example.org}'), 'queda que llegó un mail a la casilla');
 select pg_temp.check(exists(select 1 from inbound_emails where provider_id = 'p-nuevo' and text_body = 'Hola' and sender like 'Juan%'), 'no toca los de menos de un año');
 select private.purge_technical_logs() as r2 \gset

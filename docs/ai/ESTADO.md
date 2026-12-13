@@ -88,8 +88,8 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
   `e2e/csp.spec.ts` y sitio real sin bloqueos propios (detalle en HISTORIAL).
 - [x] F9.3 (13/12) Sesión: se renueva sola antes de vencer y de a una pestaña por vez; cookie vía Worker evaluada: no
   por ahora (`docs/arquitectura`). Detalle en HISTORIAL.
-- [ ] F9.4 (13/12) Política de datos aprobada ([decisión 019](../decisiones/019-politica-datos.md)): mails recibidos 1 año
-  (purga diaria) y `/privacidad` con plazos; falta publicar. Las purgas de compras (2036) y cuentas sin uso (2029), antes de su 1er caso.
+- [x] F9.4 (13/12) Política de datos aprobada ([decisión 019](../decisiones/019-politica-datos.md)): mails recibidos 1 año
+  (purga diaria, en producción) y `/privacidad` con plazos. Detalle en HISTORIAL.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
@@ -111,6 +111,7 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 - **2FA (F9.1):** los 2 dueños tienen que activar el código en el panel; recién ahí se prende "estricto".
+- **Con fecha (decisión 019):** construir la purga de cuentas sin uso antes de 10/2029 y la de compras antes de 10/2036.
 
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
