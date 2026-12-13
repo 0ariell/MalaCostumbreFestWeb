@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-13 (F9.3, solo web): la sesión se renueva sola 5 min antes de vencer (pantalla a la vista y con señal; también
+  al volver la señal o la pestaña) y, con varias pestañas, renueva una sola por vez con el candado del navegador
+  (`navigator.locks`); si otra pestaña ya la renovó, se usa esa en vez de cerrar la sesión por una clave ya usada.
+  Si el navegador no da el candado, sigue sin él. Sin cambios en la base. Riesgo: bajo (la renovación de antes, al
+  pedir algo, sigue igual). Volver atrás: fila F9.3 de volver-atras.md (`git revert` del commit entero).
 - 2026-12-13 (F9.2, solo web): la CSP publicada ya no permite scripts sueltos (`'unsafe-inline'` en script-src): el build
   (`scripts/csp.mjs`) pone la huella de los 12 scripts que hay dentro de las páginas. Verificado en el sitio real con
   Chromium (portada, link de fecha, login, registro, Mi cuenta, Términos, Privacidad, Premios, prueba, panel, puerta,

@@ -86,9 +86,8 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
   los 2 dueños lo activen en el panel; después se prende "estricto" (`private.mfa_policy`).
 - [x] F9.2 (13/12) CSP sin `unsafe-inline` en scripts: huellas calculadas en el build (`scripts/csp.mjs`), prueba
   `e2e/csp.spec.ts` y sitio real sin bloqueos propios (detalle en HISTORIAL).
-- [ ] F9.3 (en curso, 13/12) Sesión: (1) se renueva sola 5 min antes de vencer (visible y con señal); (2) con varias
-  pestañas renueva una sola y ninguna cierra la sesión de las otras por una clave ya usada; (3) cookie vía Worker
-  evaluada y anotada (`docs/arquitectura`); (4) pruebas de `auth.test` y revisión de 3 en OK.
+- [x] F9.3 (13/12) Sesión: se renueva sola antes de vencer y de a una pestaña por vez; cookie vía Worker evaluada: no
+  por ahora (`docs/arquitectura`). Detalle en HISTORIAL.
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
 |---|---|---|---|
@@ -114,5 +113,5 @@ desarrollar"; tiene todo permitido. Se sigue el plan en orden: si algo depende d
 ## Próximo paso
 F1 terminada salvo lo que depende del dueño (Bloqueos). F2.6 sigue de a una función. F5 y F6 terminadas (F6.5 no va:
 D8 = no por ahora). F7 terminada (F7.4 la hizo el dueño). F8.1 a F8.3 hechas (panel 28 KB de CSS; ningún componente pasa de 400 líneas; `npm run capturas` compara 21 pantallas); F8.4 hecha (auditoría de la guía de interfaz); F8 terminada.
-F9.1 y F9.2 hechas; sigue **F9.3** (sesión) y después F9.4. F4.1 destrabada
+F9.1 a F9.3 hechas; sigue **F9.4** (política de datos: la escribe el director y la aprueba el dueño). F4.1 destrabada
 (Cloudflare resuelto el 09/12: verificarlo al hacerla). F3 terminada salvo F3.5 (salteada); F4 según el plan.

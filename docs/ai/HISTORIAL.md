@@ -3,6 +3,16 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F9.3 Sesión (en producción, solo web)
+- [x] `auth.ts`: renovación sola 5 min antes de vencer (cada minuto, con la pantalla a la vista y señal; también al volver
+  la señal o la pestaña). Con varias pestañas, una sola renueva (`navigator.locks` 'mc-auth-refresh'); la que espera usa
+  la renovada. Si el servidor rechaza una clave ya usada por otra pestaña, se queda con la de esa pestaña en vez de
+  cerrar la sesión de todas. Sin candado disponible, sigue sin él. Pruebas: 10 nuevas en `auth.test` (sacando el
+  candado fallan 3). Revisión de 3 en OK (2 rondas: la 1ra pidió seguir sin candado y probar mejor las dos pestañas).
+- [x] Cookie de sesión vía Worker: evaluada, no por ahora (`docs/arquitectura/README.md`: obligaría a pasar todos los
+  pedidos por el Worker y le sacaría a puerta y barra la sesión sin señal; el riesgo lo cubre la CSP de F9.2).
+- Prueba intermitente encontrada: `cuenta` "QR ampliado…" falla 1–2 de cada 6 también antes de F9 (anotada en ESTADO).
+
 ## 2026-12-13 · F9.2 CSP sin `unsafe-inline` en scripts (en producción)
 - [x] `scripts/csp.mjs` corre al final de `npm run build`: calcula la huella sha256 de cada script dentro de las páginas
   (12: islas de Astro y los `is:inline` de los layouts y páginas), la pone en `dist/_headers` en lugar de
