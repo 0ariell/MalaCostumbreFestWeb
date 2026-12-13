@@ -3,6 +3,14 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-13 · F8.3 Capturas de referencia
+- [x] `e2e/capturas.spec.ts`: 21 pantallas (portada, checkout, cuenta, login, registro, términos y 404 en celular; panel
+  Inicio, Ventas, Entradas, Evento, Operación, Celulares y Usuarios en celular y compu) se comparan contra imágenes base
+  guardadas en `e2e/capturas.spec.ts-snapshots/` (4 MB). Falla si cambia más del 1 % de los puntos. `npm run capturas`
+  compara, `npm run capturas:actualizar` renueva la base. Solo Linux (las letras cambian entre sistemas) y a pedido: no
+  entra en `npm run listo`. Dos corridas seguidas dieron 21/21 iguales. Nota: Inicio del panel se ve con el aviso "No
+  pudimos traer los números" porque el servidor simulado no trae el resumen (así estaba en el recorrido).
+
 ## 2026-12-10 · F8.2 Componentes de menos de 400 líneas
 - [x] Se partieron en piezas, sin cambiar comportamiento, los archivos grandes: editor web (`editorweb/Partes`,
   `ScopeEditor`), Transacciones, Entradas (`NewEntrySheet`, `Partes`), Usuarios (`Miembro`), Invitado (`Paneles`),

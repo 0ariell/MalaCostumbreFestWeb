@@ -220,3 +220,7 @@ Para algo nuevo se parte de una referencia (una pantalla propia que ya funciona 
 
 Recorrido de capturas `TOUR=1 OUT=<carpeta> npx playwright test e2e/tour` (390×844 y 1440×900), teclado, tema claro y
 oscuro del panel, y los estados de arriba. Flujo completo en [AGENTS.md](AGENTS.md#flujo-para-cualquier-trabajo-de-pantalla-uxui).
+
+**Capturas de referencia** (`npm run capturas`, solo Linux): compara 21 pantallas clave contra las imágenes guardadas en
+`e2e/capturas.spec.ts-snapshots/`; falla si cambia más del 1 % de los puntos. Si el cambio fue a propósito (un arreglo de
+diseño), se mira la diferencia y se actualiza con `npm run capturas:actualizar`. Correrlo antes de cada fiesta y cada semana.
