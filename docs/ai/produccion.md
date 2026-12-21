@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-21 (fecha nueva): cargada "Mala Costumbre X, Freak Party" (`05ed69f2-aad8-474c-8b10-714ac61317a9`) en borrador,
+  con Entrada común ($6.000, 300) y Entrada VIP ($13.000, 100), equipo, públicas, comisión y objetivos de Vinicius. Se
+  cargó con acceso de administrador, con OK explícito del dueño (su cuenta exige el código de dos pasos y no se simuló);
+  figura así en el historial de la fecha. Riesgo: bajo (no se ve ni se vende hasta abrir la venta). Volver atrás: el dueño
+  la borra desde Fechas mientras no tenga ventas.
 - 2026-12-13 (F2.6 cierre): `20261213170000_codigos_de_error` redefine 13 funciones (venta por link, premios de
   objetivos, confirmación de pago, saldo de seña, caja, editor web, barra vieja y 2 internas) solo para sumar el código
   de error a 28 avisos (antes salían como P0001). Verificado: misma definición que el repo (md5), ningún aviso sin
