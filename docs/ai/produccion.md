@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-21 (premio de públicas, Freak Party): objetivo nuevo "2 entradas pagadas → 1 General gratis", una vez por
+  pública (lo alcanzan 2 generales, una Promo 2 o una Promo 5). Siguen los objetivos copiados de Vinicius. Con acceso de
+  administrador. Riesgo: bajo. Volver atrás: pausarlo en Públicas.
 - 2026-12-21 (horario Freak Party): inicio y puertas pasan de 00:00 a 22:00 del sábado 16/01, a pedido del dueño, con
   acceso de administrador. Riesgo: bajo. Volver atrás: cambiar la hora en Datos del evento.
 - 2026-12-21 (precios Freak Party, según el anuncio del dueño): General $7.000, Promo 2 $12.000, Promo 5 $27.000, VIP
