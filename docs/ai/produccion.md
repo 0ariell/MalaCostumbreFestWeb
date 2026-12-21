@@ -5,6 +5,8 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-21 (horario Freak Party): inicio y puertas pasan de 00:00 a 22:00 del sábado 16/01, a pedido del dueño, con
+  acceso de administrador. Riesgo: bajo. Volver atrás: cambiar la hora en Datos del evento.
 - 2026-12-21 (precios Freak Party, según el anuncio del dueño): General $7.000, Promo 2 $12.000, Promo 5 $27.000, VIP
   $10.000, VIP + vaso + abanico $13.000; aforo 300 (280 comunes, 20 VIP entre los dos VIP) y lugar "Quinta en General
   Rodríguez". Con acceso de administrador y sin compras previas. Riesgo: bajo. Volver atrás: editar en Precios y entradas
