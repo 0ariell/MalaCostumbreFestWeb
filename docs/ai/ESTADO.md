@@ -32,7 +32,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 |---|---|---|---|
 | Sucht Castelar | vie 20/11/2026 | Cancelada y borrada (09/12) | — |
 | Vinicius | vie 27/11/2026 (sáb 28 01:15) | Terminada | — |
-| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 (dom 17 00:00) | En venta (21/12); falta lugar exacto | mié 13/01 23:59 |
+| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 (dom 17 00:00) | En venta (21/12); falta dirección exacta, bus, vaso + abanico y premio de públicas | mié 13/01 23:59 |
 
 ## Copias de trabajo y ramas activas
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
