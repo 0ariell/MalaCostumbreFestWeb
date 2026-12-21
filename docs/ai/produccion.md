@@ -5,6 +5,9 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-21 (venta abierta): "Mala Costumbre X, Freak Party" pasa de borrador a en venta y la Entrada VIP dice qué
+  incluye. Hecho con acceso de administrador a pedido del dueño; figura en el historial de la fecha. Riesgo: se vende con
+  la dirección incompleta. Volver atrás: cerrar la venta desde el panel (las compras hechas quedan).
 - 2026-12-21 (fecha nueva): cargada "Mala Costumbre X, Freak Party" (`05ed69f2-aad8-474c-8b10-714ac61317a9`) en borrador,
   con Entrada común ($6.000, 300) y Entrada VIP ($13.000, 100), equipo, públicas, comisión y objetivos de Vinicius. Se
   cargó con acceso de administrador, con OK explícito del dueño (su cuenta exige el código de dos pasos y no se simuló);
