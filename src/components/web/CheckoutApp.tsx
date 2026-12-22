@@ -4,7 +4,7 @@ import { eventEnded } from '@/config/supabase';
 import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { flyerDate } from './NightPicker';
-import { activeBatch, purchaseLimit, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, purchaseLimit, isBus, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
@@ -19,7 +19,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
 import { isResumable, PendingPurchase } from './PendingPurchase';
 import { usePromoterPublic } from './usePromoterPublic';
-import { Perforation, PaymentResult } from './CheckoutResult';
+import { markBusOnly, Perforation, PaymentResult } from './CheckoutResult';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -140,7 +140,9 @@ function CheckoutForm() {
   const saleClosed = (!!db.event.id && eventEnded(db.event.date, Date.now(), db.event.endsAt)) || db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
-  const anyGroup = items.some((i) => groupOf(i) > 1);
+  const anyGroup = items.some((i) => !isBus(i.t) && groupOf(i) > 1);
+  const anyBus = items.some((i) => isBus(i.t));
+  const onlyBus = anyBus && items.every((i) => isBus(i.t));
 
   const issues: Record<Key, string> = { name: nameIssue(f.name), dni: dniIssue(f.dni), email: emailIssue(f.email) };
   const err = (k: Key) => (touched[k] ? issues[k] : '');
@@ -178,6 +180,7 @@ function CheckoutForm() {
       return;
     }
     const r = res.value;
+    if (onlyBus) markBusOnly(r.orderId);
     if (r.initPoint) { rememberPendingOrder(r.orderId); location.href = r.initPoint; return; }   // Mercado Pago
     clearCart();
     location.replace(`/checkout?orden=${r.orderId}&estado=${r.free ? 'gratis' : 'transferencia'}`);
@@ -242,6 +245,7 @@ function CheckoutForm() {
         <span className="text-[15px] font-semibold">{reservation?.balance ? 'Seña a pagar ahora' : 'Total'}</span>
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
       </div>
+      {anyBus && <p className="mx-5 mb-4 rounded-xl bg-black/5 p-3 text-[14px]">{onlyBus ? <><b>Llevás solo el bus: no incluye la entrada.</b> Si todavía no tenés la tuya, sumala antes de pagar.</> : 'El bus va con su propio QR: lo mostrás al subir. En la puerta mostrás el de tu entrada.'}</p>}
       {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
       {f.coupon.trim() && !reservation && <p className="muted px-5 pb-4 text-[13px]">{couponOk ? `Cupón ${couponOk.code}: −${money(couponOk.discount)} ya descontados del total.` : couponInfo?.code === f.coupon.trim() ? (couponInfo.unknown ? 'No pudimos revisar el cupón ahora: se valida al pagar.' : 'Ese cupón no es válido o ya se usó: se va a rechazar al pagar.') : 'Revisando el cupón…'}</p>}
     </Plate>
@@ -276,7 +280,7 @@ function CheckoutForm() {
               <section className="flex flex-col gap-5" aria-labelledby="co-datos">
                 <div>
                   <h2 id="co-datos" className="flyer text-[26px]">Tus datos</h2>
-                  <p className="mt-1 text-[15px] text-muted">La entrada sale a tu nombre y en la puerta se controla con tu DNI.</p>
+                  <p className="mt-1 text-[15px] text-muted">{onlyBus ? 'El pasaje sale a tu nombre y al subir se controla con tu DNI.' : 'La entrada sale a tu nombre y en la puerta se controla con tu DNI.'}</p>
                 </div>
                 <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={err('name')} errorId="co-name-err">
                   <input id="co-name" className="input" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onBlur={() => setTouched({ ...touched, name: true })} aria-invalid={err('name') ? true : undefined} aria-describedby={err('name') ? 'co-name-err' : undefined} />

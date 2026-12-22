@@ -18,6 +18,11 @@ describe('puesta en marcha', () => {
     expect(r.items.find((i) => i.id === 'entradas')?.detail).toBe('No hay entradas cargadas');
     expect(r.items.find((i) => i.id === 'evento')?.detail).toMatch(/Dirección, horario/);
   });
+  it('los asientos del bus no cuentan para el aforo', () => {
+    const db = seed();
+    const r = readiness({ ...db, event: { ...db.event, capacity: 10 }, ticketTypes: db.ticketTypes.map((t) => ({ ...t, sector: 'bus' as const })) }, all);
+    expect(r.items.find((i) => i.id === 'entradas')?.state).toBe('ok');
+  });
   it('avisa si los cupos superan el aforo', () => {
     const db = seed();
     const r = readiness({ ...db, event: { ...db.event, capacity: 10 } }, all);

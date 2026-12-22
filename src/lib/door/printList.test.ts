@@ -13,6 +13,11 @@ describe('lista impresa', () => {
     expect(html).toContain('<tr class="d"><td class="c">✓</td><td>Ema</td>');
     expect(html).toContain('3 entradas');
   });
+  it('la del bus habla de pasajes', () => {
+    const html = printableHtml({ title: 'Bus', savedAt: 0, entries: [e('Ana', { bus: true })], bus: true });
+    expect(html).toContain('Pasajes del bus');
+    expect(html).toContain('1 pasajes. Tachá a mano al subir');
+  });
   it('escapa el HTML de los nombres', () => {
     const html = printableHtml({ title: 'P', savedAt: 0, entries: [e('<img src=x onerror=alert(1)>')] });
     expect(html).not.toContain('<img');

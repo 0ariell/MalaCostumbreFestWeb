@@ -3,7 +3,7 @@ import '@/styles/tw-app.css';
 import '@/styles/staff.css';
 import { useSession } from '@/lib/data';
 import { door } from '@/lib/door/door';
-import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
+import { isBusGate, qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { money, time } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -85,8 +85,11 @@ export default function ScannerApp() {
       </div>
     );
 
-  const inside = state.entries.filter((e) => e.status === 'usada').length;
-  const qr = qrCounts(state.entries);
+  const bus = isBusGate(state.gate);
+  const entries = state.entries.filter((e) => !!e.bus === bus);
+  const unit = bus ? 'pasajes' : 'entradas';
+  const inside = entries.filter((e) => e.status === 'usada').length;
+  const qr = qrCounts(entries);
   const pending = state.queue.length;
   const g = shown?.ok ? shown.group : undefined;
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
@@ -98,7 +101,7 @@ export default function ScannerApp() {
           <div>
             <p className="text-sm font-semibold text-muted">{state.gate}</p>
             <h1 className="display mt-1 text-4xl">Preparar escáner</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted">Instalalo y actualizá la lista con internet antes de abrir la puerta.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{bus ? 'Vas a controlar el bus: pasan solo los pasajes, no las entradas. Para volver a la puerta, usá el menú de Puerta.' : 'Instalalo y actualizá la lista con internet antes de abrir la puerta.'}</p>
           </div>
 
           <InstallApp appName="Puerta" state={installation} />
@@ -108,13 +111,13 @@ export default function ScannerApp() {
             <p role="status" className={`mt-2 text-sm ${listAge === null ? 'text-warn-ink' : 'text-muted'}`}>
               {listAge === null
                 ? 'Todavía no hay una lista guardada en este celular.'
-                : `${state.entries.length} entradas guardadas, actualizadas ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
+                : `${entries.length} ${unit} ${bus ? 'guardados, actualizados' : 'guardadas, actualizadas'} ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.`}
             </p>
             <Button className="mt-4" loading={busy} onClick={async () => {
               setBusy(true);
               const result = await door.download();
               setBusy(false);
-              setDownloadFeedback(result.ok ? `Lista actualizada: ${result.count} entradas.` : result.error);
+              setDownloadFeedback(result.ok ? `Lista actualizada: ${door.get().entries.filter((e) => !!e.bus === bus).length} ${unit}.` : result.error);
             }}>
               {listAge === null ? 'Bajar lista' : 'Actualizar lista'}
             </Button>
@@ -137,7 +140,7 @@ export default function ScannerApp() {
       {/* Tira mínima arriba */}
       <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-3 pt-[calc(8px+env(safe-area-inset-top,0px))] pb-2 text-sm">
         <span className="font-semibold">{state.gate}</span>
-        <span className="num">Adentro: <b>{inside}</b> · QR: <b>{qr.scanned}</b></span>
+        <span className="num">{bus ? 'Subieron' : 'Adentro'}: <b>{inside}</b> · QR: <b>{qr.scanned}</b></span>
         <span className={online ? 'text-ok' : 'text-warn'}>● {online ? 'Señal' : 'Sin señal'}{pending ? ` · ${pending}` : ''}</span>
       </div>
 
@@ -156,33 +159,33 @@ export default function ScannerApp() {
               <h2 id="scanner-group-title" className="display text-[clamp(32px,9vw,56px)]">GRUPO DE {g.size}</h2>
               <p className="text-2xl font-bold">{shown.name}{shown.vip ? ' · VIP' : ''}</p>
               {!!shown.balanceDue && <p className="rounded-xl bg-warn/25 px-4 py-2 text-xl font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</p>}
-              <p className="text-lg opacity-80">{g.used ? `Ya entraron ${g.used}. ` : ''}¿Cuántos entran ahora?</p>
+              <p className="text-lg opacity-80">{g.used ? `${bus ? 'Ya subieron' : 'Ya entraron'} ${g.used}. ` : ''}¿Cuántos {bus ? 'suben' : 'entran'} ahora?</p>
               <div className="mt-2 flex w-full max-w-sm gap-3">
-                <label className="sr-only" htmlFor="scanner-group-count">Cantidad que entra</label>
+                <label className="sr-only" htmlFor="scanner-group-count">Cantidad que {bus ? 'sube' : 'entra'}</label>
                 <select ref={groupSelect} id="scanner-group-count" className="min-h-20 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-center text-3xl font-extrabold" value={Math.min(groupCount, g.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
                   {Array.from({ length: g.remaining }, (_, i) => i + 1).map((n) => <option className="text-black" key={n} value={n}>{n}</option>)}
                 </select>
                 <button type="button" disabled={busy} onClick={() => enter(g.passId, Math.min(groupCount, g.remaining))}
                   className="min-h-20 flex-[2] cursor-pointer rounded-2xl bg-white px-4 text-xl font-extrabold text-black">
-                  Entran {Math.min(groupCount, g.remaining)}
+                  {bus ? 'Suben' : 'Entran'} {Math.min(groupCount, g.remaining)}
                 </button>
               </div>
               <button type="button" className="mt-3 min-h-11 text-white/70 underline" onClick={() => setShown(null)}>Cancelar</button>
             </>
           ) : shown.ok ? (
             <>
-              <p className="display text-[clamp(56px,18vw,120px)] leading-none">PASA</p>
+              <p className="display text-[clamp(56px,18vw,120px)] leading-none">{bus ? 'SUBE' : 'PASA'}</p>
               {shown.vip && <p className="rounded-full bg-black px-6 py-2 text-3xl font-extrabold">VIP</p>}
               {!!shown.balanceDue && <p className="rounded-xl bg-warn/25 px-4 py-2 text-xl font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</p>}
               <p className="text-3xl font-bold">{shown.name}</p>
-              {g?.admitted ? <p className="text-2xl font-bold">Entran {g.admitted}{g.remaining ? ` · quedan ${g.remaining}` : ''}</p> : null}
+              {g?.admitted ? <p className="text-2xl font-bold">{bus ? 'Suben' : 'Entran'} {g.admitted}{g.remaining ? ` · quedan ${g.remaining}` : ''}</p> : null}
             </>
           ) : (
             <>
-              <p className="display text-[clamp(44px,14vw,96px)] leading-none">NO PASA</p>
+              <p className="display text-[clamp(44px,14vw,96px)] leading-none">{bus ? 'NO SUBE' : 'NO PASA'}</p>
               {shown.name && <p className="text-2xl font-bold">{shown.name}</p>}
-              <p className="text-xl">{REASON_TEXT[shown.reason]}</p>
-              {shown.reason === 'usada' && shown.usedAt && <p className="text-lg opacity-80">Ingresó {time(shown.usedAt)}</p>}
+              <p className="text-xl">{bus && shown.reason === 'usada' ? 'Este pasaje ya se usó.' : REASON_TEXT[shown.reason]}</p>
+              {shown.reason === 'usada' && shown.usedAt && <p className="text-lg opacity-80">{bus ? 'Subió' : 'Ingresó'} {time(shown.usedAt)}</p>}
             </>
           )}
         </div>

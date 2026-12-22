@@ -29,11 +29,11 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
   await login(context, 'owner');
   const calls: string[] = [];
   await install(page, { persona: 'owner', latency: 50 });
-  await page.route(/rpc\/(door_list_v3|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
+  await page.route(/rpc\/(door_list_v4|pass_check|pass_admit|door_sync|door_admit)/, async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     calls.push(fn);
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
-    if (fn === 'door_list_v3') return json([
+    if (fn === 'door_list_v4') return json([
       { ticket_id: T1, holder_name: 'Lucía Fernández', holder_dni: '40123456', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
       { ticket_id: T2, holder_name: 'Sofía Pérez', holder_dni: '41222333', type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null },
       { ticket_id: G1, pass_id: G1, holder_name: 'Mesa Martina', holder_dni: '30111222', type_name: 'Mesa 4', status: 'valida', blocked: false, verify_key: K, used_at: null, vip: true, balance_due: 300000 },
@@ -95,7 +95,7 @@ test('la puerta sigue funcionando sin señal y sube los ingresos al volver', asy
 test('escáner solo: abre a pantalla completa con lo justo', async ({ page, context }) => {
   await login(context, 'owner');
   await install(page, { persona: 'owner', latency: 20 });
-  await page.route(/rpc\/door_list_v3/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await page.route(/rpc\/door_list_v4/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   await page.goto('/staff/escaner');
   await expect(page.getByRole('heading', { name: 'Preparar escáner' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lista para trabajar sin señal' })).toBeVisible();
@@ -111,10 +111,10 @@ test('escáner solo: abre a pantalla completa con lo justo', async ({ page, cont
 
 /** Lista de la puerta con muchas entradas (DNI 50000000 + n) y door_sync que anota todo lo que se sube. */
 async function bigDoor(page: Page, n: number, synced: string[]) {
-  await page.route(/rpc\/(door_list_v3|pass_check|pass_admit|door_sync|door_admit)/, async (route: Route) => {
+  await page.route(/rpc\/(door_list_v4|pass_check|pass_admit|door_sync|door_admit)/, async (route: Route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
-    if (fn === 'door_list_v3') return json(Array.from({ length: n }, (_, i) => ({
+    if (fn === 'door_list_v4') return json(Array.from({ length: n }, (_, i) => ({
       ticket_id: `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`, holder_name: `Persona ${i}`, holder_dni: String(50000000 + i),
       type_name: 'General', status: 'valida', blocked: false, verify_key: K, used_at: null })));
     if (fn === 'door_sync') {
@@ -219,7 +219,7 @@ test('QR firmado sin señal: el bueno pasa, uno inventado o de otra generación 
   const fake = await signer();
   const GEN = '0a1b2c3d';
   let mode = 'ambos';
-  await page.route(/rpc\/(door_list_v3|door_qr_config)/, async (route) => {
+  await page.route(/rpc\/(door_list_v4|door_qr_config)/, async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop()!;
     const json = (b: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (fn === 'door_qr_config') return json({ mode, public_key: real.pub });

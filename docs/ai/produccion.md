@@ -5,6 +5,14 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-22 (bus cargado, Freak Party): "Bus ida y vuelta" a $8.000, 40 asientos, máximo 10 por compra, sale 22:00 de la
+  plaza de la estación de Moreno y vuelve 6:00. Datos dados por el dueño; con acceso de administrador, figura en el
+  historial de la fecha. Riesgo: bajo. Volver atrás: ocultarlo y apagar "Se vende" en Precios y entradas (los pasajes vendidos quedan).
+- 2026-12-22 (decisión 022, el bus): `20261222040000_bus` agrega el sector `bus` a `ticket_types` y redefine las funciones de
+  aforo, venta, puerta, listas, resúmenes, premios, señas vencidas, saldo regalado y mails para que un pasaje no cuente ni
+  pase como entrada; nuevas `door_list_v4` y `create_bus_with_batch`. Web nueva y función `enviar-mails` republicada.
+  Riesgo: medio (puerta y venta); sin un tipo `bus` todo se comporta como antes. Un celular con la web vieja sigue con la
+  lista v3, sin pasajes. Volver atrás: encabezado de la migración; con pasajes vendidos no se vuelve, se oculta el bus.
 - 2026-12-22 (Freak Party sin los premios copiados de Vinicius, a pedido del dueño): pausados los objetivos de $25.000 (25, 50
   y 70) y comisión VIP de 10 % a 0 % en los dos VIP (0 y no vacío: vacío vuelve a 10 % y las VIP sumarían para las gratis).
   Quedan solo las Generales gratis. Con acceso de administrador, sin ventas previas; Vinicius no cambia. Riesgo: bajo.

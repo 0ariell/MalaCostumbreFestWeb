@@ -1,3 +1,4 @@
+import { isBus } from '@/lib/domain/batches';
 import { BrandLogoSources, isBrandLogo } from '@/components/ui/BrandLogo';
 import { Suspense, lazy, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -185,7 +186,8 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
     return () => document.body.classList.remove('web-has-nebula');
   }, [nebulaOn]);
   const nights = usePublicEvents({ id: tk.db.event.id, date: tk.db.event.date }, load.ready);
-  const common = lines.filter((l) => l.t.sector !== 'vip');
+  const common = lines.filter((l) => l.t.sector !== 'vip' && !isBus(l.t));
+  const hasBus = lines.some((l) => isBus(l.t));
   const vip = lines.filter((l) => l.t.sector === 'vip');
   const presale = load.ready && lines.length === 0;
 
@@ -205,7 +207,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
   // Capítulos en el orden que publicó el dueño (portada y entradas siempre primero). Ver chapterPlan en webLookFull.
   const hasVip = vip.length > 0 && sectionOn(w.ev, 'vip');
   // Si la fecha no tiene entradas comunes (todo lo que se vende es VIP), el capítulo "Entradas" estaría vacío: no se muestra.
-  const onlyVip = load.ready && common.length === 0 && hasVip;
+  const onlyVip = load.ready && common.length === 0 && !hasBus && hasVip;
   const plan = (w.layout ? w.layout.chapters(hasVip) : defaultChapters(hasVip)).filter((c) => !(onlyVip && c.key === 'entradas'));
   const vipAt = plan.findIndex((c) => c.key === 'vip');
   const artists = w.ev.lineup.filter((a) => !a.hidden);
@@ -347,11 +349,12 @@ function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layou
 
 function ComposedSales({ tk, w }: { tk: Tk; w: WebLook }) {
   const [category, setCategory] = useState<'general' | 'vip'>('general');
-  const common = tk.lines.filter((l) => l.t.sector !== 'vip');
+  const common = tk.lines.filter((l) => l.t.sector !== 'vip' && !isBus(l.t));
+  const general = common.length > 0 || tk.lines.some((l) => isBus(l.t));
   const vip = tk.lines.filter((l) => l.t.sector === 'vip');
-  const showVip = !!vip.length && (!common.length || category === 'vip');
+  const showVip = !!vip.length && (!general || category === 'vip');
   return <div className="visual-sales web-card web-card-xl web-card-glass flex flex-col p-4 sm:p-6">
-    {common.length > 0 && vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-5 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
+    {general && vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-5 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
       <Pill size="head" tone={!showVip ? 'chrome' : 'quiet'} aria-pressed={!showVip} onClick={() => setCategory('general')}>General</Pill>
       <Pill size="head" tone={showVip ? 'chrome' : 'quiet'} aria-pressed={showVip} onClick={() => setCategory('vip')}>{w.ev.texts.vipTitle || 'VIP'}</Pill>
     </div>}

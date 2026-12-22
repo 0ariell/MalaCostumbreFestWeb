@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 154 funciones; 17 cerradas el 08/12 (quedan 137 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12); 3 sin uso en el código
+Resumen: 156 funciones; 17 cerradas el 08/12 (quedan 139 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` y `create_bus_with_batch` el 22/12); 3 sin uso en el código
 siguen abiertas a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)
@@ -74,7 +74,9 @@ funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 | `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
 | `create_ticket_type_with_batch` | Anónimo + Con sesión | no | lib/data/supabase/catalog.ts |
 | `door_admit` | Con sesión | sí | lib/door/door.ts |
-| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2) |
+| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2; sin pasajes del bus). La web nueva usa la v4: cerrarla después de 7 días sin llamadas |
+| `door_list_v4` | Con sesión | sí | lib/door/door.ts (como la v3 y además los pasajes, marcados con `bus`: no pasan la puerta) |
+| `create_bus_with_batch` | Con sesión | no | lib/data/supabase/catalog.ts (alta del bus en un paso, decisión 022) |
 | `door_qr_config` | Con sesión | sí | lib/door/door.ts (modo de QR de la fecha y clave pública, F7.2) |
 | `door_sync` | Con sesión | sí | lib/door/door.ts |
 | `event_sale_offer` | Anónimo + Con sesión | sí | lib/data/supabase/eventOffer.ts |

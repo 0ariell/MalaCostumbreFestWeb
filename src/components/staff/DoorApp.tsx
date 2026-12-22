@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import '@/styles/tw-app.css';
 import '@/styles/staff.css';
 import { door } from '@/lib/door/door';
-import { qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
+import { BUS_GATE, isBusGate, qrCounts, REASON_TEXT, type DoorVerdict } from '@/lib/door/offline';
 import { dateTime, money, time } from '@/lib/domain/money';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, CardTitle, ListBox, ListRow, SectionLabel, Stat, StatGrid, StatusPill } from '@/components/ui/primitives';
@@ -89,9 +89,18 @@ export default function DoorApp() {
   }
   async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
 
-  const total = state.entries.filter((e) => e.status !== 'anulada').length;
-  const inside = state.entries.filter((e) => e.status === 'usada').length;
-  const qr = qrCounts(state.entries);
+  const bus = isBusGate(state.gate);
+  const hasBus = state.entries.some((e) => e.bus);
+  const entries = state.entries.filter((e) => !!e.bus === bus);
+  const total = entries.filter((e) => e.status !== 'anulada').length;
+  const inside = entries.filter((e) => e.status === 'usada').length;
+  const qr = qrCounts(entries);
+  const unit = bus ? 'pasajes' : 'entradas';
+  function switchPlace() {
+    const saved = door.setGate(bus ? state.lastGate ?? 'Puerta 1' : BUS_GATE);
+    if (saved) { setShown(null); setQ(''); setLog([]); }
+    toast(saved ? (bus ? 'Listo: controlás la puerta' : 'Listo: controlás el bus') : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad');
+  }
   const results = door.search(q);
   const listAge = state.savedAt ? Math.round((Date.now() - state.savedAt) / 60000) : null;
 
@@ -103,9 +112,16 @@ export default function DoorApp() {
       menu={<>
         <DeviceSync area="puerta" station={state.gate} device={state.device} pending={state.queue.length} online={online} operator={session.user?.id} listAt={state.savedAt || undefined} />
         <a href="/staff/escaner" className={MENU_ITEM}>Modo solo escáner</a>
+        {(bus || hasBus) && <button type="button" className={MENU_ITEM} onClick={switchPlace}>{bus ? 'Volver a controlar la puerta' : 'Controlar el bus'}</button>}
         <button type="button" className={MENU_ITEM} onClick={async () => { const g = await askName('Nombre de la puerta', 'Cómo se llama esta puerta', state.gate); if (g) { const saved = door.setGate(g); toast(saved ? 'Guardado' : 'No se pudo guardar en este celular.', saved ? 'ok' : 'bad'); } }}>Cambiar nombre de la puerta</button>
       </>}
     >
+      {bus && (
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-box)] border border-line-strong bg-surface p-4">
+          <p className="min-w-0 flex-1 basis-56"><b>Estás controlando el bus.</b> <span className="text-muted">Acá pasan solo los pasajes. Las entradas se escanean en la puerta.</span></p>
+          <Button size="sm" onClick={switchPlace}>Volver a la puerta</Button>
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col gap-4">
           <div
@@ -115,7 +131,7 @@ export default function DoorApp() {
             {!shown ? (
               <>
                 <div className="display text-4xl text-muted">LISTO</div>
-                <p className="text-muted">Escaneá el QR de la entrada o buscá por DNI.</p>
+                <p className="text-muted">{bus ? 'Escaneá el QR del pasaje o buscá por DNI.' : 'Escaneá el QR de la entrada o buscá por DNI.'}</p>
               </>
             ) : shown.ok && shown.group?.pending ? (
               <>
@@ -123,22 +139,22 @@ export default function DoorApp() {
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}{shown.vip ? ' · VIP' : ''}</div>
                 {!!shown.balanceDue && <div className="rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-base font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</div>}
-                <p className="text-muted">{shown.group.used ? `Ya entraron ${shown.group.used}. ` : ''}Quedan {shown.group.remaining}. ¿Cuántos entran ahora?</p>
+                <p className="text-muted">{shown.group.used ? `${bus ? 'Ya subieron' : 'Ya entraron'} ${shown.group.used}. ` : ''}Quedan {shown.group.remaining}. ¿Cuántos {bus ? 'suben' : 'entran'} ahora?</p>
                 <div className="mx-auto mt-2 flex w-full max-w-sm items-center justify-center gap-2">
-                  <label className="sr-only" htmlFor="door-group-count">Cantidad que entra</label>
+                  <label className="sr-only" htmlFor="door-group-count">Cantidad que {bus ? 'sube' : 'entra'}</label>
                   <select id="door-group-count" className="input min-h-12 flex-1" value={Math.min(groupCount, shown.group.remaining)} onChange={(e) => setGroupCount(Number(e.target.value))} disabled={busy}>
                     {Array.from({ length: shown.group.remaining }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                   <Button variant="primary" size="lg" loading={busy} disabled={busy} onClick={() => enter(shown.group!.passId, Math.min(groupCount, shown.group!.remaining))}>
-                    Entran {Math.min(groupCount, shown.group.remaining)}
+                    {bus ? 'Suben' : 'Entran'} {Math.min(groupCount, shown.group.remaining)}
                   </Button>
                 </div>
               </>
             ) : shown.ok ? (
               <>
-                <div className="display text-[clamp(34px,8vw,56px)] text-ok-ink">PASA</div>
+                <div className="display text-[clamp(34px,8vw,56px)] text-ok-ink">{bus ? 'SUBE' : 'PASA'}</div>
                 {shown.vip && <div className="rounded-full bg-violet px-4 py-1 text-lg font-extrabold text-white">VIP</div>}
-                {shown.group?.admitted ? <div className="text-xl font-bold">Entran {shown.group.admitted}{shown.group.remaining ? ` · quedan ${shown.group.remaining}` : ' · grupo completo'}</div> : null}
+                {shown.group?.admitted ? <div className="text-xl font-bold">{bus ? 'Suben' : 'Entran'} {shown.group.admitted}{shown.group.remaining ? ` · quedan ${shown.group.remaining}` : ' · grupo completo'}</div> : null}
                 {!!shown.balanceDue && <div className="rounded-[var(--radius-ctl)] bg-warn/15 px-3 py-2 text-base font-extrabold text-warn-ink">Faltan {money(shown.balanceDue)} para completar la mesa</div>}
                 <div className="text-2xl font-bold">{shown.name}</div>
                 <div className="num text-lg">DNI {shown.dni}</div>
@@ -147,11 +163,11 @@ export default function DoorApp() {
               </>
             ) : (
               <>
-                <div className="display text-[clamp(30px,7vw,48px)] text-bad-ink">NO PASA</div>
+                <div className="display text-[clamp(30px,7vw,48px)] text-bad-ink">{bus ? 'NO SUBE' : 'NO PASA'}</div>
                 {shown.name && <div className="text-2xl font-bold">{shown.name}</div>}
                 {shown.dni && <div className="num text-lg">DNI {shown.dni}</div>}
-                <div className="text-lg">{REASON_TEXT[shown.reason]}</div>
-                {shown.reason === 'usada' && shown.usedAt && <div className="text-sm text-muted">Ingresó {time(shown.usedAt)}</div>}
+                <div className="text-lg">{bus && shown.reason === 'usada' ? 'Este pasaje ya se usó.' : REASON_TEXT[shown.reason]}</div>
+                {shown.reason === 'usada' && shown.usedAt && <div className="text-sm text-muted">{bus ? 'Subió' : 'Ingresó'} {time(shown.usedAt)}</div>}
               </>
             )}
           </div>
@@ -164,9 +180,9 @@ export default function DoorApp() {
                 <ListRow key={e.ticketId}>
                   <span className="min-w-0"><span className="block truncate text-[16px] font-semibold">{e.holderName}</span><span className="num block truncate text-sm text-muted">DNI {e.holderDni} · {e.typeName}</span></span>
                   {e.status === 'valida' || door.groupOf(e.ticketId).remaining > 0 ? !e.blocked
-                    ? <Button variant="primary" loading={busy} onClick={() => admit(e.ticketId)}>{door.groupOf(e.ticketId).size > 1 ? `Grupo · quedan ${door.groupOf(e.ticketId).remaining}` : 'Dar ingreso'}</Button>
+                    ? <Button variant="primary" loading={busy} onClick={() => admit(e.ticketId)}>{door.groupOf(e.ticketId).size > 1 ? `Grupo · quedan ${door.groupOf(e.ticketId).remaining}` : bus ? 'Dejar subir' : 'Dar ingreso'}</Button>
                     : <Badge tone="bad">Bloqueada</Badge>
-                    : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `Entró ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
+                    : <Badge tone="bad">{e.blocked ? 'Bloqueada' : e.status === 'usada' ? `${bus ? 'Subió' : 'Entró'} ${e.usedAt ? time(e.usedAt) : ''}` : 'Anulada'}</Badge>}
                 </ListRow>
               ))}
               {q.trim().length >= 2 && !results.length && <p className="py-3 text-sm text-muted">No está en la lista de este celular. {listAge === null ? 'Bajá la lista primero.' : 'Si compró recién, actualizá la lista.'}</p>}
@@ -177,17 +193,17 @@ export default function DoorApp() {
         <div className="flex flex-col gap-8">
           <section aria-labelledby="door-stats">
             {syncProblem && <p role="alert" className="mb-3 rounded-[var(--radius-ctl)] bg-bad/15 px-3 py-2.5 text-sm font-semibold text-bad-ink">{syncProblem}</p>}
-            <SectionLabel id="door-stats">Ingresos (según la lista de este celular)</SectionLabel>
+            <SectionLabel id="door-stats">{bus ? 'Bus' : 'Ingresos'} (según la lista de este celular)</SectionLabel>
             <StatGrid>
-              <Stat label="Adentro" value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="personas" />
-              <Stat label="QR escaneados" value={<>{qr.scanned}<span className="text-base font-semibold text-muted"> / {qr.total}</span></>} sub="un grupo o mesa es un QR" />
+              <Stat label={bus ? 'Subieron' : 'Adentro'} value={<>{inside}<span className="text-base font-semibold text-muted"> / {total}</span></>} sub="personas" />
+              <Stat label="QR escaneados" value={<>{qr.scanned}<span className="text-base font-semibold text-muted"> / {qr.total}</span></>} sub={bus ? 'varios pasajes juntos son un QR' : 'un grupo o mesa es un QR'} />
             </StatGrid>
             <p className={`mt-3 text-sm ${listAge === null || listAge > 30 ? 'font-semibold text-bad-ink' : 'text-muted'}`}>
-              {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${state.entries.length} entradas, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.${listAge > 30 ? ' Está vieja: actualizala apenas tengas señal.' : ''}`}
+              {listAge === null ? 'Todavía no bajaste la lista: sin ella, la puerta no funciona sin señal.' : `Lista con ${entries.length} ${unit}, bajada ${listAge < 1 ? 'recién' : `hace ${listAge} min`}.${listAge > 30 ? ' Está vieja: actualizala apenas tengas señal.' : ''}`}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${r.count} entradas` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
-              {state.entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries: state.entries }))}>Imprimir lista</Button>}
+              <Button size="sm" loading={busy} onClick={async () => { setBusy(true); const r = await door.download(); setBusy(false); toast(r.ok ? `Lista actualizada: ${door.get().entries.filter((e) => !!e.bus === bus).length} ${unit}` : r.error, r.ok ? 'ok' : 'bad'); }}>Actualizar lista</Button>
+              {entries.length > 0 && <Button size="sm" variant="ghost" onClick={() => printList(printableHtml({ title: `Mala Costumbre · ${state.gate}`, savedAt: state.savedAt, entries, bus }))}>Imprimir lista</Button>}
               {state.queue.length > 0 && <Button size="sm" variant="ghost" onClick={async () => { const n = await door.sync(); toast(n ? `${n} ingresos subidos` : (door.problem() || 'Sin señal todavía: se suben solos cuando vuelva'), n ? 'ok' : 'bad'); }}>Subir {state.queue.length} ingresos</Button>}
             </div>
             <p className="mt-2 text-[13px] text-muted">Bajala antes de abrir y cada tanto. Plan B: imprimila por si fallan los celulares.</p>

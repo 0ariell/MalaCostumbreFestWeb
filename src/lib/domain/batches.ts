@@ -42,9 +42,13 @@ export function typesSorted(db: DB): TicketType[] {
   return [...db.ticketTypes].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/** Personas vendidas (no unidades): una mesa x6 cuenta 6. */
+/** Pasaje del bus (decisión 022): se vende como una entrada, pero no lo es. */
+export const isBus = (t: Pick<TicketType, 'sector'>) => t.sector === 'bus';
+
+/** Personas vendidas (no unidades): una mesa x6 cuenta 6. Los pasajes del bus no son personas en la fiesta. */
 export function peopleSold(db: DB): number {
-  return db.tickets.filter((t) => t.status !== 'anulada').length;
+  const bus = new Set(db.ticketTypes.filter(isBus).map((t) => t.id));
+  return db.tickets.filter((t) => t.status !== 'anulada' && !bus.has(t.ticketTypeId)).length;
 }
 
 /** Plan 14: lo que se vende en la web (ni oculto ni "solo para regalar"). */

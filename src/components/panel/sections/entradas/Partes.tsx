@@ -36,7 +36,7 @@ export function SoldOutsideSheet({ type, onDone }: { type: TicketType; onDone: (
     </Modal>
   );
 }
-export const SECTORS = [{ id: 'comun', label: 'Sala común' }, { id: 'vip', label: 'VIP' }] as const;
+export const SECTORS = [{ id: 'comun', label: 'Sala común' }, { id: 'vip', label: 'VIP' }, { id: 'bus', label: 'Bus' }] as const;
 /**
  * Ordenar las entradas como aparecen en la web: cada sector por separado (la web los muestra en secciones distintas).
  * Flechas para subir y bajar (andan con el dedo y con el teclado). Recién al guardar se aplica, en una sola vez.

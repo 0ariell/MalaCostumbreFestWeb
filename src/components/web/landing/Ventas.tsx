@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, isBus, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { money } from '@/lib/domain/money';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -24,14 +24,20 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
       </>
     );
   }
+  const bus = tk.lines.filter((l) => isBus(l.t));
   return (
     <>
       <Flyer as="h2" className="text-white">Entradas</Flyer>
       {tk.closed && <p className="mt-3 text-[16px] font-semibold text-chrome">La venta está cerrada por ahora.</p>}
       {tk.promoterName && <p className="mt-2 text-[15px] text-white/80">Te atiende <b className="text-white">{tk.promoterName}</b>.</p>}
       <ScrollPane label="Entradas comunes" className="flex flex-col gap-6 pt-5 pb-16">
-        {common.map((l) => (
-          <ol key={l.t.id} aria-label={l.t.name} data-reveal-list="" className="flex flex-col">
+        {[...common, ...bus].map((l) => (
+          <Fragment key={l.t.id}>
+          {l === bus[0] && <div className={common.length ? 'mt-4 border-t border-line pt-6' : ''}>
+            <h3 className="flyer text-[34px] text-white">Bus</h3>
+            <p className="mt-1 text-[15px] text-white/80">No es una entrada: es solo el viaje. Para la fiesta necesitás tu entrada aparte.</p>
+          </div>}
+          <ol aria-label={l.t.name} data-reveal-list="" className="flex flex-col">
             {l.all.map((b) => {
               const st = batchState(tk.db, b);
               const rules = batchRules(l.t, b, money);
@@ -67,6 +73,7 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
             })}
             {!l.b && <li className="py-2 text-[15px] font-semibold text-white/70">{l.t.name}: {l.all.some((b) => batchState(tk.db, b) === 'proxima') ? 'próximamente' : l.all.length > 0 && l.all.every((b) => available(b) <= 0) ? 'agotado' : 'sin tandas abiertas'}</li>}
           </ol>
+          </Fragment>
         ))}
       </ScrollPane>
       {toVip && (

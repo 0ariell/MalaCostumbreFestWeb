@@ -109,7 +109,7 @@ const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit'] as const;
 const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
-type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
+type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'> & { sector?: TicketType['sector'] };
 type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'description' | 'free' | 'maxPerDni'>>;
 
 export const catalog = {
@@ -137,7 +137,8 @@ export const catalog = {
     if (!positive(first.quota)) return fail('El cupo tiene que ser mayor a 0.');
     // Gratis: la base pide un precio, pero no se cobra (unitPrice da 0).
     if (first.free) first = { ...first, price: first.price || 1 };
-    const r = await post<string>('create_ticket_type_with_batch', {
+    // El bus nace como bus en la misma operación: nunca queda a la venta como entrada (decisión 022).
+    const r = await post<string>(input.sector === 'bus' ? 'create_bus_with_batch' : 'create_ticket_type_with_batch', {
       p_event: activeEventId,
       p_name: input.name.trim(),
       p_kind: input.kind,

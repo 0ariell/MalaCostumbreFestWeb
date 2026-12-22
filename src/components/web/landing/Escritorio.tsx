@@ -24,7 +24,7 @@ export function DesktopLanding({ tk, w, common, vip, presale, nights, withNight,
   const [category, setCategory] = useState<'general' | 'vip'>('general');
   const vipOn = vip.length > 0 && sectionOn(w.ev, 'vip');
   // Sin entradas comunes (todo es VIP): se muestra solo el VIP, sin el selector General / VIP.
-  const onlyVip = tk.load.ready && common.length === 0 && vipOn;
+  const onlyVip = tk.load.ready && common.length === 0 && !tk.lines.some((l) => l.t.sector === 'bus') && vipOn;
   const tagline = w.ev.texts.tagline;
   const age = w.brand.ageNote;
   return (

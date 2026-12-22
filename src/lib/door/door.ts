@@ -10,7 +10,7 @@
 import { supabaseKey, supabaseUrl, activeEventId } from '@/config/supabase';
 import { auth, authStore } from '@/lib/data/auth';
 import { durable } from './durable';
-import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict, type QrConfig } from './offline';
+import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, groupMembers, isBusGate, shouldRecordOffline, type DoorEntry, type DoorReason, type DoorVerdict, type QrConfig } from './offline';
 
 const KEY = 'mc-door-v1';
 const DEVICE_KEY = 'mc-staff-device-v1';
@@ -23,6 +23,8 @@ let offlineUntil = 0;
 interface Queued { ticket_id: string; at: string; gate: string }
 interface Conflict { ticketId: string; name: string; reason: string; usedAt?: string | null }
 interface Saved { eventId: string; userId?: string; savedAt: number; entries: DoorEntry[]; queue: Queued[]; conflicts: Conflict[]; device: string; gate: string;
+  /** Nombre de esta puerta antes de pasar a controlar el bus, para volver al mismo. */
+  lastGate?: string;
   /** QR firmados (F7.2): modo de la fecha y clave pública, bajados con la lista. */
   qr?: QrConfig }
 
@@ -207,10 +209,11 @@ export const door = {
     if (save() && left) durable.dropLeftover(nextKey);
   },
   setGate(gate: string) {
-    const previous = state.gate;
+    const previous = state.gate, last = state.lastGate;
     state.gate = gate.trim() || 'Puerta 1';
+    if (isBusGate(state.gate) && !isBusGate(previous)) state.lastGate = previous;
     if (save()) return true;
-    state.gate = previous; publish(); return false;
+    state.gate = previous; state.lastGate = last; publish(); return false;
   },
 
   /** Baja (o actualiza) la lista para trabajar sin señal. Conviene hacerlo antes de abrir y cada tanto. */
@@ -220,7 +223,7 @@ export const door = {
     usedDuringDownload = seen;
     try {
       const [rows, qr] = await Promise.all([
-        rpc<any[]>('door_list_v3', { p_event: activeEventId }, 30000),
+        rpc<any[]>('door_list_v4', { p_event: activeEventId }, 30000),
         rpc<{ mode?: string; public_key?: string | null }>('door_qr_config', { p_event: activeEventId }, 30000),
       ]);
       const previous = cloneState();
@@ -231,7 +234,7 @@ export const door = {
         ticketId: r.ticket_id, holderName: r.holder_name, holderDni: r.holder_dni, typeName: r.type_name,
         status: pending.has(r.ticket_id) ? 'usada' : r.status, blocked: !!r.blocked, verifyKey: r.verify_key ?? null, qrGen: r.qr_gen ?? undefined, qrCheck: r.qr_check ?? null,
         usedAt: pending.get(r.ticket_id) ?? r.used_at,
-        passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null, balanceDue: Number(r.balance_due ?? 0),
+        passId: r.pass_id ?? r.ticket_id, vip: !!r.vip, deadline: r.deadline ?? null, balanceDue: Number(r.balance_due ?? 0), bus: !!r.bus,
       }));
       state.qr = { mode: qr?.mode === 'no' || qr?.mode === 'solo' ? qr.mode : 'ambos', publicKey: qr?.public_key ?? null };
       state.savedAt = Date.now();
@@ -261,7 +264,7 @@ export const door = {
         offlineUntil = Date.now() + OFFLINE_HOLD_MS;
       }
     }
-    return this.recordOfflineSaved(await checkOffline(raw, index, Date.now(), state.qr));
+    return this.recordOfflineSaved(await checkOffline(raw, index, Date.now(), state.qr, isBusGate(state.gate)));
   },
 
   /** Grupo de la lista del celular (para la búsqueda por DNI del titular). */
@@ -293,7 +296,7 @@ export const door = {
     if (!lead) return { ok: false, reason: 'no_existe', offline: true };
     return oneAtATime(async (): Promise<DoorVerdict> => {
       const free = groupMembers(state.entries, passId).filter((e) => e.status === 'valida');
-      const first = admitOffline(free[0] ?? lead);
+      const first = admitOffline(free[0] ?? lead, false, Date.now(), isBusGate(state.gate));
       if (!first.ok) return first;
       const k = Math.min(Math.max(count, 1), free.length);
       const at = new Date().toISOString();
@@ -324,7 +327,7 @@ export const door = {
     }
     const e = index.get(ticketId);
     if (!e) return { ok: false, reason: 'no_existe', offline: true };
-    const v = admitOffline(e);
+    const v = admitOffline(e, false, Date.now(), isBusGate(state.gate));
     return this.recordOfflineSaved(v.ok ? { ...v, manual: true } : v);
   },
 
@@ -415,7 +418,9 @@ export const door = {
     const t = term.trim().toLowerCase().replace(/\./g, '');
     if (t.length < 2) return [];
     const out: DoorEntry[] = [];
+    const bus = isBusGate(state.gate);
     for (const e of state.entries) {
+      if (!!e.bus !== bus) continue; // en la puerta no se buscan pasajes, y en el bus no se buscan entradas
       if ((e.passId ?? e.ticketId) !== e.ticketId) continue;   // acompañantes: se entra por el titular
       if (e.holderDni.replace(/\./g, '').includes(t) || e.holderName.toLowerCase().includes(t)) out.push(e);
       if (out.length >= 8) break;

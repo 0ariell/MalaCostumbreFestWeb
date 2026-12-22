@@ -27,7 +27,7 @@ export default function EmailQR() {
       <Plate className="mx-auto w-full max-w-[360px] p-4">
         {state.url ? <img src={state.url} alt="QR de tu entrada para mostrar en la puerta" width={720} height={720} className="block h-auto w-full" /> : <LoadingState label="Preparando tu QR…" className="loading-on-paper aspect-square items-center text-center" />}
       </Plate>
-      <p className="text-[17px] text-muted">Mostrá este QR y tu DNI físico en la puerta. No necesitás una cuenta. Subí el brillo de la pantalla.</p>
+      <p className="text-[17px] text-muted">Mostrá este QR y tu DNI físico en la puerta o, si es el pasaje, al subir al bus. No necesitás una cuenta. Subí el brillo de la pantalla.</p>
       {state.url && <Pill onClick={() => { const a = Object.assign(document.createElement('a'), { href: state.url, download: 'mala-costumbre-entrada.png' }); a.click(); }} className="w-full">Guardar QR en el celular</Pill>}
       <p className="text-sm text-muted">Si la entrada fue transferida o anulada, este QR deja de servir. La validez y los lugares disponibles se controlan en la puerta.</p>
     </>}
