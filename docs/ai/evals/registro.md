@@ -127,3 +127,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-22 21:43 | revisión: errores de lógica | OK | claude-sonnet-5-6 | 1.309 | docs/ai/ESTADO.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md, docs/decisiones/022-bus.md |
 | 2026-12-22 21:43 | revisión: seguridad y plata | OK | claude-opus-5-6 | 2.874 | docs/ai/ESTADO.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md, docs/decisiones/022-bus.md |
 | 2026-12-22 21:44 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.215 | docs/ai/ESTADO.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md, docs/decisiones/022-bus.md |
+| 2026-12-22 21:59 | revisión: errores de lógica | OK | claude-sonnet-5-6 | 0.285 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
+| 2026-12-22 21:59 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.018 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
+| 2026-12-22 21:59 | revisión: seguridad y plata | OK | claude-opus-5-6 | 0.981 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
