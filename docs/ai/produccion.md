@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-22 (Freak Party sin los premios copiados de Vinicius, a pedido del dueño): pausados los objetivos de $25.000 (25, 50
+  y 70) y comisión VIP de 10 % a 0 % en los dos VIP (0 y no vacío: vacío vuelve a 10 % y las VIP sumarían para las gratis).
+  Quedan solo las Generales gratis. Con acceso de administrador, sin ventas previas; Vinicius no cambia. Riesgo: bajo.
+  Volver atrás: reactivar los objetivos en Públicas y poner 10 en la comisión de cada VIP.
 - 2026-12-22 (decisión 021): `20261222010000_premio_por_promo` redefine `promoter_board` (suma `reward_points`; los
   objetivos en plata ignoran los premios de entrada) y `claim_goal_reward` (compara con esos puntos). Freak Party pasa de
   1 a 10 escalones (2, 4… 20 → 1 General cada uno). Más "Mis premios" en el panel de la pública. Ninguna fecha tiene
