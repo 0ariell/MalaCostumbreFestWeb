@@ -241,7 +241,7 @@ export function PromoterOverview({ team, personal = false }: { team?: ReactNode;
       {me && (
         <div className="mt-6">
           <StatGrid>
-            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - (board?.basis === 'ingresadas' ? me.checkedIn : me.entries)} para el próximo objetivo` : 'Llegaste a todos los objetivos'} href="/panel/mis-ventas" />
+            <Stat label="Entradas vendidas" value={me.entries} sub={me.nextGoal ? `Te faltan ${me.nextGoal - (board?.basis === 'ingresadas' ? me.checkedIn : me.entries)} para el próximo objetivo` : me.goalReward ? 'Llegaste a todos los objetivos' : undefined} href="/panel/mis-ventas" />
             <Stat label="Mesas y vouchers" value={me.vipUnits} sub={me.vipCommission ? `${money(me.vipCommission)} de comisión` : 'Ganás un % de cada uno'} />
             <Stat label="Llevás ganado" value={money(me.earned ?? 0)} sub={`Objetivos ${money(me.goalReward ?? 0)} + mesas/vouchers ${money(me.vipCommission ?? 0)}`} tone="ok" />
             <Stat label="Te deben" value={money(me.owed ?? 0)} sub={me.paid ? `Ya te pagaron ${money(me.paid)}` : 'Se liquida con los dueños'} />

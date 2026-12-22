@@ -65,7 +65,7 @@ function Row({ r, pos, basis, showMoney }: { r: BoardRow; pos: number; basis: Bo
             {left === 1 ? '¡Le falta 1!' : `Le faltan ${left}`} para {r.nextGoal}{r.nextReward ? ` → ${money(r.nextReward)}` : ''}
           </p>
         </div>
-      ) : r.entries > 0 ? <p className="pl-9 text-[13px] text-ok-ink">Llegó a todos los objetivos</p> : null}
+      ) : (r.goalReward ?? 0) > 0 ? <p className="pl-9 text-[13px] text-ok-ink">Llegó a todos los objetivos</p> : null}
       {showMoney && r.earned !== undefined && (
         <p className="num pl-9 text-[13px] text-muted">
           Gana {money(r.earned)} ({money(r.goalReward ?? 0)} objetivos + {money(r.vipCommission ?? 0)} de mesas/vouchers) · pagado {money(r.paid ?? 0)} · <b className={r.owed ? 'text-ink' : ''}>debe {money(r.owed ?? 0)}</b>
@@ -90,9 +90,9 @@ export function useGoals() {
 
 export interface Milestone { count: number; reward: number }
 
-/** Los hitos que valen para una pública: los generales y los suyos, de menor a mayor. Sin objetivos cargados, usa el próximo que manda la base. */
+/** Los hitos en plata que valen para una pública (los premios de entrada van en "Mis premios"): los generales y los suyos, de menor a mayor. Sin objetivos cargados, usa el próximo que manda la base. */
 export function milestonesFor(goals: Goal[] | null, row: Pick<BoardRow, 'promoterId' | 'nextGoal' | 'nextReward'>): Milestone[] {
-  const mine = (goals ?? []).filter((g) => g.active && (!g.promoterId || g.promoterId === row.promoterId)).map((g) => ({ count: g.minCount, reward: g.reward }));
+  const mine = (goals ?? []).filter((g) => g.active && g.reward > 0 && (!g.promoterId || g.promoterId === row.promoterId)).map((g) => ({ count: g.minCount, reward: g.reward }));
   if (!mine.length && row.nextGoal) mine.push({ count: row.nextGoal, reward: row.nextReward ?? 0 });
   return mine.sort((a, b) => a.count - b.count);
 }

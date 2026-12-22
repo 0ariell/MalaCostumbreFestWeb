@@ -21,6 +21,8 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>, opts:
 export interface BoardRow {
   promoterId: string; name: string; entries: number; checkedIn: number; vipUnits: number; me: boolean;
   nextGoal: number | null; nextReward: number | null;
+  /** Para los premios de entrada: cada entrada individual vale 1 y cada promo de grupo vale 2 (decisión 021). */
+  rewardPoints?: number;
   /** Solo la propia (o todas, para los dueños). */
   vipAmount?: number; vipCommission?: number; goalReward?: number; earned?: number; paid?: number; owed?: number;
 }
@@ -43,7 +45,7 @@ export const sales = {
     if (!r.ok) return r;
     return ok({ mode: r.value.mode, basis: r.value.basis, rows: r.value.rows.map((x) => ({
       promoterId: x.promoter_id, name: x.name, entries: x.entries, checkedIn: x.checked_in, vipUnits: x.vip_units, me: !!x.me,
-      nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null,
+      nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null, rewardPoints: x.reward_points,
       vipAmount: x.vip_amount, vipCommission: x.vip_commission, goalReward: x.goal_reward, earned: x.earned, paid: x.paid, owed: x.owed,
     })) });
   },

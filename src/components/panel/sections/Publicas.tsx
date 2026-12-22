@@ -76,6 +76,8 @@ export default function Publicas() {
 export function GoalsProgress({ board, goals }: { board: Board; goals: Goal[] | null }) {
   const general = milestonesFor(goals?.filter((g) => !g.promoterId) ?? null, { promoterId: '', nextGoal: null, nextReward: null });
   const rows = board.rows.map((r) => ({ r, ms: milestonesFor(goals, r) })).filter((x) => x.ms.length);
+  // Solo premios de entrada: no hay plata que recorrer (se ven en "Configurar objetivos").
+  if (!rows.length && goals?.some((g) => g.active)) return null;
   return (
     <section aria-labelledby="obj">
       <SectionLabel id="obj" right={<a href="#configurar-objetivos">Configurar</a>}>Objetivos</SectionLabel>

@@ -20,6 +20,8 @@ Mostrar u ocultar una entrada solo cambia su exposición en la web. Las entradas
 
 En Públicas → Objetivos se puede asignar una entrada, voucher o mesa, su cantidad y, opcionalmente, un premio en dinero. La pública con rol explícito puede canjear el producto desde Mi actividad al alcanzar el objetivo. El canje usa inventario real y solo puede realizarse una vez por objetivo y pública; el QR queda en Mis entradas. El producto no se vuelve visible en la web por ser asignado o canjeado.
 
+Para los premios de entrada, cada entrada individual pagada suma 1 y cada promo de grupo suma 2, sea de 2 o de 5 ([decisión 021](../decisiones/021-premio-por-promo.md)); las VIP, las gratis y los premios canjeados no suman. Si se cuenta por ingresadas, la promo suma cuando entró al menos una de sus personas. Los objetivos en plata cuentan personas. Para que el premio se repita se cargan varios escalones (2, 4, 6…). Si después se devuelve una compra, el premio ya canjeado sigue válido: revisarlo antes de devolver.
+
 ## Pruebas
 
 `supabase/tests/55_senas_y_premios.sql` comprueba importes, permisos, cupo, emisión diferida y canje idempotente dentro de una transacción revertida. `e2e/senas.spec.ts` cubre la selección, el link validado por el servidor, el checkout y los menús animados.

@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-22 (decisión 021): `20261222010000_premio_por_promo` redefine `promoter_board` (suma `reward_points`; los
+  objetivos en plata ignoran los premios de entrada) y `claim_goal_reward` (compara con esos puntos). Freak Party pasa de
+  1 a 10 escalones (2, 4… 20 → 1 General cada uno). Más "Mis premios" en el panel de la pública. Ninguna fecha tiene
+  objetivos que mezclen plata y entrada, y todas suman los alcanzados: lo adeudado no cambia. Riesgo: medio (premios); un
+  premio canjeado sigue válido si después se devuelve la compra (ya era así). Volver atrás: pausar los escalones de más
+  de 2 y seguir el encabezado de la migración.
 - 2026-12-21 (premio de públicas, Freak Party): objetivo nuevo "2 entradas pagadas → 1 General gratis", una vez por
   pública (lo alcanzan 2 generales, una Promo 2 o una Promo 5). Siguen los objetivos copiados de Vinicius. Con acceso de
   administrador. Riesgo: bajo. Volver atrás: pausarlo en Públicas.
