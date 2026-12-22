@@ -2,7 +2,7 @@
 import '@/styles/global.css';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { pillClass } from '@/components/web/ui';
-import { activeEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { supabaseKey, supabaseUrl } from '@/config/supabase';
 import { isSiteGateAllowedPath } from '@/lib/domain/siteGate';
 import { SITE_SEED } from '@/config/siteIdentity';
 
@@ -26,8 +26,8 @@ const fullTitle = home ? (identity.name || title) : [title, identity.name].filte
 const ogImage = identity.shareImage ? new URL(identity.shareImage, Astro.site).toString() : '';
 const metaBrand = encodeURIComponent(JSON.stringify({ name: identity.name, description: identity.description, shareImage: ogImage }));
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
-const gateQuery = new URLSearchParams({ id: `eq.${activeEventId}`, select: 'settings', apikey: supabaseKey });
-const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
+// La fecha se resuelve en el navegador: el HTML es estático y no conoce ninguna (F6.2).
+const gate = { base: `${supabaseUrl}/rest/v1`, key: supabaseKey };
 ---
 <!doctype html>
 <html lang="es-AR" class:list={{ 'site-gate-checking': gateProtected }}>
@@ -72,7 +72,7 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
         <button data-gate-retry hidden type="button" class={pillClass('outline', 'sm', 'mt-5')}>Reintentar</button>
       </div>
     </main>}
-    {gateProtected && <script is:inline define:vars={{ gateUrl }}>
+    {gateProtected && <script is:inline define:vars={{ gate }}>
       (async function () {
         const root = document.documentElement;
         const loader = document.getElementById('site-gate-check');
@@ -103,7 +103,25 @@ const gateUrl = `${supabaseUrl}/rest/v1/events?${gateQuery}`;
           return;
         }
         try {
-          const response = await fetch(gateUrl, { signal: AbortSignal.timeout(15000) });
+          // Misma fecha que va a usar la página: la del link, la que venía mirando, la compartida entre pestañas o la principal.
+          const isId = function (v) { return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); };
+          let id = new URLSearchParams(location.search).get('fecha');
+          try {
+            if (!isId(id)) id = sessionStorage.getItem('mc-fecha-web');
+            if (!isId(id)) {
+              const shared = JSON.parse(localStorage.getItem('mc-fecha-web-compartida') || 'null');
+              id = shared && Date.now() - Number(shared.at) < 864e5 ? shared.id : null;
+            }
+          } catch (e) { /* sin almacenamiento */ }
+          if (!isId(id)) {
+            const principal = await fetch(gate.base + '/rpc/principal_event', { method: 'POST', headers: { apikey: gate.key, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(15000) });
+            if (!principal.ok) throw new Error('gate');
+            id = await principal.json();
+            // Sin ninguna fecha publicada no hay espera que respetar: la página muestra su propio aviso.
+            if (!isId(id)) { reveal(); return; }
+          }
+          const query = new URLSearchParams({ id: 'eq.' + id, select: 'settings', apikey: gate.key });
+          const response = await fetch(gate.base + '/events?' + query, { signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error('gate');
           const rows = await response.json();
           const settings = Array.isArray(rows) ? rows[0]?.settings || {} : {};

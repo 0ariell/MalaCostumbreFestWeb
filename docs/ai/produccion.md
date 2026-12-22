@@ -5,6 +5,11 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-22 (arreglo urgente: la pantalla de pago no abría): `/checkout` mostraba "No pudimos comprobar el acceso" a
+  todos, porque el control de la pantalla de espera pedía la fiesta con un id vacío. Venía del cambio de F6.2 (sin ids
+  fijos), no del bus; en los registros del 22/12 hay una persona que lo intentó 3 veces a las 02:36. Ahora usa la fecha del
+  link, la que venía mirando o la principal (`BaseLayout.astro`), con prueba en un celular sin nada guardado
+  (`e2e/control-acceso.spec.ts`). Riesgo: bajo. Volver atrás: revertir el commit (vuelve a trabar el pago).
 - 2026-12-22 (bus cargado, Freak Party): "Bus ida y vuelta" a $8.000, 40 asientos, máximo 10 por compra, sale 22:00 de la
   plaza de la estación de Moreno y vuelve 6:00. Datos dados por el dueño; con acceso de administrador, figura en el
   historial de la fecha. Riesgo: bajo. Volver atrás: ocultarlo y apagar "Se vende" en Precios y entradas (los pasajes vendidos quedan).
