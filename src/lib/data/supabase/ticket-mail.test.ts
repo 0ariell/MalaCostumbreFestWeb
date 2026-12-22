@@ -30,6 +30,18 @@ describe('correo de entradas', () => {
     expect(email.html).toContain('lang="es-AR" dir="ltr"');
     expect(email.text).toContain('/qr#MC1.');
   });
+  it('bus: solo pasaje habla del bus; junto con una entrada, cada QR dice para qué es', () => {
+    const bus = { ...message.passes[0], type: 'Bus ida y vuelta', vip: false, bus: true, until: null };
+    const only = buildTicketEmail({ ...message, kind: 'compra', passes: [bus] }, config.siteUrl);
+    expect(only.subject).toContain('bus');
+    expect(only.text).toContain('no es una entrada');
+    expect(only.text).toContain('al subir al bus');
+    expect(only.text).not.toContain('en la puerta. No necesitás');
+    const mix = buildTicketEmail({ ...message, kind: 'compra', passes: [{ ...message.passes[0], vip: false, people: 1 }, bus] }, config.siteUrl);
+    expect(mix.subject).toContain('Tus entradas');
+    expect(mix.text).toContain('solo para subir al bus');
+    expect(mix.html).toContain('BUS 2');
+  });
   it('acepta el QR firmado (MC2) y rechaza uno mal armado', () => {
     const mc2 = `MC2.aaaaaaaa-0000-0000-0000-000000000001.0a1b2c3d.${'A_-b'.repeat(21)}Ab`;
     const email = buildTicketEmail({ ...message, passes: [{ ...message.passes[0], token: mc2 }] }, config.siteUrl);

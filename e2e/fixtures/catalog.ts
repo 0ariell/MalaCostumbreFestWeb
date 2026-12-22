@@ -25,6 +25,8 @@ export const TYPES = [
   T('t-rp', 'REPLAY', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 10, bar_credit: 180000, max_per_order: 1, sort_order: 7 }, [{ price: 200000, quota: 1, sold: 1 }]),
   T('t-sf', 'SAFAERA', { sector: 'vip', vip: true, kind: 'mesa', people_per_unit: 5, bar_credit: 140000, max_per_order: 1, sort_order: 9 }, [{ price: 160000, quota: 1, sold: 0 }]),
 ];
+/** El bus (decisión 022): se agrega solo en las pruebas que lo usan. */
+export const BUS = T('t-bus', 'Bus ida y vuelta', { sector: 'bus', max_per_order: 10, sort_order: 10 }, [{ name: 'Bus ida y vuelta', price: 8000, quota: 40, description: 'Sale 22:00 de Plaza Moreno, vuelve 6:00.' }]);
 // Plano de prueba (F6.3): la imagen de Vinicius con una mesa del catálogo en cada lugar (números 1 a 7).
 const SPOTS = [[93, 528], [92, 630], [92, 722], [92, 820], [92, 910], [208, 636], [208, 832]];
 export const PLAN = { layout: 'image', image: '/brand/mapa-vinicius.jpg', ratio: 0.473,

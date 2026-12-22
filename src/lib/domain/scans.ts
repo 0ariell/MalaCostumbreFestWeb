@@ -28,6 +28,8 @@ export const REASON_LABEL: Record<string, string> = {
   no_existe: 'Entrada que no existe',
   otra_fiesta: 'QR de otra fecha',
   qr_viejo: 'QR viejo (la fecha pide el nuevo)',
+  es_bus: 'Pasaje del bus en la puerta',
+  no_es_bus: 'Entrada mostrada en el bus',
   desconocido: 'Error desconocido',
 };
 /** Qué hacer con cada motivo de rechazo, para el resumen de la puerta. */
@@ -40,6 +42,8 @@ export const REASON_HINT: Record<string, string> = {
   firma_invalida: 'El QR fue modificado o inventado.',
   formato: 'Leyeron otro QR (no de la fiesta).',
   no_existe: 'El QR tiene formato nuestro pero la entrada no existe.',
+  es_bus: 'Mostró el QR del bus en vez del de la entrada: el pasaje no hace entrar.',
+  no_es_bus: 'Quiso subir al bus con la entrada: tiene que mostrar el pasaje.',
   otra_fiesta: 'Mostraron un QR de otra fecha (o de la prueba): vale solo en la fiesta en la que se compró.',
   qr_viejo: 'Mostraron el QR de antes de los QR firmados: que abra Mis entradas o el último mail.',
 };

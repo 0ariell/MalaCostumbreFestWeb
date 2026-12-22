@@ -166,6 +166,11 @@ function DoorSummary({ s, p, now }: { s: ScanSummary; p: P; now: number }) {
         </dl>
       </Card>
 
+      {s.bus && <Card as="section" className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="text-[15px] font-semibold text-muted">Bus</h2>
+        <p className="text-[16px]"><b className="num">{s.bus.boarded}</b> subieron de <b className="num">{s.bus.sold}</b> pasajes vendidos <span className="text-muted">· no cuentan como personas adentro</span></p>
+      </Card>}
+
       <Card as="section">
         <CardTitle right={s.first ? <span>Primer ingreso <b className="num text-ink">{bucketLabel(s.first, '15min')}</b></span> : undefined}>Ingresos {BUCKET_NOUN[p.bucket]}</CardTitle>
         <TimeChart label={`Ingresos y rechazos en la puerta ${BUCKET_NOUN[p.bucket]}`} bucket={p.bucket} format={(v) => String(v)} axis={(v) => String(Math.round(v))}

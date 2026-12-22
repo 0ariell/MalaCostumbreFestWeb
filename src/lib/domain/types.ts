@@ -60,7 +60,8 @@ export interface TicketType {
   maxPerOrder: number;
   sortOrder: number;
   /** Plan 14: sector con tope propio (sala común 300 / VIP 100). */
-  sector?: 'comun' | 'vip';
+  /** 'bus' (decisión 022): pasaje, no entrada. No ocupa aforo, no suma premios y no pasa la puerta. */
+  sector?: 'comun' | 'vip' | 'bus';
   /** Da acceso al VIP (la puerta lo muestra). */
   vip?: boolean;
   /** false = oculto (no se vende ni se muestra). */

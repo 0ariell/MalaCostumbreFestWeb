@@ -105,14 +105,16 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
   const people = <Field label="Personas por unidad" hint={nothingSold ? 'Una mesa de 10 son 10.' : 'No se cambia con ventas hechas.'}>
     <Stepper id={`tt-ppu-${type.id}`} label="personas por unidad" min={1} max={100} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(peoplePerUnit) => d.set({ peoplePerUnit })} />
   </Field>;
-  const advSummary = [f.sector === 'vip' ? 'Sector VIP' : 'Sala común', f.vip && 'sello VIP', f.barCredit > 0 && `consumo ${money(f.barCredit)}`, f.commissionPct != null && `comisión ${f.commissionPct} %`, f.allowDeposit && 'con seña'].filter(Boolean).join(', ');
+  const bus = f.sector === 'bus';
+  const advSummary = [bus ? 'Bus' : f.sector === 'vip' ? 'Sector VIP' : 'Sala común', f.vip && 'sello VIP', f.barCredit > 0 && `consumo ${money(f.barCredit)}`, f.commissionPct != null && `comisión ${f.commissionPct} %`, f.allowDeposit && 'con seña'].filter(Boolean).join(', ');
   return (
     <Modal open onClose={close.request} title={`Editar ${type.name}`}>
       <form className="flex flex-col gap-5" onSubmit={(e) => void save(e)}>
         {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
         <Field label="Nombre en la web"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => d.set({ name: e.target.value })} /></Field>
-        <Choice name={`tt-kind-${type.id}`} label="Tipo" value={f.kind} onChange={(kind) => d.set({ kind })}
-          options={[...(f.kind === 'barra' ? [{ value: 'barra' as TicketKind, label: 'Con saldo', detail: 'Tipo viejo' }] : []), ...KINDS.map((k) => ({ value: k.value, label: k.label, detail: k.hint }))]} />
+        {bus && <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">Es un pasaje, no una entrada: no pasa en la puerta, no ocupa lugar en la fiesta y no suma para los premios.</p>}
+        {!bus && <Choice name={`tt-kind-${type.id}`} label="Tipo" value={f.kind} onChange={(kind) => d.set({ kind })}
+          options={[...(f.kind === 'barra' ? [{ value: 'barra' as TicketKind, label: 'Con saldo', detail: 'Tipo viejo' }] : []), ...KINDS.map((k) => ({ value: k.value, label: k.label, detail: k.hint }))]} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {groupKind && people}
           <Field label="Máximo por compra" hint="Sumando todas las compras del mismo DNI.">
@@ -123,11 +125,11 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
 
         <Advanced summary={advSummary} open={f.allowDeposit || f.commissionPct != null}>
           {!groupKind && people}
-          <Choice name={`tt-sector-${type.id}`} label="Sector" value={f.sector} onChange={(sector) => d.set({ sector })}
-            hint="Cuenta para el tope de lugares de ese sector y la web la muestra en esa sección."
-            options={[{ value: 'comun', label: 'Sala común' }, { value: 'vip', label: 'VIP' }]} />
-          <ToggleRow label="Sello VIP en la puerta" detail="Al escanear su QR, la puerta muestra el sello VIP para dejarlo pasar al sector." checked={f.vip} onChange={(vip) => d.set({ vip })} />
-          <ToggleRow label="Un QR para todo el grupo" detail="Una compra de varias personas entra con un solo QR." checked={f.groupPass} onChange={(groupPass) => d.set({ groupPass })} />
+          {(!bus || nothingSold) && <Choice name={`tt-sector-${type.id}`} label="Sector" value={f.sector} onChange={(sector) => d.set({ sector })}
+            hint={bus ? 'Con ventas hechas ya no se puede cambiar.' : 'Cuenta para el tope de lugares de ese sector y la web la muestra en esa sección.'}
+            options={[{ value: 'comun', label: 'Sala común' }, { value: 'vip', label: 'VIP' }, ...(nothingSold ? [{ value: 'bus' as const, label: 'Bus' }] : [])]} />}
+          {!bus && <ToggleRow label="Sello VIP en la puerta" detail="Al escanear su QR, la puerta muestra el sello VIP para dejarlo pasar al sector." checked={f.vip} onChange={(vip) => d.set({ vip })} />}
+          <ToggleRow label="Un QR para todo el grupo" detail={bus ? 'Varios pasajes juntos van en un solo QR.' : 'Una compra de varias personas entra con un solo QR.'} checked={f.groupPass} onChange={(groupPass) => d.set({ groupPass })} />
           {(f.kind === 'mesa' || f.kind === 'vip') && (
             <Choice name={`tt-pay-${type.id}`} label="Forma de pago" value={f.allowDeposit ? 'sena' : 'completo'} onChange={(v) => d.set({ allowDeposit: v === 'sena' })}
               options={[
@@ -137,10 +139,10 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
               hint={!f.allowDeposit && type.allowDeposit ? 'Los links con seña que ya mandaron dejan de servir: el comprador tiene que pedir uno nuevo.' : undefined} />
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Consumo por defecto" hint="Lo usan las tandas que no tienen uno propio."><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} /></Field>
+            {!bus && <><Field label="Consumo por defecto" hint="Lo usan las tandas que no tienen uno propio."><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} /></Field>
             <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10. Vacío: cuenta solo para objetivos.">
               <input id={`tt-pct-${type.id}`} className="input num" inputMode="decimal" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => d.set({ commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
-            </Field>
+            </Field></>}
           </div>
           {f.sector === 'vip' && <>
             <Field label="Detalle en la tarjeta VIP (opcional)" hint="Ej. Sillón · 2 mesas y lugar privado. Las personas y el consumo se muestran solos." clear={() => d.set({ detail: '' })}><input id={`tt-detail-${type.id}`} className="input" value={f.detail} onChange={(e) => d.set({ detail: e.target.value })} /></Field>

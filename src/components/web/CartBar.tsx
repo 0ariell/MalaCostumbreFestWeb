@@ -29,7 +29,7 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
       <div className="web-dock pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-4 py-2.5 pr-2.5 pl-5 lg:max-w-3xl">
         <p className="min-w-0">
           <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{total ? money(total) : 'Gratis'}</span>
-          <span className="block text-[14px] text-muted">{count} {count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
+          <span className="block text-[14px] text-muted">{count} {tk.lines.some((l) => l.q > 0 && l.t.sector === 'bus') ? (count === 1 ? 'lugar elegido' : 'lugares elegidos') : count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
         </p>
         {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={href} onPointerDown={() => prefetchPage(href)}>Pagar <Icon name="chevron" size={18} /></PillLink>}
       </div>

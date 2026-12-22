@@ -51,5 +51,9 @@ no se pierde al recargar. Si el celular avisa "no tiene espacio", liberar espaci
 - **Los QR nuevos no aparecen** (Mis entradas sigue mostrando el de antes): la firma la hace la función `qr-firmar`;
   mirar sus logs. Mientras tanto todo sigue con el QR de siempre (en "Nuevos y viejos" no cambia nada para la gente).
 
+## "Es el pasaje del bus" o "Es una entrada"
+- En la puerta mostraron el QR del bus: pedir el de la entrada (Mis entradas o el mail). Si no tiene, no compró entrada.
+- Si a todos les da "Es una entrada", ese celular quedó controlando el bus: tocar **Volver a la puerta**.
+
 ## Incidentes anteriores
 - [2026-11-16 · Pagos](incidentes/2026-11-16-pagos.md) (compras Gasolina y General entregadas a mano; scripts al lado).

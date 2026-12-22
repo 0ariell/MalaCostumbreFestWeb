@@ -74,7 +74,9 @@ funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 | `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
 | `create_ticket_type_with_batch` | Anónimo + Con sesión | no | lib/data/supabase/catalog.ts |
 | `door_admit` | Con sesión | sí | lib/door/door.ts |
-| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2) |
+| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2; sin pasajes del bus). La web nueva usa la v4: cerrarla después de 7 días sin llamadas |
+| `door_list_v4` | Con sesión | sí | lib/door/door.ts (como la v3 y además los pasajes, marcados con `bus`: no pasan la puerta) |
+| `create_bus_with_batch` | Con sesión | no | lib/data/supabase/catalog.ts (alta del bus en un paso, decisión 022) |
 | `door_qr_config` | Con sesión | sí | lib/door/door.ts (modo de QR de la fecha y clave pública, F7.2) |
 | `door_sync` | Con sesión | sí | lib/door/door.ts |
 | `event_sale_offer` | Anónimo + Con sesión | sí | lib/data/supabase/eventOffer.ts |

@@ -81,7 +81,7 @@ export function importPublicKey(b64: string): Promise<CryptoKey | null> {
 
 /**
  * Comprueba la firma Ed25519 de un MC2. 'sin_soporte' si el navegador no sabe Ed25519 (celulares viejos): la puerta
- * compara entonces la huella de la firma que trae su lista (door_list_v3.qr_check).
+ * compara entonces la huella de la firma que trae su lista (door_list_v4.qr_check).
  */
 export async function verifySigned(t: SignedToken, publicKey: string): Promise<'valido' | 'firma_invalida' | 'sin_soporte'> {
   const key = await importPublicKey(publicKey);

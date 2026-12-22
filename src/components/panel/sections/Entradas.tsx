@@ -284,6 +284,7 @@ function TypeCard({ type, ctx }: { type: TicketType; ctx: Ctx }) {
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Badge tone={chip.tone}>{chip.label}</Badge>
             {(type.sector ?? 'comun') === 'vip' && <Badge tone="vio">Sector VIP</Badge>}
+            {type.sector === 'bus' && <Badge>Bus: no es entrada</Badge>}
             {kindChips(type, batches).map((c) => <Badge key={c}>{c}</Badge>)}
           </div>
         </div>

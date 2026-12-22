@@ -53,6 +53,10 @@ describe('lectura de resúmenes', () => {
 });
 
 describe('etiquetas', () => {
+  it('escaneos: el bus va aparte y solo si hay', () => {
+    expect(parseScanSummary({ bus: { vendidos: 12, subieron: 5 } }).bus).toEqual({ sold: 12, boarded: 5 });
+    expect(parseScanSummary({}).bus).toBeNull();
+  });
   it('el detalle dice el día y el horario', async () => {
     const { bucketRange } = await import('./insights');
     expect(bucketRange('2026-11-21T04:15:00Z', '15min')).toBe('sáb 21/11, 01:15 a 01:30');

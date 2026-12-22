@@ -20,6 +20,10 @@ export function Perforation() {
 /** Vuelta de Mercado Pago: se espera la confirmación del servidor (no la de la URL). */
 export const CONFIRMED_KEY = 'mc-confirmadas';
 export const markConfirmed = (id: string) => { try { sessionStorage.setItem(CONFIRMED_KEY, JSON.stringify([...new Set([id, ...(JSON.parse(sessionStorage.getItem(CONFIRMED_KEY) || '[]') as string[])])].slice(0, 10))); } catch { /* sin almacenamiento */ } };
+/** Compra de solo bus: el resultado no puede decir "Estás adentro". Se anota en este navegador antes de ir a pagar. */
+const BUS_ONLY_KEY = 'mc-solo-bus';
+export const markBusOnly = (id: string) => { try { sessionStorage.setItem(BUS_ONLY_KEY, id); } catch { /* sin almacenamiento */ } };
+const isBusOnly = (id: string) => { try { return sessionStorage.getItem(BUS_ONLY_KEY) === id; } catch { return false; } };
 export function PaymentResult({ orderId, reported }: { orderId: string; reported: string | null }) {
   const { contactEmail } = usePublicIdentity();
   const { user, ready } = useSession();
@@ -70,9 +74,10 @@ export function PaymentResult({ orderId, reported }: { orderId: string; reported
 
   if (state === 'pagada')
     return frame(2, <>
-      <Flyer size="xl">{info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Reserva<br />confirmada</> : <>Estás<br />adentro</>}</Flyer>
+      <Flyer size="xl">{info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Reserva<br />confirmada</> : isBusOnly(orderId) ? <>Tenés tu<br />lugar en el bus</> : <>Estás<br />adentro</>}</Flyer>
       <p className="text-[17px] text-white/85">
         {info?.contractTotal && info.contractTotal>info.total+(info.balancePaid??0) ? <>Recibimos tu seña de {money(info.total)}. Quedan {money(info.contractTotal-info.total-(info.balancePaid??0))} por completar. Tu QR ya está activo y la mesa queda reservada hasta {info.balanceDueAt ? paymentDeadlineText(info.balanceDueAt) : 'las 04:00'}. Si el saldo no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario. El consumo se habilita al completar el pago.</> : free ? 'Tu QR gratis ya está en tu cuenta y se envía por mail. Vale para entrar hasta la hora que dice la entrada.'
+          : isBusOnly(orderId) ? <>Pago aprobado. Tu pasaje ya está en tu cuenta, con su QR para subir.{email ? <> También va a <b className="text-white">{email}</b>.</> : ''} No es una entrada: para la fiesta necesitás la tuya aparte.</>
           : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email ? <> También se envían con su QR a <b className="text-white">{email}</b>. Podés entrar con el QR del mail y tu DNI.</> : ''}</>}
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>

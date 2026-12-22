@@ -64,6 +64,7 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
     const size = group.length;
     const splittable = group.filter((t) => t.id !== lead.id && t.status === 'valida').length;
     const type = db.ticketTypes.find((t) => t.id === lead.ticketTypeId);
+    const bus = type?.sector === 'bus'; // pasaje: sirve para subir, no para entrar
     const batch = db.batches.find((b) => b.id === lead.batchId);
     const order = db.orders.find((o) => o.id === lead.orderId);
     const paid = (order?.total ?? 0) + (order?.balancePaid ?? 0);
@@ -79,27 +80,27 @@ export function AccountDashboard({ user, db, secrets, qrError, onRetryQR, onTran
           <div className="flex flex-col gap-4 px-5 pt-5">
             <div className="member-pass-band -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 px-5 py-3">
               {brandName && <span className="display text-[11px]">{brandName}</span>}
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? 'Lista para entrar' : usedAt ? 'Usada' : 'Finalizada'}</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${remaining ? 'member-pass-status' : 'bg-black/5 text-black/60'}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{remaining ? (bus ? 'Listo para subir' : 'Lista para entrar') : usedAt ? (bus ? 'Usado' : 'Usada') : 'Finalizada'}</span>
             </div>
             <div><h3 className="flyer break-words text-[36px] leading-tight">{type?.name ?? 'Entrada'}</h3>{(batch?.name || type?.vip) && <p className="muted mt-1 text-xs">{[batch?.name !== type?.name ? batch?.name : '', type?.vip ? 'VIP' : ''].filter(Boolean).join(' · ')}</p>}<p className="muted mt-2 text-sm capitalize">{eventDate(db.event.date)} · {db.event.venue}</p></div>
           </div>
           <div className="flex flex-col items-center gap-3 px-4 py-5">
-            {!remaining ? <div className="grid min-h-40 w-full place-items-center rounded-[14px] bg-black/[.04] text-center"><div><p className="flyer text-[30px]">{usedAt ? 'Ya entraste' : 'La fecha terminó'}</p><p className="muted mt-2 text-sm">{usedAt && dateTime(usedAt)}</p></div></div>
-              : secret ? <><TicketQR ticketId={lead.id} secret={secret} size={240} /><Pill size="head" tone="dark" onClick={() => setPresentation(lead.id)}><Icon name="scan" size={18} />Mostrar QR</Pill><p className="muted text-center text-sm">Subí el brillo y mostralo en la puerta.</p></>
+            {!remaining ? <div className="grid min-h-40 w-full place-items-center rounded-[14px] bg-black/[.04] text-center"><div><p className="flyer text-[30px]">{usedAt ? (bus ? 'Ya subiste' : 'Ya entraste') : 'La fecha terminó'}</p><p className="muted mt-2 text-sm">{usedAt && dateTime(usedAt)}</p></div></div>
+              : secret ? <><TicketQR ticketId={lead.id} secret={secret} size={240} /><Pill size="head" tone="dark" onClick={() => setPresentation(lead.id)}><Icon name="scan" size={18} />Mostrar QR</Pill><p className="muted text-center text-sm">{bus ? 'Mostralo al subir al bus. No sirve para entrar a la fiesta.' : 'Subí el brillo y mostralo en la puerta.'}</p></>
               : qrError ? <div role="alert" className="flex min-h-60 flex-col items-center justify-center gap-4 text-center"><p className="muted text-sm">No pudimos cargar este QR.</p><Pill size="sm" tone="dark" onClick={onRetryQR}>Reintentar QR</Pill></div>
               : <LoadingState label="Preparando tu QR…" className="loading-on-paper min-h-60 items-center text-center" />}
           </div>
           <div aria-hidden="true" className="relative border-t-2 border-dashed border-black/15"><span className="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-black" /><span className="absolute -top-2.5 -right-2.5 size-5 rounded-full bg-black" /></div>
           <div className="flex flex-col gap-3 p-5">
             <div><p className="muted text-[11px] font-semibold uppercase tracking-wider">Titular</p><p className="mt-1 break-words text-base font-bold">{lead.holderName}</p>{lead.holderDni && lead.holderDni !== '—' && <p className="muted text-xs">DNI {lead.holderDni}</p>}</div>
-            <p className="border-t border-black/10 pt-3 text-sm font-semibold">{size > 1 ? `Quedan ${remaining} de ${size} lugares` : remaining ? '1 lugar disponible' : 'Ingreso utilizado'}</p>
+            <p className="border-t border-black/10 pt-3 text-sm font-semibold">{size > 1 ? `Quedan ${remaining} de ${size} lugares` : remaining ? '1 lugar disponible' : bus ? 'Pasaje utilizado' : 'Ingreso utilizado'}</p>
           </div>
         </Plate>
 
         <div className="flex min-w-0 flex-col gap-5">
           <div className="member-detail">
-            <h3 className="flyer mt-3 text-[30px]">{!remaining ? 'Un recuerdo de la noche' : size > 1 ? `Este QR hace entrar a ${size}` : 'Todo listo para la fiesta'}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-muted">{remaining ? size > 1 ? 'Pueden llegar juntos o de a partes. En la puerta indican cuántos son.' : 'Presentá tu QR y tu DNI físico para ingresar.' : 'Este pase ya fue utilizado.'}</p>
+            <h3 className="flyer mt-3 text-[30px]">{!remaining ? 'Un recuerdo de la noche' : bus ? (size > 1 ? `Este QR vale para ${size} lugares en el bus` : 'Tu lugar en el bus') : size > 1 ? `Este QR hace entrar a ${size}` : 'Todo listo para la fiesta'}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{remaining ? bus ? `${size > 1 ? 'Pueden subir juntos o de a partes. ' : ''}Presentá este QR y tu DNI físico al subir. Para entrar a la fiesta necesitás tu entrada aparte.` : size > 1 ? 'Pueden llegar juntos o de a partes. En la puerta indican cuántos son.' : 'Presentá tu QR y tu DNI físico para ingresar.' : 'Este pase ya fue utilizado.'}</p>
             {remaining > 0 && <div className="member-actions mt-5">
                 {canMove && splittable > 0 && <Pill size="head" tone="outline" onClick={() => onSplit(lead, splittable)}>Repartir lugares</Pill>}
                 {canMove && <Pill size="head" tone="outline" onClick={() => onTransfer(lead, remaining)}>{size > 1 ? 'Transferir el grupo' : 'Transferir'}</Pill>}

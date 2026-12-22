@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicToken, signToken, staticToken, windowAt } from '@/lib/domain/qr';
-import { applyConfirmedGroupAdmissions, checkOffline, groupInfo, qrCounts, shouldRecordOffline, type DoorEntry } from './offline';
+import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, isBusGate, qrCounts, shouldRecordOffline, type DoorEntry } from './offline';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const base: DoorEntry = { ticketId: 't1', holderName: 'Ana', holderDni: '40111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: K, usedAt: null };
@@ -20,6 +20,17 @@ describe('puerta sin señal', () => {
     expect(await checkOffline(await dynamicToken('t1', K, now), list({ blocked: true }), now)).toMatchObject({ ok: false, reason: 'blacklist' });
     expect(await checkOffline('hola', list(), now)).toMatchObject({ ok: false, reason: 'formato' });
     expect(await checkOffline(await dynamicToken('t9', K, now), list(), now)).toMatchObject({ ok: false, reason: 'no_existe' });
+  });
+  it('bus: el pasaje no pasa la puerta y la entrada no sube al bus, ni a mano; en su lugar sí', async () => {
+    const t = await dynamicToken('t1', K, now);
+    expect(await checkOffline(t, list({ bus: true }), now)).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect(await checkOffline(t, list({ bus: true }), now, undefined, true)).toMatchObject({ ok: true });
+    expect(await checkOffline(t, list(), now, undefined, true)).toMatchObject({ ok: false, reason: 'no_es_bus' });
+    expect(admitOffline({ ...base, bus: true })).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect(admitOffline({ ...base, bus: true }, false, now, true)).toMatchObject({ ok: true });
+    const group = new Map<string, DoorEntry>([['t1', { ...base, passId: 't1', bus: true }], ['t2', { ...base, ticketId: 't2', passId: 't1', bus: true }]]);
+    expect(await checkOffline(t, group, now)).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect([isBusGate(' BUS '), isBusGate('Puerta 1')]).toEqual([true, false]);
   });
   it('QR fijo del mail pasa marcado para pedir DNI', async () => {
     expect(await checkOffline(await staticToken('t1', K), list(), now)).toMatchObject({ ok: true, fijo: true, dni: '40111222' });

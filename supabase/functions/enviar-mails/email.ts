@@ -4,7 +4,7 @@ export interface TicketMail {
   kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | NoticeKind;
   to: string;
   name: string | null;
-  passes: { holder: string; type: string; vip: boolean; kind?: string; detail?: string; people: number; until: string | null; credit: number; token: string }[];
+  passes: { holder: string; type: string; vip: boolean; bus?: boolean; kind?: string; detail?: string; people: number; until: string | null; credit: number; token: string }[];
   event: { name: string; starts_at: string; venue: string; address: string; doors_open: string };
   reminder?: { title: string; detail: string; remind_at: string };
   invite?: { role: string; has_account: boolean };
@@ -18,7 +18,7 @@ const money = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency',
 const when = (iso: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso));
 
 const PASS_LABEL: Record<string, string> = { mesa: 'MESA VIP', vip: 'VOUCHER VIP', barra: 'ENTRADA + CONSUMO' };
-function passLabel(p: { kind?: string; vip: boolean }, i: number) { return `${PASS_LABEL[p.kind ?? ''] ?? (p.vip ? 'VIP' : 'ENTRADA')} ${i + 1}`; }
+function passLabel(p: { kind?: string; vip: boolean; bus?: boolean }, i: number) { return `${p.bus ? 'BUS' : PASS_LABEL[p.kind ?? ''] ?? (p.vip ? 'VIP' : 'ENTRADA')} ${i + 1}`; }
 function dataTable(rows: [string, string][]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">${rows.map(([k, v]) => `<tr><td class="mail-paper-text" style="padding:8px 0;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:14px;line-height:20px;color:#62596f;white-space:nowrap;">${escape(k)}</td><td class="mail-paper-text" align="right" style="padding:8px 0 8px 12px;border-bottom:1px solid #e7e2ef;font-family:${MAIL_FONT};font-size:16px;line-height:22px;font-weight:700;color:#15111c;word-break:break-word;">${escape(v)}</td></tr>`).join('')}</table>`;
 }
@@ -122,6 +122,8 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const o = mail.kind === 'compra' ? mail.order : undefined;
   const hasMesa = mail.passes.some((p) => p.kind === 'mesa');
   const hasVip = mail.passes.some((p) => p.vip);
+  // Pasaje del bus (decisión 022): no es una entrada. Si la compra es solo de bus, el mail entero habla del bus.
+  const onlyBus = mail.passes.length > 0 && mail.passes.every((p) => p.bus);
   const what = hasMesa ? 'mesa' : hasVip ? 'lugar en el VIP' : mail.passes.length > 1 || mail.passes.some((p) => p.people > 1) ? 'entradas' : 'entrada';
   const compra = o?.stage === 'sena'
     ? { subject: `Seña confirmada: tu ${hasMesa ? 'mesa' : 'reserva'} en Mala Costumbre`, title: hasMesa ? 'Mesa reservada.' : 'Reserva confirmada.', intro: `Recibimos tu seña de ${money(o.paid ?? 0)}. Te falta pagar ${money(o.balance ?? 0)}${o.balance_due_at ? ` antes del ${when(o.balance_due_at)}` : ''}.` }
@@ -129,9 +131,9 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
       ? { subject: `Pago completo: tu ${hasMesa ? 'mesa' : 'reserva'} en Mala Costumbre`, title: 'Todo pago.', intro: `Recibimos el saldo. Tu ${hasMesa ? 'mesa' : 'reserva'} está paga completa${mail.passes.some((p) => p.credit > 0) ? ' y el consumo ya está habilitado' : ''}.` }
       : { subject: hasMesa ? 'Tu mesa en Mala Costumbre' : hasVip ? 'Tu VIP en Mala Costumbre' : 'Tus entradas para Mala Costumbre', title: hasMesa ? 'Tu mesa está lista.' : hasVip ? 'Estás en el VIP.' : 'Estás adentro.', intro: `Tu compra está confirmada. Acá ${what === 'entrada' ? 'está tu QR' : 'están tus QR'} para entrar.` };
   const variants = {
-    compra,
-    recibida: { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
-    reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: 'Guardalo en tu celular para tenerlo a mano en la puerta.' },
+    compra: !onlyBus && mail.passes.some((p) => p.bus) && !o?.stage?.startsWith('s') ? { ...compra, intro: 'Tu compra está confirmada. Acá están tus QR: el de la entrada va en la puerta y el del bus, al subir.' } : onlyBus ? { subject: 'Tu pasaje del bus · Mala Costumbre', title: 'Tenés tu lugar en el bus.', intro: 'Tu compra está confirmada. Este QR es solo para subir al bus: no es una entrada a la fiesta.' } : compra,
+    recibida: onlyBus ? { subject: 'Recibiste un pasaje del bus · Mala Costumbre', title: 'Tenés tu lugar en el bus.', intro: 'Te pasaron un pasaje del bus. Está a tu nombre y no es una entrada a la fiesta.' } : { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
+    reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: `Guardalo en tu celular para tenerlo a mano ${onlyBus ? 'al subir al bus' : 'en la puerta'}.` },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
     recordatorio: { subject: `Recordatorio: ${mail.reminder?.title ?? mail.event.name}`, title: mail.reminder?.title ?? 'Recordatorio del evento', intro: 'Este aviso fue programado desde el centro de operación.' },
     equipo: guest ? {
@@ -149,7 +151,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   const { subject, title, intro } = variants[mail.kind as keyof typeof variants];
   // "La noche": antes de las 8 de la mañana es la noche anterior (como en la web: la fiesta del vie 27 que arranca el sáb 01:15).
   const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(mail.event.starts_at).getTime() - 8 * 3600e3));
-  const instruction = 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
+  const instruction = onlyBus ? 'Mostrá el QR y tu DNI físico al subir al bus. Para entrar a la fiesta necesitás tu entrada aparte. No necesitás registrarte ni tener una cuenta.' : 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
   const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
   const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;">${gmailKeep(`<p style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:18px;line-height:26px;font-weight:700;color:#f1edfa;">${escape(mail.event.name)}</p><p style="margin:0;font-family:${MAIL_FONT};font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p>`)}</td></tr>`;
@@ -159,7 +161,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     const people = `${p.people} ${p.people === 1 ? 'lugar' : 'lugares'}`;
     const until = p.until ? `Ingreso hasta las ${p.until} (hora argentina).` : '';
     const credit = p.credit > 0 ? `${p.kind === 'mesa' ? 'Consumo de la mesa' : 'Saldo para la barra'}: ${money(p.credit)}. Lo usan mostrando este mismo QR.` : o?.stage === 'sena' && p.vip ? 'El consumo incluido se habilita cuando pagás el saldo.' : '';
-    const group = p.people > 1 ? 'Este QR cubre a tu grupo. En la puerta decís cuántas personas entran. Si llegan por separado, repartí los lugares desde Mis entradas.' : '';
+    const group = p.bus ? `Este QR es solo para subir al bus: en la puerta de la fiesta mostrá el de tu entrada.${p.people > 1 ? ' Vale para todos los lugares que compraste: al subir decís cuántos son.' : ''}` : p.people > 1 ? 'Este QR cubre a tu grupo. En la puerta decís cuántas personas entran. Si llegan por separado, repartí los lugares desde Mis entradas.' : '';
     return {
       text: `${p.holder} · ${p.type}${p.vip ? ' · VIP' : ''} · ${people}\n${until} ${credit}\n${group}\nAbrir QR sin cuenta: ${link}`,
       html: mailPaper(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top"><p class="mail-paper-text" style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">${escape(passLabel(p, i))}</p><h2 class="ticket-name mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:32px;line-height:36px;font-weight:800;color:#15111c;">${escape(p.holder)}</h2><p class="mail-paper-text" style="margin:8px 0 0;font-family:${MAIL_FONT};font-size:16px;line-height:24px;color:#62596f;">${escape(p.type)}${p.detail?.trim() ? ` · ${escape(p.detail.trim())}` : ''}</p></td><td align="right" valign="top" style="padding-left:16px;"><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:36px;line-height:40px;font-weight:800;color:#15111c;">${p.people}</p><p class="mail-paper-text" style="margin:0;font-family:${MAIL_FONT};font-size:13px;line-height:20px;color:#62596f;">${p.people === 1 ? 'lugar' : 'lugares'}</p></td></tr></table>
