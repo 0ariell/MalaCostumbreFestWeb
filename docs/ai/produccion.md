@@ -5,7 +5,7 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
-- 2026-12-23 (adicionales, [decisión 023](../decisiones/023-adicionales.md)): migración `20261223030000_adicionales`, web y Edge
+- 2026-12-23 (adicionales, [decisión 023](../decisiones/023-adicionales.md)): migración `20261223030000_adicionales`, web y Edge **Publicado el 23/12 con OK del dueño** (la 4.ª ronda de revisión había trabado; se corrigió y se probó, sin otra ronda). La migración se aplicó en una transacción, como diferencias sobre las funciones de producción; se comprobó que deja el mismo esquema y las mismas funciones que el archivo. `crear-pago` v23 y `enviar-mails` v26 (las anteriores: v22 y v25). Verificado en vivo: fecha y checkout con entrada + bus, sin errores.
   Functions `crear-pago` y `enviar-mails`. El bus cargado pasa a ser un adicional de clase Bus (mismo precio, cupo y QR); las
   entradas pueden pedir que se elija entre adicionales. De paso: un pago tardío sin cupo se revisa sumado por tanda. Riesgo:
   medio (toca la compra y la puerta); con la web nueva y la base publicadas seguido, en los minutos del medio el bus se ve como
