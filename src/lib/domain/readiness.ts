@@ -32,7 +32,7 @@ export function readiness(db: DB, flags: ReadyFlags): { items: ReadyItem[]; done
   const door = roles.filter((r) => r.role === 'puerta').length;
   const invited = (db.invitations ?? []).filter((i) => !i.acceptedAt).length;
   const typesWithoutPrice = currentTypes.filter((t) => !db.batches.some((b) => b.ticketTypeId === t.id && (b.free || b.price > 0) && b.quota > 0));
-  const seats = currentTypes.filter((t) => t.sector !== 'bus').reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
+  const seats = currentTypes.filter((t) => t.sector !== 'extra').reduce((sum, t) => sum + db.batches.filter((b) => b.ticketTypeId === t.id).reduce((a, b) => a + b.quota, 0) * Math.max(1, t.peoplePerUnit), 0);
   const ev = db.event;
   // Barra o puerta del lugar: no se piden en esta fecha.
   const f = featuresOf(db.settings);

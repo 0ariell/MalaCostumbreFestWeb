@@ -38,9 +38,11 @@
 ## 4. Durante la noche
 
 - **Escáner:** apuntá al QR. Verde = pasa, rojo = no pasa (dice por qué). Si es un grupo, elegí cuántos entran. Para buscar por DNI: mantené apretado el botón de abajo.
-- **Bus:** el pasaje no es una entrada: en la puerta da rojo ("Es el pasaje del bus"). Quien controla la subida abre
-  Puerta → menú (⋯) → **Controlar el bus** y escanea ahí: verde "SUBE". Se escanea solo a la ida. Al terminar, "Volver a la
-  puerta". Antes de salir, actualizá la lista con señal: anda igual sin internet.
+- **Adicionales** (bus, estacionamiento, cosas para retirar): no son entradas, en la puerta dan rojo. Quien los controla abre
+  Puerta → menú (⋯) → **Controlar el bus**, **Controlar el estacionamiento** o **Entregar adicionales** y escanea ahí: verde
+  "SUBE", "PASA" o "ENTREGAR" con lo que hay que dar. Aparecen solo los que se vendieron. Cada QR sirve una vez (el bus, a la ida). Si
+  avisa saldo pendiente de una seña, cobralo antes de entregar. Al terminar, "Volver a la
+  puerta". Actualizá la lista con señal antes: anda igual sin internet.
 - **Barra:** tocá los productos → **Efectivo** o **Transferencia**. Si tiene consumición o beneficio: **Escanear QR del cliente** antes de cobrar. Te equivocaste: **Deshacer** (con motivo, hasta 5 minutos; después lo resuelve el encargado).
 - **Sin señal:** las dos siguen andando. Arriba dice "Sin señal · N por subir": se sube solo cuando vuelve, todo seguido.
   Lo pendiente queda guardado en el celular aunque se recargue o se apague. Si aparece en rojo "El celular no tiene espacio",

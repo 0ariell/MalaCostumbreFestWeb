@@ -39,6 +39,16 @@ describe('escrituras del catálogo', () => {
     expect(r.ok).toBe(true);
     expect(calls.filter((call) => call.includes('create_ticket_type_with_batch'))).toEqual(['POST /rest/v1/rpc/create_ticket_type_with_batch']);
   });
+  it('al archivar juntos una entrada y su adicional, primero va la entrada', async () => {
+    vi.spyOn(auth, 'accessToken').mockResolvedValue('owner-jwt');
+    vi.spyOn(remoteStore, 'sync').mockResolvedValue(true);
+    const db = remoteStore.get();
+    vi.spyOn(remoteStore, 'get').mockReturnValue({ ...db, ticketTypes: [{ id: 'vaso', sector: 'extra' }, { id: 'vip', sector: 'vip' }] as typeof db.ticketTypes });
+    const ids: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => { if (init.method === 'PATCH') ids.push(new URL(url).searchParams.get('id')!); return res([{ id: 'x' }]); }));
+    expect((await catalog.archiveTicketTypes(['vaso', 'vip'])).ok).toBe(true);
+    expect(ids).toEqual(['in.(vip)', 'in.(vaso)']);
+  });
   it('un cambio que RLS filtra (0 filas) se informa como error, no como éxito', async () => {
     vi.spyOn(auth, 'accessToken').mockResolvedValue('no-owner-jwt');
     vi.stubGlobal('fetch', vi.fn(async () => res([])));

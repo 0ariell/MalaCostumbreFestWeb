@@ -4,6 +4,7 @@
  */
 import { activeEventId } from '@/config/supabase';
 import { FECHA_PATH } from '@/lib/domain/boot';
+import type { Picks } from '@/lib/domain/choices';
 
 // Un carrito por fecha: cambiar de noche no mezcla entradas de una fiesta con otra. Siempre con el id de la fecha
 // (la principal cambia con el tiempo: un carrito sin id podía terminar leyéndose en otra fecha).
@@ -45,7 +46,12 @@ export const setCart = (c: Cart) => {
   else try { localStorage.removeItem(SHARED_CART_KEY); } catch { /* sin storage */ }
   listeners.forEach((fn) => fn());
 };
-export const clearCart = () => { forgetPendingOrder(); setCart({}); };
+export const clearCart = () => { forgetPendingOrder(); setCart({}); setPicks({}); };
+
+/** Lo elegido con cada entrada ("Elegí tu…", decisión 023). Se limpia junto con el carrito. */
+const PICKS_KEY = `mc-elegidos${PER_EVENT}`;
+export const getPicks = (): Picks => { const v = read<Picks>('session', PICKS_KEY); return v && typeof v === 'object' ? v : {}; };
+export const setPicks = (p: Picks) => write('session', PICKS_KEY, p);
 
 /**
  * Al ir a pagar a Mercado Pago el carrito se queda guardado (por si vuelve con "atrás"). Si paga y nunca vuelve al sitio,

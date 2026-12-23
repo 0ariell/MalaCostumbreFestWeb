@@ -12,8 +12,9 @@ Las palabras del negocio, como se usan en el panel, en el código y en estas gu�
 | **Plano del lugar** | Imagen del lugar con las mesas encima (número, lugar, tamaño, forma y la entrada que la vende). Se arma en Datos del evento; en la web se tocan las mesas libres para reservarlas. |
 | **Entrada / tipo de entrada** | Lo que se vende: general, mesa, voucher VIP, QR gratis (`ticket_types`). Nunca "ítem". |
 | **Tanda** | Un tramo de precio y cupo de una entrada (`batches`). Cuando una se agota o vence, se pasa sola a la siguiente. |
-| **Sector** | Sala común o VIP; cada uno con su tope de lugares. El bus es un sector aparte, sin lugar en la fiesta. |
-| **Bus / pasaje** | Se vende en la web como una entrada pero es solo el viaje: no pasa la puerta, no ocupa aforo y no suma premios ([decisión 022](decisiones/022-bus.md)). |
+| **Sector** | Sala común o VIP; cada uno con su tope de lugares. Los adicionales son un sector aparte, sin lugar en la fiesta. |
+| **Adicional** | Lo que se compra con la entrada y no es una entrada: bus, estacionamiento o algo para retirar (vaso, remera). QR propio; no pasa la puerta, no ocupa aforo y no suma premios ([decisión 023](decisiones/023-adicionales.md)). |
+| **Adicionales que lleva** | Lo que hay que elegir sí o sí al comprar una entrada, incluido o cobrado aparte. |
 | **Mesa** | Entrada VIP única con nombre, varios ingresos y consumo incluido; un QR por grupo y saldo compartido. |
 | **Voucher** | Entrada VIP con ingresos y consumo, sin mesa asignada. |
 | **QR / pase** | La entrada en el celular. Uno por compra o grupo; vale solo en su fiesta; se puede repartir. |

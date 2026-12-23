@@ -2,6 +2,7 @@ import { usePromoterPublic } from './usePromoterPublic';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
+import { choiceCost, choiceLimit } from '@/lib/domain/extras';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
 import { useEventOffer } from '@/lib/data/supabase/eventOffer';
@@ -50,12 +51,15 @@ export function useTickets(preview = false) {
   );
   // Una entrada que se agotó mientras estaba en el carrito ya no cuenta (ni figura como "gratis"): se puede sacar y no suma.
   const count = lines.reduce((a, l) => a + (l.b ? l.q : 0), 0);
-  const total = lines.reduce((a, l) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b)) * l.q : 0), 0);
+  // El total ya cuenta lo mínimo de los adicionales obligatorios que se pagan aparte: nadie se entera recién al final.
+  const costs = lines.map((l) => (l.b && l.q > 0 ? choiceCost(db, l.t) : { min: 0, varies: false }));
+  const total = lines.reduce((a, l, i) => a + (l.b ? (unitPrice(l.b) + unitFee(l.b) + costs[i]!.min) * l.q : 0), 0);
+  const from = costs.some((c) => c.varies);
   // Venta cerrada (pausada) o terminada: se ve todo, pero no se puede agregar.
   const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
-  const maxFor = (l: Line) => (l.b ? (offer?.get(l.t.id)?.maxUnits ?? purchaseLimit(l.t, l.b, owner)) : 0);
+  const maxFor = (l: Line) => (l.b ? Math.min(offer?.get(l.t.id)?.maxUnits ?? purchaseLimit(l.t, l.b, owner), choiceLimit(db, l.t)) : 0);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
     if (!l || closed) return;
@@ -63,5 +67,5 @@ export function useTickets(preview = false) {
     saveCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 
-  return { db, load, lines, count, total, closed, opensAt, ref, promoterName, change, maxFor, owner };
+  return { db, load, lines, count, total, from, closed, opensAt, ref, promoterName, change, maxFor, owner };
 }

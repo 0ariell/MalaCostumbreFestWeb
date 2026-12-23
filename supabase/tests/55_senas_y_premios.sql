@@ -84,7 +84,7 @@ begin
   if v_award is distinct from v_repeat then raise exception 'Se duplicó un premio de objetivo.'; end if;
   if (select count(*) from tickets where order_id=v_award)<>2 then raise exception 'No se emitió la mesa oculta de premio.'; end if;
   if (select active from ticket_types where id=v_type) then raise exception 'El premio hizo visible una mesa oculta.'; end if;
-  if has_function_privilege('authenticated','public.create_sales_link_order_for(uuid,uuid,jsonb)','execute') then raise exception 'El cliente puede crear órdenes privilegiadas directamente.'; end if;
+  if has_function_privilege('authenticated','public.create_sales_link_order_for(uuid,uuid,jsonb,jsonb)','execute') then raise exception 'El cliente puede crear órdenes privilegiadas directamente.'; end if;
   perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   v_rejected:=false;
   begin perform create_sales_link(v_event,v_owner,jsonb_build_array(jsonb_build_object('ticketTypeId',v_type,'quantity',1,'deposit',200000)));

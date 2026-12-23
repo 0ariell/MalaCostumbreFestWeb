@@ -1,6 +1,8 @@
+import { choiceCost, choiceLimit, isExtra, rulesOf } from '@/lib/domain/extras';
+import { extraText } from '@/lib/domain/extraText';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '@/lib/data';
-import { activeBatch, available, isBus, typesSorted, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, available, typesSorted, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { buildCheckoutLink, type Cart } from '@/lib/data/cart';
 import { money } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
@@ -32,7 +34,7 @@ function LinksVentaBody() {
     const b = t && activeBatch(db, id);
     return t && b ? { t, b, q } : null;
   }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db]);
-  const maxFor = (id: string) => { const t = types.find((x) => x.id === id); const b = t && activeBatch(db, id); return t && b ? Math.min(100, t.maxPerOrder, b.free && b.maxPerDni ? b.maxPerDni : 100, available(b)) : 0; };
+  const maxFor = (id: string) => { const t = types.find((x) => x.id === id); const b = t && activeBatch(db, id); return t && b ? Math.min(100, t.maxPerOrder, b.free && b.maxPerDni ? b.maxPerDni : 100, available(b), choiceLimit(db, t)) : 0; };
   const closed = ['pausada', 'finalizado'].includes(db.event.status);
   const stale = items.length !== Object.values(cart).filter((q) => q > 0).length || items.some((i) => i.q > maxFor(i.t.id));
   const needsQuote = items.some((i) => deposits[i.t.id] !== undefined || i.t.active === false);
@@ -40,12 +42,15 @@ function LinksVentaBody() {
   const invalidDeposit = items.some((i) => deposits[i.t.id] !== undefined && (!Number.isInteger(deposits[i.t.id]) || deposits[i.t.id] <= unitFee(i.b) || deposits[i.t.id] > unitPrice(i.b)+unitFee(i.b)));
   const url = promoter && items.length && !stale && !closed && !invalidDeposit
     ? needsQuote ? generated.fingerprint === fingerprint ? generated.url : '' : buildCheckoutLink(location.origin, promoter.slug, cart) : '';
-  const people = items.reduce((sum, i) => sum + (isBus(i.t) ? 0 : i.q * Math.max(1, i.t.peoplePerUnit)), 0);
-  const rides = items.reduce((sum, i) => sum + (isBus(i.t) ? i.q * i.t.peoplePerUnit : 0), 0);
-  const who = [people > 0 && `${people} ${people === 1 ? 'persona' : 'personas'}`, rides > 0 && `${rides} ${rides === 1 ? 'pasaje' : 'pasajes'} de bus`].filter(Boolean).join(' y ');
-  const total = items.reduce((sum, i) => sum + i.q * (unitPrice(i.b) + unitFee(i.b)), 0);
+  const people = items.reduce((sum, i) => sum + (isExtra(i.t) ? 0 : i.q * Math.max(1, i.t.peoplePerUnit)), 0);
+  const extras = items.reduce((sum, i) => sum + (isExtra(i.t) ? i.q : 0), 0);
+  // Los adicionales obligatorios que se pagan aparte los elige el comprador: el link directo va, la reserva con precio fijo no.
+  const charged = items.find((i) => rulesOf(i.t).some((r) => !r.included));
+  const who = [people > 0 && `${people} ${people === 1 ? 'persona' : 'personas'}`, extras > 0 && `${extras} ${extras === 1 ? 'adicional' : 'adicionales'}`].filter(Boolean).join(' y ');
+  const total = items.reduce((sum, i) => sum + i.q * (unitPrice(i.b) + unitFee(i.b) + choiceCost(db, i.t).min), 0);
+  const from = items.some((i) => choiceCost(db, i.t).varies);
   const credit = items.reduce((sum, i) => sum + i.q * unitCredit(i.t, i.b), 0);
-  const payNow = items.reduce((sum, i) => sum + i.q * (deposits[i.t.id] ?? unitPrice(i.b)+unitFee(i.b)), 0);
+  const payNow = items.reduce((sum, i) => sum + i.q * (deposits[i.t.id] ?? unitPrice(i.b)+unitFee(i.b)+choiceCost(db, i.t).min), 0);
   async function generate() {
     if (!promoter) return;
     setGenerating(true);
@@ -94,7 +99,7 @@ function LinksVentaBody() {
           {types.filter((t) => (t.sector === 'vip') === (category === 'vip')).map((t) => {
             const b = activeBatch(db, t.id); const max = maxFor(t.id); const q = cart[t.id] ?? 0;
             return <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0">
-              <div className="min-w-0 flex-1"><h2 className="font-semibold">{t.name}{t.active === false && <span className="ml-2 text-xs text-muted">Oculta en la web</span>}</h2><p className="mt-1 text-sm text-muted">{isBus(t) ? 'Solo el viaje: no es entrada' : `${t.peoplePerUnit} ${t.peoplePerUnit === 1 ? 'persona' : 'personas'} por unidad`}{unitCredit(t, b) > 0 ? ` · ${money(unitCredit(t, b))} de consumo` : ''}</p><p className="num mt-1 text-sm font-medium">{b ? money(unitPrice(b) + unitFee(b)) : 'Agotada'}</p></div>
+              <div className="min-w-0 flex-1"><h2 className="font-semibold">{t.name}{t.active === false && <span className="ml-2 text-xs text-muted">Oculta en la web</span>}</h2><p className="mt-1 text-sm text-muted">{isExtra(t) ? `${extraText(t).label}: no es entrada` : `${t.peoplePerUnit} ${t.peoplePerUnit === 1 ? 'persona' : 'personas'} por unidad`}{unitCredit(t, b) > 0 ? ` · ${money(unitCredit(t, b))} de consumo` : ''}</p><p className="num mt-1 text-sm font-medium">{b ? money(unitPrice(b) + unitFee(b)) : 'Agotada'}</p></div>
               <div className="flex items-center gap-2"><Button aria-label={`Quitar ${t.name}`} disabled={!q || closed} onClick={() => change(t.id, -1)}>−</Button><output aria-label={`Cantidad de ${t.name}`} className="num min-w-6 text-center font-bold">{q}</output><Button aria-label={`Agregar ${t.name}`} disabled={!b || q >= max || closed} onClick={() => change(t.id, 1)}>+</Button></div>
               {q>0 && b && !b.free && (t.kind==='mesa' || t.kind==='vip') && !t.allowDeposit && <p className="content-appear w-full text-[13px] text-muted">Se paga completo: no admite seña.</p>}
               {q>0 && b && !b.free && (t.kind==='mesa' || t.kind==='vip') && t.allowDeposit && <div className="content-appear flex w-full flex-col gap-3">
@@ -112,11 +117,13 @@ function LinksVentaBody() {
         <CardTitle>El cliente recibe esto</CardTitle>
         <p className="mb-4 text-sm text-muted">Código aplicado: <b className="code text-ink">{promoter.code || promoter.slug}</b></p>
         <>
-          <ul>{items.map((i) => <li key={i.t.id} className="flex justify-between gap-3 border-b border-line py-3 text-[16px]"><span>{i.q}× {i.t.name}<span className="mt-1 block text-muted">{isBus(i.t) ? 'Bus: no es entrada' : `${i.q * i.t.peoplePerUnit} personas`}</span></span><span className="num">{money(i.q * (unitPrice(i.b) + unitFee(i.b)))}</span></li>)}</ul>
-          <div className="my-4 flex items-end justify-between"><span className="text-sm text-muted">{who}{credit > 0 && <span className="block">{money(credit)} de consumo</span>}</span><b className="num text-2xl">{money(total)}</b></div>
+          <ul>{items.map((i) => <li key={i.t.id} className="flex justify-between gap-3 border-b border-line py-3 text-[16px]"><span>{i.q}× {i.t.name}<span className="mt-1 block text-muted">{isExtra(i.t) ? `${extraText(i.t).label}: no es entrada` : `${i.q * i.t.peoplePerUnit} personas`}</span></span><span className="num">{money(i.q * (unitPrice(i.b) + unitFee(i.b)))}</span></li>)}</ul>
+          <div className="my-4 flex items-end justify-between"><span className="text-sm text-muted">{who}{credit > 0 && <span className="block">{money(credit)} de consumo</span>}</span><b className="num text-2xl">{from && <span className="text-sm font-normal text-muted">Desde </span>}{money(total)}</b></div>
           {payNow<total && <div className="mb-4 rounded-[var(--radius-ctl)] bg-surface-2 p-3 text-sm"><p>Seña a cobrar: <b className="num">{money(payNow)}</b></p><p>Saldo pendiente: <b className="num">{money(total-payNow)}</b></p><p className="mt-2 text-muted">El QR se habilita al confirmar la seña. El consumo se habilita al completar el saldo.</p></div>}
           {invalidDeposit && <p role="alert" className="mb-3 text-sm text-bad-ink">La seña debe superar el cargo de servicio y no exceder el precio completo.</p>}
-          {needsQuote && !url && <Button className="mb-3 w-full" variant="primary" loading={generating} disabled={stale || closed || invalidDeposit} onClick={generate}>Generar link de reserva</Button>}
+          {items.some((i) => rulesOf(i.t).length > 0) && <p className="mb-3 text-sm text-muted">Al abrir el link, el cliente elige los adicionales que lleva su entrada.</p>}
+          {needsQuote && charged && <p role="alert" className="mb-3 text-sm text-bad-ink">{charged.t.name} lleva un adicional que se paga aparte: por ahora no se puede reservar ni señar por link.</p>}
+          {needsQuote && !url && <Button className="mb-3 w-full" variant="primary" loading={generating} disabled={stale || closed || invalidDeposit || !!charged} onClick={generate}>Generar link de reserva</Button>}
           <Field label="Link de compra"><textarea id="prepared-link" readOnly value={url} rows={3} className="input code resize-none text-xs" onFocus={(e) => e.target.select()} placeholder="No disponible mientras la venta esté cerrada." /></Field>
           <div className="mt-4 grid gap-2 sm:grid-cols-2"><Button variant="primary" disabled={!url} onClick={copy}>{copied ? 'Copiado' : 'Copiar link'}</Button>{url ? <LinkButton href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">WhatsApp</LinkButton> : <Button disabled>WhatsApp</Button>}</div>
           {url && <LinkButton href={url} target="_blank" rel="noopener noreferrer" className="mt-2 w-full">Ver compra preparada</LinkButton>}

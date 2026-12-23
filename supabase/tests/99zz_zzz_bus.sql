@@ -15,12 +15,12 @@ begin
     settings = (settings - 'web_hidden' - 'site_gate_until') || '{"goal_basis":"pagadas"}'::jsonb || '{"sector_capacity":{}}'::jsonb where id = v_ev;
   v_buyer := '{"name":"Prueba Bus","dni":"12345678","email":"prueba@example.test"}'::jsonb;
   insert into ticket_types(event_id, name, kind, description, people_per_unit, bar_credit, max_per_order, sector) values (v_ev, 'T general', 'general', '', 1, 0, 10, 'comun') returning id into v_g;
-  insert into ticket_types(event_id, name, kind, description, people_per_unit, bar_credit, max_per_order, sector) values (v_ev, 'T bus', 'general', '', 1, 0, 10, 'bus') returning id into v_bus;
+  insert into ticket_types(event_id, name, kind, description, people_per_unit, bar_credit, max_per_order, sector, extra_kind) values (v_ev, 'T bus', 'general', '', 1, 0, 10, 'extra', 'bus') returning id into v_bus;
   -- Sin ventas sí se puede corregir el sector, en los dos sentidos.
-  update ticket_types set sector = 'comun' where id = v_bus; update ticket_types set sector = 'bus' where id = v_bus;
+  update ticket_types set sector = 'comun' where id = v_bus; update ticket_types set sector = 'extra', extra_kind = 'bus' where id = v_bus;
   -- Un voucher que pasa a bus pierde sello, consumo, comisión y seña.
   insert into ticket_types(event_id, name, kind, description, people_per_unit, bar_credit, max_per_order, sector, vip, commission_pct, allow_deposit) values (v_ev, 'T voucher', 'vip', '', 5, 5000, 10, 'vip', true, 10, true) returning id into v_o;
-  update ticket_types set sector = 'bus' where id = v_o;
+  update ticket_types set sector = 'extra', extra_kind = 'bus' where id = v_o;
   if not exists (select 1 from ticket_types where id = v_o and kind = 'general' and people_per_unit = 1 and not vip and bar_credit = 0 and commission_pct is null and not allow_deposit) then raise exception 'FALLÓ: el bus quedó con ajustes de voucher'; end if;
   -- Con un regalo pendiente no se convierte en entrada.
   insert into benefits(event_id, kind, title, ticket_type_id, quantity, created_by) values (v_ev, 'entrada', 'T pasaje', v_o, 1, v_u);
@@ -28,8 +28,8 @@ begin
   begin update ticket_types set sector = 'comun' where id = v_o; exception when others then v_code := sqlstate; end;
   if v_code is distinct from '22023' then raise exception 'FALLÓ: un pasaje regalado se volvió entrada (%)', v_code; end if;
   -- Alta en un paso: nace como bus.
-  v_o := create_bus_with_batch(v_ev, 'T bus alta', 'general', '', 1, 0, 10, 'Bus', 8000, 5, 0, false, null, 'x');
-  if (select sector from ticket_types where id = v_o) <> 'bus' then raise exception 'FALLÓ: el bus nació como entrada'; end if;
+  v_o := (create_extra_with_batch(v_ev, 'bus', 'T bus alta', 10, 8000, 5))[1];
+  if (select extra_kind from ticket_types where id = v_o) is distinct from 'bus' then raise exception 'FALLÓ: el bus nació como entrada'; end if;
   insert into batches(ticket_type_id, name, price, service_fee, quota, sort_order) values (v_g, 'T', 1000, 0, 100, 1);
   insert into batches(ticket_type_id, name, price, service_fee, quota, sort_order) values (v_bus, 'Bus', 8000, 0, 3, 1) returning id into v_bb;
 
@@ -75,8 +75,8 @@ begin
   if (select count(*) from door_list_v4(v_ev) where not bus) <> (select count(*) from door_list_v3(v_ev)) then raise exception 'FALLÓ: v4 = v3 + pasajes'; end if;
   if exists (select 1 from door_list_v2(v_ev) where ticket_id = v_pass) or exists (select 1 from door_list_v3(v_ev) where ticket_id = v_pass) then raise exception 'FALLÓ: la lista vieja no trae pasajes'; end if;
   v_x := qr_scans_summary(v_ev);
-  if (v_x->'bus'->>'vendidos')::int <> 2 or (v_x->'bus'->>'subieron')::int <> 2 or v_x->'por_tipo' @> '[{"nombre":"T bus"}]' then raise exception 'FALLÓ: resumen de escaneos: %', v_x; end if;
-  if (owner_dashboard(v_ev)->>'inside')::int <> (select count(*) from tickets k join ticket_types t on t.id = k.ticket_type_id where k.event_id = v_ev and k.status = 'usada' and t.sector <> 'bus') then raise exception 'FALLÓ: adentro cuenta el bus'; end if;
+  if not v_x->'adicionales' @> '[{"nombre":"T bus","clase":"bus","vendidos":2,"usados":2}]' or v_x->'por_tipo' @> '[{"nombre":"T bus"}]' then raise exception 'FALLÓ: resumen de escaneos: %', v_x; end if;
+  if (owner_dashboard(v_ev)->>'inside')::int <> (select count(*) from tickets k join ticket_types t on t.id = k.ticket_type_id where k.event_id = v_ev and k.status = 'usada' and t.sector <> 'extra') then raise exception 'FALLÓ: adentro cuenta el bus'; end if;
   if not (private.mail_pass(v_pass) is null) then raise exception 'FALLÓ: un pasaje usado no se manda'; end if;
 
   if (select sum((x->>'cantidad')::int) from jsonb_array_elements(transactions_summary(v_ev, 'entradas')->'por_tipo') x where x->>'nombre' = 'T bus') <> 2 then raise exception 'FALLÓ: la plata del bus sí figura'; end if;
@@ -101,7 +101,7 @@ begin
   if v_code is distinct from '22023' then raise exception 'FALLÓ: un bus vendido se volvió entrada (%)', v_code; end if;
 end $$;
 do $$ begin
-  if has_function_privilege('anon', 'public.create_bus_with_batch(uuid, text, public.ticket_kind, text, integer, integer, integer, text, integer, integer, integer, boolean, integer, text)', 'execute') then raise exception 'FALLÓ: un anónimo puede crear un bus'; end if;
+  if has_function_privilege('anon', 'public.create_extra_with_batch(uuid, text, text, integer, integer, integer, boolean, boolean, text, text[])', 'execute') then raise exception 'FALLÓ: un anónimo puede crear un bus'; end if;
   if has_function_privilege('anon', 'public.door_list_v4(uuid)', 'execute') or not has_function_privilege('authenticated', 'public.door_list_v4(uuid)', 'execute')
     or has_function_privilege('anon', 'private.wrong_place(uuid, text)', 'execute') then raise exception 'FALLÓ: permisos de la lista de puerta'; end if;
 end $$;

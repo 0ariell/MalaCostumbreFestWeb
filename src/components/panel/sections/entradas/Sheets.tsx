@@ -11,6 +11,7 @@ import { TICKET_CARD_ICONS, TicketCardIcon } from '@/components/ui/TicketCardIco
 import { report } from '@/components/ui/toast';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../../useDraft';
 import { HHMM, KINDS, type Submit } from './NewEntrySheet';
+import { EXTRA_KINDS, EXTRA_TEXT } from '@/lib/domain/extraText';
 
 
 
@@ -19,7 +20,7 @@ import { HHMM, KINDS, type Submit } from './NewEntrySheet';
  * Cerrar una hoja con cambios sin guardar pide confirmar, sin abrir otra ventana encima:
  * el pie de la hoja pasa a preguntar "¿Descartar los cambios?".
  */
-function useGuardedClose(dirty: boolean, onDone: () => void) {
+export function useGuardedClose(dirty: boolean, onDone: () => void) {
   const [asking, setAsking] = useState(false);
   return {
     asking,
@@ -28,7 +29,7 @@ function useGuardedClose(dirty: boolean, onDone: () => void) {
   };
 }
 
-function SheetFooter({ asking, keep, discard, busy, saveLabel, disabled, extra }: { asking: boolean; keep: () => void; discard: () => void; busy: boolean; saveLabel: string; disabled?: boolean; extra?: ReactNode }) {
+export function SheetFooter({ asking, keep, discard, busy, saveLabel, disabled, extra }: { asking: boolean; keep: () => void; discard: () => void; busy: boolean; saveLabel: string; disabled?: boolean; extra?: ReactNode }) {
   return (
     <div className="tt-sheet-footer">
       {asking ? (
@@ -81,7 +82,7 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
     name: type.name, kind: type.kind, barCredit: type.barCredit, maxPerOrder: type.maxPerOrder,
     sector: type.sector ?? 'comun', vip: !!type.vip, sellable: type.sellable !== false,
     groupPass: type.groupPass !== false, detail: type.detail ?? '', cardIcon: type.cardIcon ?? '', peoplePerUnit: type.peoplePerUnit, commissionPct: type.commissionPct ?? null as number | null,
-    allowDeposit: !!type.allowDeposit,
+    allowDeposit: !!type.allowDeposit, extraKind: type.extraKind ?? null,
   });
   const f = d.draft;
   const last = useLastChange(type.id);
@@ -105,15 +106,16 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
   const people = <Field label="Personas por unidad" hint={nothingSold ? 'Una mesa de 10 son 10.' : 'No se cambia con ventas hechas.'}>
     <Stepper id={`tt-ppu-${type.id}`} label="personas por unidad" min={1} max={100} value={f.peoplePerUnit} disabled={!nothingSold} onChange={(peoplePerUnit) => d.set({ peoplePerUnit })} />
   </Field>;
-  const bus = f.sector === 'bus';
-  const advSummary = [bus ? 'Bus' : f.sector === 'vip' ? 'Sector VIP' : 'Sala común', f.vip && 'sello VIP', f.barCredit > 0 && `consumo ${money(f.barCredit)}`, f.commissionPct != null && `comisión ${f.commissionPct} %`, f.allowDeposit && 'con seña'].filter(Boolean).join(', ');
+  const extra = f.sector === 'extra';
+  const advSummary = [extra ? 'Un QR para todos' : f.sector === 'vip' ? 'Sector VIP' : 'Sala común', f.vip && 'sello VIP', f.barCredit > 0 && `consumo ${money(f.barCredit)}`, f.commissionPct != null && `comisión ${f.commissionPct} %`, f.allowDeposit && 'con seña'].filter(Boolean).join(', ');
   return (
     <Modal open onClose={close.request} title={`Editar ${type.name}`}>
       <form className="flex flex-col gap-5" onSubmit={(e) => void save(e)}>
         {d.remote && <RemoteChangeNotice who={last?.who} onDiscard={d.discard} />}
         <Field label="Nombre en la web"><input id={`tt-name-${type.id}`} className="input" value={f.name} onChange={(e) => d.set({ name: e.target.value })} /></Field>
-        {bus && <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">Es un pasaje, no una entrada: no pasa en la puerta, no ocupa lugar en la fiesta y no suma para los premios.</p>}
-        {!bus && <Choice name={`tt-kind-${type.id}`} label="Tipo" value={f.kind} onChange={(kind) => d.set({ kind })}
+        {extra && <Choice name={`tt-extra-${type.id}`} label="Dónde se controla" value={f.extraKind ?? 'retiro'} onChange={(extraKind) => { if (nothingSold) d.set({ extraKind }); }}
+          options={EXTRA_KINDS.map((k) => ({ value: k, label: EXTRA_TEXT[k].label }))} hint={nothingSold ? 'No es una entrada: no pasa en la puerta, no ocupa lugar en la fiesta y no suma para los premios.' : 'Ya tiene ventas: no se puede cambiar.'} />}
+        {!extra && <Choice name={`tt-kind-${type.id}`} label="Tipo" value={f.kind} onChange={(kind) => d.set({ kind })}
           options={[...(f.kind === 'barra' ? [{ value: 'barra' as TicketKind, label: 'Con saldo', detail: 'Tipo viejo' }] : []), ...KINDS.map((k) => ({ value: k.value, label: k.label, detail: k.hint }))]} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {groupKind && people}
@@ -121,15 +123,15 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
             <Stepper id={`tt-max-${type.id}`} label="máximo por compra" min={1} max={100} value={f.maxPerOrder} onChange={(maxPerOrder) => d.set({ maxPerOrder })} />
           </Field>
         </div>
-        <ToggleRow label="Se vende" detail={f.sellable ? 'Aparece para comprar y en los links de venta.' : 'Solo se regala desde Beneficios.'} checked={f.sellable} onChange={(sellable) => d.set({ sellable })} />
+        <ToggleRow label={extra ? 'Se vende suelto' : 'Se vende'} detail={extra ? (f.sellable ? (batches.some((b) => b.free) ? 'Es gratis: cualquiera se puede llevar uno sin pagar ni comprar entrada.' : 'Cualquiera lo puede sumar a su compra.') : 'Solo viene con las entradas que lo llevan.') : f.sellable ? 'Aparece para comprar y en los links de venta.' : 'Solo se regala desde Beneficios.'} checked={f.sellable} onChange={(sellable) => d.set({ sellable })} />
 
         <Advanced summary={advSummary} open={f.allowDeposit || f.commissionPct != null}>
-          {!groupKind && people}
-          {(!bus || nothingSold) && <Choice name={`tt-sector-${type.id}`} label="Sector" value={f.sector} onChange={(sector) => d.set({ sector })}
-            hint={bus ? 'Con ventas hechas ya no se puede cambiar.' : 'Cuenta para el tope de lugares de ese sector y la web la muestra en esa sección.'}
-            options={[{ value: 'comun', label: 'Sala común' }, { value: 'vip', label: 'VIP' }, ...(nothingSold ? [{ value: 'bus' as const, label: 'Bus' }] : [])]} />}
-          {!bus && <ToggleRow label="Sello VIP en la puerta" detail="Al escanear su QR, la puerta muestra el sello VIP para dejarlo pasar al sector." checked={f.vip} onChange={(vip) => d.set({ vip })} />}
-          <ToggleRow label="Un QR para todo el grupo" detail={bus ? 'Varios pasajes juntos van en un solo QR.' : 'Una compra de varias personas entra con un solo QR.'} checked={f.groupPass} onChange={(groupPass) => d.set({ groupPass })} />
+          {!groupKind && !extra && people}
+          {!extra && <Choice name={`tt-sector-${type.id}`} label="Sector" value={f.sector} onChange={(sector) => d.set({ sector })}
+            hint={'Cuenta para el tope de lugares de ese sector y la web la muestra en esa sección.'}
+            options={[{ value: 'comun', label: 'Sala común' }, { value: 'vip', label: 'VIP' }]} />}
+          {!extra && <ToggleRow label="Sello VIP en la puerta" detail="Al escanear su QR, la puerta muestra el sello VIP para dejarlo pasar al sector." checked={f.vip} onChange={(vip) => d.set({ vip })} />}
+          <ToggleRow label="Un QR para todo el grupo" detail={extra ? 'Varios juntos van en un solo QR.' : 'Una compra de varias personas entra con un solo QR.'} checked={f.groupPass} onChange={(groupPass) => d.set({ groupPass })} />
           {(f.kind === 'mesa' || f.kind === 'vip') && (
             <Choice name={`tt-pay-${type.id}`} label="Forma de pago" value={f.allowDeposit ? 'sena' : 'completo'} onChange={(v) => d.set({ allowDeposit: v === 'sena' })}
               options={[
@@ -139,7 +141,7 @@ export function TypeSheet({ type, batches, onDone }: { type: TicketType; batches
               hint={!f.allowDeposit && type.allowDeposit ? 'Los links con seña que ya mandaron dejan de servir: el comprador tiene que pedir uno nuevo.' : undefined} />
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            {!bus && <><Field label="Consumo por defecto" hint="Lo usan las tandas que no tienen uno propio."><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} /></Field>
+            {!extra && <><Field label="Consumo por defecto" hint="Lo usan las tandas que no tienen uno propio."><MoneyInput id={`tt-credit-${type.id}`} className="input num" value={f.barCredit} onChange={(e) => d.set({ barCredit: Number(e.target.value) })} /></Field>
             <Field label="Comisión de la pública (%)" hint="Mesas y vouchers: 10. Vacío: cuenta solo para objetivos.">
               <input id={`tt-pct-${type.id}`} className="input num" inputMode="decimal" type="number" min={0} max={100} step={0.5} value={f.commissionPct ?? ''} onChange={(e) => d.set({ commissionPct: e.target.value === '' ? null : Number(e.target.value) })} />
             </Field></>}

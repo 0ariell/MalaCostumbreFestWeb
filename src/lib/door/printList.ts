@@ -1,4 +1,4 @@
-import type { DoorEntry } from './offline';
+import { PLACE_TEXT, type DoorEntry, type Place } from './offline';
 
 /**
  * Plan B en papel (plan 13 · fase C): la lista bajada en el celular, ordenada por nombre,
@@ -8,8 +8,8 @@ import type { DoorEntry } from './offline';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const byName = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 
-export function printableHtml(opts: { title: string; savedAt: number; entries: DoorEntry[]; bus?: boolean }): string {
-  const unit = opts.bus ? 'pasajes' : 'entradas';
+export function printableHtml(opts: { title: string; savedAt: number; entries: DoorEntry[]; place?: Place }): string {
+  const p = PLACE_TEXT[opts.place ?? 'puerta'];
   const entries = opts.entries.filter((e) => e.status !== 'anulada' && !e.blocked).sort((a, b) => byName(a.holderName, b.holderName));
   const when = new Date(opts.savedAt || Date.now()).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
   const row = (cells: string[], done: boolean) => `<tr${done ? ' class="d"' : ''}><td class="c">${done ? '✓' : ''}</td>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
@@ -23,8 +23,8 @@ export function printableHtml(opts: { title: string; savedAt: number; entries: D
     thead{display:table-header-group}
   </style></head><body>
   <h1>${esc(opts.title)}</h1>
-  <p>Lista bajada el ${esc(when)} · ${entries.length} ${unit}. Tachá a mano al ${opts.bus ? 'subir' : 'dar ingreso'}. Contiene DNI: romper al terminar.</p>
-  <h2>${opts.bus ? 'Pasajes del bus' : 'Entradas'}</h2>
+  <p>Lista bajada el ${esc(when)} · ${entries.length} ${p.unit}. Tachá a mano al ${p.verb}. Contiene DNI: romper al terminar.</p>
+  <h2>${p.title}</h2>
   <table><thead><tr><th></th><th>Nombre</th><th>DNI</th><th>Tipo</th></tr></thead><tbody>
   ${entries.map((e) => row([e.holderName, e.holderDni, e.typeName], e.status === 'usada')).join('')}
   </tbody></table>

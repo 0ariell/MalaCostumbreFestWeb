@@ -47,6 +47,11 @@ export interface EventInfo {
 
 export type TicketKind = 'general' | 'barra' | 'vip' | 'mesa';
 
+/** Clase de adicional: bus (al subir), estacionamiento (al entrar con el auto) o retiro (al entregarlo). */
+export type ExtraKind = 'bus' | 'estacionamiento' | 'retiro';
+/** "Elegí tu prenda": una elección obligatoria de una entrada, entre adicionales de la misma fecha. */
+export interface ChoiceRule { id: string; title: string; pick: number; per: 'entrada' | 'persona'; included: boolean; options: ID[] }
+
 export interface TicketType {
   id: ID;
   eventId: ID;
@@ -60,8 +65,12 @@ export interface TicketType {
   maxPerOrder: number;
   sortOrder: number;
   /** Plan 14: sector con tope propio (sala común 300 / VIP 100). */
-  /** 'bus' (decisión 022): pasaje, no entrada. No ocupa aforo, no suma premios y no pasa la puerta. */
-  sector?: 'comun' | 'vip' | 'bus';
+  /** 'extra' (decisión 023): adicional, no entrada. No ocupa aforo, no suma premios y no pasa la puerta. */
+  sector?: 'comun' | 'vip' | 'extra';
+  /** Solo adicionales: dónde se controla su QR. */
+  extraKind?: ExtraKind | null;
+  /** Solo entradas: lo que hay que elegir sí o sí al comprarla. */
+  choices?: ChoiceRule[];
   /** Da acceso al VIP (la puerta lo muestra). */
   vip?: boolean;
   /** false = oculto (no se vende ni se muestra). */

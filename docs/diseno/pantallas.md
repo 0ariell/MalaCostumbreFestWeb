@@ -52,7 +52,7 @@ estados, movimiento, breakpoints y muestras de componentes.
 - **Filtro** con contadores (Todas · En venta · Agotadas · Ocultas · Por fuera), solo con más de 5 entradas.
 - **Una tarjeta por entrada, sin acordeón:** nombre, chip de estado real (`typeState` en `batches.ts`: En venta,
   Próxima, Agotada, Reservada, Cerrada, Oculta, Vendida por fuera, Sin precio), chips de tipo (Sector VIP, Voucher,
-  Gratis, Solo se regala), interruptor Visible y "⋯" (Editar entrada, Agregar tanda, vendida por fuera, Archivar).
+  Gratis, Solo se regala; en un adicional: Bus, Estacionamiento, Para retirar, Solo con una entrada), interruptor Visible y "⋯" (Editar entrada, Adicionales que lleva, Agregar tanda, vendida por fuera, Archivar).
 - **Tandas como filas** siempre visibles: nombre y estado, precio grande (22 px, ancho 110 %), "vendidas/cupo" con barra
   fina también en el celular y una flecha que abre la hoja. La tanda en venta lleva un fondo cromo al 9 %, sin borde de
   color.
@@ -64,7 +64,10 @@ estados, movimiento, breakpoints y muestras de componentes.
   un único desplegable "Avanzado" (se abre solo si ya tiene algo cargado). Un solo Guardar, pegado abajo. Cerrar con
   cambios pregunta "¿Descartar los cambios?" en el mismo pie, sin otra ventana encima.
 - **Nueva entrada con modelos:** Entrada general con tandas (3 tandas sugeridas, precios que suben), Mesa, Voucher VIP,
-  QR gratis y Otra; después un formulario con la tabla de tandas y un solo "Crear".
+  QR gratis, Adicional (qué es, nombre, talles, precio, stock, si se vende suelto) y Otra; después un formulario con la tabla de tandas y un solo "Crear".
+- **Adicionales que lleva** (hoja): una caja por elección con lo que lee el comprador, entre qué elige (con precio y stock),
+  si va incluido o se cobra aparte, cuántos y por compra o persona; abajo, la regla en una frase y para cuántas entradas
+  alcanza el stock. La tarjeta de la entrada muestra esa frase; la del adicional, con qué entradas viene.
 - **Palabras:** "entrada" y "tanda" (nunca "ítem"); el acceso VIP se llama "Sello VIP en la puerta"; "Cargo de
   servicio".
 - **Movimiento:** menús 180 ms y editor 200 ms con `--ease-out`, toques a 0,98; todo se apaga con "reducir movimiento".

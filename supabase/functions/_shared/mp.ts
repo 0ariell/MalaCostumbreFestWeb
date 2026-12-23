@@ -9,7 +9,8 @@ export interface OrderForPreference {
   reservedUntil: string;
   buyerEmail: string;
   buyerName: string;
-  lines: { title: string; quantity: number }[];
+  /** `extra`: adicional (bus, vaso…), no cuenta como entrada. */
+  lines: { title: string; quantity: number; extra?: boolean }[];
 }
 
 /**
@@ -17,12 +18,13 @@ export interface OrderForPreference {
  * incluye cargos y cupón), así lo que cobra MP es exactamente lo que dice la base.
  */
 export function buildPreference(o: OrderForPreference, siteUrl: string, webhookUrl: string) {
-  const units = o.lines.reduce((a, l) => a + l.quantity, 0);
+  const units = o.lines.reduce((a, l) => a + (l.extra ? 0 : l.quantity), 0), extras = o.lines.some((l) => l.extra);
+  const what = [units ? `${units} ${units === 1 ? 'entrada' : 'entradas'}` : '', extras ? 'adicionales' : ''].filter(Boolean).join(' y ');
   const back = (estado: string) => `${siteUrl}/checkout?orden=${o.id}&estado=${estado}`;
   return {
     items: [{
       id: o.id,
-      title: `Mala Costumbre · ${units} ${units === 1 ? 'entrada' : 'entradas'}`,
+      title: `Mala Costumbre · ${what}`,
       description: o.lines.map((l) => `${l.quantity} × ${l.title}`).join(', ').slice(0, 250),
       quantity: 1,
       unit_price: o.total,
@@ -110,3 +112,10 @@ export function webhookEventKey(body: { id?: unknown; action?: unknown } | null 
   if (ok(id)) return `n:${id}:${ok(body?.action) ? body.action : ''}:${ok(dataId) ? dataId : ''}`;
   return requestId && /^[\w-]{1,100}$/.test(requestId) ? `r:${requestId}` : null;
 }
+
+export interface CheckoutItem { ticketTypeId: string; quantity: number; choices?: { rule: string; ticketTypeId: string; quantity: number }[] }
+/** Pedido de la web -> pedido a la base. Lo elegido con cada entrada (decisión 023) lo revisa la base: regla, cantidad y precio. */
+export const orderItems = (items: CheckoutItem[]) => items.slice(0, 20).map((i) => ({
+  ticket_type_id: i.ticketTypeId, quantity: i.quantity,
+  ...(Array.isArray(i.choices) ? { choices: i.choices.slice(0, 100).map((c) => ({ rule: String(c?.rule ?? ''), ticket_type_id: String(c?.ticketTypeId ?? ''), quantity: Number(c?.quantity) })) } : {}),
+}));

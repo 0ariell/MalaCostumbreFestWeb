@@ -1,15 +1,18 @@
 import { withBoundary } from '@/lib/monitoring';
 import { useEventOffer } from '@/lib/data/supabase/eventOffer';
 import { eventEnded } from '@/config/supabase';
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { Fragment, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { flyerDate } from './NightPicker';
-import { activeBatch, purchaseLimit, isBus, isSellable, unitFee, unitPrice } from '@/lib/domain/batches';
+import { activeBatch, available, purchaseLimit, isSellable, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
+import { choiceLimit, isExtra } from '@/lib/domain/extras';
+import { choiceLines, choiceTotal, toOrderItems, type Picks } from '@/lib/domain/choices';
+import { AddExtras, ChoiceSections, choiceId, extrasUse } from './Extras';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
 import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
-import { clearCart, clearRef, getCart, rememberPendingOrder, getRef, importCheckoutLink, type Cart } from '@/lib/data/cart';
+import { clearCart, clearRef, getCart, getPicks, rememberPendingOrder, getRef, importCheckoutLink, setCart, setPicks, type Cart } from '@/lib/data/cart';
 import { Field } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { usePublicIdentity } from './publicIdentity';
@@ -19,7 +22,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { salesLinks, type SalesLinkPreview } from '@/lib/data/supabase/salesLinks';
 import { isResumable, PendingPurchase } from './PendingPurchase';
 import { usePromoterPublic } from './usePromoterPublic';
-import { markBusOnly, Perforation, PaymentResult } from './CheckoutResult';
+import { markExtrasOnly, Perforation, PaymentResult } from './CheckoutResult';
 
 /**
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
@@ -64,6 +67,8 @@ function CheckoutForm() {
   const [picked, setMethod] = useState<'mp' | 'transferencia' | null>(null);
   // Al pasar de transferencia a tarjeta se ofrece una vez más la transferencia (un toque de más, honesto: nada se traba).
   const [cardAsk, setCardAsk] = useState(false);
+  const [picks, setPicksState] = useState<Picks>({});
+  const [tried, setTried] = useState(false);
   const [vibe, setVibe] = useState<Vibe | null>(null);
   const [lockedRef, setLockedRef] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
@@ -90,7 +95,7 @@ function CheckoutForm() {
   }, []);
 
   // Si vino por el link de una pública, su código queda puesto y no se cambia (plan 14 · §4.1).
-  useEffect(() => { const shared = importCheckoutLink(); setLinkError(shared.error ?? ''); const ref = getRef(); setCartState(getCart()); setLockedRef(!!ref); setF((x) => ({ ...x, code: (ref ?? '').toUpperCase() })); }, []);
+  useEffect(() => { const shared = importCheckoutLink(); setLinkError(shared.error ?? ''); const ref = getRef(); setCartState(getCart()); setPicksState(getPicks()); setLockedRef(!!ref); setF((x) => ({ ...x, code: (ref ?? '').toUpperCase() })); }, []);
   useEffect(() => {
     if (user) setF((x) => ({ ...x, name: x.name || user.name, dni: x.dni || user.dni, email: x.email || user.email }));
   }, [user]);
@@ -103,8 +108,14 @@ function CheckoutForm() {
     const b = local && current ? { ...local, price: current.price, serviceFee: current.fee } : local;
     return t && b ? { t, b, q } : null;
   }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db, reservation, offer]);
-  const fullTotal = items.reduce((a, i) => a + (unitPrice(i.b) + unitFee(i.b)) * i.q, 0);
-  const subtotal = items.reduce((a, i) => a + unitPrice(i.b) * i.q, 0);
+  // Lo que se elige con cada entrada (decisión 023): se suma al total solo si se paga aparte.
+  const choices = useMemo(() => choiceLines(db, items, picks), [db, items, picks]);
+  const chosen = choiceTotal(choices);
+  const missing = choices.find((l) => l.missing > 0);
+  const choose = (p: Picks) => { setPicksState(p); setPicks(p); setError(''); };
+  const fees = items.reduce((a, i) => a + unitFee(i.b) * i.q, chosen.fees);
+  const subtotal = items.reduce((a, i) => a + unitPrice(i.b) * i.q, chosen.price);
+  const fullTotal = subtotal + fees;
   // El cupón se consulta al servidor (misma cuenta que al pagar) para mostrar el total real antes de pagar.
   const [couponInfo, setCouponInfo] = useState<{ code: string; ok: boolean; discount: number; unknown?: boolean } | null>(null);
   useEffect(() => {
@@ -120,8 +131,7 @@ function CheckoutForm() {
   const couponOk = couponInfo?.code === f.coupon.trim() && couponInfo.ok ? couponInfo : null;
   const discount = couponOk?.discount ?? 0;
   const total = reservation?.payNow ?? Math.max(fullTotal - discount, 0);
-  const fees = items.reduce((a, i) => a + unitFee(i.b) * i.q, 0);
-  const allFree = items.length > 0 && items.every((i) => i.b.free);
+  const allFree = items.length > 0 && items.every((i) => i.b.free) && fullTotal === 0;
   const transferOn = !!db.settings.transferAlias;
   const method: 'mp' | 'transferencia' = transferOn ? picked ?? 'transferencia' : 'mp';
   const { name: promoterName, invalid: invalidPromoter } = usePromoterPublic(f.code);
@@ -135,14 +145,22 @@ function CheckoutForm() {
   const count = items.reduce((a, i) => a + i.q, 0);
   // Volvió de Mercado Pago sin pagar: su compra anterior sigue reservando lugar y cupón hasta que venza.
   const pendingMine = user ? db.orders.filter((o) => o.buyerId === user.id && isResumable(o)) : [];
-  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= (offer?.get(id)?.maxUnits ?? purchaseLimit(i.t, i.b, roles.includes('owner')))));
+  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(offer?.get(id)?.maxUnits ?? purchaseLimit(i.t, i.b, roles.includes('owner')), choiceLimit(db, i.t))));
   // Igual que el servidor: en pausa o borrador el equipo puede probar la compra; un evento finalizado no vende a nadie.
   const saleClosed = (!!db.event.id && eventEnded(db.event.date, Date.now(), db.event.endsAt)) || db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
   const groupOf = (i: (typeof items)[number]) => (i.t.groupPass !== false ? i.q * Math.max(1, i.t.peoplePerUnit) : 1);
-  const anyGroup = items.some((i) => !isBus(i.t) && groupOf(i) > 1);
-  const anyBus = items.some((i) => isBus(i.t));
-  const onlyBus = anyBus && items.every((i) => isBus(i.t));
+  const anyGroup = items.some((i) => !isExtra(i.t) && groupOf(i) > 1);
+  const looseExtras = items.filter((i) => isExtra(i.t)).map((i) => i.t);
+  const onlyExtras = looseExtras.length > 0 && looseExtras.length === items.length;
+  // Todos los adicionales de la compra, sueltos o elegidos: cada uno va con su QR.
+  const allExtras = [...new Map([...looseExtras, ...choices.flatMap((l) => l.options.filter((o) => l.picked[o.t.id]).map((o) => o.t))].map((t) => [t.id, t])).values()];
+  const addable = reservation || saleClosed ? [] : sellableTypes(db).filter(isExtra).flatMap((t) => {
+    const b = activeBatch(db, t.id);
+    const chosen = choices.reduce((a, l) => a + (l.picked[t.id] ?? 0), 0);
+    return b ? [{ t, b, q: cart[t.id] ?? 0, left: available(b) - chosen, max: offer?.get(t.id)?.maxUnits ?? purchaseLimit(t, b, roles.includes('owner')) }] : [];
+  });
+  function changeExtra(id: string, q: number) { const next = { ...cart, [id]: q }; setCartState(next); setCart(next); setError(''); }
 
   const issues: Record<Key, string> = { name: nameIssue(f.name), dni: dniIssue(f.dni), email: emailIssue(f.email) };
   const err = (k: Key) => (touched[k] ? issues[k] : '');
@@ -152,13 +170,15 @@ function CheckoutForm() {
     if (busy || linkError || unavailable || saleClosed || codeBlocked) return;
     setError('');
     setTouched({ name: true, dni: true, email: true });
+    setTried(true);
+    if (missing) { const el = document.getElementById(choiceId(missing)); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const bad = (Object.keys(issues) as Key[]).find((k) => issues[k]);
     if (bad) return document.getElementById(`co-${bad}`)?.focus();
     if (!f.terms) { document.getElementById('co-terms')?.focus(); return setError('Para seguir, aceptá los términos y la política de privacidad.'); }
     setBusy(true);
     let res: Awaited<ReturnType<typeof api.startCheckout>>;
     try { res = await api.startCheckout({
-      items: items.map((i) => ({ ticketTypeId: i.t.id, quantity: i.q })),
+      items: toOrderItems(items, choices),
       buyer: { name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim() },
       promoterCode: f.code.trim() || undefined,
       couponCode: f.coupon.trim() || undefined,
@@ -180,7 +200,7 @@ function CheckoutForm() {
       return;
     }
     const r = res.value;
-    if (onlyBus) markBusOnly(r.orderId);
+    if (onlyExtras) markExtrasOnly(r.orderId, looseExtras);
     if (r.initPoint) { rememberPendingOrder(r.orderId); location.href = r.initPoint; return; }   // Mercado Pago
     clearCart();
     location.replace(`/checkout?orden=${r.orderId}&estado=${r.free ? 'gratis' : 'transferencia'}`);
@@ -232,20 +252,34 @@ function CheckoutForm() {
       <Perforation />
       <ul className="px-5 pt-3">
         {items.map((i) => (
-          <li key={i.t.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-            <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
-            <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
-          </li>
+          <Fragment key={i.t.id}>
+            <li className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
+              <span className="min-w-0"><b className="num">{i.q}×</b> {i.b.free ? 'QR gratis' : i.t.name}{groupOf(i) > 1 && <span className="muted">, un QR para {groupOf(i)}</span>}</span>
+              <span className="num shrink-0">{i.b.free ? 'Gratis' : money(unitPrice(i.b) * i.q)}</span>
+            </li>
+            {/* Lo que lleva cada entrada va pegado a ella: así se entiende de dónde sale cada línea. */}
+            {choices.filter((l) => l.type.id === i.t.id).map((l) => (
+              <Fragment key={l.rule.id}>
+                {l.options.filter((o) => l.picked[o.t.id]).map((o) => (
+                  <li key={o.t.id} className="muted flex items-baseline justify-between gap-3 py-1.5 pl-4 text-[15px]">
+                    <span className="min-w-0"><b className="num">{l.picked[o.t.id]}×</b> {o.t.name}</span>
+                    <span className="num shrink-0">{l.rule.included ? 'Incluido' : money((o.b ? unitPrice(o.b) : 0) * l.picked[o.t.id]!)}</span>
+                  </li>
+                ))}
+                {l.missing > 0 && <li className="py-1.5 pl-4 text-[15px] font-semibold">Te falta elegir{l.need > 1 ? ` ${l.missing}` : ''}: {l.rule.title}</li>}
+              </Fragment>
+            ))}
+          </Fragment>
         ))}
         {fees > 0 && <li className="muted flex justify-between py-1.5 text-[15px]"><span>Cargo de servicio</span><span className="num">{money(fees)}</span></li>}
         {discount > 0 && <li className="flex justify-between py-1.5 text-[15px] font-semibold"><span>Cupón {couponOk!.code}</span><span className="num">−{money(discount)}</span></li>}
       </ul>
       {reservation && reservation.balance>0 && <div className="mx-5 mt-3 rounded-xl bg-black/5 p-3 text-[14px]"><p>Valor completo: <b>{money(reservation.total)}</b></p><p>Saldo después de esta seña: <b>{money(reservation.balance)}</b></p><p className="mt-2">El QR se habilita al confirmar la seña. La mesa queda reservada hasta las {db.settings.depositDueTime ?? '04:00'}; si el saldo no se acredita, la reserva se cancela y la seña no se reintegra, salvo cuando la ley establezca lo contrario. El consumo se habilita al completar el pago.</p></div>}
       <div className="mx-5 mt-2 flex items-baseline justify-between border-t border-black/10 pt-3 pb-5">
-        <span className="text-[15px] font-semibold">{reservation?.balance ? 'Seña a pagar ahora' : 'Total'}</span>
+        <span className="text-[15px] font-semibold">{reservation?.balance ? 'Seña a pagar ahora' : missing && !missing.rule.included ? 'Total hasta ahora' : 'Total'}</span>
         <span className="num text-[30px] leading-none font-extrabold [font-stretch:108%]">{allFree ? 'Gratis' : money(total)}</span>
       </div>
-      {anyBus && <p className="mx-5 mb-4 rounded-xl bg-black/5 p-3 text-[14px]">{onlyBus ? <><b>Llevás solo el bus: no incluye la entrada.</b> Si todavía no tenés la tuya, sumala antes de pagar.</> : 'El bus va con su propio QR: lo mostrás al subir. En la puerta mostrás el de tu entrada.'}</p>}
+      {allExtras.length > 0 && <p className="mx-5 mb-4 rounded-xl bg-black/5 p-3 text-[14px]">{onlyExtras ? <><b>Esta compra no incluye la entrada a la fiesta.</b> Si todavía no tenés la tuya, <a href="/#entradas" className="underline underline-offset-4">sumala antes de pagar</a>.</> : `${extrasUse(allExtras)} En la puerta mostrás el de tu entrada.`}</p>}
       {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
       {f.coupon.trim() && !reservation && <p className="muted px-5 pb-4 text-[13px]">{couponOk ? `Cupón ${couponOk.code}: −${money(couponOk.discount)} ya descontados del total.` : couponInfo?.code === f.coupon.trim() ? (couponInfo.unknown ? 'No pudimos revisar el cupón ahora: se valida al pagar.' : 'Ese cupón no es válido o ya se usó: se va a rechazar al pagar.') : 'Revisando el cupón…'}</p>}
     </Plate>
@@ -265,6 +299,8 @@ function CheckoutForm() {
           {/* Varias fechas: que nadie compre la noche equivocada. */}
           <p className="flyer mt-2 text-[24px] text-chrome">Para el {flyerDate(db.event.date)} · {db.event.venue}</p>
           <div className="mt-6 lg:hidden">{stub}</div>
+          <ChoiceSections lines={choices} picks={picks} onChange={choose} tried={tried} />
+          <AddExtras rows={addable} onChange={changeExtra} />
 
           {!user ? (
             <section className="mt-8">
@@ -280,7 +316,7 @@ function CheckoutForm() {
               <section className="flex flex-col gap-5" aria-labelledby="co-datos">
                 <div>
                   <h2 id="co-datos" className="flyer text-[26px]">Tus datos</h2>
-                  <p className="mt-1 text-[15px] text-muted">{onlyBus ? 'El pasaje sale a tu nombre y al subir se controla con tu DNI.' : 'La entrada sale a tu nombre y en la puerta se controla con tu DNI.'}</p>
+                  <p className="mt-1 text-[15px] text-muted">{onlyExtras ? 'Sale a tu nombre: al usarlo se controla con tu DNI.' : 'La entrada sale a tu nombre y en la puerta se controla con tu DNI.'}</p>
                 </div>
                 <Field label="Nombre y apellido" hint="Como figura en tu DNI." error={err('name')} errorId="co-name-err">
                   <input id="co-name" className="input" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onBlur={() => setTouched({ ...touched, name: true })} aria-invalid={err('name') ? true : undefined} aria-describedby={err('name') ? 'co-name-err' : undefined} />
@@ -343,7 +379,7 @@ function CheckoutForm() {
                 {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
                 {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
                 <Pill type="submit" disabled={codeBlocked} loading={busy} className="w-full">
-                  {allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
+                  {missing ? 'Elegí lo que te falta' : allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
                 </Pill>
                 {allFree && <p className="text-center text-[14px] text-muted">Uno por persona. Va a tu cuenta con su QR.</p>}
               </div>

@@ -1,9 +1,11 @@
+import { EXTRA_KINDS, EXTRA_TEXT } from '@/lib/domain/extraText';
+import { PLACE_TEXT } from '@/lib/door/offline';
 import { useState } from 'react';
 import { api } from '@/lib/data';
 import { select } from '@/lib/data/client';
-import type { TicketKind, TicketType } from '@/lib/domain/types';
+import type { ExtraKind, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
-import { Choice, Field, Modal, Stepper } from '@/components/ui/primitives';
+import { Choice, Field, Modal, Stepper, ToggleRow } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { report } from '@/components/ui/toast';
@@ -17,30 +19,30 @@ export const KINDS: { value: TicketKind; label: string; hint: string }[] = [
   { value: 'mesa', label: 'Mesa', hint: 'Única, con su nombre; entra un grupo.' },
 ];
 export const HHMM = /^[0-2]\d:[0-5]\d$/;
-export type Preset = 'general' | 'mesa' | 'voucher' | 'gratis' | 'bus' | 'otra';
-export const PRESETS: { id: Preset; label: string; detail: string; icon: 'ticket' | 'users' | 'star' | 'gift' | 'swap' | 'plus' }[] = [
+export type Preset = 'general' | 'mesa' | 'voucher' | 'gratis' | 'adicional' | 'otra';
+export const PRESETS: { id: Preset; label: string; detail: string; icon: 'ticket' | 'users' | 'star' | 'gift' | 'edit' | 'plus' }[] = [
   { id: 'general', label: 'Entrada general con tandas', detail: 'El precio sube a medida que se vende.', icon: 'ticket' },
   { id: 'mesa', label: 'Mesa', detail: 'Única, con su nombre, para un grupo.', icon: 'users' },
   { id: 'voucher', label: 'Voucher VIP', detail: 'Para un grupo, con consumo en la barra.', icon: 'star' },
   { id: 'gratis', label: 'QR gratis', detail: 'Sin cobro, con hora límite, 1 por persona.', icon: 'gift' },
-  { id: 'bus', label: 'Bus', detail: 'Solo el viaje: no hace entrar ni ocupa lugar en la fiesta.', icon: 'swap' },
-  { id: 'otra', label: 'Otra', detail: 'Elegís todo vos.', icon: 'plus' },
+  { id: 'adicional', label: 'Adicional', detail: 'Vaso, remera, bus, estacionamiento: no es una entrada.', icon: 'plus' },
+  { id: 'otra', label: 'Otra', detail: 'Elegís todo vos.', icon: 'edit' },
 ];
 export interface Row { key: number; name: string; price: number; quota: number }
 export const rowsFor = (p: Preset): Row[] => p === 'general'
   ? [{ key: 1, name: 'Tanda 1', price: 10000, quota: 100 }, { key: 2, name: 'Tanda 2', price: 12000, quota: 100 }, { key: 3, name: 'Tanda 3', price: 15000, quota: 100 }]
-  : p === 'voucher' ? [{ key: 1, name: 'Tanda 1', price: 100000, quota: 5 }] : p === 'bus' ? [{ key: 1, name: 'Bus', price: 0, quota: 40 }] : [{ key: 1, name: 'Tanda 1', price: 0, quota: 100 }];
+  : p === 'voucher' ? [{ key: 1, name: 'Tanda 1', price: 100000, quota: 5 }] : [{ key: 1, name: 'Tanda 1', price: 0, quota: 100 }];
 type Sector = NonNullable<TicketType['sector']>;
-export const START = {
+export const START: Record<Exclude<Preset, 'adicional'>, { name: string; kind: TicketKind; people: number; max: number; credit: number; sector: Sector; vip: boolean }> = {
   general: { name: 'General', kind: 'general' as TicketKind, people: 1, max: 10, credit: 0, sector: 'comun' as Sector, vip: false },
   mesa: { name: '', kind: 'mesa' as TicketKind, people: 6, max: 1, credit: 0, sector: 'vip' as Sector, vip: true },
   voucher: { name: 'Voucher VIP', kind: 'vip' as TicketKind, people: 5, max: 2, credit: 0, sector: 'vip' as Sector, vip: true },
   gratis: { name: 'QR gratis', kind: 'general' as TicketKind, people: 1, max: 1, credit: 0, sector: 'comun' as Sector, vip: false },
-  bus: { name: 'Bus ida y vuelta', kind: 'general' as TicketKind, people: 1, max: 10, credit: 0, sector: 'bus' as Sector, vip: false },
   otra: { name: '', kind: 'general' as TicketKind, people: 1, max: 10, credit: 0, sector: 'comun' as Sector, vip: false },
 };
-export function NewEntrySheet({ onDone }: { onDone: () => void }) {
-  const [preset, setPreset] = useState<Preset | null>(null);
+/** `extra`: abre directo en el alta de un adicional (desde "Adicionales que lleva"). */
+export function NewEntrySheet({ onDone, extra = false }: { onDone: () => void; extra?: boolean }) {
+  const [preset, setPreset] = useState<Preset | null>(extra ? 'adicional' : null);
   const [f, setF] = useState({ ...START.general, entryUntil: '02:30', freeQuota: 100, tablePrice: 0, tableQty: 1 });
   const [rows, setRows] = useState<Row[]>(rowsFor('general'));
   const [busy, setBusy] = useState(false);
@@ -48,6 +50,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
   const touched = preset !== null;
   function pick(p: Preset) {
     setPreset(p);
+    if (p === 'adicional') return;
     setF({ ...START[p], entryUntil: '02:30', freeQuota: 100, tablePrice: 0, tableQty: 1 });
     setRows(rowsFor(p));
   }
@@ -63,7 +66,6 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
   }
   const isTable = f.kind === 'mesa';
   const isFree = preset === 'gratis';
-  const isBusType = preset === 'bus';
   async function create(e: Submit) {
     e.preventDefault();
     const name = f.name.trim();
@@ -80,7 +82,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
     setBusy(true);
     const [first, ...rest] = list;
     const res = await api.createTicketType(
-      { name, kind: f.kind, description: '', peoplePerUnit: f.people, barCredit: f.credit, maxPerOrder: f.max, ...(isBusType ? { sector: 'bus' as const } : {}) },
+      { name, kind: f.kind, description: '', peoplePerUnit: f.people, barCredit: f.credit, maxPerOrder: f.max },
       { name: first!.name, description: '', price: first!.price, quota: first!.quota, serviceFee: 0, free: first!.free, ...(first!.free ? { maxPerDni: 1 } : {}) },
     );
     if (!report(res, '')) { setBusy(false); return; }
@@ -93,7 +95,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
         if (!rr.ok) problems.push(`${r.name}: ${rr.error}`);
       }
       const extras: Partial<TicketType> = {};
-      if (f.sector !== 'comun' && !isBusType) extras.sector = f.sector;
+      if (f.sector !== 'comun') extras.sector = f.sector;
       if (f.vip) extras.vip = true;
       if (Object.keys(extras).length) { const r = await api.updateTicketType(created.id, extras); if (!r.ok) problems.push(r.error); }
       if (isFree && f.entryUntil) {
@@ -128,7 +130,7 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
             ))}
           </ul>
         </div>
-      ) : (
+      ) : preset === 'adicional' ? <NewExtraForm onDone={onDone} onBack={extra ? undefined : () => setPreset(null)} /> : (
         <form className="flex flex-col gap-5" onSubmit={(e) => void create(e)}>
           {preset === 'otra' && <Choice name="nt-kind" label="Tipo" value={f.kind} onChange={(kind) => setF({ ...f, kind, people: kind === 'mesa' ? 6 : f.people, max: kind === 'mesa' ? 1 : f.max })}
             options={KINDS.map((k) => ({ value: k.value, label: k.label, detail: k.hint }))} />}
@@ -154,10 +156,10 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
             <div className="grid gap-4 sm:grid-cols-2">
               {(f.kind !== 'general' || preset === 'voucher') && <Field label="Personas por unidad"><Stepper id="nt-people" label="personas por unidad" min={1} max={100} value={f.people} onChange={(people) => setF({ ...f, people })} /></Field>}
               <Field label="Máximo por compra"><Stepper id="nt-max" label="máximo por compra" min={1} max={100} value={f.max} onChange={(max) => setF({ ...f, max })} /></Field>
-              {!isBusType && <Field label="Consumo incluido" hint="Por unidad. Cada tanda puede cambiarlo después."><MoneyInput id="nt-credit" className="input num" value={f.credit} onChange={(e) => setF({ ...f, credit: Number(e.target.value) })} /></Field>}
+              <Field label="Consumo incluido" hint="Por unidad. Cada tanda puede cambiarlo después."><MoneyInput id="nt-credit" className="input num" value={f.credit} onChange={(e) => setF({ ...f, credit: Number(e.target.value) })} /></Field>
             </div>
             <fieldset className="flex min-w-0 flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium text-ink/90">{rows.length > 1 ? 'Tandas, en el orden en que se venden' : isBusType ? 'Precio y asientos' : 'Precio y cupo'}</legend>
+              <legend className="mb-1 text-sm font-medium text-ink/90">{rows.length > 1 ? 'Tandas, en el orden en que se venden' : 'Precio y cupo'}</legend>
               <ol className="tt-new-rows">
                 {rows.map((r, i) => (
                   <li key={r.key}>
@@ -176,7 +178,6 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
             </fieldset>
           </>}
 
-          {isBusType && <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">El cupo son los asientos del bus. Su QR no pasa en la puerta: se controla al subir, desde Puerta → menú → Controlar el bus. No suma para los premios de las públicas.</p>}
           {(isTable || preset === 'voucher') && <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">Va al sector VIP con sello VIP en la puerta. Se cambia después en Editar entrada → Avanzado.</p>}
 
           <div className="tt-sheet-footer">
@@ -196,5 +197,42 @@ export function NewEntrySheet({ onDone }: { onDone: () => void }) {
         </form>
       )}
     </Modal>
+  );
+}
+
+/** Alta de un adicional: qué es, cuánto sale y, si viene en talles o colores, uno por cada uno. */
+function NewExtraForm({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
+  const [x, setX] = useState({ kind: 'retiro' as ExtraKind, name: '', price: 0, quota: 50, max: 10, sellable: true, description: '', variants: '' });
+  const [busy, setBusy] = useState(false);
+  const variants = x.kind === 'retiro' ? [...new Set(x.variants.split(',').map((v) => v.trim()).filter(Boolean))] : [];
+  const name = x.name.trim();
+  async function create(e: Submit) {
+    e.preventDefault();
+    if (!name) { report({ ok: false, error: 'Ponele un nombre al adicional.' }, ''); return; }
+    if (x.sellable && !(x.price > 0)) { report({ ok: false, error: 'Ponele precio, o apagá “Se vende suelto” si solo viene con una entrada.' }, ''); return; }
+    setBusy(true);
+    // Sin precio solo puede venir incluido: queda gratis y no se vende suelto.
+    const ok = report(await api.createExtra({ ...x, name, variants, free: !(x.price > 0) }), variants.length > 1 ? `${name}: ${variants.length} variantes creadas` : `${name} ya está en Adicionales`);
+    setBusy(false);
+    if (ok) onDone();
+  }
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => void create(e)}>
+      <Choice name="nx-kind" label="¿Qué es?" value={x.kind} onChange={(kind) => setX({ ...x, kind })} options={EXTRA_KINDS.map((k) => ({ value: k, label: EXTRA_TEXT[k].label, detail: EXTRA_TEXT[k].detail }))} />
+      <Field label="Nombre en la web"><input id="nx-name" autoFocus className="input" value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} placeholder={{ retiro: 'Ej. Vaso y abanico', bus: 'Ej. Bus ida y vuelta', estacionamiento: 'Ej. Estacionamiento' }[x.kind]} /></Field>
+      {x.kind === 'retiro' && <Field label="Talles, colores o modelos (opcional)" hint={variants.length > 1 ? `Se crean ${variants.length}: ${variants.map((v) => `${name || '…'} ${v}`).join(', ')}. Cada uno con su stock.` : 'Separados por coma. Ej. S, M, L.'}><input id="nx-variants" className="input" value={x.variants} onChange={(e) => setX({ ...x, variants: e.target.value })} placeholder="S, M, L" /></Field>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Precio" hint={x.sellable ? undefined : 'Vacío: solo puede ir incluido en una entrada.'}><MoneyInput id="nx-price" aria-label="Precio" className="input num" value={x.price || ''} placeholder="5.000" onChange={(e) => setX({ ...x, price: Number(e.target.value) })} /></Field>
+        <Field label={x.kind === 'bus' ? 'Asientos' : x.kind === 'estacionamiento' ? 'Lugares' : variants.length > 1 ? 'Stock de cada uno' : 'Stock'}><Stepper id="nx-quota" label="stock" min={1} value={x.quota} onChange={(quota) => setX({ ...x, quota })} /></Field>
+        <Field label="Máximo por compra"><Stepper id="nx-max" label="máximo por compra" min={1} max={100} value={x.max} onChange={(max) => setX({ ...x, max })} /></Field>
+        <Field label="Descripción en la web (opcional)"><input id="nx-desc" className="input" value={x.description} onChange={(e) => setX({ ...x, description: e.target.value })} placeholder={x.kind === 'bus' ? 'Ej. Sale 22:00 de la plaza' : 'Ej. Se retira en la barra'} /></Field>
+      </div>
+      <ToggleRow label="Se vende suelto" detail={x.sellable ? 'Cualquiera lo puede sumar a su compra.' : 'Solo viene con las entradas que lo llevan.'} checked={x.sellable} onChange={(sellable) => setX({ ...x, sellable })} />
+      <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">Lleva su propio QR: se controla desde Puerta → menú → {PLACE_TEXT[x.kind].control}. No hace entrar a la fiesta ni ocupa lugar. Para que una entrada lo lleve, usá su menú → Adicionales que lleva.</p>
+      <div className="tt-sheet-footer"><div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="ghost" onClick={onBack ?? onDone}>{onBack ? 'Volver' : 'Cancelar'}</Button>
+        <Button type="submit" variant="primary" loading={busy} className="ml-auto min-w-32">Crear</Button>
+      </div></div>
+    </form>
   );
 }

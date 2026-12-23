@@ -1,3 +1,6 @@
+import { EXTRA_TEXT } from './extraText';
+import type { ExtraKind } from './types';
+
 /**
  * Resúmenes de Transacciones y de Escaneos: períodos, series por hora y lectura de lo que arma la base.
  * La base cuenta; acá se ordena para mostrar (huecos en cero, pico, porcentajes).
@@ -115,8 +118,8 @@ export interface DoorRow { name: string; ok: number; rejected: number; reads?: n
 export interface TypeAttendance { name: string; vip: boolean; sold: number; inside: number }
 export interface ScanSummary {
   sold: number; inside: number; qrTotal: number; qrScanned: number; capacity: number | null; byType: TypeAttendance[]; last15: number; entered: number; rejected: number; reads: number;
-  /** Pasajes del bus, aparte de las personas de la fiesta. null: la fecha no tiene. */
-  bus: { sold: number; boarded: number } | null;
+  /** Adicionales vendidos (bus, vaso, remera…), aparte de las personas de la fiesta. */
+  extras: { name: string; kind: ExtraKind; sold: number; used: number }[];
   first: string | null; last: string | null; series: ScanPoint[]; byGate: DoorRow[]; byStaff: DoorRow[]; reasons: Record<string, number>;
   offline: number; offlineMaxDelay: number; manual: number;
   bar: { lookups: number; valid: number; rejected: number; people: number; avgBalance: number; reasons: Record<string, number>; series: ScanPoint[] };
@@ -129,7 +132,7 @@ export function parseScanSummary(r: Record<string, any> | null | undefined): Sca
     sold: n(r?.vendidas), inside: n(r?.adentro), qrTotal: n(r?.qr_total), qrScanned: n(r?.qr_escaneados), capacity: r?.capacidad == null ? null : n(r.capacidad),
     byType: (r?.por_tipo ?? []).map((x: any) => ({ name: String(x.nombre ?? ''), vip: !!x.vip, sold: n(x.vendidas), inside: n(x.adentro) })),
     last15: n(r?.ultimos_15), entered: n(r?.entraron), rejected: n(r?.rechazos), reads: n(r?.lecturas), first: r?.primera ?? null, last: r?.ultima ?? null,
-    bus: r?.bus ? { sold: n(r.bus.vendidos), boarded: n(r.bus.subieron) } : null,
+    extras: (r?.adicionales ?? []).map((x: any) => ({ name: String(x.nombre ?? ''), kind: x.clase in EXTRA_TEXT ? x.clase : 'retiro', sold: n(x.vendidos), used: n(x.usados) })),
     series: parseScanPoints(r?.serie), byGate: parseDoor(r?.por_puesto), byStaff: parseDoor(r?.por_quien), reasons: r?.motivos ?? {},
     offline: n(r?.sin_senal), offlineMaxDelay: n(r?.sin_senal_demora_max), manual: n(r?.a_mano),
     bar: { lookups: n(b.consultas), valid: n(b.validas), rejected: n(b.rechazos), people: n(b.personas), avgBalance: n(b.saldo_promedio), reasons: b.motivos ?? {}, series: parseScanPoints(b.serie) },

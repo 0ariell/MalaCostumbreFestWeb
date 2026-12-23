@@ -8,7 +8,7 @@
  *     - Mercado Pago: arma el pago por el total exacto y devuelve el link.
  * Un reintento con la misma clave recupera la reserva hasta su vencimiento.
  */
-import { buildPreference, UUID_RE } from '../_shared/mp.ts';
+import { buildPreference, orderItems, UUID_RE, type CheckoutItem } from '../_shared/mp.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   const user = await who.json() as { id: string };
 
   // 2. Orden
-  let input: { attemptId?: string; expectedTotal?: number; eventId?: string; items?: { ticketTypeId: string; quantity: number }[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel'; salesLinkToken?: string };
+  let input: { attemptId?: string; expectedTotal?: number; eventId?: string; items?: CheckoutItem[]; buyer?: { name: string; dni: string; email: string }; promoterCode?: string; coupon?: string; method?: 'mp' | 'transferencia'; vibe?: 'cornudo' | 'infiel'; salesLinkToken?: string };
   try { input = await req.json(); } catch { return json({ error: 'Pedido inválido.' }, 400, origin); }
   if (!input.eventId || !UUID_RE.test(input.eventId) || !Array.isArray(input.items) || !input.buyer) return json({ error: 'Pedido inválido.' }, 400, origin);
   if (input.attemptId && !UUID_RE.test(input.attemptId)) return json({ error: 'Intento de compra inválido.' }, 400, origin);
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     p_request: {
       event_id: input.eventId,
       expected_total: input.expectedTotal ?? null,
-      items: input.items.slice(0, 20).map((i) => ({ ticket_type_id: i.ticketTypeId, quantity: i.quantity })),
+      items: orderItems(input.items),
       buyer,
       promoter_code: input.promoterCode || null,
       coupon: input.coupon || null,
@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
   }
   const result = created.data as { orderId: string; free?: boolean; transfer?: unknown };
   const orderId = result.orderId;
-  const order = await db(`orders?id=eq.${orderId}&select=id,total,status,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name))`);
+  const order = await db(`orders?id=eq.${orderId}&select=id,total,status,short_code,reserved_until,buyer_email,buyer_name,events(is_sandbox),order_items(quantity,ticket_types(name,sector))`);
   const o = (order.data as any[])?.[0];
   if (!o) return json({ error: 'No se pudo leer la compra.' }, 500, origin);
   if (result.free && o.status === 'pagada') return json(result, 200, origin);
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
   // 3. Pago en Mercado Pago
   const preference = buildPreference({
     id: o.id, total: o.total, reservedUntil: new Date(o.reserved_until).toISOString(), buyerEmail: o.buyer_email, buyerName: o.buyer_name,
-    lines: (o.order_items || []).map((i: any) => ({ title: i.ticket_types?.name ?? 'Entrada', quantity: i.quantity })),
+    lines: (o.order_items || []).map((i: any) => ({ title: i.ticket_types?.name ?? 'Entrada', quantity: i.quantity, extra: i.ticket_types?.sector === 'extra' })),
   }, origin && ALLOWED.has(origin) && !origin.startsWith("http://") ? origin : SITE_URL, `${SUPABASE_URL}/functions/v1/mp-webhook`);
   const mp = await fetch('https://api.mercadopago.com/checkout/preferences', {
     method: 'POST',

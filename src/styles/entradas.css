@@ -126,3 +126,13 @@
 .tt-row-cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .tt-row:has(.tt-row-cover:active) { background: var(--color-surface-2); }
 @media (hover: hover) and (pointer: fine) { .tt-row:has(.tt-row-cover:hover) { background: var(--color-surface-2); } }
+
+/* Adicionales (decisión 023): lo que lleva una entrada y el editor de sus elecciones. */
+.tt-choices { display: block; min-height: 32px; padding: 0 12px 8px; font-size: 14px; line-height: 1.45; text-align: left; color: var(--color-muted); }
+button.tt-choices { cursor: pointer; width: 100%; min-height: 44px; border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) { button.tt-choices:hover { color: var(--color-ink); } }
+.tt-rule { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: 14px; border: 1px solid var(--color-line-strong); border-radius: 16px; }
+.tt-options { display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); }
+.tt-options li + li { border-top: 1px solid var(--color-line); }
+.tt-options label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; cursor: pointer; font-size: 15px; }
+.tt-options input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--color-chrome); }

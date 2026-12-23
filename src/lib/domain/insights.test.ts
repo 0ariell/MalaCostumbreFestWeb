@@ -53,9 +53,9 @@ describe('lectura de resúmenes', () => {
 });
 
 describe('etiquetas', () => {
-  it('escaneos: el bus va aparte y solo si hay', () => {
-    expect(parseScanSummary({ bus: { vendidos: 12, subieron: 5 } }).bus).toEqual({ sold: 12, boarded: 5 });
-    expect(parseScanSummary({}).bus).toBeNull();
+  it('escaneos: los adicionales van aparte, cada uno con lo suyo', () => {
+    expect(parseScanSummary({ adicionales: [{ nombre: 'Bus', clase: 'bus', vendidos: 12, usados: 5 }] }).extras).toEqual([{ name: 'Bus', kind: 'bus', sold: 12, used: 5 }]);
+    expect(parseScanSummary({}).extras).toEqual([]);
   });
   it('el detalle dice el día y el horario', async () => {
     const { bucketRange } = await import('./insights');

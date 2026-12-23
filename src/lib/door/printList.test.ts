@@ -14,7 +14,7 @@ describe('lista impresa', () => {
     expect(html).toContain('3 entradas');
   });
   it('la del bus habla de pasajes', () => {
-    const html = printableHtml({ title: 'Bus', savedAt: 0, entries: [e('Ana', { bus: true })], bus: true });
+    const html = printableHtml({ title: 'Bus', savedAt: 0, entries: [e('Ana', { place: 'bus' })], place: 'bus' });
     expect(html).toContain('Pasajes del bus');
     expect(html).toContain('1 pasajes. Tachá a mano al subir');
   });

@@ -4,6 +4,7 @@
  * una sola vez, bloqueados no pasan. Lógica pura (sin red) para poder probarla.
  */
 import { parseSigned, parseToken, verifySigned, verifyToken, windowAt } from '@/lib/domain/qr';
+import type { ExtraKind } from '@/lib/domain/types';
 
 export interface DoorEntry {
   ticketId: string;
@@ -25,15 +26,34 @@ export interface DoorEntry {
   deadline?: string | null;
   /** Lo que todavía falta pagar de una mesa señada. No es saldo de barra. */
   balanceDue?: number;
-  /** Pasaje del bus (decisión 022): no vale en la puerta; se controla con la puerta "Bus". */
-  bus?: boolean;
+  /** Dónde se controla este QR (decisión 023): sin dato, en la puerta; un adicional, en el suyo. */
+  place?: Place;
 }
 
-/** Nombre de puerta reservado: con él, este celular controla la subida al bus en vez del ingreso. Igual que en la base. */
-export const BUS_GATE = 'Bus';
-export const isBusGate = (gate: string) => gate.trim().toLowerCase() === 'bus';
+/** Lugares de control: la puerta y uno por clase de adicional. */
+export type Place = 'puerta' | ExtraKind;
+interface PlaceText {
+  /** Nombre de puesto reservado: con él, este celular controla ese lugar en vez del ingreso. Igual que private.gate_place. */
+  gate: string;
+  control: string; controlling: string; only: string; scan: string; unit: string; saved: string; title: string;
+  ok: string; no: string; used: string; one: string; many: string; already: string; did: string; stat: string; admit: string; verb: string;
+}
+export const PLACE_TEXT: Record<Place, PlaceText> = {
+  puerta: { gate: 'Puerta 1', control: 'Volver a controlar la puerta', controlling: 'la puerta', only: '', scan: 'el QR de la entrada', unit: 'entradas', saved: 'guardadas, actualizadas', title: 'Entradas', ok: 'PASA', no: 'NO PASA', used: '', one: 'entra', many: 'Entran', already: 'Ya entraron', did: 'Ingresó', stat: 'Adentro', admit: 'Dar ingreso', verb: 'dar ingreso' },
+  bus: { gate: 'Bus', control: 'Controlar el bus', controlling: 'el bus', only: 'Acá pasan solo los pasajes. Las entradas se escanean en la puerta.', scan: 'el QR del pasaje', unit: 'pasajes', saved: 'guardados, actualizados', title: 'Pasajes del bus', ok: 'SUBE', no: 'NO SUBE', used: 'Este pasaje ya se usó.', one: 'sube', many: 'Suben', already: 'Ya subieron', did: 'Subió', stat: 'Subieron', admit: 'Dejar subir', verb: 'subir' },
+  estacionamiento: { gate: 'Estacionamiento', control: 'Controlar el estacionamiento', controlling: 'el estacionamiento', only: 'Acá pasan solo los autos con lugar comprado. Las entradas se escanean en la puerta.', scan: 'el QR del estacionamiento', unit: 'lugares', saved: 'guardados, actualizados', title: 'Estacionamiento', ok: 'PASA', no: 'NO PASA', used: 'Este lugar ya se usó.', one: 'entra', many: 'Entran', already: 'Ya entraron', did: 'Entró', stat: 'Autos adentro', admit: 'Dejar entrar', verb: 'dejar entrar' },
+  retiro: { gate: 'Retiro', control: 'Entregar adicionales', controlling: 'el retiro', only: 'Escaneá y entregá lo que dice la pantalla. Las entradas se escanean en la puerta.', scan: 'el QR de lo que retira', unit: 'para entregar', saved: 'guardados, actualizados', title: 'Para entregar', ok: 'ENTREGAR', no: 'NO ENTREGAR', used: 'Esto ya se entregó.', one: 'retira', many: 'Entregar', already: 'Ya se entregaron', did: 'Entregado', stat: 'Entregados', admit: 'Entregar', verb: 'entregar' },
+};
+export const EXTRA_PLACES = ['bus', 'estacionamiento', 'retiro'] as const;
+/** Qué controla este celular según el nombre de su puesto. */
+export const placeOfGate = (gate: string): Place => EXTRA_PLACES.find((p) => PLACE_TEXT[p].gate.toLowerCase() === gate.trim().toLowerCase()) ?? 'puerta';
+/** `bus`: listas guardadas con la web del 22/12, antes de `place`. Sin esto, un pasaje pasaría la puerta hasta bajar la lista nueva. */
+export const placeOf = (e: DoorEntry): Place => e.place ?? ((e as { bus?: boolean }).bus ? 'bus' : 'puerta');
 /** ¿El QR es para otro lugar? Mismo criterio que private.wrong_place. */
-export const wrongPlace = (e: DoorEntry, busGate: boolean): DoorReason | null => (!!e.bus === busGate ? null : e.bus ? 'es_bus' : 'no_es_bus');
+export function wrongPlace(e: DoorEntry, here: Place): DoorReason | null {
+  const p = placeOf(e);
+  return p === here ? null : p !== 'puerta' ? `es_${p}` : `no_es_${here as ExtraKind}`;
+}
 
 /** QR firmados de la fecha (F7.2): modo y clave pública para comprobar los MC2 sin señal. */
 export interface QrConfig { mode: 'no' | 'ambos' | 'solo'; publicKey: string | null }
@@ -42,7 +62,7 @@ export interface QrConfig { mode: 'no' | 'ambos' | 'solo'; publicKey: string | n
 export interface GroupInfo { passId: string; size: number; used: number; remaining: number }
 export interface GroupAdmission { ticketId: string; at: string }
 
-export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario' | 'otra_fiesta' | 'qr_viejo' | 'es_bus' | 'no_es_bus';
+export type DoorReason = 'formato' | 'no_existe' | 'firma_invalida' | 'vencido' | 'usada' | 'anulada' | 'blacklist' | 'sin_permiso' | 'error' | 'almacenamiento' | 'horario' | 'otra_fiesta' | 'qr_viejo' | `es_${ExtraKind}` | `no_es_${ExtraKind}`;
 export type DoorVerdict =
   | { ok: true; ticketId: string; name: string; dni: string; typeName?: string; fijo: boolean; offline: boolean; manual?: boolean; vip?: boolean; balanceDue?: number;
       /** Grupo: pending = todavía no entró nadie en este escaneo (hay que elegir cuántos); admitted = cuántos entraron. */
@@ -90,8 +110,8 @@ export function applyConfirmedGroupAdmissions(entries: DoorEntry[], passId: stri
 }
 const pastDeadline = (e: DoorEntry, now: number) => !!e.deadline && now > new Date(e.deadline).getTime();
 
-export async function checkOffline(raw: string, entries: Map<string, DoorEntry>, now = Date.now(), qr?: QrConfig, busGate = false): Promise<DoorVerdict> {
-  if (raw.trim().startsWith('MC2.')) return checkSigned(raw, entries, now, qr, busGate);
+export async function checkOffline(raw: string, entries: Map<string, DoorEntry>, now = Date.now(), qr?: QrConfig, here: Place = 'puerta'): Promise<DoorVerdict> {
+  if (raw.trim().startsWith('MC2.')) return checkSigned(raw, entries, now, qr, here);
   const token = parseToken(raw);
   if (!token) return { ok: false, reason: 'formato', offline: true };
   const e = entries.get(token.ticketId);
@@ -104,11 +124,11 @@ export async function checkOffline(raw: string, entries: Map<string, DoorEntry>,
   const who = { ticketId: e.ticketId, name: e.holderName, dni: e.holderDni };
   if (check === 'firma_invalida') return { ok: false, reason: 'firma_invalida', offline: true };
   if (check === 'vencido') return { ok: false, reason: 'vencido', ...who, offline: true };
-  return afterCheck(e, entries, check === 'valido_fijo', now, busGate);
+  return afterCheck(e, entries, check === 'valido_fijo', now, here);
 }
 
 /** QR firmado por el servidor (MC2): firma Ed25519 con la clave pública + generación vigente de la lista. */
-async function checkSigned(raw: string, entries: Map<string, DoorEntry>, now: number, qr?: QrConfig, busGate = false): Promise<DoorVerdict> {
+async function checkSigned(raw: string, entries: Map<string, DoorEntry>, now: number, qr?: QrConfig, here: Place = 'puerta'): Promise<DoorVerdict> {
   const t = parseSigned(raw);
   if (!t) return { ok: false, reason: 'formato', offline: true };
   const e = entries.get(t.ticketId);
@@ -120,7 +140,7 @@ async function checkSigned(raw: string, entries: Map<string, DoorEntry>, now: nu
   // Navegador sin Ed25519 (o lista sin clave pública): se compara la huella de la firma que trae la lista.
   if (r === 'sin_soporte') r = e.qrCheck && (await sigCheck(t.sig)) === e.qrCheck ? 'valido' : 'firma_invalida';
   if (r !== 'valido') return { ok: false, reason: 'firma_invalida', offline: true };
-  return afterCheck(e, entries, true, now, busGate);
+  return afterCheck(e, entries, true, now, here);
 }
 
 async function sigCheck(sig: string): Promise<string> {
@@ -128,9 +148,9 @@ async function sigCheck(sig: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
-function afterCheck(e: DoorEntry, entries: Map<string, DoorEntry>, fijo: boolean, now: number, busGate: boolean): DoorVerdict {
+function afterCheck(e: DoorEntry, entries: Map<string, DoorEntry>, fijo: boolean, now: number, here: Place): DoorVerdict {
   const who = { ticketId: e.ticketId, name: e.holderName, dni: e.holderDni };
-  const place = wrongPlace(e, busGate);
+  const place = wrongPlace(e, here);
   if (place) return { ok: false, reason: place, ...who, offline: true };
   // Titular de un grupo: se muestra cuántos quedan y se elige cuántos entran.
   if ((e.passId ?? e.ticketId) === e.ticketId) {
@@ -142,13 +162,13 @@ function afterCheck(e: DoorEntry, entries: Map<string, DoorEntry>, fijo: boolean
       return { ok: true, ...who, typeName: e.typeName, vip: e.vip, balanceDue: e.balanceDue, fijo, offline: true, group: { ...g, pending: true } };
     }
   }
-  return admitOffline(e, fijo, now, busGate);
+  return admitOffline(e, fijo, now, here);
 }
 
 /** Ingreso con la entrada ya identificada (QR verificado o búsqueda por DNI). */
-export function admitOffline(e: DoorEntry, fijo = false, now = Date.now(), busGate = false): DoorVerdict {
+export function admitOffline(e: DoorEntry, fijo = false, now = Date.now(), here: Place = 'puerta'): DoorVerdict {
   const who = { ticketId: e.ticketId, name: e.holderName, dni: e.holderDni };
-  const place = wrongPlace(e, busGate);
+  const place = wrongPlace(e, here);
   if (place) return { ok: false, reason: place, ...who, offline: true };
   if (e.status === 'anulada') return { ok: false, reason: 'anulada', ...who, offline: true };
   if (e.status === 'usada') return { ok: false, reason: 'usada', usedAt: e.usedAt, ...who, offline: true };
@@ -170,7 +190,11 @@ export const REASON_TEXT: Record<DoorReason, string> = {
   almacenamiento: 'El celular no pudo guardar este ingreso. Liberá espacio del navegador antes de continuar.',
   horario: 'Fuera de horario: esta entrada (QR gratis) ya no vale para entrar.',
   qr_viejo: 'QR viejo: esta fecha acepta solo el QR nuevo. Pedile que abra "Mis entradas" o el último mail, o buscalo por DNI.',
-  es_bus: 'Es el pasaje del bus, no una entrada. Pedile el QR de su entrada.',
-  no_es_bus: 'Es una entrada, no un pasaje del bus. Pedile el QR del bus.',
+  es_bus: 'Es el pasaje del bus. Pedile el QR que corresponde acá.',
+  no_es_bus: 'No es un pasaje del bus. Pedile el QR del bus.',
+  es_estacionamiento: 'Es el QR del estacionamiento. Pedile el QR que corresponde acá.',
+  no_es_estacionamiento: 'No es un lugar de estacionamiento. Pedile el QR del estacionamiento.',
+  es_retiro: 'Es algo para retirar (vaso, remera…). Pedile el QR que corresponde acá.',
+  no_es_retiro: 'No es algo para retirar. Pedile el QR de lo que compró para retirar.',
   otra_fiesta: 'QR de otra fecha: vale solo para la fiesta en la que se compró. No puede entrar hoy con este QR.',
 };

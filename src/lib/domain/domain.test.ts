@@ -15,10 +15,10 @@ describe('seed', () => {
     const people = db.batches.reduce((a, b) => a + b.sold * (db.ticketTypes.find((t) => t.id === b.ticketTypeId)!.peoplePerUnit), 0);
     expect(peopleSold(db)).toBe(people);
     expect(db.batches.every((b) => b.sold <= b.quota)).toBe(true);
-    // Los pasajes del bus no son personas en la fiesta (decisión 022).
+    // Los adicionales (bus, vaso…) no son personas en la fiesta (decisión 023).
     const bus = db.ticketTypes.find((t) => db.tickets.some((k) => k.ticketTypeId === t.id && k.status !== 'anulada'))!;
     const rides = db.tickets.filter((k) => k.ticketTypeId === bus.id && k.status !== 'anulada').length;
-    bus.sector = 'bus';
+    bus.sector = 'extra';
     expect(peopleSold(db)).toBe(people - rides);
   });
 });

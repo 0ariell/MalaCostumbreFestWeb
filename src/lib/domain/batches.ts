@@ -18,13 +18,11 @@ export function batchesOf(db: DB, typeId: string): Batch[] {
 export function activeBatch(db: DB, typeId: string, now = new Date()): Batch | undefined {
   // Mesa vendida por fuera de la web: no tiene tanda a la venta.
   if (db.ticketTypes.find((t) => t.id === typeId)?.soldOutside) return undefined;
-  return batchesOf(db, typeId).find((b) => {
-    if (available(b) <= 0) return false;
-    if (b.opensAt && new Date(b.opensAt) > now) return false;
-    if (b.closesAt && new Date(b.closesAt) <= now) return false;
-    return true;
-  });
+  return openBatches(db, typeId, now)[0];
 }
+/** Tandas abiertas por fecha y con lugar, en orden: la primera es la activa; con las que siguen la base completa si no alcanza. */
+export const openBatches = (db: DB, typeId: string, now = new Date()): Batch[] => batchesOf(db, typeId).filter((b) =>
+  available(b) > 0 && !(b.opensAt && new Date(b.opensAt) > now) && !(b.closesAt && new Date(b.closesAt) <= now));
 
 type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
 
@@ -42,13 +40,10 @@ export function typesSorted(db: DB): TicketType[] {
   return [...db.ticketTypes].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/** Pasaje del bus (decisión 022): se vende como una entrada, pero no lo es. */
-export const isBus = (t: Pick<TicketType, 'sector'>) => t.sector === 'bus';
-
-/** Personas vendidas (no unidades): una mesa x6 cuenta 6. Los pasajes del bus no son personas en la fiesta. */
+/** Personas vendidas (no unidades): una mesa x6 cuenta 6. Los adicionales (bus, vaso…) no son personas en la fiesta. */
 export function peopleSold(db: DB): number {
-  const bus = new Set(db.ticketTypes.filter(isBus).map((t) => t.id));
-  return db.tickets.filter((t) => t.status !== 'anulada' && !bus.has(t.ticketTypeId)).length;
+  const extras = new Set(db.ticketTypes.filter((t) => t.sector === 'extra').map((t) => t.id));
+  return db.tickets.filter((t) => t.status !== 'anulada' && !extras.has(t.ticketTypeId)).length;
 }
 
 /** Plan 14: lo que se vende en la web (ni oculto ni "solo para regalar"). */

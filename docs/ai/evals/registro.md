@@ -130,3 +130,17 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-22 21:59 | revisión: errores de lógica | OK | claude-sonnet-5-6 | 0.285 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
 | 2026-12-22 21:59 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.018 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
 | 2026-12-22 21:59 | revisión: seguridad y plata | OK | claude-opus-5-6 | 0.981 | docs/ai/produccion.md, e2e/control-acceso.spec.ts, src/layouts/BaseLayout.astro |
+| 2026-12-23 15:01 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.181 | docs/api.md, docs/arquitectura/README.md, docs/decisiones/023-adicionales.md, docs/decisiones/README.md, docs/errores.md, docs/glosario.md |
+| 2026-12-23 15:01 | revisión: seguridad y plata | BLOQUEA | claude-opus-5-6 | 3.407 | docs/api.md, docs/arquitectura/README.md, docs/decisiones/023-adicionales.md, docs/decisiones/README.md, docs/errores.md, docs/glosario.md |
+| 2026-12-23 15:01 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | 1.307 | docs/api.md, docs/arquitectura/README.md, docs/decisiones/023-adicionales.md, docs/decisiones/README.md, docs/errores.md, docs/glosario.md |
+| 2026-12-23 15:09 | revisión: seguridad y plata | OK | claude-opus-5-6 | 3.256 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:10 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.261 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:10 | revisión: errores de lógica | OK | claude-sonnet-5-6 | 1.540 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:17 | revisión: seguridad y plata | OK | claude-opus-5-6 | 3.209 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:17 | revisión: errores de lógica | OK | claude-sonnet-5-6 | 1.479 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:17 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | 0.450 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:20 | prueba de guías (12 preguntas) | 11/12 | claude-haiku-5-5 | 0.008 | por frases esperadas y archivo citado; falló: 1 |
+| 2026-12-23 15:21 | revisión: pruebas y guías | OK | claude-haiku-5-5 | 0.070 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:22 | revisión: seguridad y plata | OK | claude-opus-5-6 | 3.273 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:24 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | 2.034 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
+| 2026-12-23 15:24 | prueba de guías (12 preguntas) | 11/12 | claude-haiku-5-5 | 0.006 | por frases esperadas y archivo citado; falló: 1 |

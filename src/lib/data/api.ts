@@ -2,7 +2,8 @@ import type { ID } from '@/lib/domain/types';
 
 /** Tipos que comparten la compra online y el panel (los métodos están en supabase/commands.ts). */
 export interface PurchaseInput {
-  items: { ticketTypeId: ID; quantity: number }[];
+  /** choices: lo elegido con esa entrada (decisión 023). */
+  items: { ticketTypeId: ID; quantity: number; choices?: { rule: string; ticketTypeId: ID; quantity: number }[] }[];
   buyer: { name: string; dni: string; email: string };
   promoterCode?: string;
   couponCode?: string;

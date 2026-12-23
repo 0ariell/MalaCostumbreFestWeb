@@ -10,7 +10,8 @@ import { remoteStore } from './store';
 import { getQuery, invalidate } from '@/lib/data/query';
 import type { Refs } from '@/lib/data/refs';
 import { accounts } from './accounts';
-import { fail, ok, type Batch, type EventInfo, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
+import { isExtra } from '@/lib/domain/extras';
+import { fail, ok, type Batch, type EventInfo, type ExtraKind, type Result, type Role, type Settings, type TicketType } from '@/lib/domain/types';
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
@@ -106,10 +107,11 @@ const SETTINGS_KEYS = ['mpFeePct', 'reservationMinutes', 'transferDeadlineHours'
 const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge', 'status', 'endsAt'] as const;
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
-export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit'] as const;
+export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit', 'extraKind', 'choices'] as const;
 const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
 
-type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'> & { sector?: TicketType['sector'] };
+type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
+export interface NewExtra { kind: ExtraKind; name: string; price: number; quota: number; max: number; free: boolean; sellable: boolean; description: string; variants: string[] }
 type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'description' | 'free' | 'maxPerDni'>>;
 
 export const catalog = {
@@ -137,8 +139,7 @@ export const catalog = {
     if (!positive(first.quota)) return fail('El cupo tiene que ser mayor a 0.');
     // Gratis: la base pide un precio, pero no se cobra (unitPrice da 0).
     if (first.free) first = { ...first, price: first.price || 1 };
-    // El bus nace como bus en la misma operación: nunca queda a la venta como entrada (decisión 022).
-    const r = await post<string>(input.sector === 'bus' ? 'create_bus_with_batch' : 'create_ticket_type_with_batch', {
+    const r = await post<string>('create_ticket_type_with_batch', {
       p_event: activeEventId,
       p_name: input.name.trim(),
       p_kind: input.kind,
@@ -157,6 +158,20 @@ export const catalog = {
     if (!r.ok) return r;
     await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok({ id: String(r.value) });
+  },
+
+  /** Alta de un adicional (uno por variante) en una sola operación: nunca queda a la venta como entrada (decisión 023). */
+  async createExtra(x: NewExtra): Promise<Result<string[]>> {
+    if (!x.name.trim()) return fail('Ponele un nombre al adicional.');
+    if (!x.free && !positive(x.price)) return fail('Ponele un precio mayor a 0, o marcalo gratis.');
+    if (!positive(x.quota)) return fail('El cupo tiene que ser mayor a 0.');
+    const r = await post<string[]>('create_extra_with_batch', {
+      p_event: activeEventId, p_extra_kind: x.kind, p_name: x.name.trim(), p_max_per_order: x.max, p_price: x.price, p_quota: x.quota,
+      p_free: x.free, p_sellable: x.sellable, p_description: x.description.trim(), p_variants: x.variants,
+    }, 'ticket_types');
+    if (!r.ok) return r;
+    await Promise.all([remoteStore.sync(), invalidate('refs')]);
+    return ok(r.value);
   },
 
   async updateTicketType(id: string, patch: Partial<TicketType>): Promise<Result> {
@@ -280,7 +295,12 @@ export const catalog = {
   },
   async archiveTicketTypes(ids: string[]): Promise<Result> {
     if (!ids.length) return ok(undefined);
-    return done(await rest('PATCH', 'ticket_types', { id: inList(ids) }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
+    // Primero las entradas: la base no deja archivar un adicional mientras una entrada vigente obligue a elegirlo.
+    const extras = new Set(remoteStore.get().ticketTypes.filter(isExtra).map((t) => t.id));
+    const groups = [ids.filter((id) => !extras.has(id)), ids.filter((id) => extras.has(id))].filter((g) => g.length);
+    let r: Result = ok(undefined);
+    for (const g of groups) if (r.ok) r = await done(await rest('PATCH', 'ticket_types', { id: inList(g) }, { active: false, sellable: false, archived_at: new Date().toISOString() }));
+    return r;
   },
   async restoreTicketTypes(ids: string[]): Promise<Result> {
     if (!ids.length) return ok(undefined);

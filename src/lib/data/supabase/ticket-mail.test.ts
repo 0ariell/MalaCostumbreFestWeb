@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildTicketEmail, ticketLink, retryMinutes, type TicketMail } from '../../../../supabase/functions/enviar-mails/email';
+import { EXTRA_TEXT } from '@/lib/domain/extraText';
+import { REASON_HINT, REASON_LABEL } from '@/lib/domain/scans';
+import { EXTRA, buildTicketEmail, ticketLink, retryMinutes, type TicketMail } from '../../../../supabase/functions/enviar-mails/email';
 import { deliverMails, type Rpc } from '../../../../supabase/functions/enviar-mails/worker';
 import { decodeRpcResponse } from '../../../../supabase/functions/enviar-mails/rpc';
+
+it('cada clase de adicional se usa igual en la web y en el mail, y tiene sus motivos de rechazo', () => {
+  const kinds = Object.keys(EXTRA_TEXT) as (keyof typeof EXTRA_TEXT)[];
+  expect(Object.keys(EXTRA).sort()).toEqual([...kinds].sort());
+  for (const k of kinds) {
+    expect(EXTRA[k].use).toBe(EXTRA_TEXT[k].use);
+    for (const r of [`es_${k}`, `no_es_${k}`]) expect(REASON_LABEL[r] && REASON_HINT[r]).toBeTruthy();
+  }
+});
 
 const token = 'MC1.aaaaaaaa-0000-0000-0000-000000000001.S.123456789abc';
 const message: TicketMail = { id: 'mail-1', kind: 'recibida', to: 'juan@example.org', name: 'Juan', passes: [{ holder: 'Juan <script>', type: 'Grupo', vip: true, people: 2, until: '02:30', credit: 0, token }], event: { name: 'Mala Costumbre', starts_at: '2026-11-21T02:00:00Z', venue: 'Sucht', address: 'Castelar', doors_open: '23:00' } };
@@ -30,17 +41,20 @@ describe('correo de entradas', () => {
     expect(email.html).toContain('lang="es-AR" dir="ltr"');
     expect(email.text).toContain('/qr#MC1.');
   });
-  it('bus: solo pasaje habla del bus; junto con una entrada, cada QR dice para qué es', () => {
-    const bus = { ...message.passes[0], type: 'Bus ida y vuelta', vip: false, bus: true, until: null };
+  it('adicionales: solos no hablan de entrar; junto con una entrada, cada QR dice para qué es', () => {
+    const bus = { ...message.passes[0], type: 'Bus ida y vuelta', vip: false, extra: 'bus' as const, until: null };
     const only = buildTicketEmail({ ...message, kind: 'compra', passes: [bus] }, config.siteUrl);
-    expect(only.subject).toContain('bus');
+    expect(only.subject).toBe('Tu compra en Mala Costumbre');
     expect(only.text).toContain('no es una entrada');
     expect(only.text).toContain('al subir al bus');
     expect(only.text).not.toContain('Mostrá el QR y tu DNI físico en la puerta');
     const mix = buildTicketEmail({ ...message, kind: 'compra', passes: [{ ...message.passes[0], vip: false, people: 1 }, bus] }, config.siteUrl);
     expect(mix.subject).toContain('Tus entradas');
-    expect(mix.text).toContain('solo para subir al bus');
+    expect(mix.text).toContain('Este QR se usa al subir al bus');
     expect(mix.html).toContain('BUS 2');
+    const vaso = buildTicketEmail({ ...message, kind: 'compra', passes: [{ ...bus, type: 'Vaso', extra: 'retiro' as const, people: 2 }] }, config.siteUrl);
+    expect(vaso.html).toContain('PARA RETIRAR 1');
+    expect(vaso.text).toContain('2 unidades');
   });
   it('acepta el QR firmado (MC2) y rechaza uno mal armado', () => {
     const mc2 = `MC2.aaaaaaaa-0000-0000-0000-000000000001.0a1b2c3d.${'A_-b'.repeat(21)}Ab`;

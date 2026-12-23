@@ -9,6 +9,9 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
 - **Precios y entradas:** cada entrada muestra sus tandas a la vista; el precio y el cupo se cambian tocándolos, y lo
   demás en "Editar entrada" o en la flecha de cada tanda. "Nueva entrada" ofrece modelos (general con tandas, mesa,
   voucher VIP, QR gratis) y crea la entrada con todas sus tandas de una vez.
+- **Adicionales** ([decisión 023](../decisiones/023-adicionales.md)): "Nueva entrada" → Adicional carga un bus, un
+  estacionamiento o algo para retirar (con talles si hace falta). En el menú "⋯" de una entrada, "Adicionales que lleva"
+  define qué hay que elegir sí o sí. En la web van aparte y se ofrecen también en el pago; en Escaneos se ve cuántos se usaron.
 - **Mesas:** cada mesa es única (cupo 1, con su nombre). No se avisa "quedan 1": en el panel figura disponible,
   reservada (esperando el pago) o vendida. Para sumar mesas se carga una por una.
 - **Orden de las entradas:** Panel → Precios y entradas → menú "⋯" del encabezado → Ordenar. Se suben y bajan con

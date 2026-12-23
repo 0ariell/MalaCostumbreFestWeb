@@ -4,6 +4,10 @@ Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en 
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
 
+## 2026-12-23 · Adicionales ([decisión 023](../decisiones/023-adicionales.md))
+- Pedido del dueño: que el bus sea un tipo de adicional (mañana un vaso, un estacionamiento, una remera) y que una entrada pueda
+  obligar a elegir entre varios. Hecho de punta a punta: base, web, pago, panel, puerta, mails y links.
+
 ## 2026-12-13 · Cierre del plan de escalado ([decisión 020](../decisiones/020-plan-cerrado.md))
 - Pedido del dueño: terminar F2.6 y dar el plan por finalizado. Resultado y números:
   [metricas/2026-12-cierre.md](../metricas/2026-12-cierre.md). Sin hacer, pasan a "cómo seguir": F9.5 y F4.1.

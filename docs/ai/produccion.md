@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-23 (adicionales, [decisión 023](../decisiones/023-adicionales.md)): migración `20261223030000_adicionales`, web y Edge
+  Functions `crear-pago` y `enviar-mails`. El bus cargado pasa a ser un adicional de clase Bus (mismo precio, cupo y QR); las
+  entradas pueden pedir que se elija entre adicionales. De paso: un pago tardío sin cupo se revisa sumado por tanda. Riesgo:
+  medio (toca la compra y la puerta); con la web nueva y la base publicadas seguido, en los minutos del medio el bus se ve como
+  una entrada más. Volver atrás: pasos en orden en el encabezado de la migración; para algo puntual alcanza con sacar los
+  adicionales de la entrada o apagar "Se vende".
 - 2026-12-22 (arreglo urgente: la pantalla de pago no abría): `/checkout` mostraba "No pudimos comprobar el acceso" a
   todos, porque el control de la pantalla de espera pedía la fiesta con un id vacío. Venía del cambio de F6.2 (sin ids
   fijos), no del bus; en los registros del 22/12 hay una persona que lo intentó 3 veces a las 02:36. Ahora usa la fecha del

@@ -1,6 +1,8 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { available, batchRules, batchState, isBus, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { isExtra } from '@/lib/domain/extras';
+import { ChoiceNote } from '../ChoiceNote';
 import { money } from '@/lib/domain/money';
 import { Icon } from '@/components/ui/Icon';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -24,18 +26,18 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
       </>
     );
   }
-  const bus = tk.lines.filter((l) => isBus(l.t));
+  const extras = tk.lines.filter((l) => isExtra(l.t));
   return (
     <>
       <Flyer as="h2" className="text-white">Entradas</Flyer>
       {tk.closed && <p className="mt-3 text-[16px] font-semibold text-chrome">La venta está cerrada por ahora.</p>}
       {tk.promoterName && <p className="mt-2 text-[15px] text-white/80">Te atiende <b className="text-white">{tk.promoterName}</b>.</p>}
       <ScrollPane label="Entradas comunes" className="flex flex-col gap-6 pt-5 pb-16">
-        {[...common, ...bus].map((l) => (
+        {[...common, ...extras].map((l) => (
           <Fragment key={l.t.id}>
-          {l === bus[0] && <div className={common.length ? 'mt-4 border-t border-line pt-6' : ''}>
-            <h3 className="flyer text-[34px] text-white">Bus</h3>
-            <p className="mt-1 text-[15px] text-white/80">No es una entrada: es solo el viaje. Para la fiesta necesitás tu entrada aparte.</p>
+          {l === extras[0] && <div className={common.length ? 'mt-4 border-t border-line pt-6' : ''}>
+            <h3 className="flyer text-[34px] text-white">Adicionales</h3>
+            <p className="mt-1 text-[15px] text-white/80">No son entradas: para la fiesta necesitás la tuya aparte.</p>
           </div>}
           <ol aria-label={l.t.name} data-reveal-list="" className="flex flex-col">
             {l.all.map((b) => {
@@ -48,6 +50,7 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
                     <p className="num shrink-0 text-[26px] leading-none font-extrabold [font-stretch:108%]">{b.free ? 'Gratis' : money(unitPrice(b) + unitFee(b))}</p>
                   </div>
                   {b.description?.trim() && <p className="muted mt-1.5 text-[15px]">{b.description.trim()}</p>}
+                  {!!l.t.choices?.length && <p className="muted mt-2 text-[14px]"><ChoiceNote db={tk.db} t={l.t} /></p>}
                   {rules && <p className="muted mt-2 text-[14px]">{rules}</p>}
                   {unitCredit(l.t, b) > 0 && <p className="muted mt-1 text-[13px]">El saldo vale solo esa noche.</p>}
                   {tk.db.settings.showRemaining && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/[.06] px-2.5 py-1 text-[13px] font-bold"><span aria-hidden className="size-1.5 rounded-full bg-current" />{available(b) === 1 ? `Queda 1 ${b.free ? 'QR disponible' : 'disponible'}` : `Quedan ${available(b)} ${b.free ? 'QR disponibles' : 'disponibles'}`}</p>}
@@ -156,6 +159,7 @@ export function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
                 {l.t.kind === 'mesa' && l.b && l.b.quota > 1 && tk.db.settings.showRemaining && <span className={`mt-0.5 block text-[13px] font-bold ${chosen ? 'text-black/70' : 'text-white/80'}`}>{available(l.b) === 1 ? 'Queda 1 mesa' : `Quedan ${available(l.b)} mesas`}</span>}
                 {[l.t.detail, l.b?.description].map((x) => x?.trim()).filter(Boolean).map((x) => <span key={x} className={`mt-0.5 block text-[13px] leading-snug ${chosen ? 'text-black/70' : 'text-white/65'}`}>{x}</span>)}
                 {credit > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>El saldo vale solo esa noche.</span>}
+                {l.b && <ChoiceNote db={tk.db} t={l.t} className={`mt-1 text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`} />}
                 {l.b?.entryUntil && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Entrás hasta las {l.b.entryUntil}.</span>}
               </span>
                 <span className="ml-auto flex shrink-0 flex-col items-end">

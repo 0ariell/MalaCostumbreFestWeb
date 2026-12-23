@@ -12,7 +12,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 | Tabla | Qué guarda | Retención |
 |---|---|---|
 | `events` | Cada fiesta: fecha, lugar, estado (borrador, en venta, pausada, agotada, terminada), `settings` (ajustes de venta, web, barra/puerta, plano) | Siempre |
-| `ticket_types` | Tipos de entrada de una fecha (general, mesa, voucher, gratis), sector, seña, tope por compra | Siempre |
+| `ticket_types` | Tipos de entrada de una fecha (general, mesa, voucher, gratis), sector, seña, tope por compra. También los adicionales (sector `extra`: bus, estacionamiento, para retirar) y, en cada entrada, cuáles hay que elegir (`choices`) | Siempre |
 | `batches` | Tandas de cada tipo: precio, cupo, horario, tope por DNI | Siempre |
 | `coupons` | Cupones de descuento | Siempre |
 | `web_content`, `web_versions` | Contenido de la web (borrador y publicado por marca o fecha) y su historial | Siempre |

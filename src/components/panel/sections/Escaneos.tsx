@@ -1,3 +1,4 @@
+import { EXTRA_TEXT } from '@/lib/domain/extraText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { scans, type ScanFilters } from '@/lib/data/supabase/scans';
 import { useEventDate } from '@/lib/data/refs';
@@ -166,9 +167,11 @@ function DoorSummary({ s, p, now }: { s: ScanSummary; p: P; now: number }) {
         </dl>
       </Card>
 
-      {s.bus && <Card as="section" className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-[15px] font-semibold text-muted">Bus</h2>
-        <p className="text-[16px]"><b className="num">{s.bus.boarded}</b> subieron de <b className="num">{s.bus.sold}</b> pasajes vendidos <span className="text-muted">· no cuentan como personas adentro</span></p>
+      {s.extras.length > 0 && <Card as="section">
+        <CardTitle>Adicionales</CardTitle>
+        <RankBars label="Adicionales usados" max={100} empty="Todavía no se vendió ninguno."
+          rows={s.extras.map((x) => ({ key: x.name, value: pct(x.used, x.sold), display: `${x.used} de ${x.sold}`, sub: EXTRA_TEXT[x.kind].done, label: x.name }))} />
+        <p className="mt-3 text-[13px] text-muted">No cuentan como personas adentro.</p>
       </Card>}
 
       <Card as="section">

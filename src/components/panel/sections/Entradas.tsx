@@ -17,6 +17,9 @@ import { Segmented } from '../Charts';
 import { Menu, type MenuItem } from './entradas/Menu';
 import { BatchSheet, TypeSheet } from './entradas/Sheets';
 import { NewEntrySheet } from './entradas/NewEntrySheet';
+import { ChoicesSheet, ruleText } from './entradas/ChoicesSheet';
+import { choiceLimit, isExtra, optionsOf, rulesOf } from '@/lib/domain/extras';
+import { extraText } from '@/lib/domain/extraText';
 import entradasCss from '@/styles/entradas.css?url';
 import { useStylesheet } from '@/lib/hooks/useStylesheet';
 import { SoldOutsideSheet, OrderEditor, Archived } from './entradas/Partes';
@@ -24,7 +27,7 @@ import { SoldOutsideSheet, OrderEditor, Archived } from './entradas/Partes';
 
 type Confirm = ReturnType<typeof useConfirm>['confirm'];
 type ConfirmDelete = ReturnType<typeof useConfirmDelete>['confirmDelete'];
-type Sheet = { kind: 'type'; typeId: string } | { kind: 'batch'; typeId: string; batchId?: string } | { kind: 'outside'; typeId: string } | { kind: 'new' };
+type Sheet = { kind: 'type'; typeId: string } | { kind: 'batch'; typeId: string; batchId?: string } | { kind: 'outside'; typeId: string } | { kind: 'choices'; typeId: string } | { kind: 'new'; extra?: boolean };
 type Filter = 'todas' | 'en_venta' | 'agotadas' | 'ocultas' | 'por_fuera';
 const FILTER_OF: Partial<Record<TypeState, Filter>> = { en_venta: 'en_venta', agotada: 'agotadas', oculta: 'ocultas', por_fuera: 'por_fuera' };
 
@@ -65,7 +68,7 @@ function TypesList({ db }: { db: DB }) {
   async function bulk(kind: 'mostrar' | 'ocultar' | 'vender' | 'regalar' | 'archivar') {
     const n = picked.length;
     if (kind === 'archivar' && !await confirm({ title: `¿Archivar ${n} ${n === 1 ? 'entrada' : 'entradas'}?`, text: `${picked.map((t) => t.name).join(', ')}. Salen de la venta; lo vendido sigue valiendo y se pueden recuperar.`, ok: 'Archivar' })) return;
-    if (kind === 'ocultar' && !await confirm({ title: `¿Ocultar ${n} en la web?`, text: 'Dejan de verse en la web. Siguen disponibles para links de públicas y premios.', ok: 'Ocultar' })) return;
+    if (kind === 'ocultar' && !await confirm({ title: `¿Ocultar ${n} en la web?`, text: `Dejan de verse en la web. Siguen disponibles para links de públicas y premios.${picked.some(isExtra) ? ' Los adicionales ocultos no se ofrecen: si una entrada obliga a elegirlos y no le queda otra opción, deja de venderse.' : ''}`, ok: 'Ocultar' })) return;
     setBulkBusy(true);
     const ids = picked.map((t) => t.id);
     const r = kind === 'archivar' ? await api.archiveTicketTypes(ids)
@@ -121,7 +124,7 @@ function TypesList({ db }: { db: DB }) {
         {!ordering && <>
           {sorted.length === 0 && (
             <EmptyState title="Todavía no hay entradas cargadas" action={<Button variant="primary" onClick={() => setSheet({ kind: 'new' })}><Icon name="plus" size={16} /> Crear la primera entrada</Button>}>
-              Empezá por la general con sus tandas. Después sumás mesas, vouchers o un QR gratis.
+              Empezá por la general con sus tandas. Después sumás mesas, vouchers, un QR gratis o adicionales.
             </EmptyState>
           )}
           {selecting && <SelectAll sel={sel} noun="entradas" />}
@@ -146,7 +149,8 @@ function TypesList({ db }: { db: DB }) {
           { key: 'archivar', icon: 'history', label: 'Archivar', hint: 'Salen de la venta. Se pueden recuperar.', onSelect: () => void bulk('archivar') },
         ]} /></span>
       </BulkBar>
-      {sheet?.kind === 'new' && <NewEntrySheet onDone={close} />}
+      {sheet?.kind === 'new' && <NewEntrySheet extra={sheet.extra} onDone={close} />}
+      {sheet?.kind === 'choices' && sheetType && <ChoicesSheet db={db} type={sheetType} onDone={close} onNew={() => setSheet({ kind: 'new', extra: true })} />}
       {sheet?.kind === 'type' && sheetType && <TypeSheet type={sheetType} batches={batchesOf(db, sheetType.id)} onDone={close} />}
       {sheet?.kind === 'batch' && sheetType && <BatchSheet type={sheetType} batches={batchesOf(db, sheetType.id)} batch={sheet.batchId ? db.batches.find((b) => b.id === sheet.batchId) : undefined} onDone={close} />}
       {sheet?.kind === 'outside' && sheetType && <SoldOutsideSheet type={sheetType} onDone={close} />}
@@ -211,7 +215,7 @@ function kindChips(t: TicketType, batches: Batch[]) {
   const chips: string[] = [];
   if (t.kind === 'vip') chips.push('Voucher');
   if (batches.length > 0 && batches.every((b) => b.free)) chips.push('Gratis');
-  if (t.sellable === false) chips.push('Solo se regala');
+  if (t.sellable === false) chips.push(isExtra(t) ? 'Solo con una entrada' : 'Solo se regala');
   return chips;
 }
 
@@ -219,6 +223,8 @@ function kindChips(t: TicketType, batches: Batch[]) {
 function typeMenu(t: TicketType, batches: Batch[], ctx: Ctx): MenuItem[] {
   const sold = batches.reduce((a, b) => a + b.sold + b.reserved, 0);
   const items: MenuItem[] = [{ key: 'editar', icon: 'edit', label: 'Editar entrada', hint: 'Nombre, tipo, máximo por compra, sector y más.', onSelect: () => ctx.setSheet({ kind: 'type', typeId: t.id }) }];
+  if (isExtra(t)) items[0]!.hint = 'Nombre, máximo por compra y si se vende suelto.';
+  else items.push({ key: 'adicionales', icon: 'gift', label: 'Adicionales que lleva', hint: rulesOf(t).length ? 'Cambiar lo que se elige sí o sí al comprarla.' : 'Pedir que elijan algo sí o sí: remera, vaso, bus…', onSelect: () => ctx.setSheet({ kind: 'choices', typeId: t.id }) });
   if (t.kind === 'mesa') {
     if (t.soldOutside) {
       items.push({ key: 'cobro', icon: 'receipt', label: 'Revisar cobro', hint: 'Anotar cuánto se cobró por fuera.', onSelect: () => { location.href = '/panel/transacciones?seccion=fuera'; } });
@@ -262,9 +268,24 @@ function VisibleSwitch({ type }: { type: TicketType }) {
     label={on ? `${type.name}: visible en la web. Tocá para ocultarla` : `${type.name}: oculta en la web. Tocá para mostrarla`}
     onChange={async (v) => {
       setBusy(true);
-      report(await api.updateTicketType(type.id, { active: v }), v ? `${type.name} visible en la web` : `${type.name} oculta en la web. Sigue disponible para links y premios.`);
+      report(await api.updateTicketType(type.id, { active: v }), v ? `${type.name} visible en la web` : isExtra(type) ? `${type.name}: ya no se ofrece, ni suelto ni con una entrada.` : `${type.name} oculta en la web. Sigue disponible para links y premios.`);
       setBusy(false);
     }} />;
+}
+
+/** Lo que la entrada obliga a elegir, con aviso si el stock de esos adicionales la está frenando. */
+function ChoiceSummary({ db, type, onEdit }: { db: DB; type: TicketType; onEdit: () => void }) {
+  const rules = rulesOf(type);
+  const usedBy = isExtra(type) ? db.ticketTypes.filter((t) => !t.archivedAt && rulesOf(t).some((r) => r.options.includes(type.id))).map((t) => t.name) : [];
+  if (usedBy.length) return <p className="tt-choices text-muted">Viene con {usedBy.join(', ')}</p>;
+  if (!rules.length) return null;
+  const limit = choiceLimit(db, type), empty = rules.flatMap((r) => optionsOf(db, r)).filter((o) => o.left < 1).map((o) => o.t.name);
+  return (
+    <button type="button" className="tt-choices" onClick={onEdit}>
+      {rules.map((r) => <span key={r.id} className="block">{ruleText(db, type, r)}</span>)}
+      {limit < 1 ? <span className="block text-warn-ink">No se puede vender: falta stock de esos adicionales.</span> : empty.length > 0 && <span className="block text-warn-ink">Sin stock: {[...new Set(empty)].join(', ')}</span>}
+    </button>
+  );
 }
 
 /** Una entrada: cabecera con su estado real y las tandas siempre a la vista. Sin acordeón. */
@@ -284,7 +305,7 @@ function TypeCard({ type, ctx }: { type: TicketType; ctx: Ctx }) {
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Badge tone={chip.tone}>{chip.label}</Badge>
             {(type.sector ?? 'comun') === 'vip' && <Badge tone="vio">Sector VIP</Badge>}
-            {type.sector === 'bus' && <Badge>Bus: no es entrada</Badge>}
+            {isExtra(type) && <Badge>{extraText(type).label}</Badge>}
             {kindChips(type, batches).map((c) => <Badge key={c}>{c}</Badge>)}
           </div>
         </div>
@@ -293,6 +314,7 @@ function TypeCard({ type, ctx }: { type: TicketType; ctx: Ctx }) {
           <Menu label={`Opciones de ${type.name}`} items={typeMenu(type, batches, ctx)} />
         </div>
       </header>
+      <ChoiceSummary db={db} type={type} onEdit={() => ctx.setSheet({ kind: 'choices', typeId: type.id })} />
       {batches.length > 0 ? (
         <ul className="tt-rows" aria-label={`Tandas de ${type.name}`}>
           {batches.map((b) => <BatchRow key={b.id} type={type} batch={b} state={batchState(db, b)} solo={batches.length === 1} selling={selling} collected={ctx.collected?.[b.id]} onEdit={() => ctx.setSheet({ kind: 'batch', typeId: type.id, batchId: b.id })} />)}

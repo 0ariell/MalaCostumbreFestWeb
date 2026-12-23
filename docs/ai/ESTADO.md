@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-22 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-23 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -32,7 +32,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 |---|---|---|---|
 | Sucht Castelar | vie 20/11/2026 | Cancelada y borrada (09/12) | — |
 | Vinicius | vie 27/11/2026 (sáb 28 01:15) | Terminada | — |
-| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 22:00 | En venta (21/12); bus cargado el 22/12; falta dirección exacta y vaso + abanico | mié 13/01 22:00 |
+| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 22:00 | En venta (21/12); bus cargado el 22/12 (desde el 23/12 es un adicional, decisión 023); falta dirección exacta y vaso + abanico | mié 13/01 22:00 |
 
 ## Copias de trabajo y ramas activas
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).

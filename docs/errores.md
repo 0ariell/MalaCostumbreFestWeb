@@ -32,6 +32,8 @@ se sigue mostrando tal cual.
 | `MC102`–`MC105` | `create_sales_link_order_for`, `sales_link_preview` | Link de venta: era con seña y ahora se paga completo (102), cambió el precio (103), venció o ya se usó (104), ya tiene una compra (105) | Muestra el mensaje de la base |
 | `MC106`–`MC108` | `create_sales_link` | Producto no disponible (106), no admite seña (107), la pública no tiene código activo (108) | Muestra el mensaje de la base |
 | `MC109`, `MC110` | `claim_goal_reward` | Objetivo no alcanzado (109), premio ya no disponible (110) | Muestra el mensaje de la base |
+| `MC111` | `private.choice_lines` (por `create_order_for` y `create_sales_link_order_for`) | Falta elegir un adicional obligatorio, o lo elegido no corresponde | Muestra el mensaje de la base |
+| `MC112` | `create_sales_link` | La entrada lleva adicionales que se cobran aparte: no va en links de reserva o seña | Muestra el mensaje de la base |
 | `MC402`, `MC403` | `owner_web_publish`, `owner_web_save` | No hay cambios para publicar (402), demasiado contenido (403) | Muestra el mensaje de la base |
 | `MC501`–`MC503` | `confirm_payment`, `settle_order_balance` | Compra inexistente (501) o no pendiente (502); saldo antes de confirmar la seña (503) | Lo registra el servidor (no lo ve el comprador) / muestra el mensaje |
 

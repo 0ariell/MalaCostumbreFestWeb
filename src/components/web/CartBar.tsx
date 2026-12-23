@@ -10,7 +10,7 @@ import { prefetchPage } from '@/lib/prefetchPage';
  * Una sola acción: pagar. El total incluye el cargo de servicio si lo hay.
  */
 export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
-  const { count, total, closed } = tk;
+  const { count, total, from, closed } = tk;
   useEffect(() => {
     // Los avisos flotantes se corren arriba de la barra mientras está.
     document.documentElement.classList.toggle('has-bottom-nav', count > 0);
@@ -28,8 +28,8 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] lg:pb-5">
       <div className="web-dock pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-4 py-2.5 pr-2.5 pl-5 lg:max-w-3xl">
         <p className="min-w-0">
-          <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{total ? money(total) : 'Gratis'}</span>
-          <span className="block text-[14px] text-muted">{count} {tk.lines.some((l) => l.q > 0 && l.t.sector === 'bus') ? (count === 1 ? 'lugar elegido' : 'lugares elegidos') : count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
+          <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{from && <span className="text-[14px] font-semibold text-muted">Desde </span>}{total ? money(total) : 'Gratis'}</span>
+          <span className="block text-[14px] text-muted">{count} {tk.lines.some((l) => l.q > 0 && l.t.sector === 'extra') ? 'en tu compra' : count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
         </p>
         {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={href} onPointerDown={() => prefetchPage(href)}>Pagar <Icon name="chevron" size={18} /></PillLink>}
       </div>

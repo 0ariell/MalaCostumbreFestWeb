@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '@/lib/data';
 import { batchesOf } from '@/lib/domain/batches';
+import { isExtra } from '@/lib/domain/extras';
 import type { DB, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Card, Field, Modal } from '@/components/ui/primitives';
@@ -36,7 +37,7 @@ export function SoldOutsideSheet({ type, onDone }: { type: TicketType; onDone: (
     </Modal>
   );
 }
-export const SECTORS = [{ id: 'comun', label: 'Sala común' }, { id: 'vip', label: 'VIP' }, { id: 'bus', label: 'Bus' }] as const;
+export const SECTORS = [{ id: 'comun', label: 'Sala común' }, { id: 'vip', label: 'VIP' }, { id: 'extra', label: 'Adicionales' }] as const;
 /**
  * Ordenar las entradas como aparecen en la web: cada sector por separado (la web los muestra en secciones distintas).
  * Flechas para subir y bajar (andan con el dedo y con el teclado). Recién al guardar se aplica, en una sola vez.
@@ -87,7 +88,7 @@ export function OrderEditor({ types, onDone }: { types: TicketType[]; onDone: ()
                     <span className="num w-6 shrink-0 text-center text-[14px] font-semibold text-faint">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold">{t.name}</span>
-                      {(t.active === false || t.sellable === false) && <span className="block text-[13px] text-muted">{t.active === false ? 'Oculta en la web' : 'Solo se regala: no aparece en la web'}</span>}
+                      {(t.active === false || t.sellable === false) && <span className="block text-[13px] text-muted">{t.active === false ? 'Oculta en la web' : isExtra(t) ? 'Solo viene con una entrada' : 'Solo se regala: no aparece en la web'}</span>}
                     </span>
                     <span className="flex shrink-0 gap-1">
                       <button id={`ord-up-${id}`} type="button" disabled={i === 0} onClick={() => move(id, -1)} aria-label={`Subir ${t.name}`}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dynamicToken, signToken, staticToken, windowAt } from '@/lib/domain/qr';
-import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, isBusGate, qrCounts, shouldRecordOffline, type DoorEntry } from './offline';
+import { admitOffline, applyConfirmedGroupAdmissions, checkOffline, groupInfo, placeOfGate, qrCounts, shouldRecordOffline, type DoorEntry } from './offline';
 
 const K = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 const base: DoorEntry = { ticketId: 't1', holderName: 'Ana', holderDni: '40111222', typeName: 'General', status: 'valida', blocked: false, verifyKey: K, usedAt: null };
@@ -23,15 +23,23 @@ describe('puerta sin señal', () => {
   });
   it('bus: el pasaje no pasa la puerta y la entrada no sube al bus, ni a mano; en su lugar sí', async () => {
     const t = await dynamicToken('t1', K, now);
-    expect(await checkOffline(t, list({ bus: true }), now)).toMatchObject({ ok: false, reason: 'es_bus' });
-    expect(await checkOffline(t, list({ bus: true }), now, undefined, true)).toMatchObject({ ok: true });
-    expect(await checkOffline(t, list(), now, undefined, true)).toMatchObject({ ok: false, reason: 'no_es_bus' });
-    expect(admitOffline({ ...base, bus: true })).toMatchObject({ ok: false, reason: 'es_bus' });
-    expect(admitOffline({ ...base, bus: true }, false, now, true)).toMatchObject({ ok: true });
-    expect(admitOffline(base, false, now, true)).toMatchObject({ ok: false, reason: 'no_es_bus' });
-    const group = new Map<string, DoorEntry>([['t1', { ...base, passId: 't1', bus: true }], ['t2', { ...base, ticketId: 't2', passId: 't1', bus: true }]]);
+    expect(await checkOffline(t, list({ place: 'bus' as const }), now)).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect(await checkOffline(t, list({ place: 'bus' as const }), now, undefined, 'bus')).toMatchObject({ ok: true });
+    expect(await checkOffline(t, list(), now, undefined, 'bus')).toMatchObject({ ok: false, reason: 'no_es_bus' });
+    expect(admitOffline({ ...base, place: 'bus' as const })).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect(admitOffline({ ...base, place: 'bus' as const }, false, now, 'bus')).toMatchObject({ ok: true });
+    expect(admitOffline(base, false, now, 'bus')).toMatchObject({ ok: false, reason: 'no_es_bus' });
+    const group = new Map<string, DoorEntry>([['t1', { ...base, passId: 't1', place: 'bus' as const }], ['t2', { ...base, ticketId: 't2', passId: 't1', place: 'bus' as const }]]);
     expect(await checkOffline(t, group, now)).toMatchObject({ ok: false, reason: 'es_bus' });
-    expect([isBusGate(' BUS '), isBusGate('Puerta 1')]).toEqual([true, false]);
+    expect([placeOfGate(' BUS '), placeOfGate('Puerta 1'), placeOfGate('retiro')]).toEqual(['bus', 'puerta', 'retiro']);
+    // Lista guardada con la web anterior (marca `bus`, sin `place`): el pasaje sigue sin pasar la puerta.
+    expect(await checkOffline(t, list({ bus: true } as Partial<DoorEntry>), now)).toMatchObject({ ok: false, reason: 'es_bus' });
+    expect(placeOfGate('Estacionamiento')).toBe('estacionamiento');
+    expect(admitOffline({ ...base, place: 'estacionamiento' }, false, now)).toMatchObject({ ok: false, reason: 'es_estacionamiento' });
+    expect(admitOffline(base, false, now, 'estacionamiento')).toMatchObject({ ok: false, reason: 'no_es_estacionamiento' });
+    // Entre adicionales tampoco se mezclan: con el QR del vaso no se sube al bus.
+    expect(admitOffline({ ...base, place: 'retiro' }, false, now, 'bus')).toMatchObject({ ok: false, reason: 'es_retiro' });
+    expect(admitOffline({ ...base, place: 'retiro' }, false, now, 'retiro')).toMatchObject({ ok: true });
   });
   it('QR fijo del mail pasa marcado para pedir DNI', async () => {
     expect(await checkOffline(await staticToken('t1', K), list(), now)).toMatchObject({ ok: true, fijo: true, dni: '40111222' });

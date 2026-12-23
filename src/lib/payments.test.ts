@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildPreference, parseSignature, signatureManifest, verifySignature, signatureFailure, webhookEventKey } from '../../supabase/functions/_shared/mp';
+import { buildPreference, orderItems, parseSignature, signatureManifest, verifySignature, signatureFailure, webhookEventKey } from '../../supabase/functions/_shared/mp';
 
 const order = { id: '6f1c2a8e-1111-4222-8333-944455556666', total: 31500, reservedUntil: '2026-11-01T20:15:00.000Z', buyerEmail: 'ana@mail.com', buyerName: 'Ana Pérez', lines: [{ title: 'General', quantity: 2 }] };
 
@@ -15,6 +15,16 @@ describe('Mercado Pago', () => {
     expect(p.back_urls.success).toBe(`https://web.test/checkout?orden=${order.id}&estado=aprobado`);
     expect(p.notification_url).toBe('https://x.supabase.co/functions/v1/mp-webhook?source_news=webhooks');
     expect(p.payment_methods.excluded_payment_types.map((t) => t.id)).toEqual(['ticket', 'atm']);
+  });
+
+  it('los adicionales no se cuentan como entradas en el título del pago', () => {
+    const title = (lines: { title: string; quantity: number; extra?: boolean }[]) => buildPreference({ ...order, lines }, 'https://web.test', 'https://x.test').items[0]!.title;
+    const bus = { title: 'Bus', quantity: 3, extra: true };
+    expect([title(order.lines), title([...order.lines, bus]), title([bus])]).toEqual(['Mala Costumbre · 2 entradas', 'Mala Costumbre · 2 entradas y adicionales', 'Mala Costumbre · adicionales']);
+  });
+  it('lo elegido con cada entrada llega a la base con sus nombres', () => {
+    expect(orderItems([{ ticketTypeId: 'g', quantity: 2, choices: [{ rule: 'prenda', ticketTypeId: 'r', quantity: 2 }] }, { ticketTypeId: 'b', quantity: 1 }]))
+      .toEqual([{ ticket_type_id: 'g', quantity: 2, choices: [{ rule: 'prenda', ticket_type_id: 'r', quantity: 2 }] }, { ticket_type_id: 'b', quantity: 1 }]);
   });
 
   it('arma la plantilla de firma oficial', () => {

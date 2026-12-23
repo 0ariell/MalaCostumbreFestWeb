@@ -80,7 +80,7 @@ let markers: Record<string, string> | null = null;
 let bytesIn = 0;
 function emit() { listeners.forEach(fn => fn()); }
 
-const orderBy: Record<string,string> = {event_roles:'user_id.asc,event_id.asc,role.asc',promoters:'user_id.asc,event_id.asc',blacklist:'event_id.asc,dni.asc',order_items:'order_id.asc,batch_id.asc',audit_log:'id.desc'};
+const orderBy: Record<string,string> = {event_roles:'user_id.asc,event_id.asc,role.asc',promoters:'user_id.asc,event_id.asc',blacklist:'event_id.asc,dni.asc',order_items:'order_id.asc,batch_id.asc,included.asc',audit_log:'id.desc'};
 async function rows(table: string,token: string | null,filters: Record<string,string> = {},max = Infinity): Promise<any[]> {
   const result: any[] = [];
   for (let offset = 0; ; offset += 500) {
