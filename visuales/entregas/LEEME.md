@@ -38,3 +38,11 @@ Se vuelven a generar con `npm run render:cuadrada`, `render:marquesina`, `render
 - Rehacerla, desde `visuales/`: `python3 scripts/historia/musica.py` (hace el audio, necesita numpy) y después
   `npx remotion render HistoriaDormir out/historia-dormir.mp4 --crf=18` (cerca de 1 minuto).
 - Fecha, lugar, bus y web se cambian en `src/Root.tsx`, sin tocar la animación.
+
+## Historia 3D "Voy un rato y me vuelvo" (redes, 24/12/2026)
+- Vertical 1080×1920, 18,6 s. El dueño pidió 3D para estas historias (la regla de "sin 3D" sigue para "Pegadito").
+- Personajes, lugar y movimiento: `scripts/historia3d/rato.py` (Blender, paquete `bpy` 5.3 con Python 3.13, en un entorno aparte).
+  Se dibuja a 720×1280 y 15 imágenes por segundo: unos 14 s por imagen, 50 min en total. Un solo proceso a la vez rinde más.
+- Voces: `scripts/historia3d/voces.py` (Kokoro-82M, Apache 2.0). La voz argentina de Piper se descartó: sale de datos con licencia dudosa para publicidad.
+- Sonido: `scripts/historia3d/musica.py` (usa `scripts/historia/sintesis.py`). Textos y cierre: `src/historia3d/Rato.tsx`, composición `HistoriaRato`.
+- Orden para rehacerla: `rato.py` por escena (A a E) hacia `public/rato3d/` → `voces.py` → `musica.py` → `npx remotion render HistoriaRato`.

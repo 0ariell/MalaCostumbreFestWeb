@@ -13,11 +13,11 @@ const NOCHE = '#120726', MEDIA = '#25104f';
 
 export type PropsHistoria = {hora: string; dia: string; lugar: string; bus: string; web: string; legal: string; conAudio: boolean};
 
-const Lienzo: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
+export const Lienzo: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
 	<svg viewBox={`0 0 ${ANCHO} ${ALTO}`} width={ANCHO} height={ALTO} style={{position: 'absolute', inset: 0, ...style}}>{children}</svg>
 );
 /** Texto de flyer que entra de golpe, palabra por palabra si se le pasan tiempos. */
-const Cartel: React.FC<{lineas: string[]; en: number | number[]; y?: number; tam?: number; color?: string; hasta?: number}> = ({lineas, en, y = 250, tam = 168, color = '#fff', hasta = 9999}) => {
+export const Cartel: React.FC<{lineas: string[]; en: number | number[]; y?: number; tam?: number; color?: string; hasta?: number}> = ({lineas, en, y = 250, tam = 168, color = '#fff', hasta = 9999}) => {
 	const f = useCurrentFrame();
 	if (f >= hasta) return null;
 	return (
@@ -38,7 +38,7 @@ const Cielo: React.FC<{f: number; n?: number; alto?: number; semilla?: number}> 
 };
 
 // ── Mensajes ────────────────────────────────────────────────────────────────
-const Globo: React.FC<{texto: string; mio?: boolean; en: number; y: number; tam?: number; x0?: number; x1?: number; hasta?: number}> = ({texto, mio, en, y, tam = 56, x0 = 90, x1 = 90, hasta = 9999}) => {
+export const Globo: React.FC<{texto: string; mio?: boolean; en: number; y: number; tam?: number; x0?: number; x1?: number; hasta?: number}> = ({texto, mio, en, y, tam = 56, x0 = 90, x1 = 90, hasta = 9999}) => {
 	const f = useCurrentFrame();
 	if (f < en || f >= hasta) return null;
 	return (
@@ -314,9 +314,9 @@ const Encuentro: React.FC = () => {
 };
 
 // ── 7 · Cierre ──────────────────────────────────────────────────────────────
-const Cierre: React.FC<PropsHistoria> = (p) => {
+export const Cierre: React.FC<PropsHistoria & {apuro?: number}> = (p) => {
 	const f = useCurrentFrame(), k = pulso(f);
-	const linea = (en: number): React.CSSProperties => ({opacity: va(f, en, en + 8, 0, 1), translate: `0 ${va(f, en, en + 14, 50, 0)}px`});
+	const linea = (cuando: number): React.CSSProperties => { const en = cuando * (p.apuro ?? 1); return {opacity: va(f, en, en + 8, 0, 1), translate: `0 ${va(f, en, en + 14, 50, 0)}px`}; };
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{[HUMO.a, HUMO.b].map((h, i) => <AbsoluteFill key={h} style={{backgroundImage: `url(${h})`, backgroundSize: `${1500 + i * 400}px`, backgroundPosition: `${f * (i ? -1.4 : 1)}px ${f * 0.6}px`, opacity: 0.3 + 0.08 * k, mixBlendMode: 'screen'}} />)}
