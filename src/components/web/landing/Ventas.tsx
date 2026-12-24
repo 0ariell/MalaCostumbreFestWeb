@@ -1,6 +1,6 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, soldPrice, typeState, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { isExtra } from '@/lib/domain/extras';
 import { ChoiceNote } from '../ChoiceNote';
 import { money } from '@/lib/domain/money';
@@ -14,7 +14,7 @@ import { sanitizePlan, type Plan } from '@/lib/domain/venuePlan';
 import { BASE_TEXTS, type WebLook } from '../webLook';
 import { PlanMap, PlanLegend, RichLineup, type Tk, isSoldOut, dateLong, placeOf, customDoors, doorsPhrase } from './comun';
 
-export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w: WebLook; common: Line[]; presale: boolean; toVip?: () => void; vipNote?: string }) {
+export function Batches({ tk, w, common, presale, toVip, vipNote, vipGroup = true }: { tk: Tk; w: WebLook; common: Line[]; presale: boolean; toVip?: () => void; vipNote?: string; vipGroup?: boolean }) {
   if (!tk.load.ready) return <Loading error={tk.load.error} />;
   if (presale) {
     return (
@@ -81,7 +81,7 @@ export function Batches({ tk, w, common, presale, toVip, vipNote }: { tk: Tk; w:
       </ScrollPane>
       {toVip && (
         <button type="button" onClick={toVip} data-reveal="" className="mt-3 flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 web-card web-card-link px-4 py-3 text-left text-white">
-          <span><span className="flyer block text-[22px]">¿Vienen en grupo?</span><span className="text-[15px] text-white/70">{vipNote ?? w.ev.texts.vipSubtitle}</span></span>
+          <span><span className="flyer block text-[22px]">{vipGroup ? '¿Vienen en grupo?' : '¿Vas al VIP?'}</span><span className="text-[15px] text-white/70">{vipNote ?? w.ev.texts.vipSubtitle}</span></span>
           <span className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-white/40"><Icon name="chevron" size={18} /></span>
         </button>
       )}
@@ -113,6 +113,24 @@ export function vipSummary(vip: Line[]) {
   const othersOpen = vip.some((l) => l.t.kind !== 'mesa' && l.b);
   return { mesas, left, allSold: mesas.length > 0 && left === 0, othersOpen };
 }
+const vipOpen = (vip: Line[]) => { const on = vip.filter((l) => l.b); return on.length ? on : vip; };
+const withCredit = (list: Line[]) => list.filter((l) => unitCredit(l.t, l.b) > 0).length;
+/** ¿El VIP es para venir en grupo (mesas o promos), o son entradas de a una? */
+export const vipForGroups = (vip: Line[]) => vipOpen(vip).some((l) => l.t.kind === 'mesa' || l.t.peoplePerUnit > 1);
+/** Lo que hay de verdad en el VIP: mesas solo si hay mesas, consumo solo si lo traen (decisión 024). */
+export function vipOffer(vip: Line[]): string {
+  const list = vipOpen(vip), tables = list.some((l) => l.t.kind === 'mesa'), others = list.some((l) => l.t.kind !== 'mesa'), credit = withCredit(list);
+  return `${tables && others ? 'Mesas y entradas VIP' : tables ? 'Mesas VIP' : 'Entradas con acceso al VIP'}${!credit ? '' : credit === list.length ? ', con consumo incluido' : ', algunas con consumo incluido'}`;
+}
+/** Nombre de la pestaña: "Mesas y VIP" solo si hay mesas (o si el dueño escribió otro título). */
+export const vipTab = (vip: Line[], w: WebLook) => {
+  const title = w.ev.texts.vipTitle;
+  return title && (title !== BASE_TEXTS.vipTitle || vip.some((l) => l.t.kind === 'mesa')) ? title : 'VIP';
+};
+function vipIntro(vip: Line[]): string {
+  const list = vipOpen(vip);
+  return `Acceso al VIP${withCredit(list) === list.length ? ' y consumo incluido' : ''}.${vipForGroups(vip) ? ' Un QR para todo el grupo.' : ''}`;
+}
 export function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
   const t = w.ev.texts;
   const tables = mapTables(vip);
@@ -132,7 +150,7 @@ export function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
         <Flyer as="h2" size="xl" className="text-white">{t.vipTitle && t.vipTitle !== BASE_TEXTS.vipTitle ? t.vipTitle : 'VIP'}</Flyer>
         <svg aria-hidden="true" className="vip-spark" viewBox="0 0 64 64" fill="currentColor"><path d="M32 0c0 23-9 32-32 32 23 0 32 9 32 32 0-23 9-32 32-32C41 32 32 23 32 0Z" /></svg>
       </div>
-      {!allSold && <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : 'Acceso al VIP y consumo incluido. Un QR para todo el grupo.'}</p>}
+      {!allSold && <p className="mt-2 text-[16px] text-white/75">{mesas.length ? <><b className="text-white">{left === 1 ? 'Queda 1 mesa' : `Quedan ${left} de ${mesas.length} mesas`}</b>.</> : vipIntro(vip)}</p>}
       <ScrollPane label="Opciones VIP" className="pt-4 pb-16">
       {allSold && (
         <div role="status" className="mr-6 mb-2 rounded-[18px] border border-chrome/25 bg-bg px-5 pt-7 pb-6 text-center">
@@ -153,7 +171,7 @@ export function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[28px] leading-none ${off ? 'text-white/50' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`flyer num mt-2 block text-[32px] ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? (l.t.kind === 'mesa' ? 'Vendida' : 'Agotada') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                <span className={`flyer num mt-2 block text-[32px] ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? (typeState(tk.db, l.t) === 'cerrada' ? 'Cerrada' : l.t.kind === 'mesa' ? 'Vendida' : 'Agotada') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
                 {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-2 block text-[14px] leading-snug ${chosen ? 'text-black/70' : 'text-white/75'}`}>{l.t.peoplePerUnit === 1 ? '1 persona' : `${l.t.peoplePerUnit} personas`}{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {l.t.kind === 'mesa' && l.b && l.b.quota > 1 && tk.db.settings.showRemaining && <span className={`mt-0.5 block text-[13px] font-bold ${chosen ? 'text-black/70' : 'text-white/80'}`}>{available(l.b) === 1 ? 'Queda 1 mesa' : `Quedan ${available(l.b)} mesas`}</span>}

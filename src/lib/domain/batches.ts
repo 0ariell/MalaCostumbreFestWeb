@@ -1,3 +1,4 @@
+import { sandboxEventId } from '@/config/supabase';
 import type { Batch, DB, TicketType } from './types';
 
 export const available = (b: Batch) => Math.max(0, b.quota - b.sold - b.reserved);
@@ -22,7 +23,20 @@ export function activeBatch(db: DB, typeId: string, now = new Date()): Batch | u
 }
 /** Tandas abiertas por fecha y con lugar, en orden: la primera es la activa; con las que siguen la base completa si no alcanza. */
 export const openBatches = (db: DB, typeId: string, now = new Date()): Batch[] => batchesOf(db, typeId).filter((b) =>
-  available(b) > 0 && !(b.opensAt && new Date(b.opensAt) > now) && !(b.closesAt && new Date(b.closesAt) <= now));
+  available(b) > 0 && !(b.opensAt && new Date(b.opensAt) > now) && !saleOver(db, b, now));
+
+const DAY = 864e5, AR = 3 * 36e5;
+/** Hasta cuándo entra una tanda con hora límite: la misma cuenta que la base (`private.night_deadline`), en hora argentina. */
+export function entryDeadline(startsAt: string, hhmm: string): number {
+  const local = Date.parse(startsAt) - AR, [h, m] = hhmm.split(':').map(Number);
+  const at = Math.floor(local / DAY) * DAY + ((h ?? 0) * 60 + (m ?? 0)) * 6e4;
+  return (at <= local ? at + DAY : at) + AR;
+}
+/** Pasó la hora límite para entrar con esta tanda (en la fiesta de prueba no se mira). */
+export const entryClosed = (db: DB, b: Batch, now = new Date()) =>
+  !!(b.entryUntil && db.event?.date && db.event.id !== sandboxEventId && entryDeadline(db.event.date, b.entryUntil) <= now.getTime());
+/** Ya no se vende: pasó su hora de cierre o la hora límite para entrar con ella (no sirve de nada comprarla). */
+const saleOver = (db: DB, b: Batch, now: Date) => !!(b.closesAt && new Date(b.closesAt) <= now) || entryClosed(db, b, now);
 
 type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
 
@@ -30,7 +44,7 @@ export function batchState(db: DB, b: Batch, now = new Date()): BatchState {
   const active = activeBatch(db, b.ticketTypeId, now);
   if (active?.id === b.id) return 'activa';
   if (available(b) <= 0 && b.quota > 0) return 'agotada';
-  if (b.closesAt && new Date(b.closesAt) <= now) return 'cerrada';
+  if (saleOver(db, b, now)) return 'cerrada';
   if (b.opensAt && new Date(b.opensAt) > now) return 'proxima';
   if (active && b.sortOrder > active.sortOrder) return 'proxima';
   return 'cerrada';

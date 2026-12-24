@@ -22,7 +22,7 @@ export function choiceLines(db: DB, items: { t: TicketType; q: number }[], picks
     const picked: Record<ID, number> = {};
     let got = 0;
     for (const o of options) {
-      const n = auto ? need : Math.max(0, Math.min(Math.trunc(Number(saved[o.t.id]) || 0), need - got, o.left));
+      const n = auto ? Math.min(need, o.left) : Math.max(0, Math.min(Math.trunc(Number(saved[o.t.id]) || 0), need - got, o.left));
       if (n > 0) { picked[o.t.id] = n; got += n; taken.set(o.t.id, (taken.get(o.t.id) ?? 0) + n); }
     }
     return { rule, type: t, need, options, picked, got, missing: need - got, auto };

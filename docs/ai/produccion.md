@@ -5,6 +5,13 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-24 (lugares guardados, [decisión 024](../decisiones/024-lugares-guardados.md)): migración `20261224030000_lugares_guardados` y web
+  (PR #235). Cada link de regalo y cada premio de pública guarda su lugar con lo que lleva; hora de cierre y hora límite se respetan;
+  aforo, efectivo y contracargos corregidos. Más datos: el "Bus ida y vuelta" del 16/01 deja de venderse a las 21:00
+  (`batches.closes_at`). **Con OK del dueño.** Se aplicó en una transacción, como diferencias sobre las funciones de producción, y
+  comprobando que cada función redefinida quede igual a la del archivo (la del respaldo por fecha se cambió con el mismo parche del archivo). Las
+  Edge Functions no cambian. Riesgo: medio (compra, pago, devolución y canje); la fiesta no tenía compras. Volver atrás: encabezado de la
+  migración y revertir el PR; el bus, borrando su "Se vende hasta" en Precios y entradas.
 - 2026-12-24 (datos, a pedido del dueño): adicional "Vaso + abanico" (para retirar) en la fiesta del 16/01: $5.000, 10 unidades, suelto. Riesgo:
   bajo. Volver atrás: ocultarlo o archivarlo desde el panel.
 - 2026-12-24 (datos, a pedido del dueño: "debería funcionar con descuento de stock"): la entrada "VIP + vaso + abanico" ahora lleva
