@@ -11,6 +11,8 @@ import {cuadrosDelLoop} from './lib/ritmo';
 import {Bench3D} from './pegadito/bench/Bench3D';
 import {BenchGLSL} from './pegadito/bench/BenchGLSL';
 import {Bench2D} from './pegadito/bench/Bench2D';
+import {Historia} from './historia/Historia';
+import {TOTAL as TOTAL_HISTORIA} from './historia/tiempos';
 import {Pegadito, duracionPegadito, type PropsPegadito} from './pegadito/Pegadito';
 import {SALIDA} from './pegadito/config';
 
@@ -62,6 +64,23 @@ export const RemotionRoot: React.FC = () => {
 			/>
 		</Folder>
 		<Folder name="Redes">
+			<Composition
+				id="HistoriaDormir"
+				component={Historia}
+				durationInFrames={TOTAL_HISTORIA}
+				fps={30}
+				width={1080}
+				height={1920}
+				defaultProps={{
+					dia: 'Sáb 16.1',
+					lugar: 'Quinta en General Rodríguez',
+					hora: 'Puertas 22 hs',
+					bus: 'Bus ida y vuelta desde Moreno',
+					web: 'malacostumbrefest.com.ar',
+					legal: 'Mayores de 18, con DNI físico',
+					conAudio: true,
+				}}
+			/>
 			<Composition
 				id="FechaHistoria"
 				component={FechaRedes}

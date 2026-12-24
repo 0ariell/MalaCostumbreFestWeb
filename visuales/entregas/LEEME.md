@@ -31,3 +31,10 @@ Se vuelven a generar con `npm run render:cuadrada`, `render:marquesina`, `render
 - Resolución y fps en `src/pegadito/config.ts` (provisorio 1920×1080 a 60 fps).
 - Entregar al final: MP4 con audio, versión sin audio para el VJ, proyecto con código y el comando exacto de render.
 - Sincronizar con los golpes y las palabras REALES (`audio.json`, `letra.json`). Nada de tiempos inventados. El tramo ≈4:21–4:51 tiene un "a la pared" de baja confianza: tratarlo como instrumental.
+
+## Historia animada "Me voy a dormir" (redes, 24/12/2026)
+- Vertical 1080×1920, 31,2 s, 30 fps, con música y efectos propios (sin derechos de terceros). Primer corte, a la espera de cambios del dueño.
+- Código: `src/historia/` (`tiempos.ts` las escenas, `Persona.tsx` los personajes, `Historia.tsx` la historia). Composición: `HistoriaDormir`.
+- Rehacerla, desde `visuales/`: `python3 scripts/historia/musica.py` (hace el audio, necesita numpy) y después
+  `npx remotion render HistoriaDormir out/historia-dormir.mp4 --crf=18` (cerca de 1 minuto).
+- Fecha, lugar, bus y web se cambian en `src/Root.tsx`, sin tocar la animación.
