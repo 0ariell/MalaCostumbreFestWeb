@@ -4,7 +4,7 @@ import { useRefs, asDB } from '@/lib/data/refs';
 import { useQuery } from '@/lib/data/query';
 import { batchCollected } from '@/lib/data/supabase/batchCollected';
 import { batchesOf, batchState, typesSorted, typeState, unitCredit, type TypeState } from '@/lib/domain/batches';
-import { money } from '@/lib/domain/money';
+import { dateTime, money } from '@/lib/domain/money';
 import type { Batch, DB, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge, EmptyState, Progress, Switch } from '@/components/ui/primitives';
@@ -340,8 +340,9 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
   const live = state === 'activa';
   const word = BATCH_WORD[state];
   const tone = live ? (selling ? 'ok' : 'neutral') : state === 'proxima' ? 'vio' : 'neutral';
+  const held = batch.held ?? 0, pending = batch.reserved - held;
   const credit = unitCredit(type, batch);
-  const rules = [credit > 0 && `${money(credit)} de consumo`, batch.entryUntil && `entra hasta las ${batch.entryUntil}`].filter(Boolean).join(' · ');
+  const rules = [credit > 0 && `${money(credit)} de consumo`, batch.entryUntil && `entra hasta las ${batch.entryUntil}`, batch.closesAt && state !== 'cerrada' && `se vende hasta el ${dateTime(batch.closesAt)}`].filter(Boolean).join(' · ');
   return (
     <li className="tt-row" data-live={live || undefined}>
       <div className="tt-row-name">
@@ -351,11 +352,12 @@ function BatchRow({ type, batch, state, solo, selling, collected, onEdit }: { ty
           {!(solo && live) && <Badge tone={tone}>{word}</Badge>}
         </span>
         {rules && <span className="block truncate text-[13px] text-muted">{rules}</span>}
+        {live && type.extraKind === 'bus' && !batch.closesAt && <span className="block text-[13px] text-warn-ink">Sin hora de cierre: se sigue vendiendo después de salir.</span>}
       </div>
       <span className="tt-price"><span className="num">{batch.free ? 'Gratis' : money(batch.price)}</span></span>
       <span className="tt-quota">
         <span className="tt-quota-text">
-          <span className="num"><b className="text-ink">{batch.sold}</b>/{batch.quota} vendidas{batch.reserved > 0 && <span className="text-faint"> · {batch.reserved} reservadas</span>}</span>
+          <span className="num"><b className="text-ink">{batch.sold}</b>/{batch.quota} vendidas{pending > 0 && <span className="text-faint"> · {pending} reservadas</span>}{held > 0 && <span className="text-faint"> · {held} para premios y regalos</span>}</span>
           {!batch.free && (collected ?? 0) > 0 && <span className="num max-sm:hidden">{money(collected ?? 0)}</span>}
         </span>
         <Progress value={batch.sold} max={batch.quota} tone={live && selling ? 'vio' : 'chrome'} label={`${batch.sold} de ${batch.quota} vendidas`} />

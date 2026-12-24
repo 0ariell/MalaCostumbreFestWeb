@@ -34,7 +34,7 @@ function LinksVentaBody() {
     const b = t && activeBatch(db, id);
     return t && b ? { t, b, q } : null;
   }).filter((x): x is NonNullable<typeof x> => !!x), [cart, db]);
-  const maxFor = (id: string) => { const t = types.find((x) => x.id === id); const b = t && activeBatch(db, id); return t && b ? Math.min(100, t.maxPerOrder, b.free && b.maxPerDni ? b.maxPerDni : 100, available(b), choiceLimit(db, t)) : 0; };
+  const maxFor = (id: string) => { const t = types.find((x) => x.id === id); const b = t && activeBatch(db, id); return t && b ? Math.min(100, t.maxPerOrder, b.free && b.maxPerDni ? b.maxPerDni : 100, available(b), choiceLimit(db, t, items.filter((i) => i.t.id !== id))) : 0; };
   const closed = ['pausada', 'finalizado'].includes(db.event.status);
   const stale = items.length !== Object.values(cart).filter((q) => q > 0).length || items.some((i) => i.q > maxFor(i.t.id));
   const needsQuote = items.some((i) => deposits[i.t.id] !== undefined || i.t.active === false);

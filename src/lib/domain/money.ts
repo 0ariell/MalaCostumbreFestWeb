@@ -17,3 +17,6 @@ const hm = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit'
 const dayMonth = (iso: string) => dm.format(new Date(iso));
 export const time = (iso: string) => hm.format(new Date(iso));
 export const dateTime = (iso: string) => `${dayMonth(iso)} ${time(iso)}`;
+/** Para un campo de día y hora: siempre en hora argentina (sin horario de verano: UTC−3), esté donde esté el celular. */
+export const toArInput = (iso?: string | null) => (iso ? new Date(Date.parse(iso) - 3 * 36e5).toISOString().slice(0, 16) : '');
+export const fromArInput = (v: string) => (v ? new Date(`${v}:00-03:00`).toISOString() : null);

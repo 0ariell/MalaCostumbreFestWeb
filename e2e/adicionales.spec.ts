@@ -235,3 +235,78 @@ test('panel: Escaneos muestra cuántos adicionales se usaron, aparte de los ingr
   await expect(page.getByText('3 de 20')).toBeVisible();
   await expect(page.getByText('No cuentan como personas adentro.')).toBeVisible();
 });
+
+// ─── No vender lo que no hay (decisión 024) ─────────────────────────────────
+
+const VASO10 = { ...VASO, batches: [{ ...VASO.batches[0]!, quota: 10 }] };
+const conVaso = [{ id: 'vaso', title: 'Vaso y abanico', pick: 1, per: 'entrada', included: true, options: ['t-vas'] }];
+const vipType = (id: string, name: string, sort_order: number, choices: unknown[] = []) => ({ ...TYPES[1]!, id, name, people_per_unit: 1, bar_credit: 0, max_per_order: 10, sort_order, choices,
+  batches: [{ ...TYPES[1]!.batches[0]!, id: `${id}-b0`, ticket_type_id: id, price: 20000, quota: 20, sold: 0 }] });
+const SIN_MESAS = [{ ...TYPES[0]!, batches: [TYPES[0]!.batches[2]!] }, vipType('t-vip', 'VIP con vaso', 2, conVaso), vipType('t-combo', 'VIP premium', 3, conVaso), VASO10] as unknown as typeof TYPES;
+
+for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`web: sin mesas ni consumo no los promete, y el stock de un vaso es uno para toda la compra (${size.width}px)`, async ({ page, context }) => {
+    await login(context, 'cliente'); await install(page, { latency: 0 }); await realCatalog(page, SIN_MESAS);
+    await page.setViewportSize(size);
+    await page.goto('/#entradas');
+    // En la compu el VIP es una pestaña; en el celular se llega con un botón que dice lo que hay.
+    const phone = size.width < 1000;
+    if (phone) {
+      await page.getByRole('button', { name: 'Entradas', exact: true }).click();
+      await expect(page.getByText('Entradas con acceso al VIP', { exact: true }).filter({ visible: true })).toBeVisible();
+    }
+    await expect(page.getByText('VIP con vaso').first()).toBeAttached();
+    await expect(page.getByText(/mesas y v|consumo incluido/i)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    if (phone) await page.screenshot({ path: shot(`sin-mesas-portada-${size.width}`) });
+    await page.getByRole('button', phone ? { name: /¿Vas al VIP\?/ } : { name: 'VIP', exact: true }).filter({ visible: true }).first().click();
+    const vip = page.getByRole('button', { name: /^Agregar.* VIP con vaso$/ }).filter({ visible: true });
+    for (let i = 0; i < 8; i++) await vip.click();
+    const combo = page.getByRole('button', { name: /^Agregar.* VIP premium$/ }).filter({ visible: true });
+    await combo.click(); await combo.click();
+    // 8 + 2 = los 10 vasos que hay: no deja sumar más y dice por qué.
+    await expect(combo).toBeDisabled();
+    await expect(page.getByText('Llegaste al máximo de Vaso y abanico.')).toBeVisible();
+    await noOverflow(page);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shot(`tope-compartido-${size.width}`) });
+  });
+}
+
+test('pago: si el stock bajó mientras elegía, dice qué falta y cuánto queda', async ({ page, context }) => {
+  await login(context, 'cliente'); await install(page, { latency: 0 }); await realCatalog(page, SIN_MESAS);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#entradas');
+  await page.getByRole('button', { name: 'Entradas', exact: true }).click();
+  await page.getByRole('button', { name: /¿Vas al VIP\?/ }).filter({ visible: true }).click();
+  const vip = page.getByRole('button', { name: /^Agregar.* VIP con vaso$/ }).filter({ visible: true });
+  for (let i = 0; i < 3; i++) await vip.click();
+  await realCatalog(page, SIN_MESAS.map((t) => (t.id === 't-vas' ? { ...t, batches: [{ ...t.batches[0]!, sold: 8 }] } : t)) as typeof TYPES);
+  await page.getByRole('link', { name: /Pagar/ }).click();
+  await expect(page.getByText('Quedan 2 de Vaso y abanico y tu compra lleva 3. Bajá la cantidad antes de pagar.')).toBeVisible();
+  await page.screenshot({ path: shot('tope-pago-390') });
+});
+
+for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`panel: el bus avisa que no tiene hora de cierre y se la pone (${size.width}px)`, async ({ page, context }) => {
+    const guardados = { ...VASO, batches: [{ ...VASO.batches[0]!, reserved: 5, held: 3 }] };
+    await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 }); await realCatalog(page, [...WITH_BUS, guardados]);
+    let patch: any;
+    await page.route(/rest\/v1\/batches\?id=eq/, (r) => { if (r.request().method() !== 'PATCH') return r.fallback(); patch = r.request().postDataJSON(); return r.fulfill(json([{ id: 't-bus-b0' }])); });
+    await page.setViewportSize(size);
+    await page.goto('/panel/entradas');
+    const bus = page.getByRole('region', { name: 'Bus ida y vuelta' });
+    await expect(bus.getByText('Sin hora de cierre: se sigue vendiendo después de salir.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Vaso y abanico' }).getByText('2 reservadas · 3 para premios y regalos')).toBeVisible();
+    await bus.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: shot(`cierre-lista-${size.width}`) });
+    await bus.getByRole('button', { name: /^Editar precio y cupo/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Se vende hasta').fill('2027-01-16T21:00');
+    await noOverflow(page);
+    await page.screenshot({ path: shot(`cierre-hoja-${size.width}`) });
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(patch).toEqual({ closes_at: '2027-01-17T00:00:00.000Z' });
+  });
+}

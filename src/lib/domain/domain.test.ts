@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '@/lib/data/mock/seed';
-import { activeBatch, available, batchState, peopleSold, purchaseLimit } from './batches';
+import { sandboxEventId } from '@/config/supabase';
+import { activeBatch, available, batchState, entryDeadline, peopleSold, purchaseLimit } from './batches';
 import { dynamicToken, parseToken, staticToken, verifyToken, windowAt } from './qr';
 import { can, homeFor, PERMISSIONS } from './permissions';
 import { eventSummary, promoterRows, teamRows } from './reports';
@@ -50,6 +51,20 @@ describe('tandas', () => {
     expect(batchState(db, batch, now)).toBe('cerrada');
     batch.sold = batch.quota;
     expect(batchState(db, batch, now)).toBe('agotada');
+  });
+  it('pasada la hora límite de ingreso, la tanda no se vende más y sigue la próxima', () => {
+    const db = createSeed();
+    db.event.date = '2027-01-17T01:00:00Z';   // sábado 16, 22:00 en Argentina
+    db.batches.find((b) => b.id === 'b-gen-2')!.entryUntil = '00:30';
+    expect(new Date(entryDeadline(db.event.date, '00:30')).toISOString()).toBe('2027-01-17T03:30:00.000Z');
+    expect(new Date(entryDeadline(db.event.date, '23:00')).toISOString()).toBe('2027-01-17T02:00:00.000Z');
+    // Empieza de madrugada (01:15): "hasta las 02:30" es esa misma madrugada.
+    expect(new Date(entryDeadline('2026-11-28T04:15:00Z', '02:30')).toISOString()).toBe('2026-11-28T05:30:00.000Z');
+    expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:29:00Z'))?.id).toBe('b-gen-2');
+    expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:30:00Z'))?.name).toBe('General');
+    // En la fiesta de prueba no se mira la hora: se puede ensayar cualquier día.
+    db.event.id = sandboxEventId!;
+    expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:30:00Z'))?.id).toBe('b-gen-2');
   });
 });
 

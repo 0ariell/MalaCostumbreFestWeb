@@ -15,6 +15,9 @@ grant all on all tables in schema pg_temp to authenticated, anon;
 
 \echo 'Regalo por tanda'
 update profiles set dni = '30100100' where id = :'c1';
+-- Con la fiesta terminada no se regala nada (decisión 024): la fecha de la base de pruebas ya pasó.
+select status as antes, starts_at as antes_dia, coalesce(ends_at::text, '') as antes_fin from events where id = :'ev' \gset
+update events set starts_at = now() + interval '30 days', ends_at = null, status = 'en_venta' where id = :'ev';
 select ticket_type_id as tt from batches b join ticket_types t on t.id = b.ticket_type_id where t.event_id = :'ev' and t.archived_at is null order by t.sort_order limit 1 \gset
 -- Tanda "PASS" cerrada todavía (abre mañana), sin consumo.
 insert into batches (ticket_type_id, name, sort_order, price, service_fee, quota, sold, reserved, bar_credit, opens_at)
@@ -30,4 +33,5 @@ reset role;
 select pg_temp.check((select batch_id = :'bt' from order_items where order_id = (:'r'::jsonb->>'order_id')::uuid), 'usa la tanda elegida aunque no esté a la venta');
 select pg_temp.check((select sold = 1 and reserved = 0 from batches where id = :'bt'), 'descuenta el lugar de esa tanda');
 select pg_temp.check(not exists (select 1 from tickets t join wallets w on w.id = t.wallet_id where t.order_id = (:'r'::jsonb->>'order_id')::uuid and w.balance > 0), 'sin consumo');
+update events set status = :'antes', starts_at = :'antes_dia', ends_at = nullif(:'antes_fin', '')::timestamptz where id = :'ev';
 \echo 'OK: regalo por tanda'

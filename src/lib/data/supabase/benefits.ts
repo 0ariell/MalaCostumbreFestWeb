@@ -16,7 +16,7 @@ export interface Benefit {
 }
 export interface BenefitLink { id: string; token: string; claimedBy: string | null; claimedAt: string | null; redeemedAt: string | null; revoked: boolean }
 export interface MyBenefit { linkId: string; title: string; kind: BenefitKind; quantity: number; amount: number | null; pct: number | null; typeName?: string; productName?: string; category?: string | null; redeemedAt: string | null; revoked: boolean }
-export interface BenefitPreview { state: 'disponible' | 'reclamado' | 'vencido' | 'anulado' | 'no_existe'; title?: string; kind?: BenefitKind; quantity?: number; amount?: number | null; pct?: number | null; typeName?: string; productName?: string; mine?: boolean }
+export interface BenefitPreview { state: 'disponible' | 'reclamado' | 'vencido' | 'anulado' | 'terminado' | 'no_existe'; title?: string; kind?: BenefitKind; quantity?: number; amount?: number | null; pct?: number | null; typeName?: string; productName?: string; mine?: boolean; /** Lo que trae además de la entrada (ej. vaso y abanico). */ includes?: string | null }
 
 const PENDING_KEY = 'mc-beneficio';
 
@@ -71,7 +71,7 @@ export const benefits = {
     const r = await call<Record<string, any>>('POST', 'rpc/benefit_preview', { p_token: token }, false);
     if (!r.ok) return r;
     const v = r.value;
-    return ok({ state: v.state, title: v.title, kind: v.kind, quantity: v.quantity, amount: v.amount, pct: v.pct, typeName: v.type_name, productName: v.product_name, mine: !!v.mine });
+    return ok({ state: v.state, title: v.title, kind: v.kind, quantity: v.quantity, amount: v.amount, pct: v.pct, typeName: v.type_name, productName: v.product_name, mine: !!v.mine, includes: v.includes });
   },
   async claim(token: string): Promise<Result<string>> {
     const r = await call<string>('POST', 'rpc/claim_benefit', { p_token: token });

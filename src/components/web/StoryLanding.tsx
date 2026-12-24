@@ -14,10 +14,10 @@ import { CartBar } from './CartBar';
 import { isSiteGateActive, siteGateDeadline } from '@/lib/domain/siteGate';
 import { eventMetadata, gateMetadata } from '@/lib/domain/gatePreview';
 import { activeEventId } from '@/config/supabase';
-import { baseLook, cachedPublished, defaultChapters, fetchPublished, isEditorPreview, isEmptyPub, loadFull, prefetchedNow, sectionOn, type ChapterStep, type Published, type WebLook } from './webLook';
+import { BASE_TEXTS, baseLook, cachedPublished, defaultChapters, fetchPublished, isEditorPreview, isEmptyPub, loadFull, prefetchedNow, sectionOn, type ChapterStep, type Published, type WebLook } from './webLook';
 import { NightPicker, flyerDate, usePublicEvents } from './NightPicker';
 import { extras, type Tk } from './landing/comun';
-import { Batches, planOf, vipSummary, Vip, Night, MapButton } from './landing/Ventas';
+import { Batches, planOf, vipForGroups, vipOffer, vipSummary, vipTab, Vip, Night, MapButton } from './landing/Ventas';
 import { CoverLogo, Cover, Countdown } from './landing/Portada';
 import { DesktopLanding, NightStrip, FlyerAtmosphere } from './landing/Escritorio';
 
@@ -215,7 +215,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
   const node = (c: ChapterStep): ReactNode => {
     switch (c.key) {
       case 'portada': return <Cover tk={tk} w={w} common={common} vip={vip} nights={nights} next={() => go(1)} />;
-      case 'entradas': return <Batches tk={tk} w={w} common={common} presale={presale} toVip={vipAt > 0 ? () => go(vipAt) : undefined} vipNote={vipNoteOf(vip, w)} />;
+      case 'entradas': return <Batches tk={tk} w={w} common={common} presale={presale} toVip={vipAt > 0 ? () => go(vipAt) : undefined} vipNote={vipNoteOf(vip, w)} vipGroup={vipForGroups(vip)} />;
       case 'vip': return <Vip tk={tk} w={w} vip={vip} />;
       case 'noche': return <Night tk={tk} w={w} artists={c.withLineup ? artists : null} faqOn={faqOn} />;
       case 'lineup': return <Suspense fallback={<LoadingState label="Cargando el line-up…" />}><LineupChapter artists={artists} /></Suspense>;
@@ -356,7 +356,7 @@ function ComposedSales({ tk, w }: { tk: Tk; w: WebLook }) {
   return <div className="visual-sales web-card web-card-xl web-card-glass flex flex-col p-4 sm:p-6">
     {general && vip.length > 0 && <div role="group" aria-label="Tipo de entrada" className="mb-5 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
       <Pill size="head" tone={!showVip ? 'chrome' : 'quiet'} aria-pressed={!showVip} onClick={() => setCategory('general')}>General</Pill>
-      <Pill size="head" tone={showVip ? 'chrome' : 'quiet'} aria-pressed={showVip} onClick={() => setCategory('vip')}>{w.ev.texts.vipTitle || 'VIP'}</Pill>
+      <Pill size="head" tone={showVip ? 'chrome' : 'quiet'} aria-pressed={showVip} onClick={() => setCategory('vip')}>{vipTab(vip, w)}</Pill>
     </div>}
     {showVip ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={!tk.lines.length} />}
   </div>;
@@ -374,7 +374,9 @@ function ComposedSales({ tk, w }: { tk: Tk; w: WebLook }) {
 
 const vipNoteOf = (vip: Line[], w: WebLook) => {
   const v = vipSummary(vip);
-  return !v.allSold ? undefined : v.othersOpen ? w.ev.texts.vipTablesSoldOut : 'VIP sold out';
+  // Sin texto propio del dueño, la bajada sale de lo que hay cargado: no promete mesas ni consumo que no existen.
+  if (!v.allSold) return w.ev.texts.vipSubtitle === BASE_TEXTS.vipSubtitle ? vipOffer(vip) : undefined;
+  return v.othersOpen ? w.ev.texts.vipTablesSoldOut : 'VIP sold out';
 };
 
 

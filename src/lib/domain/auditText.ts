@@ -13,6 +13,7 @@ const FIELD: Record<string, string> = {
   category: 'categoría', starts_at: 'fecha', min_age: 'edad mínima', discount_pct: 'descuento', max_uses: 'usos máximos',
   commission_pct: 'comisión de la pública', sector: 'sector', vip: 'acceso VIP', sellable: 'se vende', group_pass: 'un QR por grupo',
   detail: 'detalle', free: 'gratis', entry_until: 'entra hasta', max_per_dni: 'tope por DNI', sort_order: 'orden',
+  closes_at: 'se vende hasta', opens_at: 'se vende desde',
 };
 /** Ajustes del evento (events.settings): se nombra cada uno que cambió, no el objeto entero. */
 const SETTING: Record<string, string> = {
@@ -37,7 +38,7 @@ function value(field: string, v: unknown): string {
     const c = v as Record<string, unknown>;
     return Object.entries(c).map(([k, n]) => `${WORDS[k] ?? k} ${n}`).join(' · ') || 'vacío';
   }
-  if (field === 'sale_opens_at' && typeof v === 'string') return new Date(v).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
+  if (['sale_opens_at', 'closes_at', 'opens_at'].includes(field) && typeof v === 'string') return new Date(v).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
   if (typeof v === 'object') return 'actualizado';
   if (typeof v === 'string' && WORDS[v]) return WORDS[v]!;
   return `${v}${UNIT[field] ?? ''}`;

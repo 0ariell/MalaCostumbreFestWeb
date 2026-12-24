@@ -10,6 +10,12 @@ create or replace function pg_temp.err(q text) returns text language plpgsql as 
 begin execute q; return 'SIN ERROR'; exception when others then return sqlerrm; end $$;
 
 \echo '99v. Pago a una pública en consumo'
+-- Con la fiesta terminada ese consumo no serviría (decisión 024): se rechaza. Después, la fecha vuelve a ser futura.
+select set_config('request.jwt.claim.sub', :'owner', false);
+select status as antes, starts_at as antes_dia, coalesce(ends_at::text, '') as antes_fin from events where id = :'ev' \gset
+update events set starts_at = now() - interval '5 days', ends_at = null where id = :'ev';
+select pg_temp.check(pg_temp.err(format('select owner_pay_promoter_credit(%L, %L, 1000)', :'ev', :'rp')) like 'La fiesta ya terminó%', 'terminada la fiesta no se paga en consumo');
+update events set starts_at = now() + interval '30 days', status = 'en_venta' where id = :'ev';
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'rp', false);
 select pg_temp.check(pg_temp.err(format('select owner_pay_promoter_credit(%L, %L, 1000)', :'ev', :'rp')) like 'Solo un dueño%', 'una pública no se paga a sí misma en consumo');
@@ -25,4 +31,5 @@ select pg_temp.check(exists (select 1 from promoter_payouts p join benefits b on
 select pg_temp.check(exists (select 1 from benefit_links where id = (:'res'::jsonb->>'link_id')::uuid and claimed_by = :'rp' and redeemed_at is null), 'el saldo queda a nombre de la pública, sin canjear');
 select pg_temp.check(exists (select 1 from audit_log where event_id = :'ev' and action = 'liquidacion.pago_consumo'), 'el pago en consumo queda en la auditoría');
 select pg_temp.check((select method from promoter_payouts where method = 'plata' limit 1) = 'plata', 'los pagos en plata siguen como plata');
+update events set status = :'antes', starts_at = :'antes_dia', ends_at = nullif(:'antes_fin', '')::timestamptz where id = :'ev';
 \echo 'OK: pago en consumo'

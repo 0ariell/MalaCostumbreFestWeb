@@ -38,10 +38,11 @@ function BenefitClaim() {
     <WebPage><Moment>
       {p && p.state !== 'no_existe' && <p className="text-[15px] text-muted">Te regalaron, por {p.title}:</p>}
       {p && p.state !== 'no_existe' && <Flyer size="lg">{describeBenefit(p)}</Flyer>}
+      {p?.includes && <p className="text-[17px]">Incluye {p.includes}.</p>}
       {error && <p role="alert" className="text-bad-ink">{error}</p>}
       {done || (p?.state === 'reclamado' && p.mine) ? (
         <>
-          <p className="text-muted">¡Es tuyo! Lo tenés en <b className="text-white">Premios</b>. Canjealo cuando quieras.</p>
+          <p className="text-muted">¡Es tuyo! Lo tenés en <b className="text-white">Premios</b>. Canjealo antes de que termine la fiesta.</p>
           <PillLink href="/premios" className="w-full">Ir a canjearlo</PillLink>
         </>
       ) : p?.state === 'disponible' ? (
@@ -55,7 +56,7 @@ function BenefitClaim() {
           </>
         )
       ) : (
-        <p className="text-muted">{p?.state === 'reclamado' ? 'Este link ya lo reclamó otra persona.' : p?.state === 'vencido' ? 'Se venció el plazo para reclamarlo.' : p?.state === 'anulado' ? 'Este beneficio fue anulado.' : 'Este link no existe.'}</p>
+        <p className="text-muted">{p?.state === 'reclamado' ? 'Este link ya lo reclamó otra persona.' : p?.state === 'vencido' ? 'Se venció el plazo para reclamarlo.' : p?.state === 'terminado' ? 'La fiesta ya terminó: este regalo no se puede usar.' : p?.state === 'anulado' ? 'Este beneficio fue anulado.' : 'Este link no existe.'}</p>
       )}
     </Moment></WebPage>
   );

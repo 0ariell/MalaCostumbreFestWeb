@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { sandboxEventId, supabaseKey, supabaseUrl } from '@/config/supabase';
+import { isExtra, type CartItem } from '@/lib/domain/extras';
+import type { TicketType } from '@/lib/domain/types';
 
 export interface SaleOffer {
   typeId: string;
@@ -8,6 +10,19 @@ export interface SaleOffer {
   price: number;
   fee: number;
   reason: string | null;
+  /** Personas que todavía entran en la fiesta y en el sector de esta entrada (null: más de 60, o es un adicional). */
+  people?: number | null;
+  sector?: number | null;
+}
+
+/** Cuántas unidades entran por lugar, contando a la gente de lo demás que ya está en la compra. */
+export function roomFor(offer: Map<string, SaleOffer> | undefined, t: TicketType, others: CartItem[]): number {
+  const o = offer?.get(t.id);
+  if (!o || isExtra(t)) return Infinity;
+  const size = (x: TicketType) => Math.max(1, x.peoplePerUnit), rest = others.filter((i) => !isExtra(i.t));
+  const people = (list: CartItem[]) => list.reduce((a, i) => a + i.q * size(i.t), 0);
+  const same = rest.filter((i) => (i.t.sector ?? 'comun') === (t.sector ?? 'comun'));
+  return Math.max(0, Math.floor(Math.min((o.people ?? Infinity) - people(rest), (o.sector ?? Infinity) - people(same)) / size(t)));
 }
 
 /** Revalida la oferta aunque el navegador conserve el catálogo abierto. */

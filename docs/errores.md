@@ -34,6 +34,8 @@ se sigue mostrando tal cual.
 | `MC109`, `MC110` | `claim_goal_reward` | Objetivo no alcanzado (109), premio ya no disponible (110) | Muestra el mensaje de la base |
 | `MC111` | `private.choice_lines` (por `create_order_for` y `create_sales_link_order_for`) | Falta elegir un adicional obligatorio, o lo elegido no corresponde | Muestra el mensaje de la base |
 | `MC112` | `create_sales_link` | La entrada lleva adicionales que se cobran aparte: no va en links de reserva o seña | Muestra el mensaje de la base |
+| `MC113` | `claim_benefit`, `redeem_benefit`, `claim_goal_reward` | La fiesta ya terminó: no se reclama ni se canjea | Muestra el mensaje de la base |
+| `MC114` | `redeem_benefit` | Pasó la hora límite de ingreso de esa entrada | Muestra el mensaje de la base |
 | `MC402`, `MC403` | `owner_web_publish`, `owner_web_save` | No hay cambios para publicar (402), demasiado contenido (403) | Muestra el mensaje de la base |
 | `MC501`–`MC503` | `confirm_payment`, `settle_order_balance` | Compra inexistente (501) o no pendiente (502); saldo antes de confirmar la seña (503) | Lo registra el servidor (no lo ve el comprador) / muestra el mensaje |
 

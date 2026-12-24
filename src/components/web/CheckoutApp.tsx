@@ -1,11 +1,11 @@
 import { withBoundary } from '@/lib/monitoring';
-import { useEventOffer } from '@/lib/data/supabase/eventOffer';
+import { roomFor, useEventOffer } from '@/lib/data/supabase/eventOffer';
 import { eventEnded } from '@/config/supabase';
 import { Fragment, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { flyerDate } from './NightPicker';
 import { activeBatch, available, purchaseLimit, isSellable, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
-import { choiceLimit, isExtra } from '@/lib/domain/extras';
+import { choiceLimit, isExtra, usedUp } from '@/lib/domain/extras';
 import { choiceLines, choiceTotal, toOrderItems, type Picks } from '@/lib/domain/choices';
 import { AddExtras, ChoiceSections, choiceId, extrasUse } from './Extras';
 import { sales } from '@/lib/data/supabase/sales';
@@ -145,7 +145,18 @@ function CheckoutForm() {
   const count = items.reduce((a, i) => a + i.q, 0);
   // Volvió de Mercado Pago sin pagar: su compra anterior sigue reservando lugar y cupón hasta que venza.
   const pendingMine = user ? db.orders.filter((o) => o.buyerId === user.id && isResumable(o)) : [];
-  const unavailable = (!!reservation && reservation.total!==fullTotal) || Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id && Number.isInteger(q) && q <= Math.min(offer?.get(id)?.maxUnits ?? purchaseLimit(i.t, i.b, roles.includes('owner')), choiceLimit(db, i.t))));
+  // Cada cantidad se mira contando el resto de la compra: el stock de un adicional y los lugares de la fiesta son uno solo.
+  const maxOf = (i: (typeof items)[number]) => {
+    const others = items.filter((x) => x.t.id !== i.t.id);
+    return Math.min(offer?.get(i.t.id)?.maxUnits ?? purchaseLimit(i.t, i.b, roles.includes('owner')), choiceLimit(db, i.t, others), roomFor(offer, i.t, others));
+  };
+  const tooMany = items.find((i) => !Number.isInteger(i.q) || i.q > maxOf(i));
+  const gone = Object.entries(cart).some(([id, q]) => q > 0 && !items.some((i) => i.t.id === id));
+  const unavailable = (!!reservation && reservation.total!==fullTotal) || gone || !!tooMany;
+  const short = usedUp(db, items);
+  const why = short && short.taken > short.stock ? `${short.stock === 1 ? 'Queda 1' : `Quedan ${short.stock}`} de ${short.name} y tu compra lleva ${short.taken}. Bajá la cantidad antes de pagar.`
+    : tooMany && maxOf(tooMany) > 0 && !gone ? `De ${tooMany.t.name} podés llevar hasta ${maxOf(tooMany)} en esta compra. Bajá la cantidad antes de pagar.`
+    : 'Alguna entrada del carrito ya no está disponible en esa cantidad. Elegí nuevamente antes de pagar.';
   // Igual que el servidor: en pausa o borrador el equipo puede probar la compra; un evento finalizado no vende a nadie.
   const saleClosed = (!!db.event.id && eventEnded(db.event.date, Date.now(), db.event.endsAt)) || db.event.status === 'finalizado' || (db.event.status === 'pausada' && !roles.some((r) => r !== 'cliente'));
   // Plan 14 §3: cada producto comprado es un solo QR para todas sus personas.
@@ -158,7 +169,7 @@ function CheckoutForm() {
   const addable = reservation || saleClosed ? [] : sellableTypes(db).filter(isExtra).flatMap((t) => {
     const b = activeBatch(db, t.id);
     const chosen = choices.reduce((a, l) => a + (l.picked[t.id] ?? 0), 0);
-    return b ? [{ t, b, q: cart[t.id] ?? 0, left: available(b) - chosen, max: offer?.get(t.id)?.maxUnits ?? purchaseLimit(t, b, roles.includes('owner')) }] : [];
+    return b ? [{ t, b, q: cart[t.id] ?? 0, left: Math.min(available(b) - chosen, choiceLimit(db, t, items.filter((i) => i.t.id !== t.id))), max: offer?.get(t.id)?.maxUnits ?? purchaseLimit(t, b, roles.includes('owner')) }] : [];
   });
   function changeExtra(id: string, q: number) { const next = { ...cart, [id]: q }; setCartState(next); setCart(next); setError(''); }
 
@@ -228,7 +239,7 @@ function CheckoutForm() {
   if (linkError || unavailable || saleClosed)
     return <WebPage><Moment className="min-h-[55dvh] justify-center">
       <Flyer size="md">Revisá tu selección</Flyer>
-      <p role="alert" className="text-muted">{linkError || (saleClosed ? 'La venta está cerrada por ahora.' : 'Alguna entrada del carrito ya no está disponible en esa cantidad. Elegí nuevamente antes de pagar.')}</p>
+      <p role="alert" className="text-muted">{linkError || (saleClosed ? 'La venta está cerrada por ahora.' : why)}</p>
       <PillLink href="/#entradas" className="w-full">Elegir entradas</PillLink>
       <Pill tone="outline" className="w-full" onClick={() => { clearCart(); location.href = '/#entradas'; }}>Vaciar carrito</Pill>
     </Moment></WebPage>;

@@ -32,7 +32,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 |---|---|---|---|
 | Sucht Castelar | vie 20/11/2026 | Cancelada y borrada (09/12) | — |
 | Vinicius | vie 27/11/2026 (sáb 28 01:15) | Terminada | — |
-| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 22:00 | En venta (21/12); bus cargado el 22/12 (desde el 23/12 es un adicional, decisión 023); vaso + abanico cargado el 24/12 (10 u., stock compartido con el VIP que lo trae); falta dirección exacta | mié 13/01 22:00 |
+| Mala Costumbre X, Freak Party (General Rodríguez) | sáb 16/01/2027 22:00 | En venta (21/12); bus cargado el 22/12 (desde el 23/12 es un adicional, decisión 023); vaso + abanico cargado el 24/12 (10 u., stock compartido con el VIP que lo trae); el bus se vende hasta las 21:00 del 16/01; falta dirección exacta | mié 13/01 22:00 |
 
 ## Copias de trabajo y ramas activas
 - Sesión en la nube: publica directo en `main` (sin permiso de API de GitHub para abrir PR).
@@ -43,6 +43,9 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Ayudantes de Claude:** subagentes o `claude -p` según la tabla de modelos ([docs/operacion/delegar.md](../operacion/delegar.md)).
 - **Antes de unir:** `npm run listo` (cadena completa) · `npm run revisar` (3 revisores en paralelo) · `npm run eval:guias`.
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
+
+## En curso
+- Nada. Lo último publicado: lugares guardados ([decisión 024](../decisiones/024-lugares-guardados.md), 24/12).
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
