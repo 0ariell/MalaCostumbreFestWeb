@@ -142,11 +142,11 @@ test('dueño: regalar una entrada dice qué incluye y frena si no alcanzan los l
   await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([])));
   await page.goto('/panel/beneficios');
   await page.locator('#bn-type').selectOption('t-combo');
-  await expect(page.getByText('Incluye Vaso y abanico. Pediste 5 y quedan 4: bajá la cantidad o sumá cupo.')).toBeVisible();
+  await expect(page.getByText('Incluye Vaso y abanico. Hay lugar para 4 links y pediste 5: bajá la cantidad o sumá cupo.')).toBeVisible();
   const crear = page.getByRole('button', { name: 'Crear y copiar links' });
   await expect(crear).toBeDisabled();
   await page.fill('#bn-links', '3');
-  await expect(page.getByText('Incluye Vaso y abanico. Guarda 3 de los 4 que quedan.')).toBeVisible();
+  await expect(page.getByText('Incluye Vaso y abanico. Hay lugar para 4 links.')).toBeVisible();
   await expect(crear).toBeEnabled();
   await page.screenshot({ path: `${process.env.OUT ?? 'test-results'}/regalo-lugares.png`, fullPage: true });
   await page.locator('#bn-type').selectOption('t-elige');

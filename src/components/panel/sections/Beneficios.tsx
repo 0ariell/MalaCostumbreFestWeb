@@ -10,8 +10,7 @@ import { report, toast } from '@/components/ui/toast';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { Icon } from '@/components/ui/Icon';
-import { available } from '@/lib/domain/batches';
-import { choiceLimit, optionNames, optionsOf, rulesOf } from '@/lib/domain/extras';
+import { giftRoom, optionNames, optionsOf, rulesOf } from '@/lib/domain/extras';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /**
@@ -75,8 +74,8 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
   const rules = f.kind === 'entrada' && typeSel ? rulesOf(typeSel) : [];
   const elige = rules.find((r) => optionsOf(db, r).length > 1);
   const lleva = rules.map((r) => optionNames(db, r)).filter(Boolean).join(' y ');
-  const lugares = f.kind === 'entrada' && typeSel ? Math.min(tandas.filter((b) => !f.batchId || b.id === f.batchId).reduce((a, b) => a + available(b), 0), choiceLimit(db, typeSel)) : null;
-  const faltan = lugares !== null && links * quantity > lugares;
+  const lugares = f.kind === 'entrada' && typeSel ? giftRoom(db, typeSel, quantity, f.batchId) : null;
+  const faltan = lugares !== null && links > lugares;
   async function create() {
     setBusy(true);
     const r = await benefits.create({
@@ -155,7 +154,7 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
       </div>
       {lugares !== null && <p role="status" className={`mt-4 text-[14px] ${elige || faltan ? 'text-warn-ink' : 'text-muted'}`}>
         {elige ? `${typeSel!.name} lleva algo para elegir (${optionNames(db, elige)}): por ahora no se puede regalar por link.`
-          : `${lleva ? `Incluye ${lleva}. ` : ''}${faltan ? `Pediste ${links * quantity} y quedan ${lugares}: bajá la cantidad o sumá cupo.` : `Guarda ${links * quantity} de los ${lugares} que quedan.`}`}
+          : `${lleva ? `Incluye ${lleva}. ` : ''}${faltan ? `Hay lugar para ${lugares} ${lugares === 1 ? 'link' : 'links'} y pediste ${links}: bajá la cantidad o sumá cupo.` : `Hay lugar para ${lugares} ${lugares === 1 ? 'link' : 'links'}.`}`}
       </p>}
       <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} disabled={!!elige || faltan} onClick={create}>Crear y copiar links</Button>
       <p className="mt-2 text-[13px] text-muted">Cada link de entrada guarda su lugar desde que lo creás, así nadie se queda sin el suyo. Si lo anulás o se vence, el lugar vuelve a la venta. No suman a ninguna pública.</p>

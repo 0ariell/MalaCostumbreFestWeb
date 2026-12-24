@@ -107,7 +107,27 @@ begin
   update ticket_types set choices = jsonb_build_array(jsonb_build_object('id', 'prenda', 'title', 'Tu prenda', 'pick', 1, 'included', true, 'options', jsonb_build_array(v_rem, v_pan))) where id = v_noche;
   perform pg_temp.ok(pg_temp.falla(format('select create_benefit_v2(%L, %L, %L, 1, p_ticket_type => %L)', v_ev, 'Elegir', 'entrada', v_noche)) like '22023%lleva una elección%', 'no se regala lo que pide elegir');
   perform pg_temp.ok(pg_temp.falla(format('insert into promoter_goals(event_id, min_count, reward, reward_ticket_type_id) values (%L, 9, 0, %L)', v_ev, v_noche)) like '22023%lleva una elección%', 'ni se pone de premio');
+  perform pg_temp.ok(pg_temp.falla(format('select cash_sale(%L, %L, 1, %L)', v_ev, v_noche, v_buyer)) like '22023%lleva una elección%', 'ni se vende en efectivo');
+  -- Al copiar una fecha, un objetivo así se copia pausado en vez de frenar la fecha nueva.
+  perform set_config('mc.copiando_fecha', '1', true);
+  insert into promoter_goals(event_id, min_count, reward, reward_ticket_type_id) values (v_ev, 9, 0, v_noche);
+  perform set_config('mc.copiando_fecha', '', true);
+  perform pg_temp.ok((select not active from promoter_goals where event_id = v_ev and min_count = 9), 'copiado, queda pausado');
+  delete from promoter_goals where event_id = v_ev and min_count = 9;
   update ticket_types set choices = '[]'::jsonb where id = v_noche;
+
+  -- ── Si se pierde la anotación de un premio, el repaso de cada minuto la recupera ──
+  update promoter_goals set active = true where id = v_goal2;
+  delete from private.place_holds where goal_id = v_goal2;
+  perform pg_temp.ok((select held = 0 from batches where id = v_bg), 'sin anotación no hay lugar');
+  perform expire_reservations();
+  perform pg_temp.ok((select held = 1 from batches where id = v_bg), 'el repaso lo vuelve a guardar');
+  update promoter_goals set active = false where id = v_goal2;
+  -- Una cuenta borrada suelta el regalo que no canjeó.
+  v_tk := create_benefit_v2(v_ev, 'De alguien que se fue', 'entrada', 1, p_ticket_type => v_vip);
+  update benefit_links set claimed_by = private.ensure_deleted_account(), claimed_at = now() where token = v_tk[1];
+  perform expire_reservations();
+  perform pg_temp.ok((select held = 0 from batches where id = v_bv), 'cuenta borrada: su lugar vuelve');
 
   -- ── Efectivo: descuenta y entrega lo que lleva ──
   v_o := cash_sale(v_ev, v_vip, 2, v_buyer);
@@ -149,6 +169,23 @@ begin
   perform pg_temp.ok((select (x->>'maxUnits')::int = 0 from jsonb_array_elements(event_sale_offer(v_ev)) x where x->>'typeId' = v_noche::text), 'la web no la ofrece');
   perform pg_temp.ok(pg_temp.falla(format('select cash_sale(%L, %L, 1, %L)', v_ev, v_noche, v_buyer)) like '22023%', 'ni en efectivo');
   perform pg_temp.ok(pg_temp.falla(format('select redeem_benefit(%L)', v_l)) like 'MC114%', 'ni se canjea un regalo que ya no entra');
+  -- Con otra tanda sin límite, el mismo regalo pasa a esa; y uno nuevo va directo a la que no tiene hora.
+  insert into batches(ticket_type_id, name, price, quota, sort_order) values (v_noche, 'L tarde', 2000, 5, 2) returning id into v_t;
+  v_o := (redeem_benefit(v_l)->>'order_id')::uuid;
+  perform pg_temp.ok((select sold = 1 and held = 0 and reserved = 0 from batches where id = v_t) and (select held = 0 from batches where ticket_type_id = v_noche and id <> v_t)
+    and (select count(*) = 1 from tickets where order_id = v_o), 'pasada la hora, el regalo usa la tanda que sigue abierta');
+  update batches set entry_until = null where ticket_type_id = v_noche;
+  update batches set entry_until = to_char((now() + interval '1 hour') at time zone 'America/Argentina/Buenos_Aires', 'HH24:MI') where ticket_type_id = v_noche and id <> v_t;
+  v_tk := create_benefit_v2(v_ev, 'Sin hora', 'entrada', 1, p_ticket_type => v_noche);
+  perform pg_temp.ok((select held = 1 from batches where id = v_t), 'guarda primero en la tanda sin hora límite');
+
+  -- Un premio que había quedado en una tanda con hora se muda solo cuando esa tanda cierra.
+  update batches set entry_until = v_e where id = v_t;
+  insert into promoter_goals(event_id, min_count, reward, reward_ticket_type_id) values (v_ev, 1, 0, v_noche) returning id into v_goal;
+  perform pg_temp.ok((select batch_id <> v_t from private.place_holds where goal_id = v_goal), 'el premio toma la única tanda abierta');
+  update batches set entry_until = case when id = v_t then null else v_e end where ticket_type_id = v_noche;
+  perform private.sync_goal_holds(v_ev);
+  perform pg_temp.ok((select batch_id = v_t from private.place_holds where goal_id = v_goal), 'cerrada su tanda, el premio pasa a la otra');
 
   -- ── Terminada la fiesta ──
   v_tk := create_benefit_v2(v_ev, 'Tarde', 'entrada', 2, p_ticket_type => v_g);

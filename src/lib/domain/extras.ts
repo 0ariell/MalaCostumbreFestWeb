@@ -1,4 +1,4 @@
-import { activeBatch, available, openBatches, unitFee, unitPrice } from './batches';
+import { activeBatch, available, batchesOf, entryClosed, openBatches, unitFee, unitPrice } from './batches';
 import type { Batch, ChoiceRule, DB, TicketType } from './types';
 
 /**
@@ -52,6 +52,17 @@ export function choiceLimit(db: DB, t: TicketType, others: CartItem[] = []): num
     // Dos reglas pueden pedir el mismo adicional: se cuentan juntas.
     return Math.floor(left / (o.length === 1 ? own.get(o[0]!.t.id)! : needOf(r, t, 1)));
   }));
+}
+
+/**
+ * Cuántos links de regalo entran, con la misma regla que la base (`private.hold_places`): cada link necesita su lugar entero en una
+ * sola tanda, y lo que lleva la entrada también. No importa si la tanda ya abrió o cerró su venta: solo que todavía se pueda entrar.
+ */
+export function giftRoom(db: DB, t: TicketType, quantity: number, batchId = '', now = new Date()): number {
+  const links = (id: string, each: number, batch = '') => batchesOf(db, id).filter((b) => (!batch || b.id === batch) && !entryClosed(db, b, now))
+    .reduce((a, b) => a + Math.floor(available(b) / each), 0);
+  const own = [...extrasTaken(db, [{ t, q: quantity }])].map(([id, n]) => links(id, n));
+  return Math.min(links(t.id, quantity, batchId), ...own);
 }
 
 /** El adicional que la compra ya se llevó entero (o de más): para explicar por qué no se puede sumar otro. */

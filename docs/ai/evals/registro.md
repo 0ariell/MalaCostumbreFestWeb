@@ -144,3 +144,7 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-23 15:22 | revisión: seguridad y plata | OK | claude-opus-5-6 | 3.273 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
 | 2026-12-23 15:24 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | 2.034 | docs/ai/ESTADO.md, docs/ai/HISTORIAL.md, docs/ai/evals/registro.md, docs/ai/produccion.md, docs/api.md, docs/arquitectura/README.md |
 | 2026-12-23 15:24 | prueba de guías (12 preguntas) | 11/12 | claude-haiku-5-5 | 0.006 | por frases esperadas y archivo citado; falló: 1 |
+| 2026-12-24 02:04 | revisión: pruebas y guías | OK | claude-haiku-5-5 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido) |
+| 2026-12-24 02:04 | revisión: seguridad y plata | OK | claude-opus-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido) |
+| 2026-12-24 02:04 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido); se corrigió |
+| 2026-12-24 02:04 | revisión: arreglos (2.ª ronda) | OK | claude-opus-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido) |

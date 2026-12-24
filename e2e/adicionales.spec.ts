@@ -266,7 +266,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
     await combo.click(); await combo.click();
     // 8 + 2 = los 10 vasos que hay: no deja sumar más y dice por qué.
     await expect(combo).toBeDisabled();
-    await expect(page.getByText('Ya llevás todo lo que queda de Vaso y abanico.')).toBeVisible();
+    await expect(page.getByText('Llegaste al máximo de Vaso y abanico.')).toBeVisible();
     await noOverflow(page);
     await page.waitForTimeout(500);
     await page.screenshot({ path: shot(`tope-compartido-${size.width}`) });

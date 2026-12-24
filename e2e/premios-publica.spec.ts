@@ -34,7 +34,7 @@ test('premio ganado: con lugar guardado se canjea; agotado, avisa y espera', asy
   await page.route(/rest\/v1\/goal_awards/, (r) => r.fulfill(reply([])));
   await page.goto('/panel/mi-actividad');
   await expect(page.getByText('Llegaste a 2: ya es tuyo y tu lugar está guardado')).toBeVisible();
-  await expect(page.getByText(/Llegaste a 4\. Se agotó/)).toBeVisible();
+  await expect(page.getByText(/Llegaste a 4\. Por ahora no queda lugar/)).toBeVisible();
   const claim = page.getByRole('button', { name: 'Canjear premio' });
   await expect(claim.nth(0)).toBeEnabled();
   await expect(claim.nth(1)).toBeDisabled();

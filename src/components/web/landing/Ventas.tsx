@@ -1,6 +1,6 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { available, batchRules, batchState, soldPrice, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
+import { available, batchRules, batchState, soldPrice, typeState, unitCredit, unitFee, unitPrice } from '@/lib/domain/batches';
 import { isExtra } from '@/lib/domain/extras';
 import { ChoiceNote } from '../ChoiceNote';
 import { money } from '@/lib/domain/money';
@@ -171,7 +171,7 @@ export function Vip({ tk, w, vip }: { tk: Tk; w: WebLook; vip: Line[] }) {
               <TicketCardIcon name={l.t.cardIcon} className="absolute -right-4 -top-2 z-10" />
               <span className={`min-w-0 flex-[1_1_150px] ${icon ? 'pr-8' : ''}`}>
                 <span className={`flyer block text-[28px] leading-none ${off ? 'text-white/50' : chosen ? '' : 'text-white'}`}>{l.t.name}</span>
-                <span className={`flyer num mt-2 block text-[32px] ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? (l.t.kind === 'mesa' ? 'Vendida' : 'Agotada') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
+                <span className={`flyer num mt-2 block text-[32px] ${off ? 'text-white/50' : chosen ? 'text-black' : 'text-white'}`}>{off ? (typeState(tk.db, l.t) === 'cerrada' ? 'Cerrada' : l.t.kind === 'mesa' ? 'Vendida' : 'Agotada') : money(unitPrice(l.b!) + unitFee(l.b!))}</span>
                 {l.b && unitFee(l.b) > 0 && <span className={`mt-1 block text-[13px] ${chosen ? 'text-black/70' : 'text-white/80'}`}>Incluye {money(unitFee(l.b))} de cargo de servicio.</span>}
                 <span className={`mt-2 block text-[14px] leading-snug ${chosen ? 'text-black/70' : 'text-white/75'}`}>{l.t.peoplePerUnit === 1 ? '1 persona' : `${l.t.peoplePerUnit} personas`}{credit ? `, ${money(credit)} de consumo` : ''}</span>
                 {l.t.kind === 'mesa' && l.b && l.b.quota > 1 && tk.db.settings.showRemaining && <span className={`mt-0.5 block text-[13px] font-bold ${chosen ? 'text-black/70' : 'text-white/80'}`}>{available(l.b) === 1 ? 'Queda 1 mesa' : `Quedan ${available(l.b)} mesas`}</span>}

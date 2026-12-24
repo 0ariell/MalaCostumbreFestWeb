@@ -32,9 +32,11 @@ export function entryDeadline(startsAt: string, hhmm: string): number {
   const at = Math.floor(local / DAY) * DAY + ((h ?? 0) * 60 + (m ?? 0)) * 6e4;
   return (at <= local ? at + DAY : at) + AR;
 }
+/** Pasó la hora límite para entrar con esta tanda (en la fiesta de prueba no se mira). */
+export const entryClosed = (db: DB, b: Batch, now = new Date()) =>
+  !!(b.entryUntil && db.event?.date && db.event.id !== sandboxEventId && entryDeadline(db.event.date, b.entryUntil) <= now.getTime());
 /** Ya no se vende: pasó su hora de cierre o la hora límite para entrar con ella (no sirve de nada comprarla). */
-const saleOver = (db: DB, b: Batch, now: Date) => !!(b.closesAt && new Date(b.closesAt) <= now)
-  || !!(b.entryUntil && db.event?.date && db.event.id !== sandboxEventId && entryDeadline(db.event.date, b.entryUntil) <= now.getTime());
+const saleOver = (db: DB, b: Batch, now: Date) => !!(b.closesAt && new Date(b.closesAt) <= now) || entryClosed(db, b, now);
 
 type BatchState = 'agotada' | 'activa' | 'proxima' | 'cerrada';
 

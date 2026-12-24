@@ -44,8 +44,8 @@ export function GoalRewards({ board }: { board: Board | null }) {
       <ul className="divide-y divide-line">
         {ready.map((g) => (
           <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div><b>{prize(g)}</b>{row?.heldGoals && !row.heldGoals.includes(g.id) ? <p className="mt-1 text-sm text-warn-ink">Llegaste a {g.minCount}. Se agotó: los dueños ya lo saben, y cuando haya un lugar es para vos.</p> : <p className="mt-1 text-sm text-muted">Llegaste a {g.minCount}: ya es tuyo{row?.heldGoals ? ' y tu lugar está guardado' : ''}</p>}</div>
-            <Button size="sm" variant="primary" disabled={!!busy || (!!row?.heldGoals && !row.heldGoals.includes(g.id))} loading={busy === g.id} onClick={async () => {
+            <div><b>{prize(g)}</b>{board.over ? <p className="mt-1 text-sm text-muted">Llegaste a {g.minCount}, pero la fiesta ya terminó: no se puede canjear.</p> : row?.heldGoals && !row.heldGoals.includes(g.id) ? <p className="mt-1 text-sm text-warn-ink">Llegaste a {g.minCount}. Por ahora no queda lugar: los dueños ya lo saben, y cuando haya uno es para vos.</p> : <p className="mt-1 text-sm text-muted">Llegaste a {g.minCount}: ya es tuyo{row?.heldGoals ? ' y tu lugar está guardado' : ''}</p>}</div>
+            <Button size="sm" variant="primary" disabled={!!busy || !!board.over || (!!row?.heldGoals && !row.heldGoals.includes(g.id))} loading={busy === g.id} onClick={async () => {
               setBusy(g.id); const r = await sales.claimGoalReward(g.id); setBusy('');
               if (report(r, 'Premio canjeado. Ya tenés el QR en Mis entradas.')) setAwarded((a) => [...(a ?? []), g.id]);
             }}>Canjear premio</Button>

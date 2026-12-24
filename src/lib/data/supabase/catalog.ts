@@ -170,11 +170,13 @@ export const catalog = {
       p_free: x.free, p_sellable: x.sellable, p_description: x.description.trim(), p_variants: x.variants,
     }, 'ticket_types');
     if (!r.ok) return r;
+    // Ya existe aunque falle lo que sigue: que se vea en la lista para poder terminarlo.
+    const refresh = () => Promise.all([remoteStore.sync(), invalidate('refs')]);
     if (x.closesAt) {
       const c = await done(await rest('PATCH', 'batches', { ticket_type_id: `in.(${r.value.join(',')})` }, { closes_at: x.closesAt }));
-      if (!c.ok) return fail(`${x.name.trim()} se creó, pero no se guardó hasta cuándo se vende. Cargalo tocando su precio.`);
+      if (!c.ok) { await refresh(); return fail(`${x.name.trim()} se creó, pero no se guardó hasta cuándo se vende. Cargalo tocando su precio.`); }
     }
-    await Promise.all([remoteStore.sync(), invalidate('refs')]);
+    await refresh();
     return ok(r.value);
   },
 

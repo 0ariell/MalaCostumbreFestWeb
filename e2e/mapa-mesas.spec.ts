@@ -73,7 +73,7 @@ test(`${what} no hay mapa`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
-  await expect(page.getByText(/vouchers VIP/i).first()).toBeVisible();
+  await expect(page.getByText(/entradas VIP|acceso al VIP/i).first()).toBeVisible();
   await expect(page.getByRole('group', { name: /Mapa de mesas/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Mapa de/ })).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeed } from '@/lib/data/mock/seed';
+import { sandboxEventId } from '@/config/supabase';
 import { activeBatch, available, batchState, entryDeadline, peopleSold, purchaseLimit } from './batches';
 import { dynamicToken, parseToken, staticToken, verifyToken, windowAt } from './qr';
 import { can, homeFor, PERMISSIONS } from './permissions';
@@ -61,6 +62,9 @@ describe('tandas', () => {
     expect(new Date(entryDeadline('2026-11-28T04:15:00Z', '02:30')).toISOString()).toBe('2026-11-28T05:30:00.000Z');
     expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:29:00Z'))?.id).toBe('b-gen-2');
     expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:30:00Z'))?.name).toBe('General');
+    // En la fiesta de prueba no se mira la hora: se puede ensayar cualquier día.
+    db.event.id = sandboxEventId!;
+    expect(activeBatch(db, 'tt-general', new Date('2027-01-17T03:30:00Z'))?.id).toBe('b-gen-2');
   });
 });
 

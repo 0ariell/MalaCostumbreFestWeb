@@ -8,12 +8,13 @@
 --  4. El aforo y los topes por sector no pueden quedar por debajo de lo vendido o reservado.
 --  5. Al devolver un pago, lo que ya se usó o entregó no vuelve al stock.
 --
--- Vuelta atrás, en una transacción: delete from private.place_holds (suelta los lugares); drop trigger orders_goal_holds on orders;
---   drop trigger promoter_goals_holds on promoter_goals; drop trigger promoter_goals_check on promoter_goals; drop trigger events_guard_capacity
---   on events; y recrear las funciones de abajo como estaban: promoter_board en 20261222010000_premio_por_promo; claim_goal_reward en
---   20261213170000_codigos_de_error más el cambio de la anterior; redeem_benefit, event_sale_offer, expire_reservations, confirm_mp_payment,
---   create_order_for y create_sales_link en 20261223030000_adicionales; el resto en 00000000000000_baseline. Alguna tiene parches
---   encima: lo seguro es una base local con las migraciones hasta 20261223030000 y copiar pg_get_functiondef. Las columnas y la tabla pueden quedar.
+-- Vuelta atrás, en una transacción y en este orden:
+--   1. drop trigger orders_goal_holds on orders; drop trigger promoter_goals_holds on promoter_goals; drop trigger promoter_goals_check on
+--      promoter_goals; drop trigger events_guard_capacity on events (así nada guarda un lugar nuevo en el medio);
+--   2. delete from private.place_holds (suelta los lugares: por eso place_holds_count y batches_held se sacan después, o quedan);
+--   3. recrear cada función de "Funciones que ya existían" con su pg_get_functiondef de una base local con las migraciones hasta
+--      20261223030000. No copiarlas de un archivo viejo: varias tienen parches encima y una versión anterior paga de más a las públicas.
+--   La tabla, la columna y las funciones nuevas de private pueden quedar.
 
 alter table public.batches add column held integer not null default 0 check (held >= 0);
 comment on column public.batches.held is 'De reserved, cuántos son lugares guardados para premios y regalos sin canjear (decisión 024).';
@@ -44,6 +45,8 @@ revoke all on private.place_holds from public, anon, authenticated;
 -- Guardar suma y soltar resta, siempre acá: ninguna función toca `held` a mano.
 create function private.trg_place_hold() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- La fecha antes que las tandas, también cuando el lugar se suelta en cascada (borrar un regalo o un objetivo).
+  perform 1 from public.events where id = case when tg_op = 'INSERT' then new.event_id else old.event_id end for no key update;
   if tg_op = 'INSERT' then
     update public.batches set reserved = reserved + new.quantity, held = held + new.quantity where id = new.batch_id;
   else
@@ -93,12 +96,13 @@ create function private.hold_places(p_event uuid, p_type uuid, p_quantity intege
 returns void language plpgsql security definer set search_path = '' as $$
 declare v record; v_batch uuid; v_left integer;
 begin
-  perform 1 from public.events where id = p_event for update;
+  perform 1 from public.events where id = p_event for no key update;
   for v in select l.type_id, sum(l.qty)::int as qty, l.extra from private.bundle_lines(p_event, p_type, p_quantity) l group by 1, 3 order by 3, 1 loop
     select b.id into v_batch from public.batches b
      where b.ticket_type_id = v.type_id and b.sold + b.reserved + v.qty <= b.quota
        and (p_batch is null or v.extra or b.id = p_batch) and private.entry_open(p_event, b.entry_until)
-     order by b.sort_order, b.id limit 1 for update;
+     -- Si nadie eligió la tanda, primero las que no tienen hora límite: el que gana no sabe que tendría que llegar temprano.
+     order by (b.entry_until is not null), b.sort_order, b.id limit 1 for update;
     if not found then
       select coalesce(max(b.quota - b.sold - b.reserved), 0) into v_left from public.batches b
        where b.ticket_type_id = v.type_id and (p_batch is null or v.extra or b.id = p_batch) and private.entry_open(p_event, b.entry_until);
@@ -137,7 +141,7 @@ declare v record; v_due jsonb; v_over boolean;
 begin
   if not exists (select 1 from public.promoter_goals g where g.event_id = p_event and g.reward_ticket_type_id is not null) then return; end if;
   -- De a uno por fecha: dos ventas a la vez que juntas llegan al premio tienen que verse.
-  perform 1 from public.events where id = p_event for update;
+  perform 1 from public.events where id = p_event for no key update;
   v_over := private.event_over(p_event);
   select coalesce(jsonb_agg(jsonb_build_object('g', g.id, 'p', s.promoter_id, 't', g.reward_ticket_type_id, 'q', g.reward_quantity) order by g.min_count, s.promoter_id), '[]'::jsonb) into v_due
     from public.promoter_goals g
@@ -148,6 +152,9 @@ begin
      and not exists (select 1 from public.goal_awards a where a.goal_id = g.id and a.promoter_id = s.promoter_id);
   delete from private.place_holds h where h.event_id = p_event and h.goal_id is not null
      and not exists (select 1 from jsonb_array_elements(v_due) d where (d->>'g')::uuid = h.goal_id and (d->>'p')::uuid = h.promoter_id);
+  -- Un premio guardado en una tanda "hasta las 00:00" que ya cerró no sirve: se suelta entero y abajo busca otra (o queda pendiente, con aviso).
+  delete from private.place_holds h where h.event_id = p_event and h.goal_id is not null and exists (select 1 from private.place_holds x join public.batches b on b.id = x.batch_id
+    where x.goal_id = h.goal_id and x.promoter_id = h.promoter_id and not private.entry_open(p_event, b.entry_until));
   for v in select (d->>'g')::uuid as goal, (d->>'p')::uuid as promoter, (d->>'t')::uuid as type, (d->>'q')::int as qty from jsonb_array_elements(v_due) d loop
     continue when exists (select 1 from private.place_holds h where h.goal_id = v.goal and h.promoter_id = v.promoter and h.batch_id is not null);
     begin
@@ -180,6 +187,10 @@ create function private.trg_goal_check() returns trigger language plpgsql securi
 begin
   if new.active and new.reward_ticket_type_id is not null then perform 1 from private.bundle_lines(new.event_id, new.reward_ticket_type_id, new.reward_quantity); end if;
   return new;
+exception when sqlstate '22023' then
+  -- Al copiar una fecha, un objetivo viejo que ya no se puede dar no frena la fecha nueva: se copia pausado.
+  if tg_op = 'INSERT' and coalesce(current_setting('mc.copiando_fecha', true), '') = '1' then new.active := false; return new; end if;
+  raise;
 end $$;
 create trigger promoter_goals_check before insert or update of reward_ticket_type_id, active on public.promoter_goals for each row execute function private.trg_goal_check();
 
@@ -301,7 +312,7 @@ begin
       'earned', g.vip_commission + g.goal_reward, 'paid', g.paid, 'owed', g.vip_commission + g.goal_reward - g.paid) else '{}'::jsonb end
     order by g.entries desc, g.vip_units desc, g.name), '[]'::jsonb)
     into v_rows from goals g;
-  return jsonb_build_object('mode', v_mode, 'basis', v_basis, 'rows', v_rows);
+  return jsonb_build_object('mode', v_mode, 'basis', v_basis, 'over', private.event_over(p_event), 'rows', v_rows);
 end $function$;
 
 CREATE OR REPLACE FUNCTION public.claim_goal_reward(p_goal uuid)
@@ -313,8 +324,8 @@ AS $function$
 declare v_g promoter_goals; v_row jsonb; v_board jsonb; v_count int; v_b uuid; v_l uuid; v_order uuid;
 begin
   -- La fecha primero, siempre: el mismo orden que las ventas (que guardan premios), para que no se traben entre sí.
-  perform 1 from events where id = (select event_id from promoter_goals where id = p_goal) for update;
-  select * into v_g from promoter_goals where id=p_goal for update;
+  perform 1 from events where id = (select event_id from promoter_goals where id = p_goal) for no key update;
+  select * into v_g from promoter_goals where id=p_goal;
   if not found or auth.uid() is null or not private.has_role(v_g.event_id,'rrpp') or not v_g.active
     or (v_g.promoter_id is not null and v_g.promoter_id<>auth.uid()) then raise exception 'No podés reclamar este objetivo.' using errcode='42501'; end if;
   select order_id into v_order from goal_awards where goal_id=p_goal and promoter_id=auth.uid();
@@ -345,9 +356,9 @@ CREATE OR REPLACE FUNCTION public.redeem_benefit(p_link uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions'
 AS $function$
-declare v_l benefit_links; v_b benefits; v_p profiles; v_order uuid; v_ticket tickets; v_w uuid; v_line record; v_lines jsonb;
+declare v_l benefit_links; v_b benefits; v_p profiles; v_order uuid; v_ticket tickets; v_w uuid; v_line record; v_lines jsonb; v_moved boolean := false;
 begin
-  perform 1 from events where id = (select event_id from benefit_links where id = p_link and claimed_by = auth.uid()) for update;
+  perform 1 from events where id = (select event_id from benefit_links where id = p_link and claimed_by = auth.uid()) for no key update;
   select * into v_l from benefit_links where id = p_link and claimed_by = auth.uid() for update;
   if not found then raise exception 'Este beneficio no es tuyo.' using errcode = '42501'; end if;
   if v_l.revoked then raise exception 'Este beneficio fue anulado.' using errcode = '22023'; end if;
@@ -364,7 +375,16 @@ begin
       perform private.hold_places(v_l.event_id, v_b.ticket_type_id, v_b.quantity, v_b.batch_id, p_link => v_l.id);
     end if;
     if exists (select 1 from private.place_holds h join batches b on b.id = h.batch_id where h.link_id = v_l.id and not private.entry_open(v_l.event_id, b.entry_until)) then
-      raise exception 'Esta entrada era para entrar más temprano: ya pasó su hora límite.' using errcode = 'MC114';
+      -- Pasó la hora de su tanda. Si nadie eligió esa tanda y hay otra con lugar, pasa a esa.
+      if v_b.batch_id is null then
+        begin
+          delete from private.place_holds where link_id = v_l.id;
+          perform private.hold_places(v_l.event_id, v_b.ticket_type_id, v_b.quantity, null, p_link => v_l.id);
+          v_moved := true;
+        exception when sqlstate '22023' then null;
+        end;
+      end if;
+      if not v_moved then raise exception 'Esta entrada era para entrar más temprano: ya pasó su hora límite.' using errcode = 'MC114'; end if;
     end if;
     v_order := gen_random_uuid();
     insert into orders (id, event_id, buyer_id, buyer_name, buyer_dni, buyer_email, channel, status, subtotal, fees, total,
@@ -506,7 +526,7 @@ declare v_ev uuid;
 begin
   select event_id into v_ev from benefit_links where id = p_link;
   if v_ev is null or not private.is_owner(v_ev) then raise exception 'Solo un dueño puede anular beneficios.' using errcode = '42501'; end if;
-  perform 1 from events where id = v_ev for update;
+  perform 1 from events where id = v_ev for no key update;
   update benefit_links set revoked = true where id = p_link and redeemed_at is null;
   delete from private.place_holds where link_id = p_link and exists (select 1 from benefit_links l where l.id = p_link and l.revoked);
   perform private.audit(v_ev, 'beneficio.anular', 'benefit_link', p_link::text, '{}'::jsonb);
@@ -567,7 +587,7 @@ begin
     raise exception 'Esa persona está bloqueada: no se le puede vender.' using errcode = '42501';
   end if;
 
-  perform 1 from events where id = p_event for update;
+  perform 1 from events where id = p_event for no key update;
   select * into v_type from ticket_types where id = p_ticket_type and event_id = p_event and archived_at is null;
   if not found then raise exception 'Tipo de entrada inválido.' using errcode = '22023'; end if;
   if p_quantity is null or p_quantity < 1 or p_quantity > v_type.max_per_order then raise exception 'Podés vender hasta % de %.', v_type.max_per_order, v_type.name using errcode = '22023'; end if;
@@ -646,7 +666,7 @@ begin
   if v_vibe is not null and v_vibe not in ('cornudo', 'infiel') then v_vibe := null; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'Elegí al menos una entrada.' using errcode = '22023'; end if;
 
-  select * into v_ev from events where id = p_event for update;
+  select * into v_ev from events where id = p_event for no key update;
   if found and (v_ev.status = 'finalizado' or (not v_ev.is_sandbox and private.event_end(v_ev.starts_at, v_ev.ends_at) <= clock_timestamp())) then
     raise exception 'La fecha ya terminó.' using errcode = '22023';
   end if;
@@ -883,7 +903,7 @@ begin
   if v_o.status = 'pagada' then return; end if;
   if v_o.status <> 'pendiente' then raise exception 'Orden no pendiente' using errcode = 'MC502'; end if;
   -- Siempre la fecha antes que las tandas, igual que al comprar: dos operaciones a la vez no se traban entre sí.
-  perform 1 from events where id = v_o.event_id for update;
+  perform 1 from events where id = v_o.event_id for no key update;
 
   for v_i in select * from order_items where order_id = p_order loop
     update batches set reserved = greatest(0, reserved - v_i.quantity),
@@ -915,7 +935,7 @@ begin
   select * into v_o from orders where id = p_order for update;
   if not found then return 'orden_inexistente'; end if;
   -- Siempre la fecha antes que las tandas, igual que al comprar: dos operaciones a la vez no se traban entre sí.
-  perform 1 from events where id = v_o.event_id for update;
+  perform 1 from events where id = v_o.event_id for no key update;
   perform private.refund_context(p_order, jsonb_build_object('origin', 'mercadopago',
     'method', case when p_payment_id like 'PRUEBA-%' then 'prueba' else 'mercadopago' end));
 
@@ -1043,7 +1063,7 @@ begin
   select * into v_o from orders where id = p_order for update;
   if not found then return 'orden_inexistente'; end if;
   -- Siempre la fecha antes que las tandas, igual que al comprar: dos operaciones a la vez no se traban entre sí.
-  perform 1 from events where id = v_o.event_id for update;
+  perform 1 from events where id = v_o.event_id for no key update;
   perform private.refund_context(p_order, jsonb_build_object('origin', 'panel', 'actor', p_actor,
     'method', case when p_payment_id like 'PRUEBA-%' then 'prueba' else 'mercadopago' end));
   if v_o.status = 'pagada' and p_payment_id = v_o.mp_payment_id then
@@ -1081,7 +1101,7 @@ begin
   if not private.is_owner(v_o.event_id) then raise exception 'Solo un dueño puede anular compras.' using errcode = '42501'; end if;
 
   -- Siempre la fecha antes que las tandas, igual que al comprar: dos operaciones a la vez no se traban entre sí.
-  perform 1 from events where id = v_o.event_id for update;
+  perform 1 from events where id = v_o.event_id for no key update;
   if v_o.status = 'pendiente' then
     perform confirm_payment(p_order, null, false);       -- libera la reserva igual que cuando vence
     update orders set status = 'anulada' where id = p_order;
@@ -1123,7 +1143,7 @@ CREATE OR REPLACE FUNCTION public.expire_reservations()
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions'
 AS $function$
-declare v_o record; n int:=0;
+declare v_o record; v_e record; n int:=0;
 begin
   for v_o in select id from orders where status='pendiente' and reserved_until<now()
     and not(pay_method='transferencia' and transfer_reported_at is not null and transfer_reported_at > now() - interval '48 hours') for update skip locked loop
@@ -1133,7 +1153,7 @@ begin
     and balance_due_at<now() and not exists(select 1 from tickets k join ticket_types tt on tt.id=k.ticket_type_id
       where k.order_id=orders.id and k.status='usada' and tt.sector<>'extra')
     for update skip locked loop
-    perform 1 from events where id = v_o.event_id for update;
+    perform 1 from events where id = v_o.event_id for no key update;
     -- Lo que ya se entregó o se usó (un vaso, un pasaje) no vuelve al cupo.
     update batches b set sold=greatest(0,b.sold-i.q+i.used)
       from (select x.batch_id, sum(x.quantity)::int as q,
@@ -1146,10 +1166,18 @@ begin
   end loop;
   -- Lugares guardados (decisión 024): se sueltan los de una fiesta terminada y los de links que nadie reclamó a tiempo; después
   -- se repasan los premios, que toman lo que se haya liberado antes de que vuelva a la venta.
-  delete from private.place_holds h where private.event_over(h.event_id) or exists (select 1 from benefit_links l join benefits b on b.id = l.benefit_id
-    where l.id = h.link_id and l.claimed_by is null and b.claim_until < now());
-  for v_o in select distinct event_id from private.place_holds where goal_id is not null order by 1 loop
-    perform private.sync_goal_holds(v_o.event_id);
+  -- Fecha por fecha (primero la fecha, después las tandas): un problema en una no frena las demás ni las reservas de arriba.
+  for v_e in select e.id, private.event_over(e.id) as over from events e
+     where exists (select 1 from private.place_holds h where h.event_id = e.id)
+        or (not private.event_over(e.id) and exists (select 1 from promoter_goals g where g.event_id = e.id and g.active and g.reward_ticket_type_id is not null))
+     order by e.id loop
+    begin
+      perform 1 from events where id = v_e.id for no key update;
+      delete from private.place_holds h where h.event_id = v_e.id and (v_e.over or exists (select 1 from benefit_links l join benefits b on b.id = l.benefit_id
+        where l.id = h.link_id and (l.claimed_by = private.deleted_account_id() or (l.claimed_by is null and b.claim_until < now()))));
+      perform private.sync_goal_holds(v_e.id);
+    exception when others then raise warning 'lugares guardados %: % %', v_e.id, sqlstate, sqlerrm;
+    end;
   end loop;
   update event_roles r set active = false
    where r.active and r.role in ('puerta','barra')
@@ -1342,6 +1370,42 @@ AS $function$
    where h.batch_id is null
    group by h.event_id
 $function$;
+
+-- Solo cambia cómo se traba la fecha: así no frena a la barra ni a la puerta, que solo la mencionan.
+CREATE OR REPLACE FUNCTION private.enforce_capacity()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare v_event uuid; v_sector text; v_cap int; v_sector_cap int; v_used int; v_sector_used int; v_settings jsonb;
+begin
+  if new.sold + new.reserved <= old.sold + old.reserved then return new; end if;
+  select t.event_id, t.sector into v_event, v_sector from ticket_types t where t.id = new.ticket_type_id;
+  -- El bus no ocupa lugar en la fiesta: su único tope es el cupo de asientos de la tanda.
+  if v_sector = 'extra' then return new; end if;
+  select capacity, settings into v_cap, v_settings from events where id = v_event for no key update;
+  select coalesce(sum((case when b.id = new.id then new.sold + new.reserved else b.sold + b.reserved end) * t.people_per_unit), 0),
+         coalesce(sum((case when b.id = new.id then new.sold + new.reserved else b.sold + b.reserved end) * t.people_per_unit) filter (where t.sector = v_sector), 0)
+    into v_used, v_sector_used
+    from batches b join ticket_types t on t.id = b.ticket_type_id where t.event_id = v_event and t.sector <> 'extra';
+  if v_used > v_cap then raise exception 'No quedan lugares: se llegó al aforo del evento.' using errcode = '22023'; end if;
+  v_sector_cap := nullif(v_settings->'sector_capacity'->>v_sector, '')::int;
+  if v_sector_cap is not null and v_sector_used > v_sector_cap then
+    raise exception 'No quedan lugares en %.', case v_sector when 'vip' then 'el VIP' else 'la sala' end using errcode = '22023';
+  end if;
+  return new;
+end $function$;
+
+-- El respaldo por fecha incluye los lugares guardados: sin ellos, lo reservado no se sabría de quién es.
+do $m$ declare v_def text; v_new text; begin
+  v_def := replace(pg_get_functiondef('private.event_snapshot(uuid)'::regprocedure), chr(13), '');
+  v_new := replace(v_def, $a$    'event_roles',$a$,
+    $a$    'place_holds',       (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from private.place_holds x where x.event_id = p_event),
+    'event_roles',$a$);
+  if v_new = v_def then raise exception 'event_snapshot: no se encontró dónde agregar place_holds'; end if;
+  execute v_new;
+end $m$;
 
 -- Los objetivos que ya estaban cumplidos guardan su lugar desde ahora.
 do $$ declare v record; begin

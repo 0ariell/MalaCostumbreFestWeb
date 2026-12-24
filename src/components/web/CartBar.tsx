@@ -30,7 +30,7 @@ export function CartBar({ tk }: { tk: ReturnType<typeof useTickets> }) {
         <p className="min-w-0">
           <span className="num block text-[22px] leading-tight font-extrabold [font-stretch:108%]">{from && <span className="text-[14px] font-semibold text-muted">Desde </span>}{total ? money(total) : 'Gratis'}</span>
           <span className="block text-[14px] text-muted">{count} {tk.lines.some((l) => l.q > 0 && l.t.sector === 'extra') ? 'en tu compra' : count === 1 ? 'elegida' : 'elegidas'}{tk.promoterName ? `, de parte de ${tk.promoterName.split(' ')[0]}` : ''}</span>
-          {full && <span role="status" className="block text-[13px] leading-snug text-white/85">{full.taken > full.stock ? `Quedan ${full.stock} de ${full.name} y llevás ${full.taken}: bajá la cantidad.` : `Ya llevás todo lo que queda de ${full.name}.`}</span>}
+          {full && <span role="status" className="block text-[13px] leading-snug text-white/85">{full.taken > full.stock ? `Quedan ${full.stock} de ${full.name} y llevás ${full.taken}: bajá la cantidad.` : `Llegaste al máximo de ${full.name}.`}</span>}
         </p>
         {closed ? <Pill disabled>Venta cerrada</Pill> : <PillLink href={href} onPointerDown={() => prefetchPage(href)}>Pagar <Icon name="chevron" size={18} /></PillLink>}
       </div>
