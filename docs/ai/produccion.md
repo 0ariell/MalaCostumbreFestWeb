@@ -6,7 +6,11 @@ Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publ
 
 ## Cambios
 - 2026-12-24 (datos, a pedido del dueño): adicional "Vaso + abanico" (para retirar) en la fiesta del 16/01: $5.000, 10 unidades, suelto. Riesgo:
-  bajo; el stock no se comparte con la entrada "VIP + vaso + abanico" (cupo 20). Volver atrás: ocultarlo o archivarlo desde el panel.
+  bajo. Volver atrás: ocultarlo o archivarlo desde el panel.
+- 2026-12-24 (datos, a pedido del dueño: "debería funcionar con descuento de stock"): la entrada "VIP + vaso + abanico" ahora lleva
+  incluido ese adicional, así que las dos descuentan del mismo stock (10). No había ventas. Efecto: esa entrada ya no se vende en
+  efectivo desde el panel (decisión 023) y su comprador recibe un QR aparte para retirar. Volver atrás: Precios y entradas →
+  la entrada → sacar lo que lleva.
 - 2026-12-23 (adicionales, [decisión 023](../decisiones/023-adicionales.md)): migración `20261223030000_adicionales`, web y Edge
   Functions `crear-pago` y `enviar-mails`. El bus cargado pasa a ser un adicional de clase Bus (mismo precio, cupo y QR); las
   entradas pueden pedir que se elija entre adicionales. De paso: un pago tardío sin cupo se revisa sumado por tanda. Riesgo:
