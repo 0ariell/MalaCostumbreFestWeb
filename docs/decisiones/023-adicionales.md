@@ -13,7 +13,8 @@
   se puede vender: así nadie paga algo que no hay.
 - **Precio a la vista:** si es obligatorio y se cobra, la web lo dice antes de agregar ("Desde $X más") y nunca viene elegido.
 - **Límites:** una entrada con adicionales obligatorios que se cobran no va en links de reserva o seña (sí en links comunes).
-  Las que piden elegir no se venden en efectivo desde el panel. Un premio canjeado da solo la entrada. No cambia lo ya vendido.
+  Las que piden elegir no se regalan ni van de premio; las demás entregan todo lo que llevan
+  ([decisión 024](024-lugares-guardados.md)). No cambia lo ya vendido.
 - **Devolver:** igual que antes: con algo ya usado, la compra no se anula desde el panel.
 - **Límite de nombres:** "Bus", "Estacionamiento" y "Retiro" son nombres de puesto reservados en Puerta.
 - **Cómo se revierte:** sacar las reglas en la entrada y apagar "Se vende" en el adicional (lo vendido sigue valiendo). El

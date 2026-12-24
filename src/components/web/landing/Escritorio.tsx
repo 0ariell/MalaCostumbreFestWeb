@@ -6,7 +6,7 @@ import { longDate } from '@/lib/data/supabase/events';
 import { NightPicker, flyerDate } from '../NightPicker';
 import type { PublicEvent } from '@/lib/data/supabase/publicEvents';
 import { HeroMedia, type Tk, coverOf, dateLong, placeOf, customDoors, doorsPhrase } from './comun';
-import { Batches, Vip } from './Ventas';
+import { Batches, Vip, vipTab } from './Ventas';
 import { CoverLogo, Countdown } from './Portada';
 
 /** Nebulosas de luz en CSS, sin texturas ampliadas, detrás de todos los capítulos. */
@@ -41,7 +41,7 @@ export function DesktopLanding({ tk, w, common, vip, presale, nights, withNight,
         </div>
         <div className="flex h-[clamp(590px,calc(100vh-160px),800px)] min-h-0 flex-col overflow-hidden web-card web-card-xl web-card-glass p-6 xl:p-8">
           {vipOn && !onlyVip && <div role="group" aria-label="Tipo de entrada" className="mb-6 grid grid-cols-2 gap-2 rounded-full border border-line p-1">
-            {(['general', 'vip'] as const).map((c) => <Pill key={c} size="head" tone={category === c ? 'chrome' : 'quiet'} aria-pressed={category === c} onClick={() => setCategory(c)}>{c === 'general' ? 'General' : w.ev.texts.vipTitle || 'Mesas y VIP'}</Pill>)}
+            {(['general', 'vip'] as const).map((c) => <Pill key={c} size="head" tone={category === c ? 'chrome' : 'quiet'} aria-pressed={category === c} onClick={() => setCategory(c)}>{c === 'general' ? 'General' : vipTab(vip, w)}</Pill>)}
           </div>}
           {(onlyVip || category === 'vip') && vipOn ? <Vip tk={tk} w={w} vip={vip} /> : <Batches tk={tk} w={w} common={common} presale={presale} />}
         </div>

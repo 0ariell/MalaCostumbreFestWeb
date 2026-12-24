@@ -13,7 +13,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 |---|---|---|
 | `events` | Cada fiesta: fecha, lugar, estado (borrador, en venta, pausada, agotada, terminada), `settings` (ajustes de venta, web, barra/puerta, plano) | Siempre |
 | `ticket_types` | Tipos de entrada de una fecha (general, mesa, voucher, gratis), sector, seña, tope por compra. También los adicionales (sector `extra`: bus, estacionamiento, para retirar) y, en cada entrada, cuáles hay que elegir (`choices`) | Siempre |
-| `batches` | Tandas de cada tipo: precio, cupo, horario, tope por DNI | Siempre |
+| `batches` | Tandas de cada tipo: precio, cupo, horario, tope por DNI; `held` es la parte de lo reservado guardada para premios y regalos | Siempre |
 | `coupons` | Cupones de descuento | Siempre |
 | `web_content`, `web_versions` | Contenido de la web (borrador y publicado por marca o fecha) y su historial | Siempre |
 
@@ -39,6 +39,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 | `guest_access` | Qué ve cada invitado en cada fecha | Siempre |
 | `blacklist` | DNI bloqueados por fecha | Siempre |
 | `benefits`, `benefit_links` | Regalos (entradas, saldo, productos) y sus links | Siempre |
+| `private.place_holds` | Lugares guardados de premios ganados y links de regalo ([024](decisiones/024-lugares-guardados.md)) | Hasta que se usan, se anulan o termina la fiesta |
 | `sandbox_accounts` | Cuentas del entorno de pruebas | Mientras exista la prueba |
 
 ## La noche

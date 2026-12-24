@@ -44,6 +44,10 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Antes de unir:** `npm run listo` (cadena completa) · `npm run revisar` (3 revisores en paralelo) · `npm run eval:guias`.
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
+## En curso
+- **Lugares guardados** ([decisión 024](../decisiones/024-lugares-guardados.md)): PR listo para revisar, sin publicar. Al publicar: migración
+  `20261224030000_lugares_guardados`, cierre del bus a las 21:00 del 16/01 (`batches.closes_at`), unir a `main` y anotar en producción.
+
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 - **2FA (F9.1):** los 2 dueños tienen que activar el código en el panel; recién ahí se prende "estricto".

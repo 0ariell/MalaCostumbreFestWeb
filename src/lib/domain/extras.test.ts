@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceCost, choiceLimit } from './extras';
+import { choiceCost, choiceLimit, usedUp } from './extras';
 import { choiceLines, choiceTotal, setPick, toOrderItems } from './choices';
 import type { Batch, ChoiceRule, DB, TicketType } from './types';
 
@@ -61,5 +61,16 @@ describe('adicionales que se eligen con una entrada', () => {
     const two = setup([rule({ pick: 2 })]);
     expect(choiceLimit(two.db, two.t)).toBe(2);
     expect(choiceLimit(two.db, T('sola'))).toBe(Infinity);
+  });
+  it('el tope cuenta lo que ya se llevan las otras cosas de la compra', () => {
+    const vaso = T('remera'), vip = T('vip', { sector: 'vip', extraKind: null, choices: [rule({ options: ['remera'] })] }), combo = { ...vip, id: 'combo' };
+    const db = { ticketTypes: [vaso, vip, combo], batches: [B('vip', 1, 50), B('combo', 1, 50), B('remera', 1, 10)] } as unknown as DB;
+    // 8 VIP con vaso sobre 10: quedan 2 para los combos y 2 sueltos.
+    expect([choiceLimit(db, combo, [{ t: vip, q: 8 }]), choiceLimit(db, vaso, [{ t: vip, q: 8 }])]).toEqual([2, 2]);
+    expect(choiceLimit(db, vip, [{ t: vaso, q: 10 }])).toBe(0);
+    expect(usedUp(db, [{ t: vip, q: 8 }])).toBeNull();
+    expect(usedUp(db, [{ t: vip, q: 8 }, { t: combo, q: 5 }])).toEqual({ name: 'remera', stock: 10, taken: 13 });
+    // Dos reglas de la misma entrada que piden el mismo adicional se cuentan juntas.
+    expect(choiceLimit(db, { ...vip, choices: [rule({ options: ['remera'] }), rule({ id: 'b', options: ['remera'] })] })).toBe(5);
   });
 });

@@ -28,3 +28,4 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [021](021-premio-por-promo.md) | Premio de entrada para públicas: 2 generales, una Promo 2 o una Promo 5 valen 1 gratis, y se repite | 21/12/2026 |
 | [022](022-bus.md) | El bus se vende en la web pero no es entrada: sin aforo, sin premios y no pasa la puerta (ampliada por 023) | 22/12/2026 |
 | [023](023-adicionales.md) | Adicionales: bus, estacionamiento o cosas para retirar, sueltos u obligatorios con una entrada | 23/12/2026 |
+| [024](024-lugares-guardados.md) | No se vende, regala ni promete lo que no hay: lugares guardados, hora de cierre y topes por compra | 24/12/2026 |

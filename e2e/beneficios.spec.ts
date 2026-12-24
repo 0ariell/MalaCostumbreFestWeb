@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { install, login } from './mock';
 import { EVENT_ID } from './fixtures/ids';
+import { BUS, PANTALON, realCatalog, REMERA, TYPES, VASO } from './fixtures/catalog';
 
 const cors = { 'access-control-allow-origin': '*' };
 const json = (b: unknown) => ({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(b) });
@@ -130,4 +131,37 @@ test('una mesa canjeada sale de los premios disponibles y queda en el historial'
   await page.getByText('Historial de premios (1)', { exact: true }).click();
   await expect(page.getByRole('heading', { name: /Mesa Norte/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver mi QR' })).toBeVisible();
+});
+
+test('dueño: regalar una entrada dice qué incluye y frena si no alcanzan los lugares', async ({ page, context }) => {
+  await login(context, 'owner'); await install(page, { persona: 'owner', latency: 0 });
+  const vaso = { ...VASO, batches: [{ ...VASO.batches[0]!, quota: 4 }] };
+  const regla = (options: string[]) => [{ id: 'r', title: 'Elegí', pick: 1, per: 'entrada', included: true, options }];
+  const con = (id: string, name: string, options: string[]) => ({ ...BUS, id, name, sector: 'comun', extra_kind: null, choices: regla(options), batches: [{ ...BUS.batches[0]!, id: `${id}-b0`, ticket_type_id: id, name }] });
+  await realCatalog(page, [con('t-combo', 'Combo', ['t-vas']), con('t-elige', 'A elección', ['t-rem', 't-pan']), vaso, REMERA, PANTALON] as unknown as typeof TYPES);
+  await page.route(/rest\/v1\/benefits\?/, (r) => r.fulfill(json([])));
+  await page.goto('/panel/beneficios');
+  await page.locator('#bn-type').selectOption('t-combo');
+  await expect(page.getByText('Incluye Vaso y abanico. Pediste 5 y quedan 4: bajá la cantidad o sumá cupo.')).toBeVisible();
+  const crear = page.getByRole('button', { name: 'Crear y copiar links' });
+  await expect(crear).toBeDisabled();
+  await page.fill('#bn-links', '3');
+  await expect(page.getByText('Incluye Vaso y abanico. Guarda 3 de los 4 que quedan.')).toBeVisible();
+  await expect(crear).toBeEnabled();
+  await page.screenshot({ path: `${process.env.OUT ?? 'test-results'}/regalo-lugares.png`, fullPage: true });
+  await page.locator('#bn-type').selectOption('t-elige');
+  await expect(page.getByText(/por ahora no se puede regalar por link/)).toBeVisible();
+  await expect(crear).toBeDisabled();
+});
+
+test('link de beneficio: dice qué incluye; con la fiesta terminada no promete nada', async ({ page, context }) => {
+  await login(context, 'cliente'); await install(page, { persona: 'cliente', latency: 0 });
+  let state = 'disponible';
+  await page.route(/rpc\/benefit_preview/, (r) => r.fulfill(json({ state, title: 'Sorteo', kind: 'entrada', quantity: 1, type_name: 'VIP', includes: 'Vaso y abanico' })));
+  await page.goto('/beneficio?c=abc');
+  await expect(page.getByText('Incluye Vaso y abanico.')).toBeVisible();
+  state = 'terminado';
+  await page.reload();
+  await expect(page.getByText('La fiesta ya terminó: este regalo no se puede usar.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reclamar mi beneficio' })).toHaveCount(0);
 });

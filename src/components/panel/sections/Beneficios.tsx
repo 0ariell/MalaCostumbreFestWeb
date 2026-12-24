@@ -10,6 +10,8 @@ import { report, toast } from '@/components/ui/toast';
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { PageHeader, RefsGate, useBaseDB } from './shared';
 import { Icon } from '@/components/ui/Icon';
+import { available } from '@/lib/domain/batches';
+import { choiceLimit, optionNames, optionsOf, rulesOf } from '@/lib/domain/extras';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 
 /**
@@ -69,6 +71,12 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
   // Los números se escriben libres (se puede borrar el 1 y poner 3) y se acotan recién al crear.
   const links = Math.max(1, Math.min(200, Math.floor(Number(f.links)) || 1));
   const quantity = Math.max(1, Math.min(50, Math.floor(Number(f.quantity)) || 1));
+  // Cada link guarda su lugar al crearse (decisión 024): se avisa antes si no alcanza, y si hay algo para elegir no se puede regalar.
+  const rules = f.kind === 'entrada' && typeSel ? rulesOf(typeSel) : [];
+  const elige = rules.find((r) => optionsOf(db, r).length > 1);
+  const lleva = rules.map((r) => optionNames(db, r)).filter(Boolean).join(' y ');
+  const lugares = f.kind === 'entrada' && typeSel ? Math.min(tandas.filter((b) => !f.batchId || b.id === f.batchId).reduce((a, b) => a + available(b), 0), choiceLimit(db, typeSel)) : null;
+  const faltan = lugares !== null && links * quantity > lugares;
   async function create() {
     setBusy(true);
     const r = await benefits.create({
@@ -145,8 +153,12 @@ function NewBenefit({ onCreated }: { onCreated: () => void }) {
         <Field label="Cuántos links"><input id="bn-links" className="input num" type="number" inputMode="numeric" min={1} max={200} value={f.links} onChange={(e) => setF({ ...f, links: e.target.value.replace(/\D/g, '').slice(0, 3) })} onBlur={() => setF((x) => ({ ...x, links: String(links) }))} /></Field>
         <Field label="Se puede reclamar hasta (opcional)" clear={() => setF({ ...f, claimUntil: '' })}><input id="bn-until" className="input" type="datetime-local" value={f.claimUntil} onChange={(e) => setF({ ...f, claimUntil: e.target.value })} /></Field>
       </div>
-      <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} onClick={create}>Crear y copiar links</Button>
-      <p className="mt-2 text-[13px] text-muted">Las entradas regaladas usan el cupo de la entrada elegida (las de "QR de premio" tienen su cupo de 15). No suman a ninguna pública.</p>
+      {lugares !== null && <p role="status" className={`mt-4 text-[14px] ${elige || faltan ? 'text-warn-ink' : 'text-muted'}`}>
+        {elige ? `${typeSel!.name} lleva algo para elegir (${optionNames(db, elige)}): por ahora no se puede regalar por link.`
+          : `${lleva ? `Incluye ${lleva}. ` : ''}${faltan ? `Pediste ${links * quantity} y quedan ${lugares}: bajá la cantidad o sumá cupo.` : `Guarda ${links * quantity} de los ${lugares} que quedan.`}`}
+      </p>}
+      <Button className="mt-4 w-full" variant="primary" size="lg" loading={busy} disabled={!!elige || faltan} onClick={create}>Crear y copiar links</Button>
+      <p className="mt-2 text-[13px] text-muted">Cada link de entrada guarda su lugar desde que lo creás, así nadie se queda sin el suyo. Si lo anulás o se vence, el lugar vuelve a la venta. No suman a ninguna pública.</p>
     </Card>
   );
 }

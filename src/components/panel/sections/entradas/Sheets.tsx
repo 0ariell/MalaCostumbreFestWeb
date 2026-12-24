@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { api } from '@/lib/data';
 import { select } from '@/lib/data/client';
-import { dateTime, money } from '@/lib/domain/money';
+import { dateTime, fromArInput, money, toArInput } from '@/lib/domain/money';
 import type { Batch, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Choice, Field, Modal, Stepper, ToggleRow } from '@/components/ui/primitives';
@@ -11,6 +11,7 @@ import { TICKET_CARD_ICONS, TicketCardIcon } from '@/components/ui/TicketCardIco
 import { report } from '@/components/ui/toast';
 import { RemoteChangeNotice, useDraft, useLastChange } from '../../useDraft';
 import { HHMM, KINDS, type Submit } from './NewEntrySheet';
+import { isExtra } from '@/lib/domain/extras';
 import { EXTRA_KINDS, EXTRA_TEXT } from '@/lib/domain/extraText';
 
 
@@ -178,10 +179,10 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
   const position = batch ? batches.findIndex((b) => b.id === batch.id) + 1 : count + 1;
   const d = useDraft(batch ? {
     name: batch.name, description: batch.description ?? '', price: batch.price, quota: batch.quota, serviceFee: batch.serviceFee, free: !!batch.free,
-    barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', maxPerDni: batch.maxPerDni ?? null as number | null,
+    barCredit: batch.barCredit ?? null as number | null, entryUntil: batch.entryUntil ?? '', closesAt: toArInput(batch.closesAt), maxPerDni: batch.maxPerDni ?? null as number | null,
   } : {
     name: count === 0 ? type.name : `Tanda ${count + 1}`, description: '', price: lastPrice ? Math.round((lastPrice * 1.2) / 500) * 500 : 0, quota: table ? 1 : 100, serviceFee: 0, free: false,
-    barCredit: null as number | null, entryUntil: '', maxPerDni: null as number | null,
+    barCredit: null as number | null, entryUntil: '', closesAt: '', maxPerDni: null as number | null,
   });
   // Al pasar de una tanda a dos, la que ya existía deja de llamarse como la entrada y toma su propio nombre.
   const splitting = isNew && count === 1 && batches[0]!.name === type.name;
@@ -206,6 +207,7 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
     setBusy(true);
     if (batch) {
       const ch = d.changes() as Record<string, unknown>;
+      if ('closesAt' in ch) ch.closesAt = fromArInput(x.closesAt);
       if ('entryUntil' in ch) ch.entryUntil = ch.entryUntil || null;
       if ('name' in ch) ch.name = name;
       const ok = report(await api.updateBatch(batch.id, ch as Partial<Batch>), `${name} guardada`);
@@ -223,15 +225,20 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
     const extra: Partial<Batch> = {};
     if (x.barCredit !== null) extra.barCredit = x.barCredit;
     if (x.entryUntil) extra.entryUntil = x.entryUntil;
+    if (x.closesAt) extra.closesAt = fromArInput(x.closesAt);
     if (ok && res.ok && Object.keys(extra).length) ok = report(await api.updateBatch(res.value.id, extra), '') || ok;
     setBusy(false);
     if (ok) onDone();
   }
   const advSummary = [
     barMode === 'inherit' ? (type.barCredit > 0 ? `consumo de la entrada (${money(type.barCredit)})` : 'sin consumo') : barMode === 'none' ? 'sin consumo' : `consumo ${money(x.barCredit ?? 0)}`,
+    !isExtra(type) && x.closesAt && `se vende hasta ${dateTime(fromArInput(x.closesAt)!)}`,
     x.entryUntil && `entra hasta las ${x.entryUntil}`,
     !x.free && x.serviceFee > 0 && `cargo ${money(x.serviceFee)}`,
   ].filter(Boolean).join(', ');
+  const closes = <Field label="Se vende hasta" hint={type.extraKind === 'bus' ? 'Hora argentina. Poné una hora antes de que salga: después nadie más lo puede comprar.' : 'Hora argentina. Vacío: hasta que termine la fiesta.'} clear={x.closesAt ? () => d.set({ closesAt: '' }) : undefined}>
+    <input id={`bx-${batch?.id ?? 'new'}`} className="input num" type="datetime-local" value={x.closesAt} onChange={(e) => d.set({ closesAt: e.target.value })} />
+  </Field>;
   const title = isNew ? (count === 0 ? `Precio de ${type.name}` : `Nueva tanda de ${type.name}`) : count > 1 ? `Editar ${batch!.name}` : `Precio de ${type.name}`;
   return (
     <Modal open onClose={close.request} title={title}>
@@ -243,10 +250,11 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
           <Field label="Precio" hint={isNew && lastPrice ? `La anterior: ${money(lastPrice)}` : undefined}>
             <PriceInput id={`bp-${batch?.id ?? 'new'}`} label={`Precio de ${x.name || type.name}`} free={x.free} price={x.price} onPrice={(price) => d.set({ price })} onFree={(free) => d.set({ free, ...(free && isNew ? { maxPerDni: 1 } : {}) })} />
           </Field>
-          <Field label={table ? 'Cuántas mesas hay' : 'Cupo'} hint={table && minQuota <= 1 ? 'Varias iguales con el mismo nombre. El máximo por persona se cambia en Editar entrada.' : minQuota > 1 ? `Mínimo ${minQuota}: lo ya vendido o reservado.` : 'Cuántas se venden en esta tanda.'}>
+          <Field label={table ? 'Cuántas mesas hay' : 'Cupo'} hint={table && minQuota <= 1 ? 'Varias iguales con el mismo nombre. El máximo por persona se cambia en Editar entrada.' : minQuota > 1 ? `Mínimo ${minQuota}: lo ya vendido, reservado o guardado para premios.` : 'Cuántas se venden en esta tanda.'}>
             <Stepper id={`bq-${batch?.id ?? 'new'}`} label="cupo" min={minQuota} value={x.quota} onChange={(quota) => d.set({ quota })} />
           </Field>
         </div>
+        {isExtra(type) && closes}
         <Field label="Descripción en la web (opcional)" clear={x.description ? () => d.set({ description: '' }) : undefined}><input className="input" value={x.description} onChange={(e) => d.set({ description: e.target.value })} placeholder="Ej. Ingreso hasta las 02:30" /></Field>
 
         <Advanced summary={advSummary} open={barMode === 'custom'}>
@@ -257,6 +265,7 @@ export function BatchSheet({ type, batches, batch, onDone }: { type: TicketType;
             <Field label="Hora límite de ingreso" hint="Ej. 02:30. Vacío: entra toda la noche." clear={x.entryUntil ? () => d.set({ entryUntil: '' }) : undefined}>
               <input className="input num" type="time" value={x.entryUntil} onChange={(e) => d.set({ entryUntil: e.target.value.trim() })} />
             </Field>
+            {!isExtra(type) && closes}
             {!x.free && <Field label="Cargo de servicio" hint="Lo paga el comprador. 0: lo absorben ustedes."><MoneyInput className="input num" value={x.serviceFee} onChange={(e) => d.set({ serviceFee: Number(e.target.value) })} /></Field>}
             {x.free && <Field label="Tope por DNI" hint="En tandas gratis: cuántas puede sacar cada persona.">
               <Stepper label="tope por DNI" min={1} max={20} value={x.maxPerDni ?? 1} onChange={(maxPerDni) => d.set({ maxPerDni })} />

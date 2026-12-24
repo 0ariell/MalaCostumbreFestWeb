@@ -107,8 +107,11 @@ export interface Batch {
   sold: number;
   /** Reservado por órdenes pendientes de pago (vence a los 15 min). */
   reserved: number;
-  opensAt?: ISODate;
-  closesAt?: ISODate;
+  /** De lo reservado, cuántos son lugares guardados para premios ganados y regalos (decisión 024). */
+  held?: number;
+  opensAt?: ISODate | null;
+  /** Se vende hasta esta hora (ej. el bus, antes de salir). */
+  closesAt?: ISODate | null;
   /** Plan 14: tanda gratis (no se cobra; requiere cuenta; tope por DNI). */
   free?: boolean;
   /** Consumición por unidad de esta tanda (si falta, vale la del tipo). */

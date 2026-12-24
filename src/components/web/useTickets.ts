@@ -2,10 +2,10 @@ import { usePromoterPublic } from './usePromoterPublic';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api, useDB, useSession } from '@/lib/data';
 import { activeBatch, batchesOf, purchaseLimit, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
-import { choiceCost, choiceLimit } from '@/lib/domain/extras';
+import { choiceCost, choiceLimit, usedUp } from '@/lib/domain/extras';
 import type { Batch, TicketType } from '@/lib/domain/types';
 import { captureRefFromUrl, clearCart, emptyCart, forgetPendingOrder, getCart, getRef, pendingOrderId, setCart, subscribeCart } from '@/lib/data/cart';
-import { useEventOffer } from '@/lib/data/supabase/eventOffer';
+import { roomFor, useEventOffer } from '@/lib/data/supabase/eventOffer';
 import { remoteStore } from '@/lib/data/supabase/store';
 
 export type Line = { t: TicketType; b: Batch | undefined; all: Batch[]; q: number };
@@ -59,7 +59,14 @@ export function useTickets(preview = false) {
   const closed = !owner && (db.event.status === 'pausada' || db.event.status === 'finalizado');
   const opensAt = db.settings.saleOpensAt ? new Date(db.settings.saleOpensAt) : null;
 
-  const maxFor = (l: Line) => (l.b ? Math.min(offer?.get(l.t.id)?.maxUnits ?? purchaseLimit(l.t, l.b, owner), choiceLimit(db, l.t)) : 0);
+  // El tope cuenta lo demás que ya eligió: el stock de un vaso y los lugares de la fiesta son uno solo para toda la compra.
+  const taken = lines.filter((l) => l.b && l.q > 0);
+  const maxFor = (l: Line) => {
+    if (!l.b) return 0;
+    const others = taken.filter((x) => x.t.id !== l.t.id);
+    return Math.min(offer?.get(l.t.id)?.maxUnits ?? purchaseLimit(l.t, l.b, owner), choiceLimit(db, l.t, others), roomFor(offer, l.t, others));
+  };
+  const full = usedUp(db, taken);
   function change(typeId: string, delta: number) {
     const l = lines.find((x) => x.t.id === typeId);
     if (!l || closed) return;
@@ -67,5 +74,5 @@ export function useTickets(preview = false) {
     saveCart({ ...cart, [typeId]: Math.max(0, Math.min(maxFor(l), (cart[typeId] ?? 0) + delta)) });
   }
 
-  return { db, load, lines, count, total, from, closed, opensAt, ref, promoterName, change, maxFor, owner };
+  return { db, load, lines, count, total, from, full, closed, opensAt, ref, promoterName, change, maxFor, owner };
 }

@@ -3,6 +3,7 @@ import { PLACE_TEXT } from '@/lib/door/offline';
 import { useState } from 'react';
 import { api } from '@/lib/data';
 import { select } from '@/lib/data/client';
+import { fromArInput } from '@/lib/domain/money';
 import type { ExtraKind, TicketKind, TicketType } from '@/lib/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Choice, Field, Modal, Stepper, ToggleRow } from '@/components/ui/primitives';
@@ -202,7 +203,7 @@ export function NewEntrySheet({ onDone, extra = false }: { onDone: () => void; e
 
 /** Alta de un adicional: qué es, cuánto sale y, si viene en talles o colores, uno por cada uno. */
 function NewExtraForm({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
-  const [x, setX] = useState({ kind: 'retiro' as ExtraKind, name: '', price: 0, quota: 50, max: 10, sellable: true, description: '', variants: '' });
+  const [x, setX] = useState({ kind: 'retiro' as ExtraKind, name: '', price: 0, quota: 50, max: 10, sellable: true, description: '', variants: '', closesAt: '' });
   const [busy, setBusy] = useState(false);
   const variants = x.kind === 'retiro' ? [...new Set(x.variants.split(',').map((v) => v.trim()).filter(Boolean))] : [];
   const name = x.name.trim();
@@ -212,7 +213,7 @@ function NewExtraForm({ onDone, onBack }: { onDone: () => void; onBack?: () => v
     if (x.sellable && !(x.price > 0)) { report({ ok: false, error: 'Ponele precio, o apagá “Se vende suelto” si solo viene con una entrada.' }, ''); return; }
     setBusy(true);
     // Sin precio solo puede venir incluido: queda gratis y no se vende suelto.
-    const ok = report(await api.createExtra({ ...x, name, variants, free: !(x.price > 0) }), variants.length > 1 ? `${name}: ${variants.length} variantes creadas` : `${name} ya está en Adicionales`);
+    const ok = report(await api.createExtra({ ...x, name, variants, closesAt: fromArInput(x.closesAt), free: !(x.price > 0) }), variants.length > 1 ? `${name}: ${variants.length} variantes creadas` : `${name} ya está en Adicionales`);
     setBusy(false);
     if (ok) onDone();
   }
@@ -227,6 +228,9 @@ function NewExtraForm({ onDone, onBack }: { onDone: () => void; onBack?: () => v
         <Field label="Máximo por compra"><Stepper id="nx-max" label="máximo por compra" min={1} max={100} value={x.max} onChange={(max) => setX({ ...x, max })} /></Field>
         <Field label="Descripción en la web (opcional)"><input id="nx-desc" className="input" value={x.description} onChange={(e) => setX({ ...x, description: e.target.value })} placeholder={x.kind === 'bus' ? 'Ej. Sale 22:00 de la plaza' : 'Ej. Se retira en la barra'} /></Field>
       </div>
+      <Field label="Se vende hasta (opcional)" hint={x.kind === 'bus' ? 'Hora argentina. Poné una hora antes de que salga: después nadie más lo puede comprar.' : 'Hora argentina. Vacío: hasta que termine la fiesta.'} clear={x.closesAt ? () => setX({ ...x, closesAt: '' }) : undefined}>
+        <input id="nx-closes" className="input num" type="datetime-local" value={x.closesAt} onChange={(e) => setX({ ...x, closesAt: e.target.value })} />
+      </Field>
       <ToggleRow label="Se vende suelto" detail={x.sellable ? 'Cualquiera lo puede sumar a su compra.' : 'Solo viene con las entradas que lo llevan.'} checked={x.sellable} onChange={(sellable) => setX({ ...x, sellable })} />
       <p className="rounded-[var(--radius-ctl)] bg-surface-2 px-4 py-3 text-[14px] text-muted">Lleva su propio QR: se controla desde Puerta → menú → {PLACE_TEXT[x.kind].control}. No hace entrar a la fiesta ni ocupa lugar. Para que una entrada lo lleve, usá su menú → Adicionales que lleva.</p>
       <div className="tt-sheet-footer"><div className="flex flex-wrap items-center gap-2">

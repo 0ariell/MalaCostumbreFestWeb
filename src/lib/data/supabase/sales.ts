@@ -23,6 +23,8 @@ export interface BoardRow {
   nextGoal: number | null; nextReward: number | null;
   /** Para los premios de entrada: cada entrada individual vale 1 y cada promo de grupo vale 2 (decisión 021). */
   rewardPoints?: number;
+  /** Premios ganados y sin canjear que ya tienen su lugar guardado (decisión 024). */
+  heldGoals?: string[];
   /** Solo la propia (o todas, para los dueños). */
   vipAmount?: number; vipCommission?: number; goalReward?: number; earned?: number; paid?: number; owed?: number;
 }
@@ -45,7 +47,7 @@ export const sales = {
     if (!r.ok) return r;
     return ok({ mode: r.value.mode, basis: r.value.basis, rows: r.value.rows.map((x) => ({
       promoterId: x.promoter_id, name: x.name, entries: x.entries, checkedIn: x.checked_in, vipUnits: x.vip_units, me: !!x.me,
-      nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null, rewardPoints: x.reward_points,
+      nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null, rewardPoints: x.reward_points, heldGoals: x.held_goals,
       vipAmount: x.vip_amount, vipCommission: x.vip_commission, goalReward: x.goal_reward, earned: x.earned, paid: x.paid, owed: x.owed,
     })) });
   },

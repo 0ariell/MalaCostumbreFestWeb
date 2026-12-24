@@ -108,10 +108,10 @@ const EVENT_COLS = ['name', 'venue', 'address', 'capacity', 'doorsOpen', 'minAge
 // El orden (sort_order) no se manda: lo asigna la base con un bloqueo, para que dos dueños
 // creando a la vez no generen tandas con el mismo orden.
 export const TYPE_COLS = ['name', 'kind', 'description', 'peoplePerUnit', 'barCredit', 'maxPerOrder', 'sector', 'vip', 'active', 'sellable', 'groupPass', 'detail', 'cardIcon', 'sortOrder', 'commissionPct', 'archivedAt', 'allowDeposit', 'extraKind', 'choices'] as const;
-const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni'] as const;
+const BATCH_COLS = ['name', 'description', 'price', 'serviceFee', 'quota', 'free', 'barCredit', 'entryUntil', 'maxPerDni', 'closesAt'] as const;
 
 type NewTicketType = Pick<TicketType, 'name' | 'kind' | 'description' | 'peoplePerUnit' | 'barCredit' | 'maxPerOrder'>;
-export interface NewExtra { kind: ExtraKind; name: string; price: number; quota: number; max: number; free: boolean; sellable: boolean; description: string; variants: string[] }
+export interface NewExtra { kind: ExtraKind; name: string; price: number; quota: number; max: number; free: boolean; sellable: boolean; description: string; variants: string[]; /** Hasta cuándo se vende (el bus: antes de salir). */ closesAt?: string | null }
 type NewBatch = Pick<Batch, 'name' | 'price' | 'quota' | 'serviceFee'> & Partial<Pick<Batch, 'description' | 'free' | 'maxPerDni'>>;
 
 export const catalog = {
@@ -170,6 +170,10 @@ export const catalog = {
       p_free: x.free, p_sellable: x.sellable, p_description: x.description.trim(), p_variants: x.variants,
     }, 'ticket_types');
     if (!r.ok) return r;
+    if (x.closesAt) {
+      const c = await done(await rest('PATCH', 'batches', { ticket_type_id: `in.(${r.value.join(',')})` }, { closes_at: x.closesAt }));
+      if (!c.ok) return fail(`${x.name.trim()} se creó, pero no se guardó hasta cuándo se vende. Cargalo tocando su precio.`);
+    }
     await Promise.all([remoteStore.sync(), invalidate('refs')]);
     return ok(r.value);
   },

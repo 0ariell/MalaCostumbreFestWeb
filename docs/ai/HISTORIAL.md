@@ -4,6 +4,10 @@ Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en 
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
 
+## 2026-12-24 · No vender lo que no hay ([decisión 024](../decisiones/024-lugares-guardados.md))
+- Pedido del dueño: seguir desde el informe de 11 puntos. Hechos los 11 (premios y regalos con lugar guardado, hora de cierre, topes
+  de toda la compra, textos reales del VIP, aforo, contracargos). `cash_sale` se corrigió en la base, pero el panel no vende en efectivo.
+
 ## 2026-12-23 · Adicionales ([decisión 023](../decisiones/023-adicionales.md))
 - Pedido del dueño: que el bus sea un tipo de adicional (mañana un vaso, un estacionamiento, una remera) y que una entrada pueda
   obligar a elegir entre varios. Hecho de punta a punta: base, web, pago, panel, puerta, mails y links.
