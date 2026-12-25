@@ -17,7 +17,7 @@ export const TOTAL_EX = Object.values(DURA).reduce((a, d) => a + d, 0) + guion.c
 type Frase = {en: number; hasta?: number; lineas: string[]; y?: number; tam?: number; color?: string};
 const dicho = (voz: string, mas: Omit<Frase, 'en'>): Frase => ({en: VOZ[voz].en, ...mas});
 const FRASES: Record<string, Frase[]> = {
-	A: [dicho('jure', {lineas: ['Juré que', 'no volvía', 'con mi ex'], y: 205, tam: 190, hasta: VOZ.dure.en}), dicho('dure', {lineas: ['Duré', '7 horas'], y: 235, tam: 270, color: COLOR.cromo})],
+	A: [{...dicho('jure', {lineas: ['Juré que', 'no volvía', 'con mi ex'], y: 205, tam: 190, hasta: VOZ.dure.en}), en: -20}, dicho('dure', {lineas: ['Duré', '7 horas'], y: 235, tam: 270, color: COLOR.cromo})],
 	B: [dicho('yoya', {lineas: ['Yo ya', 'la superé']})],
 	C: [dicho('nime', {lineas: ['Ni me acuerdo', 'cómo se llama']})],
 	D: [dicho('hasta', {lineas: ['Hasta que', 'llegó']})],
@@ -37,7 +37,7 @@ const Texto: React.FC<Frase> = ({en, hasta = 9999, lineas, y = 1360, tam = 150, 
 	const f = useCurrentFrame();
 	if (f < en || f >= hasta) return null;
 	return (
-		<div style={{position: 'absolute', top: y, left: 0, right: 0, textAlign: 'center', whiteSpace: 'nowrap', ...vozDeFlyer, fontSize: tam, fontWeight: 900, lineHeight: 0.95, color}}>
+		<div style={{position: 'absolute', top: y, left: 0, right: 0, textAlign: 'center', whiteSpace: 'nowrap', ...vozDeFlyer, wordSpacing: '0.16em', fontSize: tam, fontWeight: 900, lineHeight: 0.95, color}}>
 			{lineas.map((l, i) => <div key={l} style={{opacity: f >= en + i * 6 ? 1 : 0, scale: String(va(f, en + i * 6, en + i * 6 + 12, 1.2, 1, rebote)), WebkitTextStroke: `${Math.round(tam * 0.16)}px ${TINTA}`, paintOrder: 'stroke fill'}}>{l}</div>)}
 		</div>
 	);
