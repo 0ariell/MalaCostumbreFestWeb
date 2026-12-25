@@ -5,6 +5,13 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-25 (permisos, F9.5, [informe](revision-permisos-2026-12.md)): migraciones `20261225200000_revision_permisos` y
+  `20261225210000_datos_internos`, y web (PR #236). La comisión por entrada, el % de Mercado Pago y cómo se pagan los objetivos ya no se leen
+  desde afuera (tablas `ticket_type_private` y `event_private`, solo dueños); la lista de públicas tampoco; el organizador no ve los totales de la fecha
+  ([decisión 025](../decisiones/025-organizador-sin-totales.md)). **Con OK del dueño.** Cada una en su transacción; en la segunda, las 8 funciones
+  redefinidas se cambiaron como diferencias sobre las de producción, comprobando que queden iguales a las del archivo. Pasaron 29 comisiones y los
+  ajustes de 4 fechas. Riesgo: medio (tablero de públicas y resumen); un panel abierto de antes muestra la comisión vacía hasta recargar.
+  Volver atrás: encabezado de cada migración, primero la segunda.
 - 2026-12-24 (lugares guardados, [decisión 024](../decisiones/024-lugares-guardados.md)): migración `20261224030000_lugares_guardados` y web
   (PR #235). Cada link de regalo y cada premio de pública guarda su lugar con lo que lleva; hora de cierre y hora límite se respetan;
   aforo, efectivo y contracargos corregidos. Más datos: el "Bus ida y vuelta" del 16/01 deja de venderse a las 21:00

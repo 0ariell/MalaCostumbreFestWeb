@@ -3,6 +3,9 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-25 · F9.5 Revisión de permisos ([informe](revision-permisos-2026-12.md))
+- Qué puede ver y hacer cada rol, revisado sobre la base y corregido. A pedido del dueño se cerró además la lectura pública de la comisión y los
+  ajustes internos, y el organizador dejó de ver los totales de la fecha ([decisión 025](../decisiones/025-organizador-sin-totales.md)).
 
 ## 2026-12-24 · No vender lo que no hay ([decisión 024](../decisiones/024-lugares-guardados.md))
 - Pedido del dueño: seguir desde el informe de 11 puntos. Hechos los 11 (premios y regalos con lugar guardado, hora de cierre, topes

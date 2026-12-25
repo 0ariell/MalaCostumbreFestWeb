@@ -11,9 +11,6 @@ Desde ahora: la rutina de F10 y las tareas de abajo, en este orden. Algo fuera d
 del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla en `CLAUDE.md`).
 
 ### Cómo seguir (en orden)
-- [ ] **F9.5** Revisión de permisos: hecha el 25/12 ([informe](revision-permisos-2026-12.md)). Falta que el dueño una el
-  PR y aplicar `20261225200000_revision_permisos` y `20261225210000_datos_internos` en Supabase; avisarle
-  antes, porque Supabase le pide confirmar y ese pedido vence en 1 minuto.
 - [ ] **F4.1** Sacar "Comprobando acceso…" de las páginas públicas (el Worker decide la espera). Criterio: la web
   abre sin esa pantalla y las pruebas de la portada siguen en verde. Verificar Cloudflare al hacerla.
 - [ ] **Peso de las páginas:** desde Sentry, Términos pasa su techo de JS (27 > 17 KB) y la medición cuenta 40 KB de CSS
@@ -46,7 +43,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## En curso
-- F9.5, arreglos de permisos: PR esperando al dueño. Lo último publicado: lugares guardados ([decisión 024](../decisiones/024-lugares-guardados.md), 24/12).
+- Nada. Lo último publicado: revisión de permisos (F9.5, 25/12).
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
@@ -55,4 +52,4 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Con fecha (decisión 019):** construir la purga de cuentas sin uso antes de 10/2029 y la de compras antes de 10/2036.
 
 ## Próximo paso
-Unir el PR de **F9.5**, aplicar su migración y anotarla en `produccion.md`. Después, F4.1 cuando el dueño diga.
+F4.1, cuando el dueño diga.
