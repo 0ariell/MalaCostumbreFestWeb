@@ -148,3 +148,12 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-24 02:04 | revisión: seguridad y plata | OK | claude-opus-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido) |
 | 2026-12-24 02:04 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido); se corrigió |
 | 2026-12-24 02:04 | revisión: arreglos (2.ª ronda) | OK | claude-opus-5-6 | — | migración 20261224030000 y pantallas de la decisión 024 (con ayudantes, sin costo medido) |
+| 2026-12-25 16:13 | revisión: seguridad y plata | OK | claude-opus-5-6 | — | migración 20261225200000 y guías de F9.5 (con ayudantes, sin costo medido) |
+| 2026-12-25 16:13 | revisión: errores de lógica | OK | claude-sonnet-5-6 | — | migración 20261225200000 y guías de F9.5 (con ayudantes, sin costo medido) |
+| 2026-12-25 16:13 | revisión: pruebas y guías | OK | claude-haiku-5-5 | — | migración 20261225200000 y guías de F9.5 (con ayudantes, sin costo medido) |
+| 2026-12-25 16:28 | revisión: seguridad y plata | OK | claude-opus-5-6 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |
+| 2026-12-25 16:28 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |
+| 2026-12-25 16:28 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |
+| 2026-12-25 16:45 | revisión: seguridad y plata (2.ª ronda) | OK | claude-opus-5-6 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |
+| 2026-12-25 16:45 | revisión: errores de lógica (2.ª ronda) | OK | claude-sonnet-5-6 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |
+| 2026-12-25 16:45 | revisión: pruebas y guías (2.ª ronda) | OK | claude-haiku-5-5 | — | migración 20261225210000 y panel (con ayudantes, sin costo medido) |

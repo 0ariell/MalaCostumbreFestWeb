@@ -29,3 +29,4 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [022](022-bus.md) | El bus se vende en la web pero no es entrada: sin aforo, sin premios y no pasa la puerta (ampliada por 023) | 22/12/2026 |
 | [023](023-adicionales.md) | Adicionales: bus, estacionamiento o cosas para retirar, sueltos u obligatorios con una entrada | 23/12/2026 |
 | [024](024-lugares-guardados.md) | No se vende, regala ni promete lo que no hay: lugares guardados, hora de cierre y topes por compra | 24/12/2026 |
+| [025](025-organizador-sin-totales.md) | El organizador ve sus ventas y las de su equipo; los totales de la fecha son solo de dueños | 25/12/2026 |

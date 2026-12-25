@@ -47,6 +47,7 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 |---|---|
 | Decisiones del dueño | [decisiones/README.md](decisiones/README.md) |
 | Cambios en producción | [ai/produccion.md](ai/produccion.md) |
+| Revisión de permisos (qué ve y hace cada rol) | [ai/revision-permisos-2026-12.md](ai/revision-permisos-2026-12.md) |
 | Misiones terminadas | [ai/HISTORIAL.md](ai/HISTORIAL.md) |
 | Plantillas para delegar y revisar | [ai/plantillas/](ai/plantillas/spec-tarea.md) |
 | Registro de corridas de IA (costo y resultado) | [ai/evals/registro.md](ai/evals/registro.md) |

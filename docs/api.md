@@ -45,7 +45,7 @@ funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 | `sales_page` | Con sesión | sí | Ventas, Mis ventas y Ventas del equipo: la página, conteos y totales en la base, F5.3; corre con los permisos de quien llama (RLS) (`src/lib/data/supabase/salesPage.ts`) |
 | `owner_health` | Con sesión | sí | Inicio del panel (dueño): "Para resolver" (`src/lib/data/supabase/health.ts`) |
 | `promoter_public` | Anónimo + Con sesión | sí | portada y checkout: "De parte de Juana" y aviso de código inválido (`usePromoterPublic.ts`, desde 01/12) |
-| `ticket_catalog` | Anónimo + Con sesión | no | portada y checkout: catálogo de la fecha (`src/lib/data/supabase/catalog.ts`, desde 02/12) |
+| `ticket_catalog` | Anónimo + Con sesión | no | portada y checkout: catálogo de la fecha, sin comisión ni ajustes internos (F9.5) (`src/lib/data/supabase/catalog.ts`, desde 02/12) |
 | `backup_export` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `bar_board` | Con sesión | sí | lib/door/bar.ts |
 | `bar_charge_v2` | Con sesión | sí | lib/door/bar.ts |
@@ -72,7 +72,7 @@ funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 | `coupon_preview` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `create_benefit_v2` | Con sesión | sí | lib/data/supabase/benefits.ts |
 | `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
-| `create_ticket_type_with_batch` | Anónimo + Con sesión | no | lib/data/supabase/catalog.ts |
+| `create_ticket_type_with_batch` | Con sesión | no | lib/data/supabase/catalog.ts |
 | `door_admit` | Con sesión | sí | lib/door/door.ts |
 | `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2; sin pasajes del bus). La web nueva usa la v5: cerrarla después de 7 días sin llamadas |
 | `door_list_v4` | Con sesión | sí | Celulares con la web del 22/12 (marca `bus`). La web nueva usa la v5: cerrarla después de 7 días sin llamadas |

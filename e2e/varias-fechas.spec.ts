@@ -7,8 +7,8 @@ if (process.env.VW) test.use({ viewport: { width: Number(process.env.VW), height
 const shot = (page: Page, name: string) => process.env.OUT ? page.screenshot({ path: `${process.env.OUT}/${name}.png`, fullPage: true }) : Promise.resolve();
 // Fechas relativas a hoy (con fechas fijas, las pruebas se rompían solas al pasar el día).
 const dayFromNow = (d: number) => new Date(Math.floor(Date.now() / 864e5) * 864e5 + d * 864e5 + 2 * 3600e3).toISOString();
-// Día de la noche en Argentina ("dd/mm") y día del formulario ("aaaa-mm-dd") de una fecha.
-const nightDM = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(Date.parse(iso) - 8 * 3600e3));
+// Día de la noche en Argentina ("d/m", como lo muestra el panel) y día del formulario ("aaaa-mm-dd") de una fecha.
+const nightDM = (iso: string) => new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(Date.parse(iso) - 8 * 3600e3));
 const nightDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(Date.parse(iso) - 8 * 3600e3));
 const MINE = [
   { id: E20, name: 'Mala Costumbre', starts_at: dayFromNow(1), venue: 'Sucht', status: 'en_venta', cover: null, capacity: 400, roles: ['owner'], sold: 312, quota: 400, revenue: 1250000, inside: 0 },
