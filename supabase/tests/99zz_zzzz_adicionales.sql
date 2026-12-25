@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 \set ON_ERROR_STOP on
 \echo 'Adicionales y elecciones obligatorias (decisión 023)'
 begin;
@@ -174,3 +175,4 @@ do $$ begin
 end $$;
 rollback;
 \echo 'OK: adicionales'
+\ir _viejas_cerrar.sql

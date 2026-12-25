@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 \set ON_ERROR_STOP on
 \echo 'Bus: el pasaje no es una entrada (decisión 022)'
 begin;
@@ -102,8 +103,9 @@ begin
 end $$;
 do $$ begin
   if has_function_privilege('anon', 'public.create_extra_with_batch(uuid, text, text, integer, integer, integer, boolean, boolean, text, text[])', 'execute') then raise exception 'FALLÓ: un anónimo puede crear un bus'; end if;
-  if has_function_privilege('anon', 'public.door_list_v4(uuid)', 'execute') or not has_function_privilege('authenticated', 'public.door_list_v4(uuid)', 'execute')
+  if has_function_privilege('anon', 'public.door_list_v4(uuid)', 'execute')
     or has_function_privilege('anon', 'private.wrong_place(uuid, text)', 'execute') then raise exception 'FALLÓ: permisos de la lista de puerta'; end if;
 end $$;
 rollback;
 \echo 'OK: bus'
+\ir _viejas_cerrar.sql

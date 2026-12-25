@@ -22,7 +22,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Cada semana:** resumen automático a los dueños; `npm run listo -- --completo`.
 - **Antes de cada fiesta:** ensayo, lista de la noche, congelamiento 72 h. **Después:** qué falló, tareas nuevas acá.
 - **Cada mes:** `npm run eval:guias` (12/12), prueba de restauración del respaldo, índices sin uso, dependencias (con OK).
-- Pruebas de pantalla intermitentes conocidas: `editor-web` "edición directa…", `dashboard-ui` "movimiento reducido",
+- Pruebas de pantalla intermitentes conocidas: `editor-web` "edición directa…" (el 25/12 en la nube, 8 de 8 también en `main`), `dashboard-ui` "movimiento reducido",
   `rrpp-navegador` "cambiar modo…", `cuenta` "QR ampliado…" (1–2 de 6).
 
 ## Fechas y congelamiento
@@ -43,7 +43,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## En curso
-- Nada. Lo último publicado: revisión de permisos (F9.5, 25/12).
+- Nada. Lo último publicado: cuatro arreglos de la auditoría (25/12).
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).

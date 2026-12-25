@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 -- F7.2: QR firmados (MC2). Firma guardada, generación, modos por fecha, lista de la puerta y permisos.
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -131,3 +132,4 @@ select pg_temp.check(pg_temp.err(format('select door_list_v3(%L)', :'ev')) like 
 reset role;
 select pg_temp.check((private.tick()->'fallas') = '[]'::jsonb, 'la tarea de cada minuto sigue sin fallas');
 \echo 'OK: QR firmados'
+\ir _viejas_cerrar.sql
