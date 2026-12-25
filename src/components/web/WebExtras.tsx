@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { faqFor } from '@/config/event';
 import { Icon } from '@/components/ui/Icon';
 import { focalPosition, safeUrl, type Artist, type FaqItem, type GalleryItem } from '@/lib/domain/webContent';
 import { canPlayVideo, type DesktopBlock, type WebLook } from './webLook';
@@ -180,10 +181,10 @@ export function GalleryChapter({ items }: { items: GalleryItem[] }) {
 }
 
 /** Debajo de la portada, en el orden publicado. En el celular solo las preguntas (lo demás son capítulos). */
-export function PostSections({ blocks, look, night }: { blocks: DesktopBlock[]; look: WebLook; night: ReactNode }) {
+export function PostSections({ blocks, look, night, barOn }: { blocks: DesktopBlock[]; look: WebLook; night: ReactNode; barOn: boolean }) {
   const artists = look.ev.lineup.filter((a) => !a.hidden);
   return <>{blocks.map((b) => {
-    if (b === 'preguntas') return <FaqSection key={b} items={look.brand.faq.filter((f) => !f.hidden)} />;
+    if (b === 'preguntas') return <FaqSection key={b} items={faqFor(look.brand.faq, barOn)} />;
     if (b === 'noche') return <div key={b} className="mt-20 hidden lg:block">{night}</div>;
     const [id, title] = b === 'lineup' ? ['lineup-titulo', 'Line-up'] : ['fotos-titulo', 'Fotos'];
     return (

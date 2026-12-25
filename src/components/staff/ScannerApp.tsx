@@ -73,7 +73,12 @@ export default function ScannerApp() {
     if (pending) scanNudge(); else scanFeedback(v.ok);
     if (!pending) timer.current = window.setTimeout(() => setShown(null), v.ok ? SHOW_MS : SHOW_MS + 1000);
   }
-  async function scan(raw: string) { if (busy || shown) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
+  /** true: ese QR ya se resolvió; el lector no lo relee mientras siga frente a la cámara. */
+  async function scan(raw: string) {
+    if (busy || shown) return false;
+    setBusy(true);
+    try { const v = await door.scan(raw); show(v); return v.ok; } finally { setBusy(false); }
+  }
   async function enter(passId: string, n: number) { setBusy(true); try { show(await door.enterGroup(passId, n)); } finally { setBusy(false); } }
 
   if (!session.ready) return <LoadingState fullPage label="Abriendo el escáner…" detail="Comprobando tu acceso a la puerta." />;

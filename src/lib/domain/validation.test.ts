@@ -30,6 +30,7 @@ describe('validaciones de formularios', () => {
   });
   it('mayoría de edad al día de la fiesta', () => {
     expect(birthDateIssue('20/11/2008', EVENT)).toBe('');          // cumple 18 ese mismo día
+    expect(birthDateIssue('21/11/2008', EVENT)).toMatch(/mayores de 18/); // los cumple al otro día, aunque en UTC ya lo sea
     expect(birthDateIssue('22/11/2008', EVENT)).toMatch(/mayores de 18/);
     expect(birthDateIssue('01/01/1900', EVENT)).toMatch(/año/);
   });

@@ -75,7 +75,8 @@ export const benefits = {
   },
   async claim(token: string): Promise<Result<string>> {
     const r = await call<string>('POST', 'rpc/claim_benefit', { p_token: token });
-    if (r.ok) benefits.clearPending();
+    // Vencido, anulado, de otra persona o de una fiesta que terminó: no va a servir nunca, no se guarda para reintentar.
+    if (r.ok || r.code === '22023' || r.code === 'MC113') benefits.clearPending();
     return r;
   },
   async mine(): Promise<Result<MyBenefit[]>> {

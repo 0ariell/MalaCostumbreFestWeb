@@ -45,7 +45,9 @@ export function parseBirthDate(v: string): string | null {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-export function ageOn(isoBirth: string, on: Date): number {
+/** Edad ese día en hora argentina (una fiesta de las 22 h ya es el día siguiente en UTC). */
+export function ageOn(isoBirth: string, at: Date): number {
+  const on = new Date(at.getTime() - 3 * 3600e3);
   const [y, m, d] = isoBirth.split('-').map(Number) as [number, number, number];
   let age = on.getUTCFullYear() - y;
   if (on.getUTCMonth() + 1 < m || (on.getUTCMonth() + 1 === m && on.getUTCDate() < d)) age--;

@@ -55,6 +55,11 @@ function BuyersList({ db }: { db: Refs }) {
   const resendable = can('buyers.manage') ? tickets.filter((t) => t.status === 'valida' && (t.passId ?? t.id) === t.id) : [];
   const sel = useSelection(resendable.map((t) => t.id));
   const { confirm: ask, dialog: askDialog } = useConfirm();
+  async function undoEntry(t: BuyerRow) {
+    if (!await ask({ title: '¿Deshacer el ingreso?', text: `La entrada de ${t.holderName} vuelve a valer y su QR puede pasar de nuevo. Hacelo solo si no entró. Los celulares sin señal lo ven cuando actualizan la lista.`, ok: 'Deshacer ingreso', danger: true })) return;
+    setMailBusy(t.id); const r = await api.undoCheckin(t.id); setMailBusy(null);
+    if (report(r, 'Ingreso deshecho: la entrada vuelve a valer.')) void server.refetch();
+  }
   async function resendMany() {
     const picked = resendable.filter((t) => sel.has(t.id));
     if (!await ask({ title: `¿Reenviar el QR a ${picked.length}?`, text: picked.map((t) => t.holderName).join(', '), ok: 'Reenviar' })) return;
@@ -100,6 +105,7 @@ function BuyersList({ db }: { db: Refs }) {
                       report(r, r.ok ? `Envío solicitado a ${r.value}.` : '');
                     }}>Reenviar QR</Button>}
                     {can('buyers.manage') && (t.passId ?? t.id) === t.id && <Button size="sm" variant="ghost" aria-expanded={mailsOf === t.id} onClick={() => setMailsOf(mailsOf === t.id ? null : t.id)}>Mails</Button>}
+                    {can('buyers.manage') && t.status === 'usada' && <Button size="sm" variant="ghost" loading={mailBusy === t.id} disabled={!!mailBusy} onClick={() => void undoEntry(t)}>Deshacer ingreso</Button>}
                     {blockedDnis.data && !blocked && t.holderDni !== '—' && <ConfirmButton label="Bloquear" confirm="¿Seguro? Tocá de nuevo" onConfirm={async () => { if (report(await api.blockDni({ dni: t.holderDni, name: t.holderName, reason: 'Bloqueado desde Compradores' }), `${t.holderName} no va a poder entrar. Si ya está adentro, no se lo saca.`)) void invalidate('bloqueados'); }} />}
                   </div>
                   {mailsOf === t.id && <MailHistory orderId={t.orderId} />}
@@ -201,7 +207,7 @@ function RegretRequests() {
   // Monto y estado de las compras encontradas: se piden solo esas (no "toda la base").
   const orderIds = [...new Set(items.map((x) => x.orderId).filter((id): id is string => !!id))].sort();
   const orders = useQuery(orderIds.length ? `arrepentimiento-compras|${orderIds.join(',')}` : null, async (signal) => {
-    const r = await select<{ id: string; total: number; status: string }>('orders', `select=id,total,status&id=in.(${orderIds.join(',')})`, { size: 1000 }, { signal, failMessage: 'No se pudieron revisar las compras.' });
+    const r = await select<{ id: string; total: number; status: string; short_code: string | null }>('orders', `select=id,total,status,short_code&id=in.(${orderIds.join(',')})`, { size: 1000 }, { signal, failMessage: 'No se pudieron revisar las compras.' });
     return r.ok ? { ok: true as const, value: r.value.rows } : r;
   }, { tables: ['orders'], fallbackMs: 60_000 });
   if (error) return <ErrorState className="mb-6" title="No pudimos cargar los pedidos de arrepentimiento." message={error} retry={load} />;
@@ -209,7 +215,12 @@ function RegretRequests() {
   if (!items.length) return null;
   const shown = showDone ? items : pending;
   async function act(x: RegretRequest, status: RegretRequest['status'], refund: boolean) {
-    if (refund && !(await confirm({ title: '¿Devolver y anular la entrada?', text: `Se le devuelve el dinero a ${x.name} por Mercado Pago y la entrada deja de valer. No se puede deshacer.`, ok: 'Devolver', danger: true }))) return;
+    const order = x.orderId ? orders.data?.find((o) => o.id === x.orderId) : undefined;
+    if (refund && (!order || !(await confirm({ title: `¿Devolver ${money(order.total)}?`, text: `Se le devuelve la compra ${order.short_code ?? ''} a ${x.name} por Mercado Pago y sus entradas dejan de valer.${x.orderRef ? ` En el pedido escribió: ${x.orderRef}.` : ''} No se puede deshacer.`, ok: `Devolver ${money(order.total)}`, danger: true })))) return;
+    // Este botón solo avisa: el mail promete la devolución, así que tiene que estar hecha.
+    if (status === 'resuelto' && !refund && !(await confirm(order?.status === 'reembolsada'
+      ? { title: '¿Marcar como resuelto?', text: `La compra ${order.short_code ?? ''} ya figura devuelta. Se le avisa por mail a ${x.name} que el pedido fue aceptado.`, ok: 'Marcar resuelto' }
+      : { title: '¿Ya devolviste la plata?', text: `Esto no devuelve nada ni anula entradas. A ${x.name} le llega un mail que dice que aceptamos el pedido, que sus entradas quedan anuladas y que la devolución se procesa. Hacé antes la devolución o la anulación desde Ventas.`, ok: 'Ya está, avisarle', danger: true }))) return;
     if (status === 'rechazado' && !(await confirm({ title: '¿Rechazar el pedido?', text: `Se le avisa a ${x.name} que el pedido no se acepta y sus entradas siguen válidas.`, ok: 'Rechazar', danger: true }))) return;
     setBusy(x.id);
     if (refund && x.orderId) {
@@ -237,7 +248,7 @@ function RegretRequests() {
                 <Badge tone={x.status === 'pendiente' ? 'warn' : x.status === 'resuelto' ? 'ok' : 'neutral'}>{x.status}</Badge>{' '}
                 {!x.inTerm && <Badge tone="bad">fuera de plazo</Badge>}
                 <span className="block text-xs text-muted">
-                  DNI {x.dni} · {x.email} · {dateTime(x.createdAt)} · {x.orderId ? `compra encontrada${order ? ` (${money(order.total)}, ${order.status})` : ''}` : `sin compra con ese mail y DNI${x.orderRef ? ` · dijo: ${x.orderRef}` : ''}`}
+                  DNI {x.dni} · {x.email} · {dateTime(x.createdAt)} · {x.orderId ? `compra ${order ? `${order.short_code ?? ''} (${money(order.total)}, ${order.status})` : 'encontrada'}` : 'sin una compra segura: buscala por DNI o mail'}{x.orderRef ? ` · escribió: ${x.orderRef}` : ''}
                 </span>
               </span>
               {x.status === 'pendiente' && (

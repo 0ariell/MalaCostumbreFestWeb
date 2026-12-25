@@ -187,6 +187,7 @@ pestaña que quedó abierta desde antes del 23/12.
 | `transactions_summary` | Con sesión | sí | lib/data/supabase/transactions.ts |
 | `transfer_suggestions` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `transfer_ticket` | Con sesión | sí | lib/data/supabase/operations.ts |
+| `undo_checkin` | Con sesión | sí | lib/data/supabase/operations.ts |
 | `vibe_counts` | Anónimo + Con sesión | sí | web/VibeCounter.tsx, lib/data/supabase/sales.ts |
 | `void_order` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `web_public` | Anónimo + Con sesión | sí | web/webLook.ts, lib/data/supabase/webContent.ts |

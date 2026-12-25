@@ -40,7 +40,8 @@ export function startTracking() {
   void refreshToken();
 
   async function flush(leaving = false) {
-    if (!queue.length) return;
+    // Primera visita a una página que no es la portada: todavía no se sabe de qué fiesta es. Espera en la cola.
+    if (!queue.length || !activeEventId) return;
     const batch = queue.splice(0, 40);
     const now = Date.now();
     if (!leaving) await refreshToken();

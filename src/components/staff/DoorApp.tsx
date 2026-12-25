@@ -74,7 +74,14 @@ export default function DoorApp() {
     setLog((l) => [{ at: new Date().toISOString(), v }, ...l].slice(0, 15));
     scanFeedback(v.ok);
   }
-  async function scan(raw: string) { if (busy) return; setBusy(true); try { show(await door.scan(raw)); } finally { setBusy(false); } }
+  /** true: ese QR ya se resolvió; el lector no lo relee mientras siga frente a la cámara. */
+  async function scan(raw: string) {
+    if (busy) return false;
+    // Se está eligiendo cuántos entran de este mismo grupo: releer su QR no cambia la cantidad elegida.
+    if (shown?.ok && shown.group?.pending && shown.group.passId === raw.split('.')[1]) return true;
+    setBusy(true);
+    try { const v = await door.scan(raw); show(v); return v.ok; } finally { setBusy(false); }
+  }
   async function admit(id: string) {
     // Titular de un grupo: primero se elige cuántos entran.
     const g = door.groupOf(id);

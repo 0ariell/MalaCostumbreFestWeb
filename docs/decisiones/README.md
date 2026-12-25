@@ -31,3 +31,4 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [024](024-lugares-guardados.md) | No se vende, regala ni promete lo que no hay: lugares guardados, hora de cierre y topes por compra | 24/12/2026 |
 | [025](025-organizador-sin-totales.md) | El organizador ve sus ventas y las de su equipo; los totales de la fecha son solo de dueños | 25/12/2026 |
 | [026](026-cerrar-funciones-viejas.md) | Las listas viejas de la puerta y `order_money` quedan cerradas para las cuentas | 25/12/2026 |
+| [027](027-deshacer-ingreso.md) | Un dueño puede deshacer un ingreso marcado por error | 25/12/2026 |

@@ -6,7 +6,8 @@ import { LoadingState } from '@/components/ui/LoadingState';
  * Lector de QR con la cámara del celular.
  *  - Android/Chrome: lector nativo del navegador (BarcodeDetector), más rápido y sin bajar nada.
  *  - iPhone/Safari (no lo tiene): @zxing/browser, que se baja solo cuando se abre la cámara.
- * Ignora el mismo código durante 3 s para no escanear dos veces seguidas.
+ * Ignora el mismo código durante 3 s para no escanear dos veces seguidas. Si `onScan` devuelve true (ese QR ya se resolvió),
+ * no lo vuelve a leer hasta que pase 3 s fuera de la cámara: si no, el verde pasaba solo a "ya ingresó".
  */
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 async function nativeDetector(): Promise<Detector | null> {
@@ -19,7 +20,7 @@ async function nativeDetector(): Promise<Detector | null> {
  * `fill`: la cámara ocupa todo el contenedor y arranca sola (pantalla de escáner).
  * `paused`: no lee códigos (mientras se muestra un resultado o se elige cuántos entran).
  */
-export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused = false }: { onScan: (text: string) => void; label?: string; fill?: boolean; paused?: boolean }) {
+export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused = false }: { onScan: (text: string) => void | boolean | Promise<void | boolean>; label?: string; fill?: boolean; paused?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(fill);
   const [starting, setStarting] = useState(fill);
@@ -27,6 +28,7 @@ export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused 
   pausedRef.current = paused;
   const [error, setError] = useState('');
   const last = useRef({ text: '', at: 0 });
+  const settled = useRef({ id: '', at: 0 });
   const handler = useRef(onScan);
   handler.current = onScan;
 
@@ -37,10 +39,13 @@ export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused 
     let cancelled = false;
     const emit = (text: string) => {
       const now = Date.now();
+      // El QR que cambia cada 30 s es el mismo si es de la misma entrada (MC1.<entrada>.…).
+      const id = text.split('.')[1] ?? text;
+      if (id === settled.current.id && now - settled.current.at < 3000) { settled.current.at = now; return; }
       if (pausedRef.current) return;
       if (text === last.current.text && now - last.current.at < 3000) return;
       last.current = { text, at: now };
-      handler.current(text);
+      void Promise.resolve(handler.current(text)).then((done) => { if (done === true) settled.current = { id, at: Date.now() }; }, () => undefined);
     };
     (async () => {
       try {
