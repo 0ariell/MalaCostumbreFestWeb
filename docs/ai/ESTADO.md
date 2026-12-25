@@ -11,8 +11,8 @@ Desde ahora: la rutina de F10 y las tareas de abajo, en este orden. Algo fuera d
 del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla en `CLAUDE.md`).
 
 ### Cómo seguir (en orden)
-- [ ] **F9.5** Revisión de permisos: hecha el 25/12, sin bloqueantes ([informe](revision-permisos-2026-12.md)). Falta que el dueño una el
-  PR y aplicar `20261225200000_revision_permisos` en Supabase; avisarle
+- [ ] **F9.5** Revisión de permisos: hecha el 25/12 ([informe](revision-permisos-2026-12.md)). Falta que el dueño una el
+  PR y aplicar `20261225200000_revision_permisos` y `20261225210000_datos_internos` en Supabase; avisarle
   antes, porque Supabase le pide confirmar y ese pedido vence en 1 minuto.
 - [ ] **F4.1** Sacar "Comprobando acceso…" de las páginas públicas (el Worker decide la espera). Criterio: la web
   abre sin esa pantalla y las pruebas de la portada siguen en verde. Verificar Cloudflare al hacerla.

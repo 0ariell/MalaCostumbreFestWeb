@@ -12,6 +12,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 | Tabla | Qué guarda | Retención |
 |---|---|---|
 | `events` | Cada fiesta: fecha, lugar, estado (borrador, en venta, pausada, agotada, terminada), `settings` (ajustes de venta, web, barra/puerta, plano) | Siempre |
+| `ticket_type_private`, `event_private` | Datos internos, solo para dueños: comisión de las públicas por entrada; % de Mercado Pago y cómo se pagan los objetivos. Se guardan escribiendo en `ticket_types` y `events` (un disparador los pasa acá) | Siempre |
 | `ticket_types` | Tipos de entrada de una fecha (general, mesa, voucher, gratis), sector, seña, tope por compra. También los adicionales (sector `extra`: bus, estacionamiento, para retirar) y, en cada entrada, cuáles hay que elegir (`choices`) | Siempre |
 | `batches` | Tandas de cada tipo: precio, cupo, horario, tope por DNI; `held` es la parte de lo reservado guardada para premios y regalos | Siempre |
 | `coupons` | Cupones de descuento | Siempre |

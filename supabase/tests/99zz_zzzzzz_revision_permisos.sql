@@ -81,7 +81,7 @@ select pg_temp.check(not (my_bootstrap(:'ev')->'event'->'settings' ?| array['mp_
   and not exists (select 1 from jsonb_array_elements(my_bootstrap(:'ev')->'ticket_types') t where t ? 'commission_pct')
   and (my_bootstrap(:'ev')->'event'->'settings' ? 'show_remaining'), 'con cuenta, lo mismo');
 select set_config('request.jwt.claim.sub', :'owner', true);
-select pg_temp.check((select bool_and(commission_pct = 12) from ticket_types where event_id = :'ev'), 'el panel del dueño sigue leyendo la comisión');
+select pg_temp.check((select count(*) > 0 and bool_and(commission_pct = 12) from ticket_type_private where event_id = :'ev'), 'el panel del dueño sigue leyendo la comisión');
 reset role;
 
 -- 4) Fiesta de prueba: sin pagos reales. La misma transferencia sí se sugiere en la fiesta real.

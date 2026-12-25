@@ -32,13 +32,18 @@ async function all(table: string, query: string, signal?: AbortSignal): Promise<
 
 /** Arma los datos básicos con las filas tal como vienen de la base (snake_case). */
 export function buildRefs(raw: { event?: Record<string, unknown>; types: Record<string, unknown>[]; batches: Record<string, unknown>[]; promoters: Record<string, unknown>[];
-  roles: Record<string, unknown>[]; invitations: Record<string, unknown>[]; profiles: Record<string, unknown>[]; products?: Record<string, unknown>[] }): Refs | null {
+  roles: Record<string, unknown>[]; invitations: Record<string, unknown>[]; profiles: Record<string, unknown>[]; products?: Record<string, unknown>[];
+  /** Datos internos (comisión por entrada, % de Mercado Pago, objetivos): solo los reciben los dueños. */
+  typePrivate?: Record<string, unknown>[]; eventPrivate?: Record<string, unknown>[] }): Refs | null {
   if (!raw.event) return null;
   const ev = camel(raw.event);
+  const commission = new Map((raw.typePrivate ?? []).map((t) => [t.ticket_type_id, t.commission_pct]));
+  const { event_id: _id, ...internal } = raw.eventPrivate?.[0] ?? {};
+  const known = Object.fromEntries(Object.entries(internal).filter(([, v]) => v != null));
   return {
     event: { ...ev, date: ev.startsAt ?? ev.date ?? EVENT_CONTENT.startsAt },
-    settings: { ...DEFAULT_SETTINGS, ...camel((raw.event.settings as Record<string, unknown>) ?? {}) },
-    ticketTypes: raw.types.map(camel),
+    settings: { ...DEFAULT_SETTINGS, ...camel((raw.event.settings as Record<string, unknown>) ?? {}), ...camel(known) },
+    ticketTypes: raw.types.map((t) => camel({ ...t, commission_pct: commission.get(t.id) ?? t.commission_pct ?? null })),
     batches: raw.batches.map(camel),
     promoters: raw.promoters.map(camel),
     roles: raw.roles.map(camel),
@@ -59,17 +64,25 @@ async function profilesOf(ids: string[], signal?: AbortSignal): Promise<Result<R
   return ok(out);
 }
 
+/** Las tablas internas: si la base todavía no las tiene (web nueva publicada antes que la migración), vacío. */
+async function internal(table: string, query: string, signal?: AbortSignal): Promise<Result<Record<string, unknown>[]>> {
+  const r = await all(table, query, signal);
+  return !r.ok && r.code === 'PGRST205' ? ok([]) : r;
+}
+
 export async function fetchRefs(signal?: AbortSignal): Promise<Result<Refs>> {
   const ev = `event_id=eq.${activeEventId}`;
-  const [event, types, promoters, roles, invitations, products] = await Promise.all([
+  const [event, types, promoters, roles, invitations, products, typePrivate, eventPrivate] = await Promise.all([
     all('events', `select=*&id=eq.${activeEventId}`, signal),
     all('ticket_types', `select=*&${ev}&order=sort_order.asc,id.asc`, signal),
     all('promoters', `select=*&${ev}&order=user_id.asc`, signal),
     all('event_roles', `select=*&${ev}&order=user_id.asc,role.asc`, signal),
     all('event_invitations', `select=*&${ev}&order=id.asc`, signal),
     all('bar_products', `select=*&${ev}&order=id.asc`, signal),
+    internal('ticket_type_private', `select=ticket_type_id,commission_pct&${ev}&order=ticket_type_id.asc`, signal),
+    internal('event_private', `select=*&${ev}`, signal),
   ]);
-  for (const r of [event, types, promoters, roles, invitations, products]) if (!r.ok) return r;
+  for (const r of [event, types, promoters, roles, invitations, products, typePrivate, eventPrivate]) if (!r.ok) return r;
   const typeIds = (types as { value: Record<string, unknown>[] }).value.map((t) => String(t.id));
   const userIds = [...new Set([...(roles as { value: Record<string, unknown>[] }).value, ...(promoters as { value: Record<string, unknown>[] }).value].map((r) => String(r.user_id)))];
   const [batches, profiles] = await Promise.all([
@@ -83,6 +96,7 @@ export async function fetchRefs(signal?: AbortSignal): Promise<Result<Refs>> {
     batches: batches.value, promoters: (promoters as { value: Record<string, unknown>[] }).value, roles: (roles as { value: Record<string, unknown>[] }).value,
     invitations: (invitations as { value: Record<string, unknown>[] }).value, profiles: profiles.value,
     products: (products as { value: Record<string, unknown>[] }).value,
+    typePrivate: (typePrivate as { value: Record<string, unknown>[] }).value, eventPrivate: (eventPrivate as { value: Record<string, unknown>[] }).value,
   });
   return refs ? ok(refs) : fail('No encontramos la fecha.');
 }
