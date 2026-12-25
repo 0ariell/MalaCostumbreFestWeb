@@ -393,7 +393,7 @@ def cuadro(f):
             boca=o,ancho=an,sonrie=suave(f,50,58,.1,1.0)*(1-suave(f,76,84,0,1))-.75*suave(f,76,84,0,1),parp=pest(f,(6,46,104,146),.6)+.4*suave(f,74,80,0,1),mira=(.62*suave(f,72,76,0,1)*(1-suave(f,132,137,0,1)),0),cejas=(.04+.05*o+.12*suave(f,74,80,0,1),-.1-.15*suave(f,74,80,0,1)),besos=True)
         ella.pose(pos=(1.72,.02,0),sienta=.5,sube=.02*sin(f*.07),torso=(.02,-.23,0),cab=(.1+.012*sin(f*.07)+.03*oe,-.12,.12),manos=((-.75,-.75,1.0),(.6,-.78,1.0)),pies=((-.34,-1.0),(.36,-1.05)),boca=oe*.8,ancho=ane,sonrie=suave(f,144,152,-.1,1.0),torcida=.3*suave(f,144,152,0,1),parp=-.75,guino=-.75+1.25*abre-1.25*cae,mira=(-.45,0),cejas=(-.03+.05*abre*(1-cae),.0),lentes='arriba')
         camara((-.1+f*.003,-9.9+suave(f,62,150,0,1.9),2.8),(.2,0,2.55+.12*suave(f,62,150,0,1)),44,8.9-suave(f,62,150,0,1.9),.9)
-S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.05; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='FAST'; c.max_bounces=4; c.sample_clamp_indirect=4; S.render.use_persistent_data=True
+S.render.engine='CYCLES'; c=S.cycles; c.samples=SPP; c.use_adaptive_sampling=False; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_prefilter='FAST'; c.max_bounces=3; c.diffuse_bounces=2; c.glossy_bounces=2; c.caustics_reflective=False; c.caustics_refractive=False; c.sample_clamp_indirect=4; S.render.use_persistent_data=True
 S.render.resolution_x=W; S.render.resolution_y=H; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.4 if noche else .1
 S.render.image_settings.file_format='JPEG'; S.render.image_settings.quality=95
 BLUR=os.environ.get('BLUR')
