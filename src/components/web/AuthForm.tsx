@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 import { api } from '@/lib/data';
 import { auth, authStore } from '@/lib/data/auth';
 import { useBackToClose } from '@/lib/hooks/navigation';
-import { EVENT_CONTENT } from '@/config/event';
+import { partyDate } from '@/lib/data/supabase/partyDate';
 import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
@@ -20,8 +20,6 @@ import { Turnstile, useTurnstile } from './Turnstile';
 type Mode = 'login' | 'registro';
 type View = 'form' | 'recover' | 'recover-sent' | 'check-email';
 type Key = 'name' | 'dni' | 'birth' | 'email' | 'phone' | 'password';
-
-const EVENT_DATE = new Date(EVENT_CONTENT.startsAt);
 
 /**
  * Quien se registra desde el checkout y abre el link del mail (casi siempre en otra pestaña) no tiene el `next` de la URL:
@@ -55,6 +53,9 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const [serverError, setServerError] = useState('');
   const [params, setParams] = useState<URLSearchParams | null>(null);
+  // Mayor de 18 el día de la fiesta: hasta saber cuál es, se compara con hoy.
+  const [party, setParty] = useState(() => new Date());
+  useEffect(() => { if (mode === 'registro') void partyDate().then(setParty); }, [mode]);
   const bots = useTurnstile();
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -84,7 +85,7 @@ function AuthForm({ mode }: { mode: Mode }) {
     switch (k) {
       case 'name': return nameIssue(f.name);
       case 'dni': return dniIssue(f.dni);
-      case 'birth': return birthDateIssue(f.birth, EVENT_DATE);
+      case 'birth': return birthDateIssue(f.birth, party);
       case 'email': return emailIssue(f.email);
       case 'password': return registering ? passwordIssue(f.password) : f.password ? '' : 'Escribí tu contraseña.';
       default: return '';
@@ -113,6 +114,12 @@ function AuthForm({ mode }: { mode: Mode }) {
     }
     setBusy(true);
     try {
+      if (registering) {
+        // Puede enviar antes de que llegue la fecha: se vuelve a mirar con la de verdad.
+        const day = await partyDate();
+        setParty(day);
+        if (birthDateIssue(f.birth, day)) { setTouched((t) => ({ ...t, birth: true })); document.getElementById('auth-birth')?.focus(); return; }
+      }
       if (view === 'recover') {
         await auth.recover(f.email, bots.take());
         setView('recover-sent');

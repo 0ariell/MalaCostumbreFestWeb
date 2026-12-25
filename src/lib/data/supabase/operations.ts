@@ -13,6 +13,11 @@ async function rpc<T = unknown>(fn: string, body: Record<string, unknown>): Prom
 }
 
 export const operations = {
+  /** Un ingreso marcado por error (solo dueños): la entrada vuelve a valer; queda en el historial. */
+  async undoCheckin(ticketId: ID): Promise<Result> {
+    const r = await rpc('undo_checkin', { p_ticket: ticketId });
+    return r.ok ? ok(undefined) : r;
+  },
   /** Pasa la entrada a otra persona; el QR anterior deja de valer. */
   async transferTicket(ticketId: ID, to: { name: string; email: string; dni: string }): Promise<Result> {
     const r = await rpc('transfer_ticket', { p_ticket: ticketId, p_to_email: to.email, p_to_name: to.name, p_to_dni: to.dni });

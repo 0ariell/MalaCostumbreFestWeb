@@ -1,4 +1,5 @@
 ---
+import { isBarFaq } from '@/config/event';
 import WebLayout from '@/layouts/WebLayout.astro';
 import PublicHome from '@/components/web/PublicHome';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -16,7 +17,7 @@ import { SITE_SEED as E } from '@/config/siteIdentity';
     <h2 class="flyer text-[clamp(48px,10vw,88px)]">Preguntas</h2>
     <div class="border-t border-line">
       {E.faq.map((f) => (
-        <details class="group border-b border-line">
+        <details class="group border-b border-line" data-bar-faq={isBarFaq(f) ? 'si' : undefined}>
           <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[18px] font-semibold hover:text-chrome">
             {f.q}
             <span class="grid size-8 shrink-0 place-items-center rounded-full ring-1 ring-white/30 transition-transform group-open:rotate-45" aria-hidden="true">

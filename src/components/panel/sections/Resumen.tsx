@@ -1,4 +1,5 @@
 import { activeEventId } from '@/config/supabase';
+import { longDate } from '@/lib/data/supabase/events';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CountUp } from '@/components/ui/CountUp';
 import { Star } from '@/components/ui/Star';
@@ -12,7 +13,6 @@ import { ActionCard, ActionList, SectionLabel, Card, Progress, Stat, StatGrid } 
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/toast';
-import { EVENT_CONTENT } from '@/config/event';
 import { LoadError, PageHeader, SectionSkeleton } from './shared';
 import { SaleControl, VibeStats } from './VentaControl';
 import { ReadinessSummary, readinessOf } from './Estado';
@@ -275,7 +275,8 @@ function ShareCard() {
   async function share() {
     try {
       if (!promoter || !promoter.canSell) return;
-      if (canShare && db) await navigator.share({ title: `${db.event.name} · ${EVENT_CONTENT.dateLabel}`, text: `Sacá tu entrada para ${db.event.name} · ${EVENT_CONTENT.dateLabel} en ${db.event.venue}`, url });
+      const day = db ? longDate(db.event.date).toLowerCase() : '';
+      if (canShare && db) await navigator.share({ title: `${db.event.name} · ${day}`, text: `Sacá tu entrada para ${db.event.name} · ${day} en ${db.event.venue}`, url });
       else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
     } catch { /* el usuario canceló */ }
   }

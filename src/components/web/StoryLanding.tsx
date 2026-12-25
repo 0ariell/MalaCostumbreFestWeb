@@ -1,4 +1,6 @@
 import { isExtra } from '@/lib/domain/extras';
+import { featuresOf } from '@/lib/domain/eventFeatures';
+import { faqFor } from '@/config/event';
 import { BrandLogoSources, isBrandLogo } from '@/components/ui/BrandLogo';
 import { Suspense, lazy, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -143,7 +145,8 @@ function StoryLanding() {
       element.toggleAttribute('hidden', gateActive || (custom && element.hasAttribute('data-web-faq')));
       if (element.hasAttribute('data-web-faq')) element.id = custom ? '' : 'preguntas';
     });
-  }, [gateActive, tk.load.ready, web.look.custom]);
+    document.querySelectorAll('[data-bar-faq]').forEach((element) => element.toggleAttribute('hidden', !featuresOf(db.settings).bar));
+  }, [gateActive, tk.load.ready, web.look.custom, db.settings]);
   if (!painted) {
     use(waitFirstPaint(web.editor));
     painted = true;
@@ -211,7 +214,8 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
   const plan = (w.layout ? w.layout.chapters(hasVip) : defaultChapters(hasVip)).filter((c) => !(onlyVip && c.key === 'entradas'));
   const vipAt = plan.findIndex((c) => c.key === 'vip');
   const artists = w.ev.lineup.filter((a) => !a.hidden);
-  const faqOn = sectionOn(w.ev, 'preguntas') && w.brand.faq.some((f) => !f.hidden);
+  const barOn = featuresOf(tk.db.settings).bar;
+  const faqOn = sectionOn(w.ev, 'preguntas') && faqFor(w.brand.faq, barOn).length > 0;
   const node = (c: ChapterStep): ReactNode => {
     switch (c.key) {
       case 'portada': return <Cover tk={tk} w={w} common={common} vip={vip} nights={nights} next={() => go(1)} />;
@@ -300,7 +304,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
     </section>
     <CartBar tk={tk} />
     </div>
-    {desk.blocks.length > 0 && <Suspense fallback={<LoadingState label="Cargando información de la noche…" className="mx-auto max-w-5xl px-5" />}><PostSections blocks={desk.blocks} look={w} night={<NightStrip tk={tk} w={w} />} /></Suspense>}
+    {desk.blocks.length > 0 && <Suspense fallback={<LoadingState label="Cargando información de la noche…" className="mx-auto max-w-5xl px-5" />}><PostSections blocks={desk.blocks} look={w} barOn={barOn} night={<NightStrip tk={tk} w={w} />} /></Suspense>}
     </>
   );
 }
@@ -315,7 +319,7 @@ function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layou
   const ev = tk.db.event;
   const nights = usePublicEvents({ id: ev.id, date: ev.date }, tk.load.ready);
   const artists = w.ev.lineup.filter((a) => !a.hidden);
-  const faq = w.brand.faq.filter((f) => !f.hidden);
+  const faq = faqFor(w.brand.faq, featuresOf(tk.db.settings).bar);
   useLayoutEffect(() => {
     document.body.classList.add('web-has-nebula');
     return () => document.body.classList.remove('web-has-nebula');

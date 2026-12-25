@@ -20,7 +20,11 @@ function BenefitClaim() {
   useEffect(() => {
     const t = new URLSearchParams(location.search).get('c');
     setToken(t);
-    if (t) { benefits.setPending(t); void benefits.preview(t).then((r) => (r.ok ? setP(r.value) : setError(r.error))); }
+    if (t) { benefits.setPending(t); void benefits.preview(t).then((r) => {
+      if (!r.ok) { setError(r.error); return; }
+      setP(r.value);
+      if (r.value.state !== 'disponible') benefits.clearPending();
+    }); }
   }, []);
 
   async function claim() {

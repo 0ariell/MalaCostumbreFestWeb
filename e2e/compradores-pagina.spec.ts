@@ -49,7 +49,7 @@ test('bloqueados y arrepentimientos se piden aparte (sin "toda la base")', async
   ]) }));
   await page.goto('/panel/compradores');
   await expect(page.getByText('Bloqueado', { exact: true })).toBeVisible();
-  await expect(page.getByText(/compra encontrada \(\$\s?18\.000, pagada\)/)).toBeVisible();
+  await expect(page.getByText(/compra .*\(\$\s?18\.000, pagada\)/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Devolver' })).toBeVisible();
   expect(decodeURIComponent(orderQuery)).toContain('id=in.(af000000-0000-4000-8000-000000000001)');
 });

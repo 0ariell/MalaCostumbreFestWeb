@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-25 (once arreglos de antes de la fiesta, **con OK del dueño**): migración `20261225230000_antes_de_la_fiesta` y web. Puerta: el QR
+  quieto no pasa de verde a rojo y la cantidad de un grupo no vuelve al total; un dueño puede deshacer un ingreso
+  ([decisión 027](../decisiones/027-deshacer-ingreso.md)). Registro y compartir usan la fecha de verdad; sin barra propia no se habla de la barra;
+  un regalo vencido no deja un error en Premios; el arrepentimiento busca la compra por su número y "Resuelto" avisa que no devuelve plata;
+  el mail de devolución dice el monto devuelto; no se mandan visitas sin fiesta. Primero la migración y después la web. Riesgo: medio (la
+  pantalla de la puerta; probar con un celular real antes del 16/01). Volver atrás: encabezado de la migración y revertir el PR.
 - 2026-12-25 (auditoría, cuatro arreglos): migración `20261225220000_cerrar_viejas` y web.
   **Con OK del dueño** ([decisión 026](../decisiones/026-cerrar-funciones-viejas.md)). Se cierran para las cuentas
   `door_list_v2`, `v3`, `v4` y `order_money` (sin uso en la web) y se renueva la clave entre la base y `respaldo-archivo`. En la web: con los
