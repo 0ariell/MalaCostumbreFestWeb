@@ -6,7 +6,8 @@
 --      CREATE OR REPLACE, sin borrarlas antes (al borrarlas se pierden sus permisos).
 --   2. drop policy "publicas propias y del equipo" on public.promoters;
 --      create policy "slugs de públicas" on public.promoters for select to anon, authenticated using (true);
---   3. Los permisos sacados a `anon` no hacían nada (ninguna política los dejaba pasar): no hace falta devolverlos.
+--   3. my_events: igual, con el cuerpo de 20261223030000_adicionales.sql.
+--   4. Los permisos sacados a `anon` no hacían nada (ninguna política los dejaba pasar): no hace falta devolverlos.
 
 -- 1) Historial de lecturas de QR: solo escribe el equipo.
 CREATE OR REPLACE FUNCTION private.log_scan(p_place text, p_action text, p_ticket uuid, p_res jsonb, p_gate text, p_device text, p_at timestamp with time zone DEFAULT now(), p_token text DEFAULT NULL::text)
@@ -133,3 +134,41 @@ revoke insert, update, delete, truncate on all tables in schema public from anon
 alter default privileges for role postgres in schema public revoke insert, update, delete, truncate on tables from anon;
 revoke execute on function public.create_ticket_type_with_batch(uuid, text, public.ticket_kind, text, integer, integer,
   integer, text, integer, integer, integer, boolean, integer, text) from anon, public;
+
+-- 6) Decisión 025: los totales de la fecha (vendidas, cupo, recaudado, adentro) en "Cambiar de fecha" son solo de dueños.
+--    El organizador sigue viendo sus ventas y las de su equipo.
+CREATE OR REPLACE FUNCTION public.my_events()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(jsonb_agg(x order by x->>'starts_at'), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', e.id, 'name', e.name, 'starts_at', e.starts_at, 'ends_at', e.ends_at, 'venue', e.venue, 'status', e.status,
+      'cover', e.settings->>'cover', 'capacity', e.capacity,
+      'bar', coalesce((e.settings->>'bar_enabled')::boolean, true), 'door', coalesce((e.settings->>'door_enabled')::boolean, true),
+      'web', not coalesce((e.settings->>'web_hidden')::boolean, false),
+      'show_remaining', coalesce((e.settings->>'show_remaining')::boolean, false),
+      'roles', (select jsonb_agg(distinct r.role) from event_roles r where r.event_id = e.id and r.user_id = auth.uid() and r.active),
+      'sold', case when o.owner then (
+          select coalesce(sum(b.sold * greatest(1, t.people_per_unit)), 0) from batches b join ticket_types t on t.id = b.ticket_type_id
+           where t.event_id = e.id and t.archived_at is null and t.sector <> 'extra') end,
+      'quota', case when o.owner then (
+          select coalesce(sum(b.quota * greatest(1, t.people_per_unit)), 0) from batches b join ticket_types t on t.id = b.ticket_type_id
+           where t.event_id = e.id and t.archived_at is null and t.sector <> 'extra') end,
+      'revenue', case when o.owner then (
+          select coalesce(sum(o.total + coalesce(o.balance_paid, 0)), 0) from orders o where o.event_id = e.id and o.status = 'pagada') end,
+      'inside', case when o.owner then (
+          select count(*) from tickets t join ticket_types tt on tt.id = t.ticket_type_id where t.event_id = e.id and t.used_at is not null and tt.sector <> 'extra') end,
+      'deletable', d.owner and d.block is null,
+      'delete_block', case when d.owner then d.block end,
+      'retire_block', case when d.owner and d.block is not null then private.event_retire_block(e.id) end
+    ) x
+    from events e
+    cross join lateral (select private.is_owner(e.id) as owner) o
+    cross join lateral (select o.owner, case when o.owner then private.event_delete_block(e.id) end as block) d
+   where not e.is_sandbox and not private.is_retired(e.id)
+     and exists (select 1 from event_roles r where r.event_id = e.id and r.user_id = auth.uid() and r.active and r.role <> 'cliente')
+  ) s
+$function$;

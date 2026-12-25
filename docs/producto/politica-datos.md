@@ -24,7 +24,8 @@ pidieron, la persona puede pedir verlos, corregirlos o borrarlos) y la obligaci�
 
 ## Quién ve qué
 - **Dueños:** todo lo de sus fechas (ventas, compradores, plata, equipo). Entran con contraseña y código del celular (F9.1).
-- **Organizador:** la operación de su fecha (ventas, puerta, barra); no la configuración de plata reservada a dueños.
+- **Organizador:** sus ventas y las de su equipo; no los totales de la fecha ni la plata, reservados a dueños
+  ([decisión 025](../decisiones/025-organizador-sin-totales.md)).
 - **Pública:** las ventas hechas con su link y sus comisiones, **sin** mail ni teléfono de los compradores.
 - **Puerta:** la lista de la noche para controlar el ingreso (nombre, DNI, tipo de entrada), solo de su fecha.
 - **Barra:** el titular y el saldo del QR que escanea, y sus propias ventas.

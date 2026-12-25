@@ -49,7 +49,6 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - F9.5, arreglos de permisos: PR esperando al dueño. Lo último publicado: lugares guardados ([decisión 024](../decisiones/024-lugares-guardados.md), 24/12).
 
 ## Bloqueos (necesitan al dueño o una web externa)
-- **Organizador:** decidir si ve la recaudación total de la fecha ([informe](revision-permisos-2026-12.md)); hoy la ve.
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).
 - **2FA (F9.1):** los 2 dueños tienen que activar el código en el panel; recién ahí se prende "estricto".
 - **Prueba de restauración del respaldo:** necesita una clave de servicio (la hace el dueño o una sesión con esa clave).

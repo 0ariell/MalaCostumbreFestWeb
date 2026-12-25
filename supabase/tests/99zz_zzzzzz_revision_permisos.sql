@@ -59,6 +59,17 @@ select slug from promoters where event_id = :'ev' and user_id = :'a' \gset
 set local role anon;
 select pg_temp.check(promoter_public(:'ev', :'slug') is not null, 'el link de una pública sigue andando sin cuenta');
 
+-- Decisión 025: los totales de la fecha, solo para dueños; el organizador sigue eligiendo la fecha y viendo a su equipo.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'org', true);
+select pg_temp.check((select x->'roles' ? 'organizador' and x->'revenue' = 'null'::jsonb and x->'sold' = 'null'::jsonb and x->'quota' = 'null'::jsonb and x->'inside' = 'null'::jsonb
+  from jsonb_array_elements(my_events()) x where x->>'id' = :'ev'), 'organizador sin totales de la fecha');
+select set_config('request.jwt.claim.sub', :'owner', true);
+select pg_temp.check((select x->>'revenue' is not null and x->>'sold' is not null and x->>'quota' is not null and x->>'inside' is not null
+  from jsonb_array_elements(my_events()) x where x->>'id' = :'ev'), 'dueño con totales de la fecha');
+reset role;
+set local role anon;
+
 -- 3) Catálogo público sin cifras internas, y completo para vender.
 select pg_temp.check(not exists (select 1 from jsonb_array_elements(ticket_catalog(:'ev')->0->'ticket_types') t where t ? 'commission_pct'), 'catálogo sin comisión');
 select pg_temp.check(not (ticket_catalog(:'ev')->0->'settings' ?| array['mp_fee_pct', 'goal_mode', 'goal_basis']), 'catálogo sin ajustes internos');
