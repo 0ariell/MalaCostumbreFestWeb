@@ -46,6 +46,13 @@ export default function DoorApp() {
   const [busy, setBusy] = useState(false);
   const [groupCount, setGroupCount] = useState(1);
 
+  // El verde se borra solo: si queda en pantalla, el que muestra el mismo QR enseguida parece aprobado.
+  useEffect(() => {
+    if (!shown?.ok || shown.group?.pending) return;
+    const id = setTimeout(() => setShown(null), 6000);
+    return () => clearTimeout(id);
+  }, [shown]);
+
   useWakeLock(true); // en la fila la pantalla no se apaga sola
   useEffect(() => { door.bindUser(session.user?.id ?? null); }, [session.user]);
   // Primera vez en este celular: baja la lista sola.

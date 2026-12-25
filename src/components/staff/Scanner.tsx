@@ -7,7 +7,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
  *  - Android/Chrome: lector nativo del navegador (BarcodeDetector), más rápido y sin bajar nada.
  *  - iPhone/Safari (no lo tiene): @zxing/browser, que se baja solo cuando se abre la cámara.
  * Ignora el mismo código durante 3 s para no escanear dos veces seguidas. Si `onScan` devuelve true (ese QR ya se resolvió),
- * no lo vuelve a leer hasta que pase 3 s fuera de la cámara: si no, el verde pasaba solo a "ya ingresó".
+ * no lo vuelve a leer hasta que pase 2 s fuera de la cámara: si no, el verde pasaba solo a "ya ingresó".
  */
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 async function nativeDetector(): Promise<Detector | null> {
@@ -41,7 +41,7 @@ export function Scanner({ onScan, label = 'Abrir cámara', fill = false, paused 
       const now = Date.now();
       // El QR que cambia cada 30 s es el mismo si es de la misma entrada (MC1.<entrada>.…).
       const id = text.split('.')[1] ?? text;
-      if (id === settled.current.id && now - settled.current.at < 3000) { settled.current.at = now; return; }
+      if (id === settled.current.id && now - settled.current.at < 2000) { settled.current.at = now; return; }
       if (pausedRef.current) return;
       if (text === last.current.text && now - last.current.at < 3000) return;
       last.current = { text, at: now };

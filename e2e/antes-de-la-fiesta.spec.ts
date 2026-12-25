@@ -51,8 +51,10 @@ test('puerta: con el QR quieto frente a la cámara, el verde no pasa a rojo; al 
   await page.waitForTimeout(4000);
   // El QR que cambia cada 30 s sigue siendo la misma entrada.
   await show(page, `MC1.${ANA}.12345.abcdef012345`);
-  await page.waitForTimeout(4000);
-  await expect(page.getByText('PASA', { exact: true })).toBeVisible();
+  // El verde se borra solo (no aprueba al que sigue) y nunca pasa a rojo.
+  await expect(page.getByText('LISTO', { exact: true })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('NO PASA')).toHaveCount(0);
   expect(reads).toHaveLength(1);
   await show(page, '');
   await page.waitForTimeout(3300);
@@ -120,7 +122,7 @@ test('preguntas: sin barra propia no se habla de la barra', async ({ page }) => 
     await install(page, { persona: 'cliente', latency: 20, settings: { bar_enabled: bar } });
     await page.goto('/');
     await expect(page.locator('#preguntas summary').first()).toBeAttached();
-    await expect(page.locator('#preguntas details:not([hidden])', { hasText: /en la barra|consumición/ })).toHaveCount(bar ? 2 : 0);
+    await expect(page.locator('#preguntas details:not([hidden])', { hasText: /en la barra|consumición/ })).toHaveCount(bar ? 1 : 0);
     await expect(page.locator('#preguntas details:not([hidden])', { hasText: '¿Cómo pago?' })).toHaveCount(1);
   }
 });

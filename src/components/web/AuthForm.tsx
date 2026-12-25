@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 import { api } from '@/lib/data';
 import { auth, authStore } from '@/lib/data/auth';
 import { useBackToClose } from '@/lib/hooks/navigation';
-import { partyDate } from '@/lib/data/supabase/publicEvents';
+import { partyDate } from '@/lib/data/supabase/partyDate';
 import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
@@ -114,6 +114,12 @@ function AuthForm({ mode }: { mode: Mode }) {
     }
     setBusy(true);
     try {
+      if (registering) {
+        // Puede enviar antes de que llegue la fecha: se vuelve a mirar con la de verdad.
+        const day = await partyDate();
+        setParty(day);
+        if (birthDateIssue(f.birth, day)) { setTouched((t) => ({ ...t, birth: true })); document.getElementById('auth-birth')?.focus(); return; }
+      }
       if (view === 'recover') {
         await auth.recover(f.email, bots.take());
         setView('recover-sent');

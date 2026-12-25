@@ -3,7 +3,7 @@
  * Sin cifras de venta: solo lo que ya es público (nombre, día, lugar, portada). Se guarda en el celular para
  * decidir al instante qué fecha mostrar en la próxima visita (ver config/supabase.ts).
  */
-import { PUBLIC_EVENTS_KEY, activeEventId, eventEnded, slugOf, supabaseKey, supabaseUrl, type PublicEventLite } from '@/config/supabase';
+import { PUBLIC_EVENTS_KEY, eventEnded, slugOf, supabaseKey, supabaseUrl, type PublicEventLite } from '@/config/supabase';
 
 import type { HomeEvent } from '@/lib/domain/publicHome';
 
@@ -42,13 +42,6 @@ export function publicEvents(): Promise<PublicEvent[] | null> {
     } catch { return null; }
   })().then((l) => { if (!l) inflight = null; return l; });
   return inflight;
-}
-
-/** La fiesta para la que se registra alguien: la que venía mirando o la próxima a la venta. Sin ninguna, hoy. */
-export async function partyDate(): Promise<Date> {
-  const list = await publicEvents();
-  const party = list?.find((e) => e.id === activeEventId) ?? list?.[0];
-  return party ? new Date(party.startsAt) : new Date();
 }
 
 /** Link corto para publicitar una fecha: /fecha/27-11 (el Worker lo sirve sin redirigir, F6.1). */

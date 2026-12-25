@@ -19,6 +19,10 @@ begin
   end if;
   if v_t.status <> 'usada' then raise exception 'Esa entrada no figura como ingresada.' using errcode = '22023'; end if;
   if private.event_over(v_t.event_id) then raise exception 'La fiesta ya terminó: el ingreso queda como está.' using errcode = 'MC113'; end if;
+  -- Una seña vencida sin completar se cancela sola si nadie de la compra entró: deshacer la haría perder el lugar.
+  if exists (select 1 from orders o where o.id = v_t.order_id and o.contract_total > o.total + o.balance_paid and o.balance_due_at < now()) then
+    raise exception 'Esa compra debe el saldo y el plazo ya pasó: si se deshace el ingreso, se cancela la reserva. Cobrá el saldo primero.' using errcode = '22023';
+  end if;
   update tickets set status = 'valida', used_at = null where id = p_ticket;
   -- El ingreso original no se borra: se anota la salida, con quién la hizo.
   insert into checkins (event_id, ticket_id, direction, gate, device_id, scanned_by)
@@ -64,7 +68,7 @@ begin
   -- Si dijo el número, es esa y ninguna otra: si ya no está pagada, el pedido queda sin compra unida para revisarlo a mano.
   if v_num <> '' then
     select o.* into v_order from unnest(v_mine) o
-     where strpos(v_num, regexp_replace(o.short_code, '[^A-Za-z0-9]', '', 'g')) > 0 or 'MC' || v_num = regexp_replace(o.short_code, '[^A-Za-z0-9]', '', 'g')
+     where v_num ~ ('(^|[^0-9])' || regexp_replace(o.short_code, '[^0-9]', '', 'g') || '([^0-9]|$)')
      limit 1;
   end if;
   if v_order.id is null then

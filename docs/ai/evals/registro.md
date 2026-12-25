@@ -161,3 +161,6 @@ Cada revisión y cada prueba de guías queda anotada: qué, resultado, modelo y 
 | 2026-12-25 19:05 | revisión: errores de lógica | BLOQUEA | claude-sonnet-5-6 | — | migración 20261225220000 y checkout (con ayudantes, sin costo medido) |
 | 2026-12-25 19:05 | revisión: pruebas y guías | BLOQUEA | claude-haiku-5-5 | — | migración 20261225220000 y checkout (con ayudantes, sin costo medido) |
 | 2026-12-25 19:20 | revisión: errores de lógica, pruebas y guías (2.ª ronda) | OK | claude-sonnet-5-6 | — | migración 20261225220000 y checkout (con ayudantes, sin costo medido) |
+| 2026-12-25 19:50 | revisión: seguridad y plata | OK | claude-opus-5-6 | — | migración 20261225230000 y puerta (con ayudantes, sin costo medido) |
+| 2026-12-25 19:50 | revisión: errores de lógica | OK | claude-sonnet-5-6 | — | migración 20261225230000 y puerta (con ayudantes, sin costo medido) |
+| 2026-12-25 19:50 | revisión: pruebas y guías | OK | claude-haiku-5-5 | — | migración 20261225230000 y puerta (con ayudantes, sin costo medido) |

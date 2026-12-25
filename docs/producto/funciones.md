@@ -108,7 +108,8 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
 - **Mis entradas:** lista las compras de todas las fiestas de la cuenta, con el detalle de cada una.
 - **Deshacer un ingreso** (Panel → Compradores, solo dueños): si se marcó por error, la entrada vuelve a valer. El ingreso
   original y quién lo deshizo quedan anotados; con la fiesta terminada no se puede ([decisión 027](../decisiones/027-deshacer-ingreso.md)).
-- **QR quieto frente a la cámara:** después del verde no se relee hasta que sale de la cámara 3 segundos.
+- **QR quieto frente a la cámara:** después del verde no se relee hasta que sale de la cámara 2 segundos, y
+  a los 6 segundos la pantalla vuelve a "Listo".
 - **Arrepentimientos:** el pedido se une a la compra del número que escribió la persona; si hay dudas, queda sin unir para
   buscarla a mano. "Resuelto" solo avisa por mail: la devolución se hace antes.
 - **QR por fecha:** un QR solo pasa en la puerta y la barra de su fiesta.
