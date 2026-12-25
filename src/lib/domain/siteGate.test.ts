@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSiteGateActive, isSiteGateAllowedPath, normalizeSitePath } from './siteGate';
+import { isSiteGateActive, isSiteGateAllowedPath, needsSiteStorage, normalizeSitePath } from './siteGate';
 
 describe('site gate', () => {
   it.each([
@@ -13,6 +13,11 @@ describe('site gate', () => {
 
   it.each(['/', '/index.html', '/login', '/login.html', '/registro.html', '/restablecer.html', '/panel.html', '/panel/ventas.html', '/staff/puerta.html', '/arrepentimiento', '/terminos.html', '/privacidad', '/qr', '/mi-cuenta.html'])('permite %s durante el cierre', (path) => {
     expect(isSiteGateAllowedPath(path)).toBe(true);
+  });
+
+  it('avisa por datos bloqueados solo donde hacen falta', () => {
+    for (const path of ['/checkout.html', '/login', '/registro/', '/mi-cuenta', '/premios', '/beneficio', '/panel/ventas', '/staff/puerta']) expect(needsSiteStorage(path)).toBe(true);
+    for (const path of ['/', '/terminos', '/privacidad', '/arrepentimiento', '/qr', '/restablecer']) expect(needsSiteStorage(path)).toBe(false);
   });
 
   it.each(['/premios', '/checkout.html', '/beneficio', '/r/publica'])('protege %s durante el cierre', (path) => {

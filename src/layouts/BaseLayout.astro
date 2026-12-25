@@ -3,7 +3,7 @@ import '@/styles/global.css';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { pillClass } from '@/components/web/ui';
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
-import { isSiteGateAllowedPath } from '@/lib/domain/siteGate';
+import { isSiteGateAllowedPath, needsSiteStorage } from '@/lib/domain/siteGate';
 import { SITE_SEED } from '@/config/siteIdentity';
 
 interface Props {
@@ -26,6 +26,7 @@ const fullTitle = home ? (identity.name || title) : [title, identity.name].filte
 const ogImage = identity.shareImage ? new URL(identity.shareImage, Astro.site).toString() : '';
 const metaBrand = encodeURIComponent(JSON.stringify({ name: identity.name, description: identity.description, shareImage: ogImage }));
 const gateProtected = !isSiteGateAllowedPath(Astro.url.pathname);
+const storageNeeded = needsSiteStorage(Astro.url.pathname);
 // La fecha se resuelve en el navegador: el HTML es estático y no conoce ninguna (F6.2).
 const gate = { base: `${supabaseUrl}/rest/v1`, key: supabaseKey };
 ---
@@ -62,8 +63,30 @@ const gate = { base: `${supabaseUrl}/rest/v1`, key: supabaseKey };
     {gateProtected && <style is:inline>
       html.site-gate-checking body > :not(#site-gate-check) { display: none !important; }
     </style>}
+    {storageNeeded && <>
+      <style is:inline>
+        html.sin-datos body > :not(#sin-datos) { display: none !important; }
+        html.sin-datos body > #sin-datos { display: flex !important; }
+      </style>
+      <script is:inline>
+        // Con los datos del sitio bloqueados, leer el almacenamiento tira error (o no existe, en algunas apps): se avisa en vez de quedar cargando.
+        (function () {
+          var ok = false;
+          try { ok = !!window.localStorage && !!window.sessionStorage; } catch (e) { /* bloqueado */ }
+          if (!ok) document.documentElement.classList.add('sin-datos');
+        })();
+      </script>
+    </>}
   </head>
   <body class:list={["min-h-dvh", bodyClass]}>
+    {storageNeeded && <section id="sin-datos" style="display:none" aria-labelledby="sin-datos-titulo" class="min-h-dvh items-center justify-center bg-black px-5 py-16 text-white">
+      <div class="flex max-w-md flex-col items-center text-center">
+        <h1 id="sin-datos-titulo" class="flyer text-[30px]">Tu navegador bloquea los datos de esta página</h1>
+        <p class="mt-5 text-[16px] text-chrome">Sin eso no podemos guardar tu ingreso ni tu compra. Permití las cookies y los datos del sitio en la configuración del navegador, o abrí esta página en otro.</p>
+        <a href="" class={pillClass('solid', 'lg', 'mt-8 w-full')}>Ya lo activé, reintentar</a>
+        <a href="/" class={pillClass('outline', 'lg', 'mt-3 w-full')}>Volver al inicio</a>
+      </div>
+    </section>}
     {gateProtected && <main id="site-gate-check" class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-5 py-16">
       <div class="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
       <div class="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">

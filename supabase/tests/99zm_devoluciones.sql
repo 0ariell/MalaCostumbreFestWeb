@@ -1,3 +1,4 @@
+\ir _viejas_abrir.sql
 \set ON_ERROR_STOP on
 \set QUIET on
 \set ev 'e0000000-0000-0000-0000-000000000001'
@@ -112,3 +113,4 @@ select pg_temp.check(not has_function_privilege('authenticated', 'public.refund_
   and not has_function_privilege('anon', 'public.order_money(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'private.refund_context(uuid,jsonb)', 'execute'), 'permisos de las funciones');
 \echo 'OK: devoluciones propias y estado de plata'
+\ir _viejas_cerrar.sql

@@ -74,6 +74,8 @@ function CheckoutForm() {
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // El total (sin cupón) que el servidor rechazó por viejo: cuando llega el nuevo, el aviso dice cuánto es ahora.
+  const [staleTotal, setStaleTotal] = useState<number | null>(null);
   const [linkError, setLinkError] = useState('');
   const [reservation, setReservation] = useState<SalesLinkPreview | null>(null);
   const [reservationLoading, setReservationLoading] = useState(() => !!new URLSearchParams(location.search).get('reserva'));
@@ -179,7 +181,7 @@ function CheckoutForm() {
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (busy || linkError || unavailable || saleClosed || codeBlocked) return;
-    setError('');
+    setError(''); setStaleTotal(null);
     setTouched({ name: true, dni: true, email: true });
     setTried(true);
     if (missing) { const el = document.getElementById(choiceId(missing)); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
@@ -200,6 +202,11 @@ function CheckoutForm() {
     }); } catch { setBusy(false); setError('No pudimos conectar. Revisá tu señal y probá de nuevo: no se te cobró nada.'); return; }
     if (!res.ok) {
       setBusy(false);
+      // Rechazo seguro de la base (no quedó ninguna orden): precios y lugares cambiaron con la compra abierta. Se traen ya, sin esperar
+      // los 30 s de `useEventOffer`. Ante un corte o un error de Mercado Pago no: la orden pudo quedar reservada y se recupera
+      // reintentando el mismo pedido. En un link de reserva o seña el aviso del servidor ya dice qué hacer.
+      const priceChanged = /cambió el total/i.test(res.error);
+      if (!reservation && (priceChanged || /agotada|^(no )?quedan /i.test(res.error))) load.retry();
       // La pública a la que llegó por link dejó de vender: el código queda fijo 7 días y no se podía sacar. Se suelta y puede seguir sin código.
       // MC101: código de pública no disponible (docs/errores.md). El texto queda de respaldo para respuestas viejas.
       if (f.code && ((!res.ok && res.code === 'MC101') || /ventas deshabilitadas|continuar sin c[oó]digo/i.test(res.error))) {
@@ -207,6 +214,7 @@ function CheckoutForm() {
         setError('Ese código de pública ya no está activo. Lo sacamos: tocá de nuevo el botón para seguir sin código, o escribí otro.');
         return;
       }
+      if (priceChanged) setStaleTotal(fullTotal);
       setError(res.error);
       return;
     }
@@ -388,7 +396,7 @@ function CheckoutForm() {
                   Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">privacidad</a>.
                 </Check>
                 {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
-                {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{error}</p>}
+                {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{staleTotal !== null && staleTotal !== fullTotal ? `El precio cambió: ahora el total es ${money(total)}. Revisalo y tocá de nuevo el botón.` : error}</p>}
                 <Pill type="submit" disabled={codeBlocked} loading={busy} className="w-full">
                   {missing ? 'Elegí lo que te falta' : allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
                 </Pill>

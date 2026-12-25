@@ -5,6 +5,12 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-25 (auditoría, cuatro arreglos): migración `20261225220000_cerrar_viejas` y web.
+  **Con OK del dueño** ([decisión 026](../decisiones/026-cerrar-funciones-viejas.md)). Se cierran para las cuentas
+  `door_list_v2`, `v3`, `v4` y `order_money` (sin uso en la web) y se renueva la clave entre la base y `respaldo-archivo`. En la web: con los
+  datos del sitio bloqueados, un aviso con qué hacer en vez de "Cargando…"; si el precio cambia con la compra abierta, al rechazarse el pago se
+  actualiza el total en el momento. Riesgo: bajo; una pestaña de la puerta abierta desde antes del 23/12 tiene que recargar. Volver atrás:
+  encabezado de la migración y revertir el PR.
 - 2026-12-25 (permisos, F9.5, [informe](revision-permisos-2026-12.md)): migraciones `20261225200000_revision_permisos` y
   `20261225210000_datos_internos`, y web (PR #236). La comisión por entrada, el % de Mercado Pago y cómo se pagan los objetivos ya no se leen
   desde afuera (tablas `ticket_type_private` y `event_private`, solo dueños); la lista de públicas tampoco; el organizador no ve los totales de la fecha

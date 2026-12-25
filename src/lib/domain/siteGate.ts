@@ -20,6 +20,13 @@ export function isSiteGateAllowedPath(pathname: string): boolean {
     || /^\/(panel|staff|prueba)(\/|$)/.test(path);
 }
 
+/** Páginas que no pueden funcionar si el navegador bloquea los datos del sitio: sin ellos no hay sesión ni carrito entre páginas. */
+export function needsSiteStorage(pathname: string): boolean {
+  const path = normalizeSitePath(pathname);
+  return ['/checkout', '/login', '/registro', '/mi-cuenta', '/premios', '/beneficio', '/cornudos'].includes(path)
+    || /^\/(panel|staff|prueba)(\/|$)/.test(path);
+}
+
 export function siteGateDeadline(settings: GateSettings): number {
   if (!settings.siteGateEnabled || !settings.siteGateUntil) return 0;
   const until = Date.parse(settings.siteGateUntil);

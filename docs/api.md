@@ -8,8 +8,8 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 157 funciones; 17 cerradas el 08/12 (quedan 140 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12, que sigue abierta para celulares con la web anterior; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día); 3 sin uso en el código
-siguen abiertas a propósito (ver abajo).
+Resumen: 157 funciones; 17 cerradas el 08/12 (quedan 140 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día; `door_list_v2`, `v3`, `v4` y `order_money` cerradas el 25/12); 1 sin uso en el código
+sigue abierta a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)
 
@@ -27,13 +27,20 @@ No se pueden llamar con sesión ni sin sesión; las usan las Edge Functions con 
 `enviar-mails`, vía `supabase/functions/_shared/qrsign.ts`). 2FA de dueños (F9.1): `owner_mfa_ok_for(usuario, aal)` (las
 funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 
+## Cerradas el 25/12 (auditoría)
+
+`door_list_v2`, `door_list_v3` y `door_list_v4` (la puerta usa la v5 desde el 23/12) y `order_money` (nunca tuvo pantalla).
+Migración `20261225220000_cerrar_viejas.sql`, con cómo volver a abrirlas. Las pruebas de la base las abren mientras corren
+(`supabase/tests/_viejas_abrir.sql`).
+`pg_stat_statements` no tiene ninguna llamada a la v3, la v4 ni `order_money`; de la v2 hay 85 desde octubre, sin fecha de la última.
+Se cerraron con OK del dueño sin esperar los 7 días: `/staff` baja siempre la web nueva si hay señal, así que solo afecta a una
+pestaña que quedó abierta desde antes del 23/12.
+
 ## Sin uso en el código pero abiertas
 
 | Función | Quién puede llamarla | Definer | Por qué sigue abierta |
 |---|---|---|---|
 | `catalog_batches` | Anónimo + Con sesión | sí | la llama por dentro `ticket_catalog` (catálogo público), que corre con los permisos del visitante |
-| `order_money` | Con sesión | sí | nueva (F3.3): estado de plata de una compra, solo dueños; espera la pantalla de detalle |
-| `door_list_v2` | Con sesión | sí | reemplazada por `door_list_v3` (F7.2, 10/12); celulares con la web vieja en caché todavía pueden llamarla: cerrarla después de 7 días sin llamadas |
 
 ## En uso
 | Función | Quién puede llamarla | Definer | Dónde se usa |
@@ -74,8 +81,6 @@ funciones que actúan por un dueño, vía `supabase/functions/_shared/mfa.ts`).
 | `create_sales_link` | Con sesión | sí | lib/data/supabase/salesLinks.ts |
 | `create_ticket_type_with_batch` | Con sesión | no | lib/data/supabase/catalog.ts |
 | `door_admit` | Con sesión | sí | lib/door/door.ts |
-| `door_list_v3` | Con sesión | sí | lib/door/door.ts (lista sin señal con la generación del QR firmado, F7.2; sin pasajes del bus). La web nueva usa la v5: cerrarla después de 7 días sin llamadas |
-| `door_list_v4` | Con sesión | sí | Celulares con la web del 22/12 (marca `bus`). La web nueva usa la v5: cerrarla después de 7 días sin llamadas |
 | `door_list_v5` | Con sesión | sí | lib/door/door.ts (cada QR dice su lugar en `place`: puerta, bus, estacionamiento o retiro) |
 | `create_extra_with_batch` | Con sesión | no | lib/data/supabase/catalog.ts (alta de un adicional, con talles, en un paso; decisión 023) |
 | `door_qr_config` | Con sesión | sí | lib/door/door.ts (modo de QR de la fecha y clave pública, F7.2) |
