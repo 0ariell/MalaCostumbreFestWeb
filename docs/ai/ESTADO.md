@@ -43,8 +43,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## En curso
-- 11 arreglos de antes de la fiesta (puerta, registro, compartir, arrepentimientos): PR abierto, falta publicar
-  (migración `20261225230000_antes_de_la_fiesta` y web).
+- Nada en curso. Antes del 16/01: probar la puerta con un celular real (la cámara solo se probó simulada).
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).

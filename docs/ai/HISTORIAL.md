@@ -3,6 +3,10 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-25 · Auditoría y once arreglos de antes de la fiesta ([decisión 027](../decisiones/027-deshacer-ingreso.md))
+- Pedido del dueño: buscar fallas y corregir las 11 primeras de la lista. Publicado (PR #239 y migración `20261225230000`); el detalle, en
+  [produccion.md](produccion.md). Quedaron sin hacer, a decidir por él: las fallas 12 a 14 y las mejoras de la lista.
+
 ## 2026-12-25 · F9.5 Revisión de permisos ([informe](revision-permisos-2026-12.md))
 - Qué puede ver y hacer cada rol, revisado sobre la base y corregido. A pedido del dueño se cerró además la lectura pública de la comisión y los
   ajustes internos, y el organizador dejó de ver los totales de la fecha ([decisión 025](../decisiones/025-organizador-sin-totales.md)).
