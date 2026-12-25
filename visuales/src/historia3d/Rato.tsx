@@ -26,7 +26,7 @@ const Toma: React.FC<{id: string; ultimo: number; fijo?: number}> = ({id, ultimo
 	return <Img src={staticFile(`rato3d/${id}${String(n).padStart(3, '0')}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', scale: String(fijo === undefined ? va(f, 0, 9, 1.07, 1) : 1)}} />;
 };
 /** El reloj corre desde la hora anterior y frena en la nueva. */
-const Reloj: React.FC<{hora: readonly [number, number]; antes: readonly [number, number]}> = ({hora, antes}) => {
+export const Reloj: React.FC<{hora: readonly [number, number]; antes: readonly [number, number]}> = ({hora, antes}) => {
 	const f = useCurrentFrame();
 	const a = antes[0] * 60 + antes[1], b0 = hora[0] * 60 + hora[1], b = b0 < a ? b0 + 1440 : b0;
 	const m = Math.round(va(f, 0, 11, a, b)) % 1440;
