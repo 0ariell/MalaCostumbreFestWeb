@@ -58,4 +58,5 @@ Se vuelven a generar con `npm run render:cuadrada`, `render:marquesina`, `render
 - Orden: `voces.py <modelo> <voces>` → `guion.py <voces>/voces.json src/vuelta/tiempos.json` → `VOCES=… tomas.py <toma> 540 960 5 <carpeta>`
   por cada toma (retoma lo que falta; unos 7 s por imagen, 3 horas en total) → agrandar a 1080×1920 en `public/vuelta/` con
   `agrandar.py` → `musica.py <voces> public/audio/vuelta.wav` → `npx remotion render HistoriaVuelta`.
+- `public/vuelta/foto.jpg` es un retrato de Cami con los ojos cerrados (la foto del celular). Imágenes, voces y video: carpeta `video-gancho` del proyecto.
 - La historia supone que la quinta tiene pileta. Los personajes son inventados y adultos.

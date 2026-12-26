@@ -54,7 +54,7 @@ BOCA = dict(A=dict(jawOpen=.62, mouthLowerDownLeft=.25, mouthLowerDownRight=.25)
 def hablar(quien, t, fuerza=1.):
     g = {}
     for n, en in voces_de(TOMA):
-        v = VOZ[n]; x = t - en
+        v = VOZ[n]; x = t - en - T.get('salta', 0) / FPS
         if v['quien'] != quien or not -.12 < x < v['dura'] + .12: continue
         k = sum(v['env'][min(max(int(x * 24) + d, 0), len(v['env']) - 1)] for d in (0, 1, 2)) / 3; tot = 0
         for a, vi in v['boca']:
@@ -204,7 +204,7 @@ from escenas import ESCENAS
 cuadro = ESCENAS[T['escena']](globals())
 R = S.render; R.engine = 'CYCLES'; c = S.cycles; c.samples = SPP; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'FAST'; c.max_bounces = 2; c.diffuse_bounces = 1; c.glossy_bounces = 1; c.transmission_bounces = 1; c.transparent_max_bounces = 10; c.sample_clamp_indirect = 3; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = False
 S.cycles_curves.shape = 'RIBBONS'; R.use_persistent_data = True; R.resolution_x = W; R.resolution_y = H; R.fps = FPS; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = T.get('expo', 0); R.image_settings.file_format = 'JPEG'; R.image_settings.quality = 96; R.use_motion_blur = False; c.seed = 0
-q = sys.argv[6] if len(sys.argv) > 6 else f'0:{DURA}:1'; fs = list(range(*map(int, q.split(':')))) if ':' in q else [int(x) for x in q.split(',') if x]; os.makedirs(OUT, exist_ok=True); print('LISTA', TOMA, round(time.process_time()), flush=True)
+q = sys.argv[6] if len(sys.argv) > 6 else f"{T.get('salta', 0)}:{T.get('salta', 0) + DURA}:1"; fs = list(range(*map(int, q.split(':')))) if ':' in q else [int(x) for x in q.split(',') if x]; os.makedirs(OUT, exist_ok=True); print('LISTA', TOMA, round(time.process_time()), flush=True)
 for f in fs:
     p = f'{OUT}/{TOMA}-{f:04d}.jpg'
     if os.path.exists(p): continue

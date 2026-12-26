@@ -144,6 +144,6 @@ if __name__ == '__main__':
     mus = mus + fil(mus, 'high', 3500) * .75  # más aire arriba
     m = sala(mus, .8, .2, .05) * (1 - .58 * duck) + amb * (1 - .35 * duck) + sala(fx, 1.0, .25, .14) * (1 - .3 * duck) + vo * 1.5
     m = fil(m, 'high', 28); env = np.sqrt(np.convolve((m ** 2).mean(1), np.ones(4800) / 4800, 'same')); m = m * np.clip((.17 / np.maximum(env, .02)) ** .35, .7, 1.6)[:, None]; m = np.tanh(m * 1.25) * .93; m *= rampa([(0, 1), (N / SR - .5, 1), (N / SR, 0)])
-    i = int(corte * SR); j = int(fin * SR); m[i:j] *= .02
+    i = int(corte * SR); j = int(fin * SR); m[i:j] *= .02; m *= .79  # cerca de -14 LUFS, lo que usan las redes
     with wave.open(OUT, 'wb') as W: W.setnchannels(2); W.setsampwidth(2); W.setframerate(SR); W.writeframes((np.clip(m, -1, 1) * 32700).astype('<i2').tobytes())
     print('segundos', N / SR, 'pico', np.abs(m).max(), 'rms por toma', {k: round(float(np.sqrt((m[int(seg(k) * SR):int(seg(k) * SR) + 2 * SR] ** 2).mean())), 3) for k in INI})

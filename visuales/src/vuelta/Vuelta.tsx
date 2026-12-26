@@ -15,11 +15,11 @@ export const TOTAL_VUELTA = FIN + T.cierre;
 /** Cuadro de la última toma en que se corta el grito (igual que `corte` en musica.py). */
 const CORTE = Math.round(3.55 * T.fps);
 type Voz = {id: string; quien: string; texto: string; en: number; dura: number};
-const HORAS: Record<string, string[]> = {B1: ['Anoche', '21:40'], D3: ['01:15'], A3: ['06:05']};
+const HORAS: Record<string, string[]> = {A1: ['06:00'], B1: ['Anoche', '21:40'], D3: ['01:15'], A3: ['06:05']};
 
-const Toma: React.FC<{id: string}> = ({id}) => {
+const Toma: React.FC<{id: string; salta: number}> = ({id, salta}) => {
 	const f = useCurrentFrame();
-	return <Img src={staticFile(`vuelta/${id}-${String(f).padStart(4, '0')}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />;
+	return <Img src={staticFile(`vuelta/${id}-${String(f + salta).padStart(4, '0')}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />;
 };
 /** Lo que se dice, palabra por palabra al ritmo de la voz. */
 const Dicho: React.FC<{v: Voz; hasta: number; y?: number}> = ({v, hasta, y = 1290}) => {
@@ -63,11 +63,11 @@ export const Vuelta: React.FC<PropsHistoria> = (p) => (
 		{p.conAudio ? <Audio src={staticFile('audio/vuelta.wav')} /> : null}
 		{T.tomas.map((t) => (
 			<Sequence key={t.id} name={t.id} from={t.desde} durationInFrames={t === ultima ? CORTE : t.dura}>
-				<Toma id={t.id} />
+				<Toma id={t.id} salta={t.salta} />
 				<AbsoluteFill style={{background: 'radial-gradient(ellipse 75% 62% at 50% 46%, transparent 55%, rgba(6,2,18,0.55) 100%), linear-gradient(transparent 58%, rgba(6,2,18,0.45) 78%, transparent 96%)'}} />
 				{t.id === 'D6' ? <Sequence from={20} durationInFrames={28} layout="none"><Celu /></Sequence> : null}
-				{HORAS[t.id] ? <Cartel lineas={HORAS[t.id]} en={0} y={240} tam={HORAS[t.id].length > 1 ? 170 : 220} hasta={t.id === 'B1' ? 44 : 34} /> : null}
-				{t.voces.map((v, i) => <Dicho key={v.id} v={v} hasta={Math.min(v.en + v.dura + 10, t.voces[i + 1] ? t.voces[i + 1].en - 1 : 9999)} />)}
+				{HORAS[t.id] ? <Cartel lineas={HORAS[t.id]} en={0} y={240} tam={HORAS[t.id].length > 1 ? 170 : 220} hasta={t.id === 'B1' ? 44 : t.id === 'A1' ? 24 : 34} /> : null}
+				{t.voces.map((v, i) => <Dicho key={v.id} v={v} hasta={Math.min(v.en + v.dura + 10, t.voces[i + 1] ? t.voces[i + 1].en - 1 : 9999)} y={['A5', 'A7'].includes(t.id) ? 1430 : 1290} />)}
 			</Sequence>
 		))}
 		<Sequence name="Cierre" from={FIN} durationInFrames={T.cierre}>

@@ -5,20 +5,22 @@
 		{
 			"id": "A1",
 			"desde": 0,
-			"dura": 86,
+			"salta": 16,
+			"dura": 70,
 			"voces": [
 				{
 					"id": "n1",
 					"quien": "nico",
 					"texto": "No te des vuelta.",
-					"en": 42,
+					"en": 26,
 					"dura": 32
 				}
 			]
 		},
 		{
 			"id": "A2",
-			"desde": 86,
+			"desde": 70,
+			"salta": 0,
 			"dura": 89,
 			"voces": [
 				{
@@ -39,7 +41,8 @@
 		},
 		{
 			"id": "B1",
-			"desde": 175,
+			"desde": 159,
+			"salta": 0,
 			"dura": 110,
 			"voces": [
 				{
@@ -60,7 +63,8 @@
 		},
 		{
 			"id": "C1",
-			"desde": 285,
+			"desde": 269,
+			"salta": 0,
 			"dura": 192,
 			"voces": [
 				{
@@ -95,19 +99,22 @@
 		},
 		{
 			"id": "D1",
-			"desde": 477,
+			"desde": 461,
+			"salta": 0,
 			"dura": 75,
 			"voces": []
 		},
 		{
 			"id": "D2",
-			"desde": 552,
+			"desde": 536,
+			"salta": 0,
 			"dura": 105,
 			"voces": []
 		},
 		{
 			"id": "D3",
-			"desde": 657,
+			"desde": 641,
+			"salta": 0,
 			"dura": 135,
 			"voces": [
 				{
@@ -135,7 +142,8 @@
 		},
 		{
 			"id": "D4",
-			"desde": 792,
+			"desde": 776,
+			"salta": 0,
 			"dura": 90,
 			"voces": [
 				{
@@ -149,19 +157,22 @@
 		},
 		{
 			"id": "D5",
-			"desde": 882,
+			"desde": 866,
+			"salta": 0,
 			"dura": 75,
 			"voces": []
 		},
 		{
 			"id": "D6",
-			"desde": 957,
+			"desde": 941,
+			"salta": 0,
 			"dura": 120,
 			"voces": []
 		},
 		{
 			"id": "A3",
-			"desde": 1077,
+			"desde": 1061,
+			"salta": 0,
 			"dura": 82,
 			"voces": [
 				{
@@ -175,13 +186,15 @@
 		},
 		{
 			"id": "A4",
-			"desde": 1159,
+			"desde": 1143,
+			"salta": 0,
 			"dura": 86,
 			"voces": []
 		},
 		{
 			"id": "A5",
-			"desde": 1245,
+			"desde": 1229,
+			"salta": 0,
 			"dura": 91,
 			"voces": [
 				{
@@ -195,7 +208,8 @@
 		},
 		{
 			"id": "A6",
-			"desde": 1336,
+			"desde": 1320,
+			"salta": 0,
 			"dura": 46,
 			"voces": [
 				{
@@ -209,7 +223,8 @@
 		},
 		{
 			"id": "A7",
-			"desde": 1382,
+			"desde": 1366,
+			"salta": 0,
 			"dura": 72,
 			"voces": [
 				{
@@ -223,7 +238,8 @@
 		},
 		{
 			"id": "A8",
-			"desde": 1454,
+			"desde": 1438,
+			"salta": 0,
 			"dura": 96,
 			"voces": [
 				{

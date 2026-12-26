@@ -1,8 +1,9 @@
-"""Orden, duración (en cuadros a 24 por segundo) y voces de cada toma. Lo usan las imágenes, el sonido y la edición."""
+"""Orden, duración (en cuadros a 24 por segundo) y voces de cada toma. Lo usan las imágenes, el sonido y la edición.
+`salta`: cuadros del principio de la toma que se descartan en la edición (los tiempos de las voces ya cuentan desde ahí)."""
 FPS = 24
 s = lambda x: int(round(x * FPS))
 TOMAS = {
- 'A1': dict(escena='despierta', dura=s(3.6), voces=[('n1', 1.75)]),
+ 'A1': dict(escena='despierta', salta=16, dura=70, voces=[('n1', 1.08)]),
  'A2': dict(escena='porque', dura=s(3.7), voces=[('c1', .35), ('n2', 1.65)]),
  'B1': dict(escena='vereda', dura=s(4.6), voces=[('c2', .5), ('m1', 2.5)]),
  'C1': dict(escena='ida', dura=s(8.0), voces=[('n3', .4), ('c3', 1.6), ('n4', 3.9), ('c4', 5.0)]),
@@ -29,4 +30,4 @@ def inicio():
 if __name__ == '__main__':  # python guion.py <voces.json> <tiempos.json>: lo que necesita la edición
     import json, sys
     v = json.load(open(sys.argv[1])); i = inicio()
-    json.dump(dict(fps=FPS, cierre=CIERRE, tomas=[dict(id=k, desde=i[k], dura=t['dura'], voces=[dict(id=n, quien=v[n]['quien'], texto=v[n]['texto'], en=round(x * FPS), dura=round(v[n]['dura'] * FPS)) for n, x in t['voces']]) for k, t in TOMAS.items()], susurro=dict(texto=v['n5']['texto'], en=round(5.45 * GOLPE), dura=round(v['n5']['dura'] * FPS))), open(sys.argv[2], 'w'), ensure_ascii=False, indent='\t')
+    json.dump(dict(fps=FPS, cierre=CIERRE, tomas=[dict(id=k, desde=i[k], salta=t.get('salta', 0), dura=t['dura'], voces=[dict(id=n, quien=v[n]['quien'], texto=v[n]['texto'], en=round(x * FPS), dura=round(v[n]['dura'] * FPS)) for n, x in t['voces']]) for k, t in TOMAS.items()], susurro=dict(texto=v['n5']['texto'], en=round(5.45 * GOLPE), dura=round(v['n5']['dura'] * FPS))), open(sys.argv[2], 'w'), ensure_ascii=False, indent='\t')
