@@ -1,0 +1,260 @@
+{
+	"fps": 24,
+	"cierre": 134,
+	"tomas": [
+		{
+			"id": "A1",
+			"desde": 0,
+			"salta": 16,
+			"dura": 70,
+			"voces": [
+				{
+					"id": "n1",
+					"quien": "nico",
+					"texto": "No te des vuelta.",
+					"en": 26,
+					"dura": 32
+				}
+			]
+		},
+		{
+			"id": "A2",
+			"desde": 70,
+			"salta": 0,
+			"dura": 89,
+			"voces": [
+				{
+					"id": "c1",
+					"quien": "cami",
+					"texto": "¿Por qué?",
+					"en": 8,
+					"dura": 18
+				},
+				{
+					"id": "n2",
+					"quien": "nico",
+					"texto": "Dice que te conoce.",
+					"en": 40,
+					"dura": 35
+				}
+			]
+		},
+		{
+			"id": "B1",
+			"desde": 159,
+			"salta": 0,
+			"dura": 110,
+			"voces": [
+				{
+					"id": "c2",
+					"quien": "cami",
+					"texto": "Mami, me voy a dormir.",
+					"en": 12,
+					"dura": 35
+				},
+				{
+					"id": "m1",
+					"quien": "monica",
+					"texto": "Yo también, hija.",
+					"en": 60,
+					"dura": 32
+				}
+			]
+		},
+		{
+			"id": "C1",
+			"desde": 269,
+			"salta": 0,
+			"dura": 192,
+			"voces": [
+				{
+					"id": "n3",
+					"quien": "nico",
+					"texto": "¿Y esa cara?",
+					"en": 10,
+					"dura": 24
+				},
+				{
+					"id": "c3",
+					"quien": "cami",
+					"texto": "Para mi vieja, estoy durmiendo.",
+					"en": 38,
+					"dura": 45
+				},
+				{
+					"id": "n4",
+					"quien": "nico",
+					"texto": "¿Y tu vieja?",
+					"en": 94,
+					"dura": 24
+				},
+				{
+					"id": "c4",
+					"quien": "cami",
+					"texto": "¡A las diez ya está roncando!",
+					"en": 120,
+					"dura": 39
+				}
+			]
+		},
+		{
+			"id": "D1",
+			"desde": 461,
+			"salta": 0,
+			"dura": 75,
+			"voces": []
+		},
+		{
+			"id": "D2",
+			"desde": 536,
+			"salta": 0,
+			"dura": 105,
+			"voces": []
+		},
+		{
+			"id": "D3",
+			"desde": 641,
+			"salta": 0,
+			"dura": 135,
+			"voces": [
+				{
+					"id": "m2",
+					"quien": "monica",
+					"texto": "Nena... ¿dormís?",
+					"en": 19,
+					"dura": 32
+				},
+				{
+					"id": "c5",
+					"quien": "cami",
+					"texto": "¿Y esa música?",
+					"en": 59,
+					"dura": 27
+				},
+				{
+					"id": "m3",
+					"quien": "monica",
+					"texto": "La tele.",
+					"en": 95,
+					"dura": 22
+				}
+			]
+		},
+		{
+			"id": "D4",
+			"desde": 776,
+			"salta": 0,
+			"dura": 90,
+			"voces": [
+				{
+					"id": "c6",
+					"quien": "cami",
+					"texto": "Re dormida, mami.",
+					"en": 13,
+					"dura": 34
+				}
+			]
+		},
+		{
+			"id": "D5",
+			"desde": 866,
+			"salta": 0,
+			"dura": 75,
+			"voces": []
+		},
+		{
+			"id": "D6",
+			"desde": 941,
+			"salta": 0,
+			"dura": 120,
+			"voces": []
+		},
+		{
+			"id": "A3",
+			"desde": 1061,
+			"salta": 0,
+			"dura": 82,
+			"voces": [
+				{
+					"id": "c7",
+					"quien": "cami",
+					"texto": "Decime quién es.",
+					"en": 12,
+					"dura": 28
+				}
+			]
+		},
+		{
+			"id": "A4",
+			"desde": 1143,
+			"salta": 0,
+			"dura": 86,
+			"voces": []
+		},
+		{
+			"id": "A5",
+			"desde": 1229,
+			"salta": 0,
+			"dura": 91,
+			"voces": [
+				{
+					"id": "m4",
+					"quien": "monica",
+					"texto": "¿Vos no estabas durmiendo?",
+					"en": 35,
+					"dura": 46
+				}
+			]
+		},
+		{
+			"id": "A6",
+			"desde": 1320,
+			"salta": 0,
+			"dura": 46,
+			"voces": [
+				{
+					"id": "c8",
+					"quien": "cami",
+					"texto": "¿¡Y vos!?",
+					"en": 11,
+					"dura": 19
+				}
+			]
+		},
+		{
+			"id": "A7",
+			"desde": 1366,
+			"salta": 0,
+			"dura": 72,
+			"voces": [
+				{
+					"id": "m5",
+					"quien": "monica",
+					"texto": "A tu papá, ni una palabra.",
+					"en": 17,
+					"dura": 45
+				}
+			]
+		},
+		{
+			"id": "A8",
+			"desde": 1438,
+			"salta": 0,
+			"dura": 96,
+			"voces": [
+				{
+					"id": "r1",
+					"quien": "roberto",
+					"texto": "¿Ni una palabra de qué?",
+					"en": 23,
+					"dura": 35
+				}
+			]
+		}
+	],
+	"susurro": {
+		"texto": "No te des vuelta.",
+		"en": 82,
+		"dura": 36
+	}
+}
