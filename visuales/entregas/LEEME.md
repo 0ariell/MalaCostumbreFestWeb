@@ -46,3 +46,16 @@ Se vuelven a generar con `npm run render:cuadrada`, `render:marquesina`, `render
 - Voces: `scripts/historia3d/voces.py` (Kokoro-82M, Apache 2.0). La voz argentina de Piper se descartó: sale de datos con licencia dudosa para publicidad.
 - Sonido: `scripts/historia3d/musica.py` (usa `scripts/historia/sintesis.py`). Textos y cierre: `src/historia3d/Rato.tsx`, composición `HistoriaRato`.
 - Orden para rehacerla: `rato.py` por escena (A a E) hacia `public/rato3d/` → `voces.py` → `musica.py` → `npx remotion render HistoriaRato`.
+
+## Historia 3D "No te des vuelta" (redes, 26/12/2026)
+- Vertical 1080×1920, 70 s, 24 imágenes reales por segundo, con diálogo, música y efectos propios. 16 tomas y cierre.
+- Código en `scripts/vuelta/`: `guion.py` (orden, duración y voces de cada toma: de acá leen todos), `persona.py` (cuerpos, piel,
+  pelo, ropa, gestos), `elenco.py` (Cami, Nico, Mónica, Roberto), `tomas.py` (lugares, luces, cámara, calidad), `escenas.py`
+  (qué hace cada uno), `voces.py` (diálogo, coro y movimiento de boca), `musica.py` (tema propio a 96 por minuto, efectos y mezcla).
+  La edición, los subtítulos y las horas: `src/vuelta/Vuelta.tsx`, composición `HistoriaVuelta`.
+- Hace falta, en un entorno aparte con Python 3.13: `bpy` 5.3, numpy, scipy, pillow, onnxruntime, phonemizer-fork, espeakng-loader.
+  Cuerpos: datos de MakeHuman con licencia CC0 que trae el paquete `anny` de PyPI (variable `ANNY`). Voces: Kokoro-82M, Apache 2.0.
+- Orden: `voces.py <modelo> <voces>` → `guion.py <voces>/voces.json src/vuelta/tiempos.json` → `VOCES=… tomas.py <toma> 540 960 5 <carpeta>`
+  por cada toma (retoma lo que falta; unos 7 s por imagen, 3 horas en total) → agrandar a 1080×1920 en `public/vuelta/` con
+  `agrandar.py` → `musica.py <voces> public/audio/vuelta.wav` → `npx remotion render HistoriaVuelta`.
+- La historia supone que la quinta tiene pileta. Los personajes son inventados y adultos.

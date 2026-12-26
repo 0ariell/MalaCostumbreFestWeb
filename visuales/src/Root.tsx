@@ -13,6 +13,7 @@ import {BenchGLSL} from './pegadito/bench/BenchGLSL';
 import {Bench2D} from './pegadito/bench/Bench2D';
 import {Historia} from './historia/Historia';
 import {Rato, TOTAL_RATO} from './historia3d/Rato';
+import {FPS_VUELTA, TOTAL_VUELTA, Vuelta} from './vuelta/Vuelta';
 import {TOTAL as TOTAL_HISTORIA} from './historia/tiempos';
 import {Pegadito, duracionPegadito, type PropsPegadito} from './pegadito/Pegadito';
 import {SALIDA} from './pegadito/config';
@@ -65,6 +66,23 @@ export const RemotionRoot: React.FC = () => {
 			/>
 		</Folder>
 		<Folder name="Redes">
+			<Composition
+				id="HistoriaVuelta"
+				component={Vuelta}
+				durationInFrames={TOTAL_VUELTA}
+				fps={FPS_VUELTA}
+				width={1080}
+				height={1920}
+				defaultProps={{
+					dia: 'Sáb 16.1',
+					lugar: 'Quinta en General Rodríguez',
+					hora: 'Puertas 22 hs',
+					bus: 'Bus ida y vuelta desde Moreno',
+					web: 'malacostumbrefest.com.ar',
+					legal: 'Mayores de 18, con DNI físico',
+					conAudio: true,
+				}}
+			/>
 			<Composition
 				id="HistoriaRato"
 				component={Rato}

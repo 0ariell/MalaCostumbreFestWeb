@@ -27,6 +27,7 @@ visuales/**/*.webm
 # "Pegadito a la pared": el audio (tema comercial) NO va al repo; letra.json (palabras alineadas) sí; la letra cruda de internet no
 visuales/public/audio/
 visuales/public/rato3d/
+visuales/public/vuelta/
 visuales/timeline/letra.txt
 visuales/timeline/letra.web.txt
 visuales/timeline/letra.borrador.json
