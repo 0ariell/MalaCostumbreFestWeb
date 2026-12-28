@@ -8,7 +8,7 @@ Qué documento manda para cada tema. Si dos documentos se contradicen, manda el 
 |---|---|
 | Reglas para trabajar (personas e IAs) | [AGENTS.md](../AGENTS.md) · Claude además lee [CLAUDE.md](../CLAUDE.md) |
 | En qué estamos | [ai/ESTADO.md](ai/ESTADO.md) |
-| Hoja de ruta | [plan-escalado.md](plan-escalado.md) |
+| Hoja de ruta | [plan-escalado.md](plan-escalado.md) (cerrado) · [plan-infraestructura.md](plan-infraestructura.md) (rendimiento y back, 28/12/2026) |
 | Palabras del negocio | [glosario.md](glosario.md) |
 
 ## Producto y diseño

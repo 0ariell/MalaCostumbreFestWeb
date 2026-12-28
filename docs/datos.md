@@ -57,7 +57,7 @@ la política aprobada ([decisión 019](decisiones/019-politica-datos.md)) fija 1
 | `mail_outbox`, `inbound_emails` | Mails a enviar/enviados (sin el texto) y mails recibidos | Enviados: con la compra; recibidos: el texto 1 año, después remitente `[borrado]` ([019](decisiones/019-politica-datos.md)) |
 | `push_subscriptions`, `push_outbox` | Celulares de dueños con avisos y avisos en cola | Suscripción: mientras esté activa; cola: técnico |
 | `audit_log` | Historial de cambios hechos por personas (quién, qué, cuándo) | Siempre |
-| `page_events` | Analítica propia de la web (visitas, clics, scroll) | Técnico: detalle 90 días, resumen por día siempre |
+| `page_events` | Analítica propia de la web (visitas, clics, scroll) | Técnico: detalle 90 días, resumen por día siempre. Topes: 5.000 por minuto y fecha, 150 MB |
 
 Fuera de `public`: `private.*` (lógica interna, respaldos diarios en `private.backups`), `cron.job_run_details`
 (historial de tareas programadas, técnico: 7 días), `net._http_response` (técnico) y `realtime.messages` (Supabase).

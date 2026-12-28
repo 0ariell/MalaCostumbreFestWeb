@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 157 funciones; 17 cerradas el 08/12 (quedan 140 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día; `door_list_v2`, `v3`, `v4` y `order_money` cerradas el 25/12); 1 sin uso en el código
+Resumen: 157 funciones; 17 cerradas el 08/12 (quedan 140 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día; `door_list_v2`, `v3`, `v4` y `order_money` cerradas el 25/12; `public_boot` y `site_waiting` el 28/12); 1 sin uso en el código
 sigue abierta a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)
@@ -141,6 +141,7 @@ pestaña que quedó abierta desde antes del 23/12.
 | `patch_event_settings` | Con sesión | no | lib/data/supabase/catalog.ts |
 | `promoter_board` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `principal_event` | Anónimo + Con sesión | sí | config/supabase.ts, lib/data/supabase/sandbox.ts, functions/recibir-mail |
+| `public_boot` | Anónimo + Con sesión | no | worker/cache.ts |
 | `public_home` | Anónimo + Con sesión | sí | lib/domain/publicHome.ts |
 | `public_promoter_ref` | Anónimo + Con sesión | sí | web/PublicHome.tsx |
 | `push_public_key` | Con sesión | sí | lib/data/supabase/push.ts |
@@ -180,6 +181,7 @@ pestaña que quedó abierta desde antes del 23/12.
 | `set_sold_outside` | Con sesión | sí | lib/data/supabase/catalog.ts |
 | `settle_order_balance` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `site_analytics` | Con sesión | sí | lib/data/supabase/audience.ts |
+| `site_waiting` | Anónimo + Con sesión | sí | la llama `public_boot`: dice sí o no, nunca qué fecha |
 | `split_pass` | Con sesión | sí | lib/data/supabase/sales.ts |
 | `sync_markers` | Con sesión | no | lib/data/supabase/store.ts |
 | `track_page_events` | Anónimo + Con sesión | sí | lib/analytics/track.ts |
