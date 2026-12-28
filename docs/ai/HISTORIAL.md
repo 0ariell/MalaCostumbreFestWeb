@@ -3,6 +3,10 @@
 Resumen de misiones terminadas. Lo vigente está en `ESTADO.md`; los cambios en producción, en `produccion.md`.
 Hasta el 30/11/2026 la delegación pasaba por Orca (las referencias a Runs, tareas y dispatches son de esa época).
 
+## 2026-12-28 · Rendimiento e infraestructura ([decisión 029](../decisiones/029-infraestructura.md))
+- Pedido del dueño: un plan grande de lo que no se ve, ejecutado sin consultar. 19 tareas, incluidas F4.1 y el peso de las páginas. Base y
+  funciones publicadas; la web espera el PR 241. Números y lo que quedó: [plan-infraestructura.md](../plan-infraestructura.md#5-resultado-28122026).
+
 ## 2026-12-25 · Once arreglos de antes de la fiesta ([decisión 027](../decisiones/027-deshacer-ingreso.md))
 - Puerta, registro, compartir y arrepentimientos (PR #239, publicado el 25/12 con OK del dueño).
 

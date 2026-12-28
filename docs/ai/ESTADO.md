@@ -11,10 +11,8 @@ Desde ahora: la rutina de F10 y las tareas de abajo, en este orden. Algo fuera d
 del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla en `CLAUDE.md`).
 
 ### Cómo seguir (en orden)
-- [ ] **F4.1** Sacar "Comprobando acceso…" de las páginas públicas (el Worker decide la espera). Criterio: la web
-  abre sin esa pantalla y las pruebas de la portada siguen en verde. Verificar Cloudflare al hacerla.
-- [ ] **Peso de las páginas:** desde Sentry, Términos pasa su techo de JS (27 > 17 KB) y la medición cuenta 40 KB de CSS
-  en login y Términos. Ajustar los techos de `scripts/medir.mjs` o recortar; `npm run peso` en verde.
+- [ ] **Publicar la web del plan de infraestructura** (hecha, va con el PR 241; incluye F4.1 y el peso de las páginas) y repetir las
+  medidas en la web real ([plan](../plan-infraestructura.md)). Criterio: `/salud` contesta 200 y la portada no espera a la base.
 - [ ] Medir el panel con datos reales (sesión de dueño): `node scripts/medir.mjs --storage <sesión>`.
 
 ### Rutina (F10)
@@ -23,7 +21,7 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Antes de cada fiesta:** ensayo, lista de la noche, congelamiento 72 h. **Después:** qué falló, tareas nuevas acá.
 - **Cada mes:** `npm run eval:guias` (12/12), prueba de restauración del respaldo, índices sin uso, dependencias (con OK).
 - Pruebas de pantalla intermitentes conocidas: `editor-web` "edición directa…" (el 25/12 en la nube, 8 de 8 también en `main`), `dashboard-ui` "movimiento reducido",
-  `rrpp-navegador` "cambiar modo…", `cuenta` "QR ampliado…" (1–2 de 6).
+  `rrpp-navegador` "cambiar modo…", `cuenta` "QR ampliado…" (1–2 de 6), `compra-con-codigo` "cambiar el mail…" (con la máquina cargada).
 
 ## Fechas y congelamiento
 | Fiesta | Fecha de la noche | Estado | Sin publicar desde |
@@ -54,4 +52,4 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Con fecha (decisión 019):** construir la purga de cuentas sin uso antes de 10/2029 y la de compras antes de 10/2036.
 
 ## Próximo paso
-F4.1, cuando el dueño diga.
+OK del dueño para publicar el PR 241 (ventas e infraestructura de la web).

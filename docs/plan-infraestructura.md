@@ -26,35 +26,35 @@ Producción, solo lectura (`pg_stat_statements` desde el 13/10, logs de 24 h) y 
 Prioridad: A = se nota al comprar · B = aguanta y avisa · C = orden.
 
 ### Web
-- [ ] **I1 (A)** Una sola consulta para la portada: `public_boot` reúne portada, catálogo y lo publicado.
-- [ ] **I2 (A)** El Worker recuerda esa respuesta: 10 s tal cual; hasta 30 s la usa y la renueva por detrás; si la base falla, hasta 60 s.
+- [x] **I1 (A)** Una sola consulta para la portada: `public_boot` reúne portada, catálogo y lo publicado.
+- [x] **I2 (A)** El Worker recuerda esa respuesta: 10 s tal cual; hasta 30 s la usa y la renueva por detrás; si la base falla, hasta 60 s.
   Criterio: con visitas seguidas, el primer byte no espera a la base, y nunca se muestra algo de más de 60 s.
-- [ ] **I3 (A)** F4.1: si ninguna fecha está en espera, el Worker entrega `/checkout`, `/premios`, `/beneficio` y `/cornudos` sin
+- [x] **I3 (A)** F4.1: si ninguna fecha está en espera, el Worker entrega `/checkout`, `/premios`, `/beneficio` y `/cornudos` sin
   "Comprobando acceso…". Si alguna lo está, o si no se sabe, sigue el control de siempre en el navegador.
-- [ ] **I4 (A)** El HTML anuncia todos los archivos de código de cada página (`scripts/preload.mjs`): un salto en vez de tres.
-- [ ] **I5 (A)** Links de públicas: validar el código mientras baja la portada, y sin la consulta previa del navegador.
-- [ ] **I6 (B)** `/salud`: dirección para monitores. 200 si la web y la base andan, 503 si no.
-- [ ] **I7 (B)** Registro de fallas del Worker en Cloudflare (`observability`).
+- [x] **I4 (A)** El HTML anuncia todos los archivos de código de cada página (`scripts/preload.mjs`): un salto en vez de tres.
+- [x] **I5 (A)** Links de públicas: validar el código mientras baja la portada, y sin la consulta previa del navegador.
+- [x] **I6 (B)** `/salud`: dirección para monitores. 200 si la web y la base andan, 503 si no.
+- [x] **I7 (B)** Registro de fallas del Worker en Cloudflare (`observability`).
 
 ### Base
-- [ ] **I8 (B)** `recon_ingest` escribe solo los pagos que cambiaron.
-- [ ] **I9 (B)** Índices para lo que corre cada minuto: reservas por vencer y señas por vencer.
-- [ ] **I10 (B)** Alarmas: leer solo lo último del historial, y tres nuevas: funciones del servidor que fallan, la tarea de cada minuto
+- [x] **I8 (B)** `recon_ingest` escribe solo los pagos que cambiaron.
+- [x] **I9 (B)** Índices para lo que corre cada minuto: reservas por vencer y señas por vencer.
+- [x] **I10 (B)** Alarmas: leer solo lo último del historial, y tres nuevas: funciones del servidor que fallan, la tarea de cada minuto
   parada y la base cerca del límite del plan.
-- [ ] **I11 (B)** El catálogo calcula las tandas una vez, no una vez por tipo de entrada.
-- [ ] **I12 (B)** Tope de visitas anotadas por minuto y por fecha: un ataque no puede llenar la base.
-- [ ] **I13 (C)** Mails: el control sin nada en cola pasa de cada 5 a cada 30 minutos. Un mail nuevo sale igual que antes.
+- [x] **I11 (B)** El catálogo calcula las tandas una vez, no una vez por tipo de entrada.
+- [x] **I12 (B)** Tope de visitas anotadas por minuto y por fecha: un ataque no puede llenar la base.
+- [x] **I13 (C)** Mails: el control sin nada en cola pasa de cada 5 a cada 30 minutos. Un mail nuevo sale igual que antes.
 
 ### Servidor (Edge Functions)
-- [ ] **I14 (A)** `crear-pago`: tiempo máximo en cada consulta, un reintento a Mercado Pago (misma clave: no duplica), y ante un corte un
+- [x] **I14 (A)** `crear-pago`: tiempo máximo en cada consulta, un reintento a Mercado Pago (misma clave: no duplica), y ante un corte un
   mensaje claro. Guardar la preferencia no demora la respuesta.
-- [ ] **I15 (B)** `devolver-pago`, `conciliar-mp`, `borrar-cuenta` y `entorno-prueba`: tiempo máximo en las consultas que no lo tenían.
-- [ ] **I16 (B)** `conciliar-auto` baja los pagos de Mercado Pago una vez por corrida, no una vez por fecha.
+- [x] **I15 (B)** `devolver-pago`, `conciliar-mp`, `borrar-cuenta` y `entorno-prueba`: tiempo máximo en las consultas que no lo tenían.
+- [x] **I16 (B)** `conciliar-auto` baja los pagos de Mercado Pago una vez por corrida, no una vez por fecha.
 
 ### Herramientas
 - [ ] **I17 (C)** Versiones menores que cierran los avisos de `npm audit` (sin bibliotecas nuevas).
-- [ ] **I18 (C)** `npm run peso` anda en la nube y sus techos quedan al día.
-- [ ] **I19 (B)** Prueba de carga de la compra en una base local: muchas compras a la vez, sin vender de más ni trabarse.
+- [x] **I18 (C)** `npm run peso` anda en la nube y sus techos quedan al día.
+- [x] **I19 (B)** Prueba de carga de la compra en una base local: muchas compras a la vez, sin vender de más ni trabarse.
 
 ## 3. Lo que se miró y no se toca
 - **Los 2 segundos de la pantalla de entrada** en la primera visita: los pidió el dueño. Son hoy la mayor parte de la espera de alguien nuevo.
@@ -69,5 +69,30 @@ Prioridad: A = se nota al comprar · B = aguanta y avisa · C = orden.
 2. Edge Functions, desde la rama. Vuelta atrás: publicar la versión anterior del repositorio.
 3. Web (Worker y páginas), al unir a `main`. Si `public_boot` falta o falla, el Worker usa la consulta de antes. Vuelta atrás: revertir.
 
-## 5. Resultado
-Se completa al terminar, con las mismas medidas.
+## 5. Resultado (28/12/2026)
+**Publicado el 28/12:** la base (I8 a I13) y las seis Edge Functions (I14 a I16). **Hecho y esperando la unión del PR 241:** la web (I1 a I7).
+
+Web, celular simulado con 4G lenta, mediana de 5 (local, con el Worker de la rama; falta repetirlo en la web real después de unir):
+
+| Página | Antes | Después |
+|---|---|---|
+| Portada: primer byte | 530 ms | 158 ms con visitas seguidas (unos 380 ms la primera) |
+| Portada: contenido principal / lista para usar | 3,68 s / 3,36 s | 3,14 s / 2,73 s |
+| Link de pública (`/?r=`): principal / lista | 4,55 s / 4,07 s | 3,63 s / 3,21 s |
+| Pago (`/checkout`): principal / lista | 2,96 s / 4,74 s | 2,49 s / 2,61 s |
+| Ingreso y Términos | 3,68 s y 0,64 s | sin cambios (3,66 s y 0,62 s) |
+
+Base y servidor, medido en producción:
+
+| Qué | Resultado |
+|---|---|
+| Conciliación (2 fechas, 2 pagos) | una sola escritura y 0 pagos reescritos (antes se reescribían todos, en cada fecha) |
+| Lectura del historial y alarmas nuevas | 46 ms en total, sin problemas detectados |
+| `public_boot` | contesta lo mismo que las consultas de antes; 33 ms en la base |
+| Las seis funciones | arrancan y rechazan un pedido sin sesión; `conciliar-auto` corrió completa (200) |
+
+Prueba de carga local (I19): 40 compradores a la vez, 387 intentos por segundo, 103 ms de promedio, sin fallas ni ventas de más.
+
+**No probado en producción:** una compra y una devolución reales con las funciones nuevas (necesitan una sesión y plata de verdad).
+**Queda abierto (I17):** Astro 7.5.3 cerró el aviso crítico (de 11 avisos a 9: 2 altos y 7 medios, en herramientas de armado y desarrollo). El
+resto pide versiones mayores: después de la fiesta y con OK del dueño.
