@@ -5,6 +5,10 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-28 (mejoras para vender más, [decisión 028](../decisiones/028-vender-mas.md), **con OK del dueño**): Edge Functions
+  `send-auth-email` (v23, manda el código para comprar o ingresar sin contraseña) y `enviar-mails` (v27, mail del día anterior). Se publicaron
+  antes que la migración `20261228120000_mejoras_de_venta` y la web porque andan igual con la base y la web de antes. Riesgo: medio
+  (mails de cuenta y de entradas). Volver atrás: publicar las dos funciones desde el commit `940ac86` de `main`.
 - 2026-12-28 (rendimiento e infraestructura, [plan](../plan-infraestructura.md), [decisión 029](../decisiones/029-infraestructura.md)): migración
   `20261228200000_rendimiento` y Edge Functions `crear-pago`, `devolver-pago`, `conciliar-mp`, `conciliar-auto`, `borrar-cuenta` y
   `entorno-prueba`. La conciliación escribe solo lo que cambió, índices para las reservas por vencer, alarmas nuevas (funciones que fallan,

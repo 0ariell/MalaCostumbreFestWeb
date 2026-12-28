@@ -41,8 +41,8 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## En curso
-- Mejoras para vender más ([decisión 028](../decisiones/028-vender-mas.md)): falta publicar la migración
-  `20261228120000_mejoras_de_venta`, `send-auth-email` y `enviar-mails`, y la web, en ese orden. Criterios: se compra sin contraseña
+- Mejoras para vender más ([decisión 028](../decisiones/028-vender-mas.md)): funciones de mail publicadas el 28/12; falta la
+  migración `20261228120000_mejoras_de_venta` (Supabase pide una confirmación del dueño) y después la web. Criterios: se compra sin contraseña
   de punta a punta, llega el código y el recordatorio sale solo. La compra con código se publica hasta el 10/01.
 
 ## Bloqueos (necesitan al dueño o una web externa)
