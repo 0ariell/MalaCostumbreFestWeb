@@ -1,5 +1,5 @@
 /** Public project identifiers. Environment variables can override these defaults. */
-import { linkFecha, peekBootEventId } from '@/lib/domain/boot';
+import { linkFecha, peekBootEventId, readPrincipalMeta } from '@/lib/domain/boot';
 export const MALACOSTUMBRE_BACKEND = 'https://tdjcdjnonufvieicazxz.supabase.co';
 export const supabaseUrl = (import.meta.env.PUBLIC_SUPABASE_URL || MALACOSTUMBRE_BACKEND).replace(/\/$/, '');
 export const supabaseKey = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_BZloWSGlhXLHfDc0_9tCLQ_D9qyAvB3';
@@ -13,6 +13,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function readPrincipal(): string {
   if (typeof window !== 'undefined') {
     try { const v = localStorage.getItem(PRINCIPAL_KEY); if (v && UUID_RE.test(v)) return v; } catch { /* sin almacenamiento */ }
+    // Primera visita: la que el Worker dejó en la página (sin eso, se pregunta y se recarga una vez).
+    const v = readPrincipalMeta();
+    if (v) return v;
   }
   return import.meta.env.PUBLIC_EVENT_ID || '';
 }

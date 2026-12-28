@@ -18,7 +18,7 @@
 //   JS / CSS  lo que bajó, comprimido con gzip (lo que viaja por la red), sumando todos los archivos de la carga
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const BASE = (arg('base', 'https://malacostumbrefest.com.ar')).replace(/\/$/, '');
@@ -28,14 +28,16 @@ const STORAGE = arg('storage', '');
 const BUDGET = process.argv.includes('--budget');
 
 // Presupuesto de peso (plan de escalado F4.8 y §7), en KB comprimidos con gzip: techos para que no crezca sin querer
-// (lo medido el 05/12 + ~5 %), no las metas del plan. Si un cambio necesita más, se sube acá con el motivo y la fecha.
+// (lo medido + ~5 %), no las metas del plan. Si un cambio necesita más, se sube acá con el motivo y la fecha.
+// 28/12/2026: al día después de Sentry, los adicionales, la compra con código y el código anunciado (la portada ahora cuenta todo su
+// código aunque la base no conteste: 136 KB). La primera visita directa a una página recargaba y contaba los estilos dos veces (40 KB).
 const BUDGETS = {
-  '/': { js: 100, css: 21 },
-  '/login': { js: 116, css: 21 },
-  '/checkout': { js: 132, css: 21 },
-  '/mi-cuenta': { js: 144, css: 25 },
-  '/terminos': { js: 17, css: 21 },
-  '/panel': { js: 128, css: 39 },
+  '/': { js: 143, css: 21 },
+  '/login': { js: 126, css: 21 },
+  '/checkout': { js: 145, css: 21 },
+  '/mi-cuenta': { js: 150, css: 25 },
+  '/terminos': { js: 19, css: 21 },
+  '/panel': { js: 139, css: 39 },
 };
 
 // Página → lo que tiene que estar a la vista para considerarla "lista".
@@ -100,7 +102,9 @@ async function once(browser, path, ready) {
 const s = (ms) => (Number.isFinite(ms) ? `${(ms / 1000).toFixed(2)} s` : '—');
 const kb = (b) => `${Math.round(b / 1024)} KB`;
 
-const browser = await chromium.launch();
+// En la nube de Claude el navegador ya viene instalado en otra carpeta.
+const PREINSTALLED = '/opt/pw-browsers/chromium';
+const browser = await chromium.launch(existsSync(PREINSTALLED) ? { executablePath: PREINSTALLED } : {});
 const rows = [];
 for (const path of PAGES) {
   const ready = ALL[path] ?? 'main';

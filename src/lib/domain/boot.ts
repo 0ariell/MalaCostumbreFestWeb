@@ -52,6 +52,20 @@ export function injectBoot(html: string, boot: Boot): string {
   return at < 0 ? html : html.slice(0, at) + bootTag(boot) + html.slice(at);
 }
 
+const PRINCIPAL_META = 'mc-principal';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** La fecha principal, en las páginas que no son la portada: un celular nuevo arranca en ella sin preguntar ni recargar. */
+export function injectPrincipal(html: string, id: string | null | undefined): string {
+  return id && UUID.test(id) ? html.replace('</head>', () => `<meta name="${PRINCIPAL_META}" content="${id}"></head>`) : html;
+}
+export function readPrincipalMeta(): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const id = document.querySelector<HTMLMetaElement>(`meta[name="${PRINCIPAL_META}"]`)?.content;
+    return id && UUID.test(id) ? id : null;
+  } catch { return null; }
+}
+
 /** ¿Sirve este dato para esta visita? Misma fecha pedida, reciente y sin `?ssr=0`. */
 export function validBoot(raw: unknown, search: string, now: number, pathname = '/'): Boot | null {
   const params = new URLSearchParams(search);

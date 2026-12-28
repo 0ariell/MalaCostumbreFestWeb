@@ -97,7 +97,7 @@ begin
   perform private.enqueue_due_event_reminders();
   perform private.enqueue_buyer_reminders();
   if exists(select 1 from mail_outbox where status in ('pendiente','enviando') and next_try_at<=now())
-     or exists(select 1 from private.mail_state where checked_at is null or checked_at<now()-interval '5 minutes') then
+     or exists(select 1 from private.mail_state where checked_at is null or checked_at<now()-interval '30 minutes') then
     perform private.mail_kick();
   end if;
 end $function$;

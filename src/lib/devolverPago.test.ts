@@ -69,4 +69,22 @@ describe('devolver-pago', () => {
     expect((await refund()).status).toBe(502);
     expect(calls.map((c) => c.fn)).toEqual(['owner_mfa_ok_for', 'reserve_order_refund', 'mp_refund', 'release_order_refund']);
   });
+
+  it('si la base se corta después de devolver la plata, lo dice (no "sin conexión")', async () => {
+    setup();
+    const base = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: RequestInit) => {
+      if (String(u).endsWith('/rpc/mark_order_refunded')) throw new DOMException('tarde', 'TimeoutError');
+      return base(u, init);
+    }));
+    const res = await refund();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toMatch(/La plata se devolvió/);
+  });
+  it('si no se puede comprobar la sesión por un corte, contesta con mensaje y permisos de la web', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('tarde', 'TimeoutError'); }));
+    const res = await refund();
+    expect(res.status).toBe(503);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://malacostumbrefest.com.ar');
+  });
 });

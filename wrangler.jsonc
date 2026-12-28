@@ -6,16 +6,18 @@
   // Antes de publicar: pruebas del código, control de las guías y build. Si algo falla, no se publica y queda la versión
   // anterior (reemplaza a GitHub Actions, decisión 013).
   "build": { "command": "npm test && npm run check:docs && npm run build" },
-  // Un Worker mínimo, solo para la portada y los links de fecha (/fecha/27-11, /e/<nombre>): vista previa de cada fecha
-  // y sus datos en la página. Mientras la web está cerrada, la vista previa del link no dice la fecha.
+  // Un Worker mínimo para la portada, los links de fecha (/fecha/27-11, /e/<nombre>): vista previa de cada fecha
+  // y sus datos en la página; las páginas con control de acceso (F4.1) y /salud. Mientras la web está cerrada, la vista previa del link no dice la fecha.
   // Todo lo demás lo sirve Cloudflare directo, sin pasar por código.
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/", "/index.html", "/fecha/*", "/e/*"]
+    "run_worker_first": ["/", "/index.html", "/fecha/*", "/e/*", "/checkout", "/beneficio", "/premios", "/cornudos", "/salud"]
   },
+  // Registro de fallas del Worker (console.warn y errores) en el panel de Cloudflare.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
   // Datos públicos (los mismos que ya usa la web).
   "vars": {
     "SUPABASE_URL": "https://tdjcdjnonufvieicazxz.supabase.co",

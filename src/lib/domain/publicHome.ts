@@ -17,16 +17,16 @@ export interface PublicHome {
   server_now: string;
 }
 
-export function publicHomeUrl(base: string, date: string | null): string {
-  const query = new URLSearchParams();
+/** La clave pública va en la dirección, no en una cabecera: así el navegador no hace una consulta previa (CORS). */
+export function publicHomeUrl(base: string, key: string, date: string | null): string {
+  const query = new URLSearchParams({ apikey: key });
   if (date?.trim()) query.set('p_fecha', date.trim());
   return `${base}/rest/v1/rpc/public_home?${query}`;
 }
 
-export async function readPublicHome(base: string, key: string, date: string | null): Promise<PublicHome> {
-  const response = await fetch(publicHomeUrl(base, date), {
-    headers: { apikey: key },
-    signal: AbortSignal.timeout(8000),
+export async function readPublicHome(base: string, key: string, date: string | null, timeoutMs = 8000): Promise<PublicHome> {
+  const response = await fetch(publicHomeUrl(base, key, date), {
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error('No se pudo consultar la portada');
   const home: PublicHome = await response.json();

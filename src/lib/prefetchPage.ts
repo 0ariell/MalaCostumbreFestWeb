@@ -25,10 +25,10 @@ export function prefetchPage(href: string): void {
   }).catch(() => { done.delete(href); /* se puede reintentar; la página carga igual al tocar el link */ });
 }
 
-/** Los scripts propios que carga una página de Astro: islas (component-url, renderer-url), módulos y modulepreload. */
+/** Los scripts propios que carga una página de Astro: islas, módulos y la lista completa que deja `scripts/preload.mjs`. */
 export function pageScripts(html: string, origin: string): string[] {
   const out = new Set<string>();
-  const re = /(?:component-url|renderer-url|src|href)="(\/_astro\/[^"]+\.js)"/g;
+  const re = /(?:component-url=|renderer-url=|src=|href=|[[,])"(\/_astro\/[^"]+\.js)"/g;
   for (const m of html.matchAll(re)) out.add(new URL(m[1], origin).href);
   return [...out];
 }

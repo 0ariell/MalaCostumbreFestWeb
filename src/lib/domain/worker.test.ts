@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../../worker/index';
+import { resetCache } from '../../../worker/cache';
 
 // F6.1: el Worker sirve la portada en /fecha/<día> y /e/<nombre>, con la fecha resuelta en la página.
 const HTML = '<html><head><title>Mala Costumbre</title></head><body></body></html>';
@@ -13,14 +14,12 @@ const env = {
 function base(fechaOk: (f: string | null) => boolean) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const u = new URL(url);
-    if (u.pathname.endsWith('/public_home')) {
-      const f = u.searchParams.get('p_fecha');
-      return Response.json({ brand: null, event: fechaOk(f) ? EV : null, events: [EV], server_now: '2026-11-27T12:00:00Z' });
-    }
-    return Response.json([]);
+    if (!u.pathname.endsWith('/public_boot')) throw new Error(`Llamada inesperada: ${url}`);
+    const f = u.searchParams.get('p_fecha');
+    return Response.json({ home: { brand: null, event: fechaOk(f) ? EV : null, events: [EV], server_now: '2026-11-27T12:00:00Z' }, catalog: [], published: null, waiting: false });
   }));
 }
-afterEach(() => { vi.unstubAllGlobals(); asked.length = 0; });
+afterEach(() => { vi.unstubAllGlobals(); asked.length = 0; resetCache(); });
 
 describe('Worker: links de fecha', () => {
   it('/fecha/27-11 sirve la portada en esa dirección, con la fecha del link y sin caché largo', async () => {

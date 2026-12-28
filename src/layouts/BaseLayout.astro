@@ -3,7 +3,7 @@ import '@/styles/global.css';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { pillClass } from '@/components/web/ui';
 import { supabaseKey, supabaseUrl } from '@/config/supabase';
-import { isSiteGateAllowedPath, needsSiteStorage } from '@/lib/domain/siteGate';
+import { GATE_END, GATE_START, isSiteGateAllowedPath, needsSiteStorage } from '@/lib/domain/siteGate';
 import { SITE_SEED } from '@/config/siteIdentity';
 
 interface Props {
@@ -87,6 +87,7 @@ const gate = { base: `${supabaseUrl}/rest/v1`, key: supabaseKey };
         <a href="/" class={pillClass('outline', 'lg', 'mt-3 w-full')}>Volver al inicio</a>
       </div>
     </section>}
+    {gateProtected && <Fragment set:html={GATE_START} />}
     {gateProtected && <main id="site-gate-check" class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-5 py-16">
       <div class="smoke pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
       <div class="relative flex max-w-md flex-col items-center text-center" role="status" aria-live="polite">
@@ -164,6 +165,7 @@ const gate = { base: `${supabaseUrl}/rest/v1`, key: supabaseKey };
         }
       })();
     </script>}
+    {gateProtected && <Fragment set:html={GATE_END} />}
     <script is:inline>
       // Franja fija del modo prueba: que nunca se confunda con la fiesta real.
       (function () {

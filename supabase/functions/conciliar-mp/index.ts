@@ -26,19 +26,18 @@ const cors = (origin: string | null) => ({
 const json = (data: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
 const db = async (path: string) => {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }, signal: AbortSignal.timeout(15000) });
   return r.ok ? await r.json() : null;
 };
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('Origin');
+async function handle(req: Request, origin: string | null): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
   const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
   if (!accessToken) return json({ error: 'Mercado Pago todavía no está conectado.' }, 503, origin);
 
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }) : null;
+  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(10000) }) : null;
   if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const user = await who.json() as { id: string };
   let input: { eventId?: string; days?: number } = {};
@@ -101,4 +100,14 @@ Deno.serve(async (req) => {
     ours: { paid: orders.filter((o) => o.status === 'pagada' && o.pay_method === 'mp').length, total: sum(orders.filter((o) => o.status === 'pagada' && o.pay_method === 'mp').map((o) => o.total)) },
     issues,
   }, 200, origin);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  // Una consulta que tarda demasiado o se corta: se contesta con un mensaje claro (sin esto el navegador ve "sin conexión").
+  try { return await handle(req, origin); }
+  catch (e) {
+    console.error('conciliar-mp: corte', e instanceof Error ? e.name : 'error');
+    return json({ error: 'El sistema tardó demasiado. Probá de nuevo en un rato.' }, 503, origin);
+  }
 });

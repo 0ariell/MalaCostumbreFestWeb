@@ -46,13 +46,20 @@ async function fetchPayments(token: string, begin: string): Promise<unknown[] | 
   return all;
 }
 
-async function reconcile(eventId: string, source: 'auto' | 'manual', days: number) {
-  const since = new Date(Date.now() - days * 864e5).toISOString();
+/** Lo que comparten las fechas de una misma corrida: los pagos de la cuenta se bajan y se guardan una sola vez. */
+interface Run { since: string; payments?: Promise<unknown[] | null>; saved?: boolean }
+const newRun = (days: number): Run => ({ since: new Date(Date.now() - days * 864e5).toISOString() });
+
+async function reconcile(eventId: string, source: 'auto' | 'manual', run: Run) {
+  const { since } = run;
   const token = Deno.env.get('MP_ACCESS_TOKEN');
   if (!token) { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: 0, p_since: since, p_message: failureMessage('sin_token') }); return { ok: false, error: failureMessage('sin_token') }; }
-  const payments = await fetchPayments(token, since);
+  const payments = await (run.payments ??= fetchPayments(token, since));
   if (!payments) { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: 0, p_since: since, p_message: failureMessage('mp') }); return { ok: false, error: failureMessage('mp') }; }
-  try { await rpc('recon_ingest', { p_event: eventId, p_payments: payments.map(mapPayment) }); }
+  try {
+    if (!run.saved) await rpc('recon_ingest', { p_event: eventId, p_payments: payments.map(mapPayment) });
+    run.saved = true;
+  }
   catch { await rpc('recon_finish', { p_event: eventId, p_source: source, p_ok: false, p_fetched: payments.length, p_since: since, p_message: failureMessage('base') }).catch(() => null); return { ok: false, error: failureMessage('base') }; }
   let recovered = 0;
   try {
@@ -89,18 +96,19 @@ Deno.serve(async (req) => {
     if (bearer.length === 64 && await rpc('recon_worker_authorize', { p_token: bearer }) === true) {
       const events = (await rpc('recon_worker_events', {}) ?? []) as string[];
       const results = [];
-      for (const id of events) results.push({ eventId: id, ...await reconcile(id, 'auto', windowDays('auto', null)) });
+      const run = newRun(windowDays('auto', null));
+      for (const id of events) results.push({ eventId: id, ...await reconcile(id, 'auto', run) });
       return json({ results }, 200, origin);
     }
     // A mano: un dueño con su sesión.
-    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${bearer}` } });
+    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${bearer}` }, signal: AbortSignal.timeout(10000) });
     if (!who.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
     const user = await who.json() as { id: string };
     if (!input.eventId || !UUID_RE.test(input.eventId)) return json({ error: 'Pedido inválido.' }, 400, origin);
-    const owner = await fetch(`${SUPABASE_URL}/rest/v1/event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${user.id}&role=eq.owner&active=eq.true`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+    const owner = await fetch(`${SUPABASE_URL}/rest/v1/event_roles?select=role&event_id=eq.${input.eventId}&user_id=eq.${user.id}&role=eq.owner&active=eq.true`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }, signal: AbortSignal.timeout(10000) });
     if (!(await owner.json().catch(() => []) as unknown[]).length) return json({ error: 'Solo un dueño puede conciliar.' }, 403, origin);
     if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, user.id, bearer)) return json({ error: MFA_REQUIRED }, 403, origin);
-    const out = await reconcile(input.eventId, 'manual', windowDays('manual', input.days));
+    const out = await reconcile(input.eventId, 'manual', newRun(windowDays('manual', input.days)));
     return json(out, out.ok ? 200 : 502, origin);
   } catch {
     return json({ error: 'No se pudo conciliar. Probá de nuevo en un rato.' }, 503, origin);

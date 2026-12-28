@@ -39,14 +39,13 @@ async function rest(path: string, init: RequestInit = {}) {
 /** Igual que en el panel: sin espacios de más y sin mayúsculas. */
 const norm = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('Origin');
+async function handle(req: Request, origin: string | null): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
 
   // 1) Quién pide (con su sesión, no con lo que diga el cuerpo)
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }).catch(() => null) : null;
+  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(10000) }).catch(() => null) : null;
   if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const me = await who.json() as { id: string; email?: string };
 
@@ -98,4 +97,14 @@ Deno.serve(async (req) => {
     return json({ error: 'Los datos ya se borraron, pero no pudimos cerrar el acceso. Volvé a tocar "Borrar" en un rato: se puede reintentar sin problema.' }, 502, origin);
   }
   return json({ ok: true, self }, 200, origin);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  // Una consulta que tarda demasiado o se corta: se contesta con un mensaje claro (sin esto el navegador ve "sin conexión").
+  try { return await handle(req, origin); }
+  catch (e) {
+    console.error('borrar-cuenta: corte', e instanceof Error ? e.name : 'error');
+    return json({ error: 'El sistema tardó demasiado. Volvé a intentar en un rato: se puede repetir sin problema.' }, 503, origin);
+  }
 });

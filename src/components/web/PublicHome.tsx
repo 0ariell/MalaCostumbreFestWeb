@@ -34,20 +34,14 @@ export default function PublicHome() {
       selectPublicHomeEvent(id);
       const url = new URL(location.href);
       const slug = url.searchParams.get('r');
-      if (slug && !preview && !sandboxEventId) {
-        try {
-          const query = new URLSearchParams({ p_event: id, p_slug: slug });
-          const result = await fetch(`${supabaseUrl}/rest/v1/rpc/public_promoter_ref?${query}`, {
-            headers: { apikey: supabaseKey }, signal: AbortSignal.timeout(3000),
-          });
-          const canonical: unknown = result.ok ? await result.json() : null;
-          if (typeof canonical === 'string') url.searchParams.set('r', canonical);
-          else url.searchParams.delete('r');
-        } catch { url.searchParams.delete('r'); }
-        history.replaceState(null, '', url.pathname + url.search + url.hash);
-      }
+      // El código de la pública se valida mientras baja la portada; queda en la dirección antes de mostrarla.
       const [{ default: Landing }, { default: AccountLink }] = await Promise.all([
         import('./StoryLanding'), import('./AccountLink'),
+        slug && !preview && !sandboxEventId ? canonicalRef(id, slug).then((canonical) => {
+          if (canonical) url.searchParams.set('r', canonical);
+          else url.searchParams.delete('r');
+          history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }) : undefined,
       ]);
       if (!live) return;
       setAccount(<AccountLink />);
@@ -134,6 +128,16 @@ export default function PublicHome() {
 }
 
 const RELOADED = 'mc-portada-recargada';
+
+/** El código vigente de una pública (cambió de link, mayúsculas); null si no existe o no se pudo validar. */
+async function canonicalRef(id: string, slug: string): Promise<string | null> {
+  try {
+    const query = new URLSearchParams({ p_event: id, p_slug: slug, apikey: supabaseKey });
+    const result = await fetch(`${supabaseUrl}/rest/v1/rpc/public_promoter_ref?${query}`, { signal: AbortSignal.timeout(3000) });
+    const canonical: unknown = result.ok ? await result.json() : null;
+    return typeof canonical === 'string' ? canonical : null;
+  } catch { return null; }
+}
 
 /** Deja listos, para la fecha que vino en la página, el catálogo (store.ts) y lo publicado (webLook.ts). */
 function primeEvent(id: string, boot: Boot) {
