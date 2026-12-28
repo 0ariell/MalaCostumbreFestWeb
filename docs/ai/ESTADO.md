@@ -1,6 +1,6 @@
 # Estado del trabajo
 
-Actualizado: 2026-12-25 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
+Actualizado: 2026-12-28 · lo mantiene el director (Claude). Plantilla fija, máximo 120 líneas.
 Lo terminado va a [HISTORIAL.md](HISTORIAL.md); los cambios en producción, a [produccion.md](produccion.md);
 las decisiones del dueño, a [docs/decisiones/](../decisiones/README.md).
 
@@ -43,8 +43,9 @@ del dueño; si una tarea depende de él, se para y se le dice qué hacer (regla 
 - **Supabase:** conector con lectura y escritura; proyecto `tdjcdjnonufvieicazxz`.
 
 ## En curso
-- 11 arreglos de antes de la fiesta (puerta, registro, compartir, arrepentimientos): PR abierto, falta publicar
-  (migración `20261225230000_antes_de_la_fiesta` y web).
+- Mejoras para vender más ([decisión 028](../decisiones/028-vender-mas.md)): falta publicar la migración
+  `20261228120000_mejoras_de_venta`, `send-auth-email` y `enviar-mails`, y la web, en ese orden. Criterios: se compra sin contraseña
+  de punta a punta, llega el código y el recordatorio sale solo. La compra con código se publica hasta el 10/01.
 
 ## Bloqueos (necesitan al dueño o una web externa)
 - **RRPP:** decisiones de negocio pendientes de la misión 6 (ver HISTORIAL).

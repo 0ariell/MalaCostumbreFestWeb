@@ -9,6 +9,7 @@ pidieron, la persona puede pedir verlos, corregirlos o borrarlos) y la obligaci�
 | Qué | De quién | Para qué |
 |---|---|---|
 | Nombre, mail, DNI, fecha de nacimiento y celular (si lo carga) | Cada cuenta | Entradas a su nombre, verificar edad, control en la puerta, ayudar con una compra |
+| Si aceptó recibir novedades y cuándo | Quien marca la casilla | Avisarle de próximas fechas; se cambia en Mi cuenta → Datos |
 | Compras: quién compró (nombre, DNI, mail), qué, cuánto, cómo pagó, con qué pública | Compradores | Emitir y validar entradas, devolver plata, conciliar con Mercado Pago, comisiones de públicas |
 | Pagos vistos en Mercado Pago: monto, estado, nombre y mail de quien pagó | Compradores | Confirmar que cada pago corresponde a una compra (conciliación) |
 | Ingresos y lecturas de QR (hora, puerta, nombre y DNI del titular) | Asistentes | Control de la noche y resolver reclamos ("yo entré", "me cobraron dos veces") |
@@ -16,7 +17,7 @@ pidieron, la persona puede pedir verlos, corregirlos o borrarlos) y la obligaci�
 | DNI bloqueados por fecha (con motivo) | Personas bloqueadas | Que no entren a esa fecha |
 | Pedidos de arrepentimiento (nombre, DNI, mail) | Quien lo pide | Resolver la devolución que pide la ley |
 | Visitas a la web (número al azar del navegador, páginas, botones; la cuenta si entró) | Visitantes | Mejorar la web. Sin IP, sin Google, sin lo que se escribe en formularios |
-| Mails enviados (a quién, qué tipo, si llegó) y mails recibidos en la casilla | Compradores y quien escribe | Mandar el QR y avisos de la compra; responder consultas |
+| Mails enviados (a quién, qué tipo, si llegó) y mails recibidos en la casilla | Compradores y quien escribe | Mandar el QR, el código para entrar o comprar, el recordatorio de la noche y avisos de la compra; responder consultas |
 | Historial de cambios (quién cambió qué y cuándo) | Equipo | Saber qué pasó con una venta, un precio o un permiso |
 | Avisos de error de la web (Sentry) | Nadie identificable | Enterarnos de fallas. Antes de mandarlos se tachan mails, DNI, teléfonos y claves |
 

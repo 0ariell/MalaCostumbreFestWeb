@@ -19,6 +19,7 @@ import { ReadinessSummary, readinessOf } from './Estado';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { PendingTransfers } from './Transferencias';
 import { RankingCard, useBoard } from './Ranking';
+import { ShareKit } from './publicas/ShareKit';
 import { GoalRewards } from './GoalRewards';
 import { useQuery } from '@/lib/data/query';
 import { ownerDashboard } from '@/lib/data/supabase/dashboard';
@@ -298,7 +299,8 @@ function ShareCard() {
   }
 
   return (
-    <Card className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
       <div className="size-24 shrink-0 self-center rounded-[var(--radius-ctl)] bg-white p-1.5 sm:self-auto [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} aria-label="QR de tu link" role="img" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">Tu link para vender</p>
@@ -310,6 +312,8 @@ function ShareCard() {
         <Button variant="primary" onClick={share}><Icon name="share" size={18} />{canShare ? 'Compartir' : 'Copiar link'}</Button>
         {canShare ? <Button onClick={copy}><Icon name="copy" size={18} />Copiar</Button> : <LinkButton href={`/?fecha=${activeEventId}&r=${encodeURIComponent(promoter.slug)}`} target="_blank">Ver como cliente</LinkButton>}
       </div>
+      </div>
+      <ShareKit story={{ name: db!.event.name, date: db!.event.date, venue: db!.event.venue, url, code: promoter.code, cover: asDB(db!).settings.cover }} day={longDate(db!.event.date).toLowerCase()} />
     </Card>
   );
 }

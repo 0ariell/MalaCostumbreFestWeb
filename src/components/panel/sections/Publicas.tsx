@@ -8,6 +8,7 @@ import { Badge, EmptyState, ListBox, SectionLabel, Stat, StatGrid } from '@/comp
 import { ErrorState, Skeleton, SkeletonGroup } from '@/components/ui/DataState';
 import { PageHeader } from './shared';
 import { GoalTrack, goalCount, goalLine, milestonesFor, useBoard, useGoals } from './Ranking';
+import { Movimiento } from './publicas/Movimiento';
 import { GoalsSettings, PayModal, SalesPermissions } from './publicas/Partes';
 
 /**
@@ -59,6 +60,8 @@ export default function Publicas() {
             <Stat label="Entradas vendidas por públicas" value={sum('entries')} sub={`${board.rows.length} ${board.rows.length === 1 ? 'pública' : 'públicas'} · ${sum('checkedIn')} ya ingresaron`} />
             <Stat label="Falta pagarles" value={money(owedTotal)} sub={`Ya se pagó ${money(sum('paid'))}`} tone={owedTotal > 0 ? 'warn' : undefined} />
           </StatGrid>
+
+          <Movimiento />
 
           <SalesPermissions db={db} board={board} />
 

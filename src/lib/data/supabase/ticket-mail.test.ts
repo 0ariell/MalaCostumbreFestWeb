@@ -234,5 +234,16 @@ describe('correo de entradas', () => {
     expect(email.html).toContain('Sillón');
     expect(email.html).toContain('Pagar el saldo');
   });
+  it('el recordatorio dice mañana u hoy según la noche, y no muestra datos sin confirmar', () => {
+    const pass = { holder: 'Ana', type: 'General', vip: false, people: 1, until: null, credit: 0, token };
+    const event = { ...message.event, name: 'Freak Party', starts_at: '2027-01-17T01:00:00Z', address: 'Dirección a confirmar', doors_open: 'Horario a confirmar' };
+    const at = (now: string) => buildTicketEmail({ ...message, kind: 'vispera', passes: [pass], event }, config.siteUrl, new Date(now));
+    expect(at('2027-01-15T15:00:00Z').subject).toBe('Mañana es Freak Party: tus QR');
+    expect(at('2027-01-16T18:00:00Z').subject).toBe('Hoy es Freak Party: tus QR');
+    const mail = at('2027-01-15T15:00:00Z');
+    expect(mail.text).toContain('Empieza a las 22:00');
+    expect(mail.text).toContain('sábado, 16 de enero');
+    expect(mail.text + mail.html).not.toMatch(/a confirmar/i);
+    expect(buildTicketEmail({ ...message, kind: 'compra', passes: [pass], event }, config.siteUrl).text).toContain('Dirección a confirmar');
+  });
 });
-

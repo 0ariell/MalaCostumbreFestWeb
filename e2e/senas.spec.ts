@@ -40,7 +40,7 @@ test('el comprador paga la seña validada y conserva el token al ingresar', asyn
   await page.goto(`/checkout?reserva=${token}`);
   await expect(page.getByText('Seña a pagar ahora').first()).toBeVisible();
   await expect(page.getByText(/El QR se habilita al confirmar la seña/).first()).toBeVisible();
-  const next=await page.getByRole('link',{name:'Ingresar',exact:true}).getAttribute('href');
+  const next=await page.getByRole('link',{name:'Ingresá',exact:true}).getAttribute('href');
   expect(new URL(next!,'https://test.local').searchParams.get('next')).toBe(`/checkout?reserva=${token}`);
   await login(context,'cliente');
   await page.reload();

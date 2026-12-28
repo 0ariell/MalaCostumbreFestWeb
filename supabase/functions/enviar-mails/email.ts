@@ -1,7 +1,7 @@
 import { escapeHtml as escape, mailButton, mailFrame, mailPaper, mailParagraph, mailOrigin, MAIL_FONT, gmailKeep } from '../_shared/mail-design.ts';
 export interface TicketMail {
   id: string;
-  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | NoticeKind;
+  kind: 'compra' | 'recibida' | 'reenvio' | 'prueba' | 'recordatorio' | 'equipo' | 'vispera' | NoticeKind;
   to: string;
   name: string | null;
   passes: { holder: string; type: string; vip: boolean; extra?: ExtraKind | null; /** Base anterior a la decisión 023. */ bus?: boolean; kind?: string; detail?: string; people: number; until: string | null; credit: number; token: string }[];
@@ -113,13 +113,20 @@ export function ticketLink(siteUrl: string, token: string) {
   return `${site.origin}/qr#${token}`;
 }
 
-export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
+const AR_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+/** Día de la noche: antes de las 8 de la mañana es la noche anterior. */
+const nightOf = (iso: string) => new Date(new Date(iso).getTime() - 8 * 3600e3);
+
+export function buildTicketEmail(mail: TicketMail, siteUrl: string, now = new Date()) {
   if (NOTICE_KINDS.includes(mail.kind)) return buildNoticeEmail(mail, siteUrl);
   const test = mail.kind === 'prueba';
   const reminder = mail.kind === 'recordatorio';
   const team = mail.kind === 'equipo';
   if (!test && !reminder && !team && !mail.passes.length) throw new Error('El correo no tiene entradas.');
 
+  // Recordatorio a compradores: sale desde el mediodía anterior, pero uno demorado puede salir el mismo día.
+  const eve = mail.kind === 'vispera';
+  const today = AR_DAY.format(now) === AR_DAY.format(nightOf(mail.event.starts_at));
   const hasAccount = !!mail.invite?.has_account;
   const role = roleName(mail.invite?.role);
   // Invitado: alguien de afuera (dueño del lugar, socio, sponsor) que solo mira datos de UNA fecha. No es "el equipo"
@@ -145,6 +152,7 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
     recibida: onlyExtras ? { subject: 'Te pasaron algo para Mala Costumbre', title: 'Ya es tuyo.', intro: `Está a tu nombre. Mostrá el QR ${uses}: no es una entrada a la fiesta.` } : { subject: 'Recibiste entradas para Mala Costumbre', title: 'Tenés tu lugar.', intro: 'Te pasaron entradas para Mala Costumbre. Estos QR están a tu nombre.' },
     reenvio: { subject: 'Tu QR de Mala Costumbre, de nuevo', title: 'Acá está tu QR.', intro: `Guardalo en tu celular para tenerlo a mano ${onlyExtras ? uses : 'en la puerta'}.` },
     prueba: { subject: 'Prueba de correo de Mala Costumbre', title: 'Correo conectado.', intro: 'El envío funciona. Este mail de prueba no es una entrada y no incluye un QR de acceso.' },
+    vispera: { subject: `${today ? 'Hoy' : 'Mañana'} es ${mail.event.name}: tus QR`, title: today ? 'Es esta noche.' : 'Mañana es la noche.', intro: onlyExtras ? `Acá tenés de nuevo tu QR: mostralo ${uses}. No es una entrada a la fiesta.` : 'Acá tenés de nuevo tus QR, con la dirección y el horario. Guardalos en el celular antes de salir: en la puerta puede haber poca señal.' },
     recordatorio: { subject: `Recordatorio: ${mail.reminder?.title ?? mail.event.name}`, title: mail.reminder?.title ?? 'Recordatorio del evento', intro: 'Este aviso fue programado desde el centro de operación.' },
     equipo: guest ? {
       subject: `Te invitaron a ver los datos de ${mail.event.name}`,
@@ -160,11 +168,15 @@ export function buildTicketEmail(mail: TicketMail, siteUrl: string) {
   };
   const { subject, title, intro } = variants[mail.kind as keyof typeof variants];
   // "La noche": antes de las 8 de la mañana es la noche anterior (como en la web: la fiesta del vie 27 que arranca el sáb 01:15).
-  const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(new Date(mail.event.starts_at).getTime() - 8 * 3600e3));
+  const date = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(nightOf(mail.event.starts_at));
+  // En el recordatorio, un dato sin cargar ("a confirmar") se saca en vez de mostrarse; el horario de inicio va siempre.
+  const known = (v: string) => (eve && /confirmar/i.test(v) ? '' : v);
+  const address = known(mail.event.address), doors = known(mail.event.doors_open);
+  const starts = eve ? `Empieza a las ${new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(mail.event.starts_at))}` : '';
   const instruction = onlyExtras ? `Mostrá el QR y tu DNI físico ${uses}. Para entrar a la fiesta necesitás tu entrada aparte. No necesitás registrarte ni tener una cuenta.` : 'Mostrá el QR y tu DNI físico en la puerta. No necesitás registrarte ni tener una cuenta. Guardá el QR en tu celular antes de salir.';
   const notes = 'El QR es personal: no lo compartas. Si transferís la entrada, este QR deja de servir. Si repartís lugares, el grupo original queda con menos lugares.';
-  const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${mail.event.address}${mail.event.doors_open ? `\nPuertas: ${mail.event.doors_open} (hora argentina).` : ''}`;
-  const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;">${gmailKeep(`<p style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:18px;line-height:26px;font-weight:700;color:#f1edfa;">${escape(mail.event.name)}</p><p style="margin:0;font-family:${MAIL_FONT};font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${mail.event.address ? `<br>${escape(mail.event.address)}` : ''}${mail.event.doors_open ? `<br>Puertas: ${escape(mail.event.doors_open)} (hora argentina)` : ''}</p>`)}</td></tr>`;
+  const eventText = `${mail.event.name}\n${date} · ${mail.event.venue}\n${address}${starts ? `\n${starts}.` : ''}${doors ? `\nPuertas: ${doors} (hora argentina).` : ''}`;
+  const event = `<tr><td class="mail-pad" style="padding:0 32px 24px;font-family:${MAIL_FONT};color:#f1edfa;">${gmailKeep(`<p style="margin:0 0 6px;font-family:${MAIL_FONT};font-size:18px;line-height:26px;font-weight:700;color:#f1edfa;">${escape(mail.event.name)}</p><p style="margin:0;font-family:${MAIL_FONT};font-size:15px;line-height:24px;color:#b7aec7;">${escape(date)} · ${escape(mail.event.venue)}${address ? `<br>${escape(address)}` : ''}${starts ? `<br>${escape(starts)}` : ''}${doors ? `<br>Puertas: ${escape(doors)} (hora argentina)` : ''}</p>`)}</td></tr>`;
 
   const rows = (test || reminder || team ? [] : mail.passes).map((p, i) => {
     const link = ticketLink(siteUrl, p.token);

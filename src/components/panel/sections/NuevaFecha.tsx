@@ -3,6 +3,7 @@ import { activeEventId, chooseEvent } from '@/config/supabase';
 import { useRefs } from '@/lib/data/refs';
 import type { EventInfo } from '@/lib/domain/types';
 import { argentinaToIso, dayOf, events, isPast, shortDate, type CopyOptions, type MyEvent } from '@/lib/data/supabase/events';
+import { time as hourOf } from '@/lib/domain/money';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Choice, Field, ToggleRow } from '@/components/ui/primitives';
 import { SectionSkeleton } from './shared';
@@ -56,7 +57,10 @@ function NuevaFechaBody({ event }: { event: Partial<EventInfo> }) {
     const own = r.value.filter((e) => e.roles.includes('owner'));
     setMine(own);
     const src = desde ? own.find((e) => e.id === desde) : null;
-    if (src) setForm((f) => ({ ...f, name: src.name || f.name, venue: src.venue || f.venue, capacity: src.capacity || f.capacity }));
+    if (!src) return;
+    // Todo sale de la fecha que se copia, no de la que está abierta: dirección, puertas y horario incluidos.
+    setForm((f) => ({ ...f, name: src.name || f.name, venue: src.venue || f.venue, capacity: src.capacity || f.capacity, address: '', doorsOpen: '', hour: hourOf(src.date) }));
+    void events.placeOf(src.id).then((p) => { if (p.ok) setForm((f) => ({ ...f, address: f.address || p.value.address, doorsOpen: f.doorsOpen || p.value.doorsOpen, minAge: p.value.minAge || f.minAge })); });
   }); }, []);
   useEffect(() => { void venues.list().then((r) => { if (r.ok) setSaved(r.value); }); }, []);
   function pickVenue(id: string) {

@@ -81,6 +81,7 @@ class AuthError extends Error { constructor(message: string, readonly status: nu
  * Los mensajes de Supabase llegan en inglés y en lenguaje técnico.
  * Acá se traducen a qué pasó y qué hacer (docs/historico/11-investigacion-ux.md §3).
  */
+const JUST_SENT = 'Ya te mandamos un mail recién. Esperá un minuto antes de pedir otro.';
 export function humanAuthError(status: number, raw: string, code = ''): string {
   const m = `${code} ${raw}`.toLowerCase();
   if (m.includes('invalid login credentials') || code === 'invalid_credentials') return 'El mail o la contraseña no coinciden. Revisalos o recuperá tu contraseña.';
@@ -88,6 +89,7 @@ export function humanAuthError(status: number, raw: string, code = ''): string {
   if (m.includes('already registered') || m.includes('already been registered') || code === 'user_already_exists') return 'Ya hay una cuenta con ese mail. Ingresá o recuperá tu contraseña.';
   if (m.includes('weak') || m.includes('pwned') || code === 'weak_password') return 'Esa contraseña es muy común o ya apareció en filtraciones. Elegí otra (una frase corta funciona bien).';
   if (m.includes('should be different') || code === 'same_password') return 'La contraseña nueva tiene que ser distinta de la anterior.';
+  if (code === 'over_email_send_rate_limit' && /security purposes|seconds/.test(m)) return JUST_SENT;
   if (m.includes('expired') || (m.includes('invalid') && m.includes('token')) || code === 'otp_expired') return 'El link venció o ya se usó. Pedí uno nuevo.';
   if ((m.includes('signup') && m.includes('not allowed')) || code === 'signup_disabled') return 'El registro está cerrado por ahora.';
   if (m.includes('invalid format') || code === 'email_address_invalid') return 'Ese mail no parece válido. Revisalo.';
@@ -122,6 +124,30 @@ function saveSession(data: any, expectedEpoch: number) {
   if (!Number.isFinite(expiry) || expiry <= 0) return false;
   persist({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Math.floor(Date.now()/1000)+expiry,user:data.user});
   return true;
+}
+/**
+ * Cuenta que ya estaba registrada y se confirma recién ahora, con el código. Alguien pudo registrarla antes con el mail de otra
+ * persona y una contraseña suya: al confirmarla el dueño del mail, esa contraseña empezaría a servir. Se reemplaza por una al azar
+ * (quien la quiera elige otra con "Olvidé mi contraseña"). No se tocan las ya confirmadas ni la que se acaba de crear con el código.
+ */
+function staleUnconfirmed(u: { created_at?: string; email_confirmed_at?: string; last_sign_in_at?: string; user_metadata?: { via?: string } } | undefined, since: number | null) {
+  const created = Date.parse(u?.created_at ?? ''), confirmed = Date.parse(u?.email_confirmed_at ?? ''), now = Date.parse(u?.last_sign_in_at ?? '');
+  // `since`: un intento anterior quedó sin respuesta y pudo confirmarla él (10 min de margen por si el reloj del celular está mal).
+  const justNow = Math.abs(now - confirmed) < 60e3 || (since !== null && confirmed > since - 10 * 60e3);
+  return justNow && (u?.user_metadata?.via !== 'codigo' || confirmed - created > 15 * 60e3);
+}
+/** Intento de confirmar un mail que no terminó: si se corta la señal, el próximo sabe que esa cuenta pudo confirmarse a medias. */
+const TRY_KEY = 'mc-codigo-intento';
+const lastTry = (mail: string): number | null => {
+  try { const v = JSON.parse(localStorage.getItem(TRY_KEY) ?? 'null') as { mail?: string; at?: number } | null; return v?.mail === mail && typeof v.at === 'number' ? v.at : null; } catch { return null; }
+};
+const saveTry = (mail: string | null) => { try { if (mail) localStorage.setItem(TRY_KEY,JSON.stringify({mail,at:Date.now()})); else localStorage.removeItem(TRY_KEY); } catch { /* sin almacenamiento */ } };
+async function dropOldPassword(token: string) {
+  const random = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2,'0')).join('');
+  // Un corte de señal acá no puede dejar sirviendo la contraseña vieja: se prueba dos veces y, si no, no se entra.
+  const change = () => request('user',{password:`Mc1!${random}`},token,'PUT');
+  // Si el primer cambio entró y solo se perdió la respuesta, el segundo dice que la clave es la misma: ya está.
+  await change().catch(() => change().catch((e) => { if (!(e instanceof AuthError && e.code === 'same_password')) throw e; }));
 }
 async function loadRoles(expectedEpoch: number) {
   const token = session?.access_token;
@@ -225,16 +251,75 @@ export const auth = {
     catch { if (attempt === epoch) { verifiedRoles = EMPTY_ROLES; setStatus('No se pudieron verificar tus permisos.'); } }
     if (attempt !== epoch) throw new Error('La solicitud de acceso fue reemplazada.');
   },
-  async register(input: {name:string;dni:string;email:string;password:string;birthDate:string;phone?:string;captchaToken?:string}) {
+  async register(input: {name:string;dni:string;email:string;password:string;birthDate:string;phone?:string;news?:boolean;captchaToken?:string}) {
     const attempt = ++epoch;
     const data = await request(`signup?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{
-      email:input.email.trim(),password:input.password,data:{name:input.name.trim(),dni:input.dni.trim(),birth_date:input.birthDate,phone:input.phone},
+      email:input.email.trim(),password:input.password,data:{name:input.name.trim(),dni:input.dni.trim(),birth_date:input.birthDate,phone:input.phone,...(input.news ? {marketing_opt_in:true} : {})},
       ...captcha(input.captchaToken),
     });
     const signedIn = saveSession(data,attempt);
     if (signedIn) { try { await loadRoles(attempt); } catch { if (attempt === epoch) verifiedRoles = EMPTY_ROLES; } }
     if (attempt === epoch) setStatus();
     return signedIn;
+  },
+  /**
+   * Compra e ingreso sin contraseña (decisión 028): manda un código por mail. Con `person`, si no hay cuenta se crea con esos
+   * datos; sin `person` (pantalla de ingreso) solo entra quien ya tiene una. Si la cuenta existe, sus datos no se tocan.
+   * `codigo=1` le avisa al mail que mande solo el código, sin link. Devuelve false si hace menos de un minuto ya salió uno: sirve ese.
+   */
+  async sendCode(email: string, opts: { person?: {name:string;dni:string;birthDate:string;news?:boolean}; captchaToken?: string } = {}): Promise<boolean> {
+    const p = opts.person;
+    const sent = request(`otp?redirect_to=${encodeURIComponent(redirectOrigin()+'/login?codigo=1')}`,{
+      email:email.trim(),create_user:!!p,
+      ...(p ? {data:{name:p.name.trim(),dni:p.dni.trim(),birth_date:p.birthDate,via:'codigo',...(p.news ? {marketing_opt_in:true} : {})}} : {}),
+      ...captcha(opts.captchaToken),
+    });
+    // Igual que "Olvidé mi contraseña": no se cuenta si ese mail tiene cuenta o no.
+    try { await sent; }
+    catch (e) {
+      if (e instanceof AuthError && e.message === JUST_SENT) return false;
+      if (p || !(e instanceof AuthError && e.code === 'otp_disabled')) throw e;
+    }
+    return true;
+  },
+  /** Cambia el código por la sesión. Si algo falla no se crea ninguna sesión a medias. */
+  async verifyCode(email: string,code: string) {
+    const attempt = ++epoch;
+    const mail = email.trim().toLowerCase(), since = lastTry(mail);
+    if (since === null) saveTry(mail);
+    let data: any;
+    try { data = await request('verify',{type:'email',email:email.trim(),token:code}); }
+    catch (e) {
+      if (e instanceof AuthError && (e.code === 'otp_expired' || e.status === 403)) {
+        if (since === null) saveTry(null);
+        throw new Error('Ese código no es correcto o ya venció. Revisalo o pedí uno nuevo.');
+      }
+      throw e;
+    }
+    if (data.access_token && staleUnconfirmed(data.user,since)) await dropOldPassword(data.access_token);
+    saveTry(null);
+    if (!saveSession(data,attempt)) throw new Error('No se pudo ingresar con ese código. Pedí uno nuevo.');
+    try { await loadRoles(attempt); if (attempt === epoch) setStatus(); }
+    catch { if (attempt === epoch) { verifiedRoles = EMPTY_ROLES; setStatus('No se pudieron verificar tus permisos.'); } }
+  },
+  /** Acepta (o deja de aceptar) novedades de próximas fechas en la propia cuenta. La fecha la anota la base. */
+  async setNews(on: boolean): Promise<boolean> {
+    const token = await auth.accessToken(); const id = session?.user.id;
+    if (!token || !id) return false;
+    try {
+      const r = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${id}`,{method:'PATCH',headers:{apikey:supabaseKey,Authorization:`Bearer ${token}`,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({marketing_opt_in:on}),keepalive:true,signal:AbortSignal.timeout(10000)});
+      return r.ok;
+    } catch { return false; }
+  },
+  /** ¿Esta cuenta ya acepta novedades? null: no se pudo saber. */
+  async news(): Promise<boolean | null> {
+    const token = await auth.accessToken(); const id = session?.user.id;
+    if (!token || !id) return null;
+    try {
+      const r = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${id}&select=marketing_opt_in`,{headers:{apikey:supabaseKey,Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(10000)});
+      const rows = r.ok ? await r.json() as {marketing_opt_in?:boolean}[] : [];
+      return rows[0] ? rows[0].marketing_opt_in === true : null;
+    } catch { return null; }
   },
   /** Reenvía el mail de confirmación de la cuenta. */
   async resendConfirmation(email: string) { await request(`resend?redirect_to=${encodeURIComponent(redirectOrigin()+'/login')}`,{type:'signup',email:email.trim()}); },

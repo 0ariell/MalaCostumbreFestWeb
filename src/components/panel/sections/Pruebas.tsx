@@ -10,7 +10,7 @@ import { benefitLink } from '@/lib/data/supabase/benefits';
 import { QrDeck } from './PruebasQR';
 import { useLiveRefresh } from '@/lib/realtime/changes';
 
-const MAIL_KIND: Record<string, string> = { compra: 'Compra', recibida: 'Entrada recibida', reenvio: 'Reenvío', prueba: 'Mail de prueba' };
+const MAIL_KIND: Record<string, string> = { compra: 'Compra', recibida: 'Entrada recibida', reenvio: 'Reenvío', prueba: 'Mail de prueba', vispera: 'Recordatorio' };
 const METHOD: Record<string, string> = { mp: 'Mercado Pago', transferencia: 'Transferencia', beneficio: 'Beneficio' };
 const GIFT_KIND: Record<string, string> = { entrada: 'Entrada', saldo: 'Saldo', producto: 'Producto', descuento: 'Descuento' };
 const roleLabel = (r: string) => SANDBOX_ROLES.find((x) => x.id === r)?.label ?? r;

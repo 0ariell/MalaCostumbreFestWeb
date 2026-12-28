@@ -1,5 +1,5 @@
 import { Webhook } from 'standardwebhooks';
-import { buildAuthEmail } from './email.ts';
+import { buildAuthEmail, wantsCodeOnly } from './email.ts';
 import { hookSecrets } from './hook.ts';
 
 type HookPayload = {
@@ -51,7 +51,9 @@ function emailJobs(data: HookPayload, projectUrl: string, siteUrl: string, help:
   const action = data.email_data.email_action_type;
   const base = { name: data.user.user_metadata?.name, help, redirectTo: data.email_data.redirect_to, allowedRedirectOrigins: defaultRedirectOrigins };
   if (action !== 'email_change') {
-    const content = buildAuthEmail(action, data.email_data.token_hash || '', projectUrl, siteUrl, base);
+    const code = ['signup', 'magiclink'].includes(action) ? data.email_data.token : undefined;
+    const codeOnly = wantsCodeOnly(action, data.email_data.redirect_to);
+    const content = buildAuthEmail(action, data.email_data.token_hash || '', projectUrl, siteUrl, { ...base, code, codeOnly });
     return [{ to: data.user.email, content }];
   }
 
