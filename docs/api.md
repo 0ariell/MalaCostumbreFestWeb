@@ -8,7 +8,7 @@ código (`src/`, `worker/`, `supabase/functions/`, sin pruebas). Son las funcion
 **Regla:** una función nueva que se llame desde afuera se agrega acá. Una que nadie usa se cierra en dos pasos:
 se mira 7 días en `pg_stat_statements` que nadie la llame y después `revoke execute ... from anon, authenticated`.
 
-Resumen: 157 funciones; 17 cerradas el 08/12 (quedan 140 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día; `door_list_v2`, `v3`, `v4` y `order_money` cerradas el 25/12; `public_boot` y `site_waiting` el 28/12); 1 sin uso en el código
+Resumen: 159 funciones; 17 cerradas el 08/12 (quedan 142 que se pueden llamar desde afuera; `principal_event` sumada el 09/12; `door_list_v3`, `door_qr_config` y `owner_set_qr_mode` el 10/12; `door_list_v4` el 22/12; `door_list_v5` y `create_extra_with_batch` el 23/12; `create_bus_with_batch` se borró ese día; `door_list_v2`, `v3`, `v4` y `order_money` cerradas el 25/12; `public_boot` y `site_waiting` sumadas el 28/12); 1 sin uso en el código
 sigue abierta a propósito (ver abajo).
 
 ## Cerradas el 08/12 (F2.5 parte 2)

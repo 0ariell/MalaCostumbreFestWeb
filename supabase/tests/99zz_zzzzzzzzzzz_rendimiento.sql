@@ -76,13 +76,27 @@ select private.health_check();
 select pg_temp.check((select count(*) from push_outbox where event_id = :'ev' and title like '%funciones del servidor%') = 1, 'se avisa una sola vez');
 select pg_temp.check(not has_function_privilege('anon', 'private.infra_problems()', 'execute') and not has_function_privilege('authenticated', 'private.infra_problems()', 'execute'), 'nadie de afuera la consulta');
 
+-- La tarea de cada minuto: parada hace 20 minutos avisa; corriendo, no. Y una falla reciente se cuenta leyendo solo lo último.
+create schema if not exists cron;
+create table cron.job (jobid bigint, jobname text);
+create table cron.job_run_details (jobid bigint, runid bigint, status text, start_time timestamptz);
+insert into cron.job values (1, 'tick');
+insert into cron.job_run_details values (1, 1, 'succeeded', now() - interval '20 minutes');
+select pg_temp.check((select count(*) from private.infra_problems() where key = 'tick_parado') = 1, 'avisa si la tarea está parada');
+insert into cron.job_run_details values (1, 2, 'failed', now() - interval '1 minute');
+select pg_temp.check(not exists (select 1 from private.infra_problems() where key = 'tick_parado'), 'corriendo no avisa');
+select pg_temp.check(private.failed_jobs_last_hour() >= 1, 'cuenta la falla reciente');
+
 -- 7. Mails: control sin nada en cola cada 30 minutos.
-select pg_temp.check(pg_get_functiondef('private.mail_tick()'::regprocedure) like '%30 minutes%', 'control de mails cada 30 minutos');
+select pg_temp.check(pg_get_functiondef('private.mail_tick()'::regprocedure) like '%checked_at<now()-interval ''30 minutes''%', 'control de mails cada 30 minutos');
 -- 8. Los índices sirven para las consultas de cada minuto.
 set local enable_seqscan = off;
 do $$ declare v text := ''; r text; begin
   for r in execute $q$explain select id from orders where status='pendiente' and reserved_until<now()$q$ loop v := v || r; end loop;
   if v not like '%orders_por_vencer%' then raise exception 'FALLÓ: las reservas por vencer no usan su índice: %', v; end if;
+  v := '';
+  for r in execute $q$explain select id from orders where status='pagada' and contract_total>total+balance_paid and balance_due_at<now()$q$ loop v := v || r; end loop;
+  if v not like '%orders_senas_por_vencer%' then raise exception 'FALLÓ: las señas por vencer no usan su índice: %', v; end if;
 end $$;
 rollback;
 \echo 'OK: rendimiento'

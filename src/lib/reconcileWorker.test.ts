@@ -6,7 +6,7 @@ const payment = { id: '188911920243', external_reference: order, status: 'approv
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
-async function run(failConfirmation = false, events = [event]) {
+async function run(failConfirmation = false, events = [event], mpDown = false) {
   let handler: (r: Request) => Promise<Response>;
   const calls: { name: string; body: any }[] = [];
   const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
@@ -15,6 +15,7 @@ async function run(failConfirmation = false, events = [event]) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ name, body });
     const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
+    if (u.hostname === 'api.mercadopago.com' && mpDown) return json({}, 503);
     if (u.hostname === 'api.mercadopago.com') return json({ results: [payment], paging: { total: 1 } });
     if (name === 'recon_worker_authorize') return json(true);
     if (name === 'recon_worker_events') return json(events);
@@ -49,6 +50,11 @@ describe('conciliación automática completa', () => {
     const { calls, body } = await run(true);
     expect(body.results[0].ok).toBe(false);
     expect(calls.find(c => c.name === 'recon_finish')?.body).toMatchObject({ p_ok: false });
+  });
+  it('si Mercado Pago no contesta, cada fecha queda anotada como fallida sin pedirle de nuevo', async () => {
+    const { calls } = await run(false, [event, 'e0000000-0000-4000-8000-000000000002'], true);
+    expect(calls.filter(c => c.name === 'search')).toHaveLength(1);
+    expect(calls.filter(c => c.name === 'recon_finish').map(c => c.body.p_ok)).toEqual([false, false]);
   });
   it('con varias fechas baja y guarda los pagos una sola vez, y concilia cada una', async () => {
     const other = 'e0000000-0000-4000-8000-000000000002';

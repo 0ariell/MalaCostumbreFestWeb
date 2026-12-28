@@ -99,7 +99,7 @@ describe('worker de la portada', () => {
   });
   it('si la consulta única falla o todavía no existe, usa la de antes (la web pide el catálogo sola)', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (!url.includes('/rpc/public_home')) throw new Error('lento');
+      if (!url.includes('/rpc/public_home')) return new Response('{}', { status: 404 });
       return Response.json({ brand: null, event: { ...LIST[0], status: 'en_venta', ends_at: '2099-11-28T10:00:00Z' }, events: [], server_now: SERVER_NOW });
     }));
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();

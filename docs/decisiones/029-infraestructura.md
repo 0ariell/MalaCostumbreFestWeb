@@ -6,4 +6,4 @@
   las páginas y la actualización de herramientas, que estaban frenadas.
 - **No incluye:** cambiar reglas de negocio, sumar bibliotecas, contratar planes pagos ni publicar la compra con código (decisión 028),
   que tiene su propia pregunta.
-- **Cómo se revierte:** cada tarea del plan dice cómo volver atrás.
+- **Cómo se revierte:** el plan (parte 4) y el registro de producción dicen cómo volver atrás cada capa.

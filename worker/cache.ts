@@ -118,6 +118,8 @@ async function load(env: DbEnv, origin: string, key: string, fecha: string | nul
 
 /** Datos de la portada (o de la fecha del link). Tira error si no hay nada que sirva. */
 export async function loadBoot(env: DbEnv, origin: string, fecha: string | null, ctx?: Ctx): Promise<Loaded> {
+  // Un texto que no puede ser una fecha no llega a la base: si diera error, haría descansar también a los links buenos.
+  if (fecha !== null && !/^[a-z0-9-]{1,160}$/.test(fecha)) throw new Error('Link de fecha inválido');
   const key = fecha ?? '';
   let now = Date.now();
   let entry = memory.get(key);

@@ -38,7 +38,7 @@ Prioridad: A = se nota al comprar · B = aguanta y avisa · C = orden.
 
 ### Base
 - [ ] **I8 (B)** `recon_ingest` escribe solo los pagos que cambiaron.
-- [ ] **I9 (B)** Índices para lo que corre cada minuto: reservas por vencer, señas por vencer y compras recientes.
+- [ ] **I9 (B)** Índices para lo que corre cada minuto: reservas por vencer y señas por vencer.
 - [ ] **I10 (B)** Alarmas: leer solo lo último del historial, y tres nuevas: funciones del servidor que fallan, la tarea de cada minuto
   parada y la base cerca del límite del plan.
 - [ ] **I11 (B)** El catálogo calcula las tandas una vez, no una vez por tipo de entrada.

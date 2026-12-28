@@ -58,6 +58,13 @@ describe('crear-pago', () => {
     expect(mp[1]).toEqual(mp[0]);
     expect(mp[0].key).toBe(ORDER);
   });
+  it('si Mercado Pago no contesta dos veces, lo dice', async () => {
+    const { mp } = setup({ mp: cut });
+    const res = await buy();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/Mercado Pago no respondió/);
+    expect(mp).toHaveLength(2);
+  });
   it('un rechazo de Mercado Pago no se reintenta', async () => {
     const { mp } = setup({ mp: () => Response.json({ message: 'inválido' }, { status: 400 }) });
     expect((await buy()).status).toBe(502);

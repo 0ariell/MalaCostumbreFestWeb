@@ -17,7 +17,7 @@ describe('código anunciado en la página', () => {
     const deps: Record<string, string[]> = { a: ['b', 'c'], b: ['c'], c: ['a'] };
     expect(graph(['a'], (f: string) => deps[f] ?? [])).toEqual(['a', 'b', 'c']);
   });
-  it('agrega la lista una sola vez y el adelanto de la página siguiente la aprovecha', () => {
+  it('agrega la lista una sola vez y prefetchPage la sabe leer', () => {
     const html = addPreloads('<head></head><body></body>', ['a.js', 'b.js']);
     expect(addPreloads(html, ['a.js'])).toBe(html);
     expect(pageScripts(html, 'https://w.test')).toEqual(['https://w.test/_astro/a.js', 'https://w.test/_astro/b.js']);

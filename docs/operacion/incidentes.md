@@ -21,7 +21,9 @@ Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fies
 ## La base se llena
 A los 350 MB avisa una alarma (el plan gratis de Supabase deja de guardar a los 500 MB; el 28/12/2026 usaba 52 MB). Qué ocupa:
 `select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class where relkind = 'r' order by pg_total_relation_size(oid) desc limit 10;`
-Si son las visitas (`page_events`), a los 150 MB se dejan de anotar solas y las ventas siguen. Nunca borrar datos del negocio: decide el dueño.
+Si son las visitas (`page_events`), avisa otra alarma a los 100 MB y a los 150 MB se
+dejan de anotar; las ventas siguen. Para volver a medir: borrar las visitas del ataque (registro técnico, decisión 007) y correr
+`vacuum full public.page_events;`. Nunca borrar datos del negocio: decide el dueño.
 
 ## Pagos con tarjeta que no se confirman
 1. Panel → Transacciones → "Para revisar": pagos esperando o sueltos en Mercado Pago.

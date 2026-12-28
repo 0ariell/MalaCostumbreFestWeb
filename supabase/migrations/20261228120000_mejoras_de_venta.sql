@@ -2,6 +2,7 @@
 --  1. Novedades: quien se registra o compra puede aceptar avisos de próximas fechas; queda cuándo lo aceptó.
 --  2. Recordatorio del día anterior: un mail por persona con sus QR, la dirección y los horarios.
 --  3. promoter_traffic: para los dueños, visitas, compras y última actividad de cada pública.
+-- (El control de mails sin nada en cola va cada 30 minutos: plan de infraestructura, 20261228200000_rendimiento.)
 -- Volver atrás:
 --  - Cortar solo el recordatorio: update private.mail_state set reminder_daily_max = 0;
 --  - Todo: volver a crear private.mail_tick y public.sync_auth_profile como están en 00000000000000_baseline.sql y

@@ -55,6 +55,8 @@ async function handle(req: Request, origin: string | null): Promise<Response> {
   if (!input.orderId || !UUID_RE.test(input.orderId)) return json({ error: 'Pedido inválido.' }, 400, origin);
 
   const info = await rpc('reserve_order_refund', { p_order: input.orderId, p_actor: user.id, p_payment_id: input.paymentId ?? null });
+  // Sin respuesta de la base no se sabe si quedó reservada: no es un "no se puede". A Mercado Pago todavía no se le pidió nada.
+  if (!info.ok && !info.data) return json({ error: 'El sistema tardó demasiado y no se devolvió plata. Fijate en Ventas cómo quedó la compra antes de reintentar.' }, 503, origin);
   if (!info.ok) return json({ error: (info.data as { message?: string })?.message || 'No se puede devolver.' }, 400, origin);
   const { payment_id: paymentId, reservation_token: reservationToken } = info.data as { payment_id: string; reservation_token: string | null };
   const release = () => reservationToken

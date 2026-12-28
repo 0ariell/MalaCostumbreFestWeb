@@ -72,6 +72,11 @@ describe('memoria corta de la portada', () => {
     at(6); await get();
     expect(calls).toBeGreaterThan(before);
   });
+  it('un link inventado no llega a la base ni deja sin datos a los demás', async () => {
+    expect((await get('/?fecha=%00')).html).toBe(PAGE);
+    expect(calls).toBe(0);
+    expect((await get()).html).toContain('mc-boot');
+  });
   it('no usa lo guardado si la fecha ya terminó o si se cumplió la pantalla de espera', async () => {
     answer = () => boot({}, event({ ends_at: new Date(T0 + 5000).toISOString() }));
     await get(); at(6); await get();
@@ -87,11 +92,13 @@ describe('memoria corta de la portada', () => {
   });
   it('usa el caché del centro de datos cuando este Worker arranca vacío', async () => {
     const store = new Map<string, string>();
+    const kept: (string | null)[] = [];
     vi.stubGlobal('caches', { default: {
       match: async (r: Request) => store.has(r.url) ? new Response(store.get(r.url)) : undefined,
-      put: async (r: Request, x: Response) => { expect(x.headers.get('cache-control')).toBe('public, max-age=60'); store.set(r.url, await x.text()); },
+      put: async (r: Request, x: Response) => { kept.push(x.headers.get('cache-control')); store.set(r.url, await x.text()); },
     } });
     await get(); await settle(); resetCache(); at(5);
+    expect(kept).toEqual(['public, max-age=60']);
     expect((await get()).html).toContain('"n":1');
     expect(calls).toBe(1);
   });

@@ -194,7 +194,8 @@ begin
   if not exists (select 1 from events where id = p_event) then return 0; end if;
   if p_visitor !~ '^[A-Za-z0-9-]{8,64}$' or p_session !~ '^[A-Za-z0-9-]{8,64}$' then return 0; end if;
   if (select count(*) from (select 1 from page_events where visitor = p_visitor and at > now() - interval '10 minutes' limit 600) x) >= 600 then return 0; end if;
-  -- Topes contra un ataque: por minuto en la fecha y del tamaño de la tabla (se vacía sola con la retención).
+  -- Topes contra un ataque: por minuto en la fecha y del tamaño de la tabla. Pasado el tamaño no se anota más hasta limpiarla
+  -- a mano (docs/operacion/incidentes.md, "La base se llena"); las ventas siguen.
   if pg_total_relation_size('public.page_events') > 150 * 1024 * 1024 then return 0; end if;
   if (select count(*) from (select 1 from page_events where event_id = p_event and at > now() - interval '1 minute' limit 5000) x) >= 5000 then return 0; end if;
   insert into page_events (event_id, at, visitor, session, user_id, kind, path, target, section, referrer, source, device)
