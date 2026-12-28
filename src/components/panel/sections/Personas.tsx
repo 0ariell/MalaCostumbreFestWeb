@@ -54,7 +54,7 @@ export default function Personas() {
     ]);
   }
   async function copyMails() {
-    const mails = shown.filter((p) => p.news && p.email).map((p) => p.email);
+    const mails = shown.filter((p) => p.news && p.verified && p.email).map((p) => p.email);
     if (!mails.length) { toast('Nadie de esta lista aceptó recibir novedades.', 'bad'); return; }
     try { await navigator.clipboard.writeText(mails.join(', ')); toast(`${count(mails.length, 'mail copiado', 'mails copiados')}`); }
     catch { toast('No se pudo copiar. Probá con Descargar.', 'bad'); }

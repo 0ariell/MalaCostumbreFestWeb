@@ -34,13 +34,12 @@ async function rest(path: string, init: RequestInit = {}) {
 
 const pick = (alphabet: string, n: number) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => alphabet[x % alphabet.length]).join('');
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('Origin');
+async function handle(req: Request, origin: string | null): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
 
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }) : null;
+  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(10000) }) : null;
   if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const me = await who.json() as { id: string };
 
@@ -89,4 +88,14 @@ Deno.serve(async (req) => {
   }
 
   return json({ error: 'Acción desconocida.' }, 400, origin);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  // Una consulta que tarda demasiado o se corta: se contesta con un mensaje claro (sin esto el navegador ve "sin conexión").
+  try { return await handle(req, origin); }
+  catch (e) {
+    console.error('entorno-prueba: corte', e instanceof Error ? e.name : 'error');
+    return json({ error: 'El sistema tardó demasiado. Probá de nuevo.' }, 503, origin);
+  }
 });

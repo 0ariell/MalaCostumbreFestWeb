@@ -6,13 +6,24 @@ Volver atrás un cambio: [volver-atras.md](volver-atras.md). La noche de la fies
 
 ## Dónde mirar primero
 - **Errores de la web y el panel:** https://sentry.io/organizations/malacostumbre/issues/ (te llega un mail por cada error nuevo).
-- **Alarmas de negocio:** llegan como aviso al celular de los dueños (compras sin QR, mails trabados, conciliación detenida).
+- **Alarmas:** llegan como aviso al celular de los dueños (compras sin QR, mails trabados, conciliación detenida y, desde el plan de
+  infraestructura, funciones del servidor que fallan, la tarea de cada minuto parada y la base llenándose).
+- **¿Anda todo?** `https://malacostumbrefest.com.ar/salud`: `{"ok":true}` si la web y la base contestan; si no, error 503. Es la dirección
+  para un monitor (no usar la portada).
+- **Fallas del Worker:** Cloudflare → Workers → `malacostumbrefestweb` → Observability; buscar `portada:`.
 
 ## La web no carga o no vende
 1. Abrir `https://malacostumbrefest.com.ar` en el celular con datos (no wifi) y en una ventana privada.
 2. Si la página no carga: Cloudflare → Workers → `malacostumbrefestweb` → último despliegue; volver al anterior.
 3. Si carga pero no muestra entradas: Panel → Inicio → ¿la venta está abierta? ¿la fecha está visible en la web?
 4. Si la base no responde: estado de Supabase (status.supabase.com) y el panel del proyecto.
+
+## La base se llena
+A los 350 MB avisa una alarma (el plan gratis de Supabase deja de guardar a los 500 MB; el 28/12/2026 usaba 52 MB). Qué ocupa:
+`select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class where relkind = 'r' order by pg_total_relation_size(oid) desc limit 10;`
+Si son las visitas (`page_events`), avisa otra alarma a los 100 MB y a los 150 MB se
+dejan de anotar; las ventas siguen. Para volver a medir: borrar las visitas del ataque (registro técnico, decisión 007) y correr
+`vacuum full public.page_events;`. Nunca borrar datos del negocio: decide el dueño.
 
 ## Pagos con tarjeta que no se confirman
 1. Panel → Transacciones → "Para revisar": pagos esperando o sueltos en Mercado Pago.

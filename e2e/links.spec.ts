@@ -41,14 +41,14 @@ test('el link se guarda antes del login y no reserva ni acepta productos agotado
   await install(page, { persona: 'cliente', latency: 0 }); await realCatalog(page);
   const query = new URLSearchParams({ r: 'juana', carrito: JSON.stringify([['t-ent', 2]]) });
   await page.goto(`/checkout?${query}`);
-  await expect(page.getByRole('link', { name: 'Crear cuenta', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Ingresar', exact: true }).click();
+  await page.getByRole('link', { name: 'Ingresá', exact: true }).click();
   await expect(page).toHaveURL(/login\?next=%2Fcheckout/);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem(`mc-cart:${localStorage.getItem('mc-principal')}`)!))).toEqual({ 't-ent': 2 });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem(`mc-ref:${localStorage.getItem('mc-principal')}`)!).slug)).toBe('juana');
   await page.goto(`/checkout?carrito=${encodeURIComponent(JSON.stringify([['t-m4', 1]]))}`);
   await expect(page.getByRole('alert')).toContainText('ya no está disponible');
-  await expect(page.getByRole('link', { name: 'Ingresar', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ingresá', exact: true })).toHaveCount(0);
+  await expect(page.locator('#co-email')).toHaveCount(0);
 });
 
 test('PC muestra entradas junto al flyer y el celular no lleva encuesta ni esquinas', async ({ page }) => {

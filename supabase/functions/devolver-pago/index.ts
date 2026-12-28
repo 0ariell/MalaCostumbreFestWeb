@@ -26,25 +26,26 @@ function cors(origin: string | null) {
 const json = (data: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
 
-async function rpc(fn: string, body: unknown) {
+/** Si la base tarda o se corta devuelve ok: false (nunca tira error): cada paso decide qué decir según si la plata ya se devolvió. */
+async function rpc(fn: string, body: unknown): Promise<{ ok: boolean; data: unknown }> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => null);
-  return { ok: res.ok, data };
+    signal: AbortSignal.timeout(20000),
+  }).catch(() => null);
+  const data = res ? await res.json().catch(() => null) : null;
+  return { ok: !!res?.ok, data };
 }
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('Origin');
+async function handle(req: Request, origin: string | null): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
   const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
   if (!accessToken) return json({ error: 'Mercado Pago todavía no está conectado.' }, 503, origin);
 
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } }) : null;
+  const who = jwt ? await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(10000) }) : null;
   if (!who?.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const user = await who.json() as { id: string };
   if (!await ownerMfaOk(SUPABASE_URL, SERVICE_KEY, user.id, jwt)) return json({ error: MFA_REQUIRED }, 403, origin);
@@ -54,6 +55,8 @@ Deno.serve(async (req) => {
   if (!input.orderId || !UUID_RE.test(input.orderId)) return json({ error: 'Pedido inválido.' }, 400, origin);
 
   const info = await rpc('reserve_order_refund', { p_order: input.orderId, p_actor: user.id, p_payment_id: input.paymentId ?? null });
+  // Sin respuesta de la base no se sabe si quedó reservada: no es un "no se puede". A Mercado Pago todavía no se le pidió nada.
+  if (!info.ok && !info.data) return json({ error: 'El sistema tardó demasiado y no se devolvió plata. Fijate en Ventas cómo quedó la compra antes de reintentar.' }, 503, origin);
   if (!info.ok) return json({ error: (info.data as { message?: string })?.message || 'No se puede devolver.' }, 400, origin);
   const { payment_id: paymentId, reservation_token: reservationToken } = info.data as { payment_id: string; reservation_token: string | null };
   const release = () => reservationToken
@@ -61,7 +64,7 @@ Deno.serve(async (req) => {
     : Promise.resolve({ ok: true, data: true });
   // Fiesta de prueba: el pago fue simulado, así que la devolución también (sin Mercado Pago).
   if (/^PRUEBA-/.test(paymentId ?? '')) {
-    const ev = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${input.orderId}&select=events(is_sandbox)`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } }).then((r) => r.json()).catch(() => null) as { events?: { is_sandbox?: boolean } }[] | null;
+    const ev = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${input.orderId}&select=events(is_sandbox)`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }, signal: AbortSignal.timeout(10000) }).then((r) => r.json()).catch(() => null) as { events?: { is_sandbox?: boolean } }[] | null;
     if (!ev?.[0]?.events?.is_sandbox) { await release(); return json({ error: 'El pago no es de Mercado Pago.' }, 400, origin); }
     const done = await rpc('mark_order_refunded', { p_order: input.orderId, p_actor: user.id, p_payment_id: paymentId });
     return done.ok ? json({ ok: true, prueba: true }, 200, origin) : json({ error: (done.data as { message?: string })?.message || 'No se pudo anotar la devolución.' }, 400, origin);
@@ -85,7 +88,7 @@ Deno.serve(async (req) => {
   }
   if (!mp?.ok) {
     // ¿Ya estaba devuelto (por ejemplo, desde la app de Mercado Pago)? Entonces solo falta anotarlo.
-    const check = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, { headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
+    const check = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15000) }).catch(() => null);
     const payment = check?.ok ? await check.json() as { status?: string } : null;
     if (payment?.status === 'refunded') mpRefund = { id: null, status: 'ya_devuelto' };
     if (payment?.status !== 'refunded') {
@@ -118,4 +121,14 @@ Deno.serve(async (req) => {
   const detail = await rpc('refund_mp_detail', { p_order: input.orderId, p_payment_id: paymentId, p_refund_id: mpRefund.id, p_status: mpRefund.status }).catch(() => null);
   if (!detail?.ok) console.error('refund_mp_detail', input.orderId);
   return json({ ok: true }, 200, origin);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  // Una consulta que tarda demasiado o se corta: se contesta con un mensaje claro (sin esto el navegador ve "sin conexión").
+  try { return await handle(req, origin); }
+  catch (e) {
+    console.error('devolver-pago: corte', e instanceof Error ? e.name : 'error');
+    return json({ error: 'El sistema tardó demasiado. Antes de reintentar, fijate en Ventas si la devolución quedó hecha.' }, 503, origin);
+  }
 });

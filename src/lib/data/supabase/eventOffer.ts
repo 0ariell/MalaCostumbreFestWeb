@@ -36,9 +36,9 @@ export function useEventOffer(id: string | undefined, skip: boolean, revision: u
       if (loading || document.visibilityState === 'hidden') return;
       loading = true;
       try {
-        const query = new URLSearchParams({ p_event: id });
+        const query = new URLSearchParams({ p_event: id, apikey: supabaseKey });
         const r = await fetch(`${supabaseUrl}/rest/v1/rpc/event_sale_offer?${query}`, {
-          headers: { apikey: supabaseKey }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
         });
         if (!r.ok || controller.signal.aborted) return;
         const rows: SaleOffer[] | null = await r.json();

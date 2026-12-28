@@ -29,6 +29,8 @@ export interface BoardRow {
   vipAmount?: number; vipCommission?: number; goalReward?: number; earned?: number; paid?: number; owed?: number;
 }
 export interface Board { mode: 'mayor' | 'acumulado'; basis: 'pagadas' | 'ingresadas'; /** La fiesta terminó: los premios sin canjear ya no se canjean. */ over?: boolean; rows: BoardRow[] }
+/** Qué movió cada pública (solo dueños): personas que entraron por su link, compras pagadas y última vez que usó su cuenta. */
+export interface PromoterTraffic { promoterId: string; name: string; visitors: number; orders: number; lastSeen: string | null }
 export interface Goal { id: string; minCount: number; reward: number; promoterId: string | null; active: boolean; rewardTicketTypeId?: string | null; rewardQuantity?: number }
 
 async function rest<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
@@ -50,6 +52,10 @@ export const sales = {
       nextGoal: x.next_goal ?? null, nextReward: x.next_reward ?? null, rewardPoints: x.reward_points, heldGoals: x.held_goals,
       vipAmount: x.vip_amount, vipCommission: x.vip_commission, goalReward: x.goal_reward, earned: x.earned, paid: x.paid, owed: x.owed,
     })) });
+  },
+  async promoterTraffic(): Promise<Result<PromoterTraffic[]>> {
+    const r = await rpc<Record<string, any>[]>('promoter_traffic', { p_event: activeEventId }, { sync: false });
+    return r.ok ? ok((r.value ?? []).map((x) => ({ promoterId: x.promoter_id, name: x.name, visitors: Number(x.visitors) || 0, orders: Number(x.orders) || 0, lastSeen: x.last_seen ?? null }))) : r;
   },
   async goals(): Promise<Result<Goal[]>> {
     const r = await rest<Record<string, any>[]>('GET', `promoter_goals?event_id=eq.${activeEventId}&order=min_count`);

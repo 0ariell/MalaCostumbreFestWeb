@@ -105,6 +105,14 @@ Listado detallado de lo que hace hoy el sistema, por área. El resumen y los pri
   la compra vuelve a calcular todo y, si el total cambió, la reserva se deshace y el comprador revisa.
 - **Intentos de compra:** cada intento tiene su clave; si Mercado Pago no responde a tiempo, el mismo intento recupera su
   reserva hasta que vence. Una transferencia recupera el mismo vencimiento y datos bancarios.
+- **Comprar sin contraseña ([decisión 028](../decisiones/028-vender-mas.md)):** en `/checkout`, quien no ingresó completa sus
+  datos y confirma el mail con un código; la compra sigue sola si no cambiaron las entradas, el total ni el medio de pago, y si
+  usó un cupón revisa el descuento antes. En `/login`, "Entrar con un código" (no para el panel).
+- **Novedades:** casilla opcional al comprar o registrarse; se cambia en Mi cuenta → Datos.
+- **Recordatorio a compradores:** desde el mediodía anterior y hasta 2 horas antes, un mail con sus QR (hasta 60 por día).
+- **Después de pagar**, "Invitar a mis amigos" comparte la fecha y conserva la pública de la compra.
+- **Públicas:** el dueño ve en Panel → Públicas "Quién está compartiendo"; cada pública tiene en Inicio su imagen para historias y
+  mensajes listos.
 - **Mis entradas:** lista las compras de todas las fiestas de la cuenta, con el detalle de cada una.
 - **Deshacer un ingreso** (Panel → Compradores, solo dueños): si se marcó por error, la entrada vuelve a valer. El ingreso
   original y quién lo deshizo quedan anotados; con la fiesta terminada no se puede ([decisión 027](../decisiones/027-deshacer-ingreso.md)).

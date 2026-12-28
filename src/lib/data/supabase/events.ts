@@ -113,6 +113,13 @@ export const events = {
     }
     return inflight;
   },
+  /** Dirección, puertas y edad mínima de una fecha propia, para "Crear otra fecha igual". */
+  async placeOf(id: string): Promise<Result<{ address: string; doorsOpen: string; minAge: number }>> {
+    const r = await request<{ address: string | null; doors_open: string | null; min_age: number | null }[]>(`/rest/v1/events?id=eq.${encodeURIComponent(id)}&select=address,doors_open,min_age`, { method: 'GET' });
+    if (!r.ok) return r;
+    const e = r.value?.[0];
+    return e ? ok({ address: e.address ?? '', doorsOpen: e.doors_open ?? '', minAge: e.min_age ?? 0 }) : fail('No encontramos esa fecha.');
+  },
   /** Lo último que se vio, sin esperar la red (puede estar un poco viejo). */
   cached(): MyEvent[] | null {
     try { const v = JSON.parse(localStorage.getItem(MINE_CACHE) || 'null'); return Array.isArray(v) ? v : null; } catch { return null; }

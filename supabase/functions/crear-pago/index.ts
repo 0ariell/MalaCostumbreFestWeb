@@ -28,25 +28,51 @@ function cors(origin: string | null) {
 const json = (data: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
 
-async function db(path: string, body?: unknown) {
+const SLOW = 'El sistema tardó demasiado. Probá de nuevo: si tu reserva ya se hizo, la recuperamos.';
+
+/** Pide el link de pago. Si Mercado Pago no contesta o falla, prueba una vez más: con la misma clave no se duplica. */
+async function createPreference(token: string, orderId: string, body: string): Promise<Response | null> {
+  const ask = (ms: number) => fetch('https://api.mercadopago.com/checkout/preferences', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': orderId },
+    body,
+    signal: AbortSignal.timeout(ms),
+  }).catch(() => null);
+  const first = await ask(10000);
+  if (first && first.status < 500 && first.status !== 429) return first;
+  console.error('preferencia: segundo intento', first?.status ?? 'sin respuesta');
+  await first?.body?.cancel();
+  await new Promise((r) => setTimeout(r, 400));
+  return await ask(8000);
+}
+
+/** Termina un trabajo después de contestar (Supabase lo mantiene vivo con EdgeRuntime.waitUntil). */
+function later(work: Promise<unknown>): Promise<unknown> | void {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (!runtime?.waitUntil) return work;
+  runtime.waitUntil(work);
+}
+
+async function db(path: string, body?: unknown, timeoutMs = 10000) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = await res.json().catch(() => null);
   return { ok: res.ok, status: res.status, data };
 }
 
-Deno.serve(async (req) => {
-  const origin = req.headers.get('Origin');
+async function handle(req: Request, origin: string | null): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405, origin);
 
   // 1. Sesión
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!jwt) return json({ error: 'Tenés que iniciar sesión para comprar.' }, 401, origin);
-  const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } });
+  const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(10000) });
+  if (who.status >= 500) return json({ error: SLOW }, 503, origin);
   if (!who.ok) return json({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401, origin);
   const user = await who.json() as { id: string };
 
@@ -70,7 +96,7 @@ Deno.serve(async (req) => {
       method: input.method === 'transferencia' ? 'transferencia' : 'mp',
       sales_link_token: input.salesLinkToken || null,
     },
-  });
+  }, 15000);
   if (!created.ok) {
     // Se reenvía el código estable del error (MC###, docs/errores.md) para que la web decida sin leer el texto.
     const d = created.data as { message?: string; code?: string };
@@ -105,17 +131,24 @@ Deno.serve(async (req) => {
     id: o.id, total: o.total, reservedUntil: new Date(o.reserved_until).toISOString(), buyerEmail: o.buyer_email, buyerName: o.buyer_name,
     lines: (o.order_items || []).map((i: any) => ({ title: i.ticket_types?.name ?? 'Entrada', quantity: i.quantity, extra: i.ticket_types?.sector === 'extra' })),
   }, origin && ALLOWED.has(origin) && !origin.startsWith("http://") ? origin : SITE_URL, `${SUPABASE_URL}/functions/v1/mp-webhook`);
-  const mp = await fetch('https://api.mercadopago.com/checkout/preferences', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': orderId },
-    body: JSON.stringify(preference),
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => null);
+  const mp = await createPreference(accessToken, orderId, JSON.stringify(preference));
   const pref = mp && mp.ok ? await mp.json() as { id: string; init_point: string } : null;
   if (!pref?.init_point) {
     console.error('preferencia rechazada', mp?.status, mp ? await mp.text().catch(() => '') : 'sin respuesta');
     return json({ error: 'Mercado Pago no respondió. Probá de nuevo en un minuto.' }, 502, origin);
   }
-  await db('rpc/set_order_preference', { p_order: orderId, p_preference: pref.id });
+  // Es solo un dato de referencia: se guarda sin demorar a quien está por pagar.
+  await later(db('rpc/set_order_preference', { p_order: orderId, p_preference: pref.id })
+    .then((r) => { if (!r.ok) console.error('set_order_preference', r.status); }, () => console.error('set_order_preference: corte')));
   return json({ orderId, initPoint: pref.init_point, total: o.total, reservedUntil: o.reserved_until }, 200, origin);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  // Una consulta que tarda demasiado o se corta: se contesta con un mensaje claro (sin esto el navegador ve "sin conexión").
+  try { return await handle(req, origin); }
+  catch (e) {
+    console.error('crear-pago: corte', e instanceof Error ? e.name : 'error');
+    return json({ error: SLOW }, 503, origin);
+  }
 });

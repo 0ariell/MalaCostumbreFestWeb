@@ -1,4 +1,4 @@
-import { mailButton, mailFrame, mailPaper, mailParagraph } from '../_shared/mail-design.ts';
+import { MAIL_FONT, mailButton, mailFrame, mailPaper, mailParagraph } from '../_shared/mail-design.ts';
 
 type EmailChangeRecipient = 'current' | 'new';
 
@@ -8,6 +8,10 @@ export interface AuthEmailOptions {
   redirectTo?: string;
   emailChangeRecipient?: EmailChangeRecipient;
   allowedRedirectOrigins?: string[];
+  /** Código de un solo uso, para ingresar o comprar sin contraseña. */
+  code?: string;
+  /** La persona lo pidió desde una pantalla que espera el código: el mail es solo el código, sin link. */
+  codeOnly?: boolean;
 }
 
 interface LinkAction {
@@ -76,12 +80,36 @@ function notificationContent(action: string, name: string, siteUrl: string) {
   };
 }
 
+/**
+ * ¿El mail es solo el código? Lo dice el pedido (la web pone `codigo=1`), no la cuenta: si alguien registró antes ese mail con una
+ * contraseña suya, un link la dejaría sirviendo; el código no (la web la cambia al confirmarlo). La web no manda links para ingresar.
+ */
+export function wantsCodeOnly(action: string, redirectTo?: string) {
+  if (action === 'magiclink') return true;
+  try { return action === 'signup' && new URL(redirectTo ?? '').searchParams.get('codigo') === '1'; } catch { return false; }
+}
+/** El código primero en el asunto: se lee en la notificación, sin abrir el mail ni salir de la compra. */
+function codeContent(code: string, name: string, siteUrl: string, help?: boolean) {
+  const subject = `${code} es tu código de Mala Costumbre`;
+  const title = 'Tu código.';
+  const message = `${name ? `${name}, escribilo` : 'Escribilo'} en la pantalla donde lo pediste para seguir.`;
+  const note = 'Sirve una sola vez y vence en menos de una hora. Nadie de Mala Costumbre te lo va a pedir: no lo compartas.';
+  const box = `<p class="mail-paper-text" style="margin:0;padding:8px 0 4px;text-align:center;font-family:${MAIL_FONT};font-size:44px;line-height:52px;font-weight:800;letter-spacing:6px;color:#15111c;">${code}</p>`;
+  return {
+    subject,
+    html: mailFrame({ subject, title, preheader: message, intro: message, siteUrl, help, content: mailPaper(box + `<div style="padding-top:14px;">${mailParagraph(note, true, true)}</div>`), footer: 'Si no lo pediste, ignorá este mail: sin el código nadie puede entrar.' }),
+    text: `${title}\n\n${code}\n\n${message}\n\n${note}\n\nSi no lo pediste, ignorá este mail.`,
+  };
+}
+
 export function buildAuthEmail(action: string, tokenHash: string, projectUrl: string, siteUrl: string, opts: AuthEmailOptions = {}) {
   const project = new URL(projectUrl);
   if (project.protocol !== 'https:' || project.username || project.password) throw new Error('El proyecto de correo debe usar HTTPS.');
   if (notificationActions[action]) return notificationContent(action, firstName(opts.name), siteUrl);
   const content = linkActions[action];
   if (!content || !tokenHash) throw new Error('Tipo de correo no habilitado o enlace incompleto.');
+  const code = /^\d{6,10}$/.test(opts.code ?? '') ? opts.code! : '';
+  if (code && opts.codeOnly) return codeContent(code, firstName(opts.name), siteUrl, opts.help);
   const redirect = safeRedirect(action, siteUrl, opts.redirectTo, opts.allowedRedirectOrigins);
   const link = new URL('/auth/v1/verify', project.origin);
   link.searchParams.set('token', tokenHash);
@@ -89,6 +117,6 @@ export function buildAuthEmail(action: string, tokenHash: string, projectUrl: st
   link.searchParams.set('redirect_to', redirect);
   const url = link.toString();
   const message = content.message(firstName(opts.name), opts.emailChangeRecipient);
-  const html = mailFrame({ subject: content.subject, title: content.title, preheader: message, intro: message, siteUrl, help: opts.help, content: mailPaper(mailButton(url, content.button) + `<div style="padding-top:22px;">${mailParagraph(content.note, true, true)}</div>`), footer: 'Si no pediste este mail, ignoralo. No compartas el link: da acceso a tu cuenta.' });
-  return { subject: content.subject, html, text: `${content.title}\n\n${message}\n\n${content.button}: ${url}\n\n${content.note}\n\nSi no lo pediste, ignorá este mail. No compartas el link.` };
+  const html = mailFrame({ subject: content.subject, title: content.title, preheader: message, intro: message, siteUrl, help: opts.help, content: mailPaper(mailButton(url, content.button) + `<div style="padding-top:22px;">${mailParagraph(content.note, true, true)}${code ? mailParagraph(`Si la pantalla te pide un código, es ${code}.`, true, true) : ''}</div>`), footer: 'Si no pediste este mail, ignoralo. No compartas el link: da acceso a tu cuenta.' });
+  return { subject: content.subject, html, text: `${content.title}\n\n${message}\n\n${content.button}: ${url}\n\n${content.note}${code ? `\n\nSi la pantalla te pide un código, es ${code}.` : ''}\n\nSi no lo pediste, ignorá este mail. No compartas el link.` };
 }

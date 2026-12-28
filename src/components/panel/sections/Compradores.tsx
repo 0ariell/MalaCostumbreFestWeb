@@ -123,7 +123,7 @@ function BuyersList({ db }: { db: Refs }) {
   );
 }
 
-const MAIL_KIND: Record<string, string> = { compra: 'Entradas', reenvio: 'Reenvío de QR', transferencia: 'Transferencia', recibida: 'Pedido recibido', vencida: 'Reserva vencida', expirada: 'Reserva vencida', reembolsada: 'Devolución', devolucion: 'Devolución', arrepentimiento: 'Arrepentimiento', arrepentimiento_resuelto: 'Arrepentimiento resuelto', equipo: 'Equipo' };
+const MAIL_KIND: Record<string, string> = { compra: 'Entradas', reenvio: 'Reenvío de QR', transferencia: 'Transferencia', recibida: 'Pedido recibido', vencida: 'Reserva vencida', expirada: 'Reserva vencida', reembolsada: 'Devolución', devolucion: 'Devolución', arrepentimiento: 'Arrepentimiento', arrepentimiento_resuelto: 'Arrepentimiento resuelto', equipo: 'Equipo', vispera: 'Recordatorio del día anterior' };
 const MAIL_STATE: Record<string, { label: string; tone: 'ok' | 'bad' | 'neutral' }> = { enviado: { label: 'Enviado', tone: 'ok' }, error: { label: 'No salió', tone: 'bad' }, pendiente: { label: 'En cola', tone: 'neutral' }, enviando: { label: 'Enviando', tone: 'neutral' }, omitido: { label: 'No hizo falta', tone: 'neutral' } };
 
 /** Qué mails se mandaron para esta compra, cuándo y por qué falló alguno. */

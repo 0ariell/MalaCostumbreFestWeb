@@ -28,7 +28,7 @@ export const supabaseApi = {
     }
     catch (e) { return fail(e instanceof Error ? e.message : 'No se pudo ingresar.'); }
   },
-  async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string; captchaToken?: string }) {
+  async register(input: { name: string; dni: string; email: string; password: string; birthDate: string; phone?: string; news?: boolean; captchaToken?: string }) {
     try {
       if (input.password.length < 12) return fail('Usá una contraseña de al menos 12 caracteres.');
       const signedIn = await auth.register(input);

@@ -5,6 +5,17 @@ arriba: qué cambió, por qué, el riesgo y **cómo se vuelve atrás**. Regla en
 Cómo publicar y cómo volver atrás en general: [publicar.md](../operacion/publicar.md) y [volver-atras.md](../operacion/volver-atras.md).
 
 ## Cambios
+- 2026-12-28 (mejoras para vender más, [decisión 028](../decisiones/028-vender-mas.md), **con OK del dueño**): Edge Functions
+  `send-auth-email` (v23, manda el código para comprar o ingresar sin contraseña) y `enviar-mails` (v27, mail del día anterior). Se publicaron
+  antes que la migración `20261228120000_mejoras_de_venta` y la web porque andan igual con la base y la web de antes. Riesgo: medio
+  (mails de cuenta y de entradas). Volver atrás: publicar las dos funciones desde el commit `940ac86` de `main`.
+- 2026-12-28 (rendimiento e infraestructura, [plan](../plan-infraestructura.md), [decisión 029](../decisiones/029-infraestructura.md)): migración
+  `20261228200000_rendimiento` y Edge Functions `crear-pago`, `devolver-pago`, `conciliar-mp`, `conciliar-auto`, `borrar-cuenta` y
+  `entorno-prueba`. La conciliación escribe solo lo que cambió, índices para las reservas por vencer, alarmas nuevas (funciones que fallan,
+  tarea de cada minuto parada, base llenándose), tope de visitas anotadas, y tiempo máximo con mensaje claro en cada función. **Pedido del
+  dueño: ejecutarlo sin consultar.** Se aplicó en una transacción comprobando que cada función quede igual a la del archivo. La web de este
+  plan todavía no está publicada: va con el PR 241. Riesgo: medio (`crear-pago` y `devolver-pago` tocan la compra; no se probó una compra
+  real). Volver atrás: encabezado de la migración; las funciones, publicando la versión de `main` anterior al PR 241 (commit `940ac86`).
 - 2026-12-25 (once arreglos de antes de la fiesta, **con OK del dueño**): migración `20261225230000_antes_de_la_fiesta` y web. Puerta: el QR
   quieto no pasa de verde a rojo y la cantidad de un grupo no vuelve al total; un dueño puede deshacer un ingreso
   ([decisión 027](../decisiones/027-deshacer-ingreso.md)). Registro y compartir usan la fecha de verdad; sin barra propia no se habla de la barra;

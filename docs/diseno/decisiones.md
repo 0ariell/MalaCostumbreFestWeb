@@ -70,7 +70,7 @@ Mismo lenguaje que el panel v5, en `src/styles/staff.css` (`body.staff`).
 
 ## Web: ambiente de pista (25/11/2026)
 **Cargas y movimiento (25/11/2026):** `LoadingState` comparte el destello de la marca y mensajes según la tarea.
-La portada conserva el logo completo y suma dos segundos después de recibir los datos, una sola vez por visita;
+La portada conserva el logo completo y suma dos segundos después de recibir los datos, solo la primera vez en cada navegador (desde el 28/12/2026, [decisión 028](../decisiones/028-vender-mas.md));
 los errores y el editor no esperan. La pantalla de carga tiene una entrada breve propia, seguida por las entradas del
 contenido. Panel, staff, QR, compra, beneficios, formularios e islas antes de hidratar usan estados de carga con texto;
 los esqueletos reservan el espacio y las acciones usan el indicador común. Las actualizaciones conservan los datos.

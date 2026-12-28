@@ -8,6 +8,7 @@ import { clearCart } from '@/lib/data/cart';
 import type { OrderStatusInfo } from '@/lib/data/api';
 import { usePublicIdentity } from './publicIdentity';
 import { ChapterRail, Flyer, Moment, Pill, PillLink, Plate, WebPage } from './ui';
+import { InviteFriends } from './InviteFriends';
 import { LoadingGlyph } from '@/components/ui/LoadingState';
 
 /** Troquel del talón: línea punteada con dos medias lunas. */
@@ -84,6 +85,7 @@ export function PaymentResult({ orderId, reported }: { orderId: string; reported
           : <>Pago aprobado. Tus entradas ya están en tu cuenta, con su QR para entrar.{email ? <> También se envían con su QR a <b className="text-white">{email}</b>. Podés entrar con el QR del mail y tu DNI.</> : ''}</>}
       </p>
       <PillLink href="/mi-cuenta" className="w-full">Ver mis entradas</PillLink>
+      <InviteFriends />
     </>);
   if (state === 'fallo')
     return frame(1, <>

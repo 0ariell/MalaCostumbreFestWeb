@@ -181,10 +181,10 @@ export function GalleryChapter({ items }: { items: GalleryItem[] }) {
 }
 
 /** Debajo de la portada, en el orden publicado. En el celular solo las preguntas (lo demás son capítulos). */
-export function PostSections({ blocks, look, night, barOn }: { blocks: DesktopBlock[]; look: WebLook; night: ReactNode; barOn: boolean }) {
+export function PostSections({ blocks, look, night, faqOn }: { blocks: DesktopBlock[]; look: WebLook; night: ReactNode; faqOn: { bar: boolean; free: boolean } }) {
   const artists = look.ev.lineup.filter((a) => !a.hidden);
   return <>{blocks.map((b) => {
-    if (b === 'preguntas') return <FaqSection key={b} items={faqFor(look.brand.faq, barOn)} />;
+    if (b === 'preguntas') return <FaqSection key={b} items={faqFor(look.brand.faq, faqOn)} />;
     if (b === 'noche') return <div key={b} className="mt-20 hidden lg:block">{night}</div>;
     const [id, title] = b === 'lineup' ? ['lineup-titulo', 'Line-up'] : ['fotos-titulo', 'Fotos'];
     return (

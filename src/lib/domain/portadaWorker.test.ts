@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../../worker/index';
+import { resetCache } from '../../../worker/cache';
 
 // El worker de la portada (Cloudflare): vista previa por fecha, pantalla de espera y nunca romper la web.
 const HTML = `<head><title>Mala Costumbre · 20/11 · Sucht</title>
@@ -19,18 +20,18 @@ const SERVER_NOW = '2098-01-01T00:00:00Z';
 function db(gate = false, fail = false, brand: unknown = null, onlySecondGate = false, empty = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) throw new Error('caída');
-    if (url.includes('/rpc/ticket_catalog')) return Response.json([{ id: new URL(url).searchParams.get('p_event'), name: 'x</script><b>' }]);
-    if (url.includes('/rpc/web_public')) return Response.json(null);
     const date = new URL(url).searchParams.get('p_fecha');
     const selected = date === '27-11' ? LIST[1] : LIST[0];
     const settings = gate || (onlySecondGate && date === '27-11')
       ? { ...selected.settings, site_gate_enabled: true, site_gate_until: '2099-01-01T00:00:00Z' }
       : selected.settings;
     const event = empty ? null : { ...selected, settings, status: 'en_venta', ends_at: '2099-11-28T10:00:00Z' };
-    return Response.json({ brand, event, events: [], server_now: SERVER_NOW });
+    const home = { brand, event, events: [], server_now: SERVER_NOW };
+    const waiting = event?.settings === settings && 'site_gate_enabled' in settings;
+    return Response.json({ home, waiting, ...(event && !waiting ? { catalog: [{ id: event.id, name: 'x</script><b>' }], published: null } : {}) });
   }));
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); resetCache(); });
 
 describe('worker de la portada', () => {
   it('usa la marca publicada para compartir y convierte sus imágenes locales en URLs absolutas', async () => {
@@ -92,12 +93,13 @@ describe('worker de la portada', () => {
   it('con la web cerrada o con ?ssr=0 no mete datos en la página', async () => {
     db(true);
     expect(await (await worker.fetch(new Request('https://w.example/?fecha=27-11'), env())).text()).not.toContain('mc-boot');
+    resetCache();
     db();
     expect(await (await worker.fetch(new Request('https://w.example/?ssr=0'), env())).text()).not.toContain('mc-boot');
   });
-  it('si el catálogo falla, mete igual la portada (la web pide el catálogo sola)', async () => {
+  it('si la consulta única falla o todavía no existe, usa la de antes (la web pide el catálogo sola)', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (!url.includes('/rpc/public_home')) throw new Error('lento');
+      if (!url.includes('/rpc/public_home')) return new Response('{}', { status: 404 });
       return Response.json({ brand: null, event: { ...LIST[0], status: 'en_venta', ends_at: '2099-11-28T10:00:00Z' }, events: [], server_now: SERVER_NOW });
     }));
     const html = await (await worker.fetch(new Request('https://w.example/'), env())).text();

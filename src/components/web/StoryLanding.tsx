@@ -1,4 +1,6 @@
 import { isExtra } from '@/lib/domain/extras';
+import { isSellable } from '@/lib/domain/batches';
+import type { DB } from '@/lib/domain/types';
 import { featuresOf } from '@/lib/domain/eventFeatures';
 import { faqFor } from '@/config/event';
 import { BrandLogoSources, isBrandLogo } from '@/components/ui/BrandLogo';
@@ -93,6 +95,15 @@ function useWebLook(eventId: string) {
  * La primera vez, mientras llegan las entradas (y lo publicado, que se pide junto), la portada no dibuja nada propio:
  * queda la pantalla de carga del HTML (index.astro) tal cual, sin volver a armarla ni a pedir el logo.
  */
+/** ¿Ya vio la entrada en este navegador? De paso, la anota. Sin almacenamiento, cuenta como la primera vez. */
+function sawEntry() {
+  try { const seen = localStorage.getItem('mc-entrada-vista') === '1'; localStorage.setItem('mc-entrada-vista', '1'); return seen; } catch { return false; }
+}
+/** Temas de las preguntas de siempre que dependen de la fecha: si manejamos la barra y si hay QR gratis. */
+const faqTopics = (db: DB) => ({
+  bar: featuresOf(db.settings).bar,
+  free: db.batches.some((b) => b.free && db.ticketTypes.some((t) => t.id === b.ticketTypeId && isSellable(t))),
+});
 let firstPaint: Promise<unknown> | null = null;
 let painted = false;
 function waitFirstPaint(editor: boolean) {
@@ -106,8 +117,8 @@ function waitFirstPaint(editor: boolean) {
     !editor && window.__mcWeb ? Promise.race([window.__mcWeb, new Promise((r) => window.setTimeout(r, 1200))]) : null,
   ]).then(() => {
     // Pedido del dueño: dos segundos adicionales para apreciar la carga de entrada.
-    // Solo en la portada real, una vez por visita; los errores y la vista previa no esperan.
-    if (editor || remoteStore.status().error) return;
+    // Solo en la portada real y la primera vez en este navegador: quien vuelve ya la vio. Los errores y la vista previa no esperan.
+    if (editor || remoteStore.status().error || sawEntry()) return;
     return new Promise<void>((resolve) => window.setTimeout(resolve, 2000));
   });
   return firstPaint;
@@ -145,8 +156,10 @@ function StoryLanding() {
       element.toggleAttribute('hidden', gateActive || (custom && element.hasAttribute('data-web-faq')));
       if (element.hasAttribute('data-web-faq')) element.id = custom ? '' : 'preguntas';
     });
-    document.querySelectorAll('[data-bar-faq]').forEach((element) => element.toggleAttribute('hidden', !featuresOf(db.settings).bar));
-  }, [gateActive, tk.load.ready, web.look.custom, db.settings]);
+    const on = faqTopics(db);
+    document.querySelectorAll('[data-bar-faq]').forEach((element) => element.toggleAttribute('hidden', !on.bar));
+    document.querySelectorAll('[data-free-faq]').forEach((element) => element.toggleAttribute('hidden', !on.free));
+  }, [gateActive, tk.load.ready, web.look.custom, db]);
   if (!painted) {
     use(waitFirstPaint(web.editor));
     painted = true;
@@ -214,8 +227,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
   const plan = (w.layout ? w.layout.chapters(hasVip) : defaultChapters(hasVip)).filter((c) => !(onlyVip && c.key === 'entradas'));
   const vipAt = plan.findIndex((c) => c.key === 'vip');
   const artists = w.ev.lineup.filter((a) => !a.hidden);
-  const barOn = featuresOf(tk.db.settings).bar;
-  const faqOn = sectionOn(w.ev, 'preguntas') && faqFor(w.brand.faq, barOn).length > 0;
+  const faqOn = sectionOn(w.ev, 'preguntas') && faqFor(w.brand.faq, faqTopics(tk.db)).length > 0;
   const node = (c: ChapterStep): ReactNode => {
     switch (c.key) {
       case 'portada': return <Cover tk={tk} w={w} common={common} vip={vip} nights={nights} next={() => go(1)} />;
@@ -304,7 +316,7 @@ function LandingContent({ tk, w }: { tk: Tk; w: WebLook }) {
     </section>
     <CartBar tk={tk} />
     </div>
-    {desk.blocks.length > 0 && <Suspense fallback={<LoadingState label="Cargando información de la noche…" className="mx-auto max-w-5xl px-5" />}><PostSections blocks={desk.blocks} look={w} barOn={barOn} night={<NightStrip tk={tk} w={w} />} /></Suspense>}
+    {desk.blocks.length > 0 && <Suspense fallback={<LoadingState label="Cargando información de la noche…" className="mx-auto max-w-5xl px-5" />}><PostSections blocks={desk.blocks} look={w} faqOn={faqTopics(tk.db)} night={<NightStrip tk={tk} w={w} />} /></Suspense>}
     </>
   );
 }
@@ -319,7 +331,7 @@ function ComposedLanding({ tk, w, layout, inspect }: { tk: Tk; w: WebLook; layou
   const ev = tk.db.event;
   const nights = usePublicEvents({ id: ev.id, date: ev.date }, tk.load.ready);
   const artists = w.ev.lineup.filter((a) => !a.hidden);
-  const faq = faqFor(w.brand.faq, featuresOf(tk.db.settings).bar);
+  const faq = faqFor(w.brand.faq, faqTopics(tk.db));
   useLayoutEffect(() => {
     document.body.classList.add('web-has-nebula');
     return () => document.body.classList.remove('web-has-nebula');

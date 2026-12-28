@@ -1,7 +1,11 @@
 import { withBoundary } from '@/lib/monitoring';
 import { roomFor, useEventOffer } from '@/lib/data/supabase/eventOffer';
 import { eventEnded } from '@/config/supabase';
-import { Fragment, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { auth } from '@/lib/data/auth';
+import { useBackToClose } from '@/lib/hooks/navigation';
+import { CodeStep } from './CodeStep';
+import { Turnstile, useTurnstile } from './Turnstile';
 import { api, useDB, useLoadState, useSession } from '@/lib/data';
 import { flyerDate } from './NightPicker';
 import { activeBatch, available, purchaseLimit, isSellable, sellableTypes, unitFee, unitPrice } from '@/lib/domain/batches';
@@ -11,7 +15,7 @@ import { AddExtras, ChoiceSections, choiceId, extrasUse } from './Extras';
 import { sales } from '@/lib/data/supabase/sales';
 import { VibePicker, type Vibe } from './VibePicker';
 import { money } from '@/lib/domain/money';
-import { dniIssue, emailIssue, nameIssue, normalizeDni } from '@/lib/domain/validation';
+import { birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate } from '@/lib/domain/validation';
 import { clearCart, clearRef, getCart, getPicks, rememberPendingOrder, getRef, importCheckoutLink, setCart, setPicks, type Cart } from '@/lib/data/cart';
 import { Field } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
@@ -28,8 +32,9 @@ import { markExtrasOnly, Perforation, PaymentResult } from './CheckoutResult';
  * Compra (Baymard / NN/g): pasos visibles, pocos campos, errores al lado del campo,
  * el total siempre a la vista. Plan 14: se paga con Mercado Pago o por transferencia
  * (nunca efectivo); los QR gratis salen sin pago. Precio, cupo y aforo los decide el servidor.
+ * Sin sesión se compra igual (decisión 028): los mismos datos, un código por mail y sigue sola. La cuenta queda creada.
  */
-type Key = 'name' | 'dni' | 'email';
+type Key = 'name' | 'dni' | 'birth' | 'email';
 
 /** 120 → "2 horas", 60 → "1 hora", 45 → "45 minutos". */
 
@@ -62,7 +67,18 @@ function CheckoutForm() {
   const load = useLoadState();
   const { user, ready, roles } = useSession();
   const [cart, setCartState] = useState<Cart>({});
-  const [f, setF] = useState({ name: '', dni: '', email: '', code: '', coupon: '', terms: false });
+  const [f, setF] = useState({ name: '', dni: '', birth: '', email: '', code: '', coupon: '', terms: false, news: false });
+  const bots = useTurnstile();
+  // Compra sin sesión: el paso del código y lo que la persona vio al pedirlo (si algo cambió, no se paga solo).
+  const [codeStep, setCodeStep] = useState(false);
+  // Si tocó atrás mientras se confirmaba, entra igual pero la compra no sigue sola.
+  const left = useRef(false);
+  const leaveCode = () => { left.current = true; setCodeStep(false); };
+  useBackToClose(codeStep, leaveCode);
+  const [notice, setNotice] = useState('');
+  const resume = useRef<string | null>(null);
+  // Novedades: a quien ya aceptó no se le pregunta de nuevo.
+  const [askNews, setAskNews] = useState(true);
   // La transferencia va primero y elegida (no tiene comisión). Si la persona elige otra cosa, se respeta.
   const [picked, setMethod] = useState<'mp' | 'transferencia' | null>(null);
   // Al pasar de transferencia a tarjeta se ofrece una vez más la transferencia (un toque de más, honesto: nada se traba).
@@ -101,6 +117,7 @@ function CheckoutForm() {
   useEffect(() => {
     if (user) setF((x) => ({ ...x, name: x.name || user.name, dni: x.dni || user.dni, email: x.email || user.email }));
   }, [user]);
+  useEffect(() => { if (user) void auth.news().then((on) => setAskNews(on === false)); }, [user?.id]);
 
   const offer = useEventOffer(db.event.id, !!reservation || roles.some((role) => role !== 'cliente'), db.batches);
   const items = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([typeId, q]) => {
@@ -175,20 +192,33 @@ function CheckoutForm() {
   });
   function changeExtra(id: string, q: number) { const next = { ...cart, [id]: q }; setCartState(next); setCart(next); setError(''); }
 
-  const issues: Record<Key, string> = { name: nameIssue(f.name), dni: dniIssue(f.dni), email: emailIssue(f.email) };
+  const issues: Record<Key, string> = { name: nameIssue(f.name), dni: dniIssue(f.dni), birth: user ? '' : birthDateIssue(f.birth, new Date(db.event.date)), email: emailIssue(f.email) };
+  // Lo que la persona aceptó pagar: si al confirmar el mail es distinto, lo revisa ella.
+  const seen = JSON.stringify([toOrderItems(items, choices), total, method]);
   const err = (k: Key) => (touched[k] ? issues[k] : '');
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (busy || linkError || unavailable || saleClosed || codeBlocked) return;
-    setError(''); setStaleTotal(null);
-    setTouched({ name: true, dni: true, email: true });
+    setError(''); setStaleTotal(null); setNotice('');
+    setTouched({ name: true, dni: true, birth: true, email: true });
     setTried(true);
     if (missing) { const el = document.getElementById(choiceId(missing)); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const bad = (Object.keys(issues) as Key[]).find((k) => issues[k]);
     if (bad) return document.getElementById(`co-${bad}`)?.focus();
     if (!f.terms) { document.getElementById('co-terms')?.focus(); return setError('Para seguir, aceptá los términos y la política de privacidad.'); }
+    if (user) return pay();
     setBusy(true);
+    try { await sendCode(bots.take()); left.current = false; setCodeStep(true); }
+    catch (err) { setError(err instanceof Error ? err.message : 'No pudimos mandarte el código. Probá de nuevo.'); }
+    setBusy(false);
+  }
+  async function sendCode(captchaToken?: string) {
+    return auth.sendCode(f.email, { person: { name: f.name, dni: normalizeDni(f.dni), birthDate: parseBirthDate(f.birth)!, news: f.news }, captchaToken });
+  }
+  async function pay() {
+    setBusy(true);
+    if (f.news && askNews) void auth.setNews(true);
     let res: Awaited<ReturnType<typeof api.startCheckout>>;
     try { res = await api.startCheckout({
       items: toOrderItems(items, choices),
@@ -224,6 +254,15 @@ function CheckoutForm() {
     clearCart();
     location.replace(`/checkout?orden=${r.orderId}&estado=${r.free ? 'gratis' : 'transferencia'}`);
   }
+
+  // Confirmó el mail: con la cuenta y los precios ya cargados, la compra sigue sola solo si es la misma que aceptó.
+  useEffect(() => {
+    if (resume.current === null || !user || !ready || !load.ready) return;
+    const same = resume.current === seen;
+    resume.current = null;
+    if (same && !missing && !linkError && !unavailable && !saleClosed && !codeBlocked && !pendingMine.length && !f.coupon.trim()) void pay();
+    else setNotice(pendingMine.length ? 'Ya confirmamos tu mail. Tenés una compra sin terminar: mirala antes de seguir.' : 'Ya confirmamos tu mail. Revisá el total y tocá el botón para seguir.');
+  });
 
   useEffect(() => { if (error) document.getElementById('co-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [error]);
 
@@ -300,7 +339,7 @@ function CheckoutForm() {
       </div>
       {allExtras.length > 0 && <p className="mx-5 mb-4 rounded-xl bg-black/5 p-3 text-[14px]">{onlyExtras ? <><b>Esta compra no incluye la entrada a la fiesta.</b> Si todavía no tenés la tuya, <a href="/#entradas" className="underline underline-offset-4">sumala antes de pagar</a>.</> : `${extrasUse(allExtras)} En la puerta mostrás el de tu entrada.`}</p>}
       {anyGroup && <p className="muted px-5 pb-4 text-[13px]">En la puerta dicen cuántos entran. Si llegan por separado, lo repartís desde “Mis entradas”.</p>}
-      {f.coupon.trim() && !reservation && <p className="muted px-5 pb-4 text-[13px]">{couponOk ? `Cupón ${couponOk.code}: −${money(couponOk.discount)} ya descontados del total.` : couponInfo?.code === f.coupon.trim() ? (couponInfo.unknown ? 'No pudimos revisar el cupón ahora: se valida al pagar.' : 'Ese cupón no es válido o ya se usó: se va a rechazar al pagar.') : 'Revisando el cupón…'}</p>}
+      {f.coupon.trim() && !reservation && <p className="muted px-5 pb-4 text-[13px]">{!user ? 'El cupón se revisa cuando confirmes tu mail: antes de pagar vas a ver el total con el descuento.' : couponOk ? `Cupón ${couponOk.code}: −${money(couponOk.discount)} ya descontados del total.` : couponInfo?.code === f.coupon.trim() ? (couponInfo.unknown ? 'No pudimos revisar el cupón ahora: se valida al pagar.' : 'Ese cupón no es válido o ya se usó: se va a rechazar al pagar.') : 'Revisando el cupón…'}</p>}
     </Plate>
   );
 
@@ -318,19 +357,20 @@ function CheckoutForm() {
           {/* Varias fechas: que nadie compre la noche equivocada. */}
           <p className="flyer mt-2 text-[24px] text-chrome">Para el {flyerDate(db.event.date)} · {db.event.venue}</p>
           <div className="mt-6 lg:hidden">{stub}</div>
-          <ChoiceSections lines={choices} picks={picks} onChange={choose} tried={tried} />
-          <AddExtras rows={addable} onChange={changeExtra} />
+          {!codeStep && <><ChoiceSections lines={choices} picks={picks} onChange={choose} tried={tried} />
+          <AddExtras rows={addable} onChange={changeExtra} /></>}
 
-          {!user ? (
-            <section className="mt-8">
-              <p className="text-[17px] text-white/85">{allFree ? 'Ingresá para sacar tu QR gratis.' : 'Ingresá para comprar.'} Las entradas quedan en tu cuenta, a tu nombre, con su QR. Tu elección se guarda: volvés acá apenas ingreses.</p>
-              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <PillLink href={`/login?next=${encodeURIComponent(location.pathname+location.search)}`} className="sm:flex-1">Ingresar</PillLink>
-                <PillLink href={`/registro?next=${encodeURIComponent(location.pathname+location.search)}`} tone="outline" className="sm:flex-1">Crear cuenta</PillLink>
-              </div>
-            </section>
+          {codeStep ? (
+            <div className="mt-8">
+              <CodeStep email={f.email.trim()} action={allFree ? 'Confirmar y sacar mi QR' : 'Confirmar y seguir'} resend={sendCode}
+                note={allFree || f.coupon.trim() ? undefined : method === 'transferencia' ? `Después te mostramos los datos para transferir ${money(total)}.` : `Después vas a Mercado Pago a pagar ${money(total)}.`}
+                onBack={() => { leaveCode(); requestAnimationFrame(() => document.getElementById('co-email')?.focus()); }}
+                onDone={() => { if (!left.current) resume.current = seen; setCodeStep(false); }} />
+            </div>
           ) : (
             <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-10">
+              {!user && <p className="-mb-4 text-[15px] text-muted">¿Ya tenés cuenta? <a href={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex min-h-11 items-center text-white underline underline-offset-4">Ingresá</a> y completamos tus datos.</p>}
+              {notice && <p role="status" className="rounded-[14px] bg-white/[.07] px-4 py-3 text-[15px] text-white">{notice}</p>}
               {pendingMine[0] && <PendingPurchase order={pendingMine[0]} />}
               <section className="flex flex-col gap-5" aria-labelledby="co-datos">
                 <div>
@@ -344,7 +384,10 @@ function CheckoutForm() {
                   <Field label="DNI" error={err('dni')} errorId="co-dni-err">
                     <input id="co-dni" className="input num" inputMode="numeric" autoComplete="off" placeholder="40123456" value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value })} onBlur={() => setTouched({ ...touched, dni: true })} aria-invalid={err('dni') ? true : undefined} aria-describedby={err('dni') ? 'co-dni-err' : undefined} />
                   </Field>
-                  <Field label="Mail" hint="Para el comprobante." error={err('email')} errorId="co-email-err">
+                  {!user && <Field label="Fecha de nacimiento" hint="Día/mes/año." error={err('birth')} errorId="co-birth-err">
+                    <input id="co-birth" className="input num" inputMode="numeric" autoComplete="bday" placeholder="20/03/1999" maxLength={10} value={f.birth} onChange={(e) => setF({ ...f, birth: maskDate(e.target.value) })} onBlur={() => setTouched({ ...touched, birth: true })} aria-invalid={err('birth') ? true : undefined} aria-describedby={err('birth') ? 'co-birth-err' : undefined} />
+                  </Field>}
+                  <Field className={user ? undefined : 'sm:col-span-2'} label="Mail" hint={user ? 'Para el comprobante.' : 'Te mandamos un código para confirmarlo. Ahí llegan tus QR.'} error={err('email')} errorId="co-email-err">
                     <input id="co-email" className="input" type="email" inputMode="email" autoComplete="email" spellCheck={false} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} onBlur={() => setTouched({ ...touched, email: true })} aria-invalid={err('email') ? true : undefined} aria-describedby={err('email') ? 'co-email-err' : undefined} />
                   </Field>
                 </div>
@@ -395,11 +438,14 @@ function CheckoutForm() {
                 <Check id="co-terms" checked={f.terms} onChange={(v) => setF({ ...f, terms: v })}>
                   Soy mayor de 18 y acepto los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">privacidad</a>.
                 </Check>
+                {askNews && <Check id="co-news" checked={f.news} onChange={(v) => setF({ ...f, news: v })}>Avisame por mail de las próximas fechas. (Opcional)</Check>}
+                {!user && <Turnstile state={bots} action="compra" />}
                 {/* El error va pegado al botón (en el celular, arriba del formulario no se ve) y se trae a la vista. */}
                 {error && <p id="co-error" role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3 text-[15px] text-bad-ink">{staleTotal !== null && staleTotal !== fullTotal ? `El precio cambió: ahora el total es ${money(total)}. Revisalo y tocá de nuevo el botón.` : error}</p>}
                 <Pill type="submit" disabled={codeBlocked} loading={busy} className="w-full">
-                  {missing ? 'Elegí lo que te falta' : allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
+                  {missing ? 'Elegí lo que te falta' : !user ? 'Seguir con mi compra' : allFree ? 'Sacar mi QR gratis' : method === 'transferencia' ? `Reservar y transferir ${money(total)}` : `Pagar ${money(total)} con tarjeta`}
                 </Pill>
+                {!user && <p className="text-center text-[14px] text-muted">Sin contraseña: confirmás tu mail con un código y seguís. Con estos datos queda creada tu cuenta para ver tus entradas.</p>}
                 {allFree && <p className="text-center text-[14px] text-muted">Uno por persona. Va a tu cuenta con su QR.</p>}
               </div>
             </form>

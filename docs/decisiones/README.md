@@ -32,3 +32,5 @@ la decisión. Una decisión nueva lleva el número siguiente; si reemplaza a otr
 | [025](025-organizador-sin-totales.md) | El organizador ve sus ventas y las de su equipo; los totales de la fecha son solo de dueños | 25/12/2026 |
 | [026](026-cerrar-funciones-viejas.md) | Las listas viejas de la puerta y `order_money` quedan cerradas para las cuentas | 25/12/2026 |
 | [027](027-deshacer-ingreso.md) | Un dueño puede deshacer un ingreso marcado por error | 25/12/2026 |
+| [028](028-vender-mas.md) | Comprar sin contraseña, novedades, recordatorio y herramientas para las públicas | 28/12/2026 |
+| [029](029-infraestructura.md) | Rendimiento e infraestructura: plan grande, ejecutado sin consultar | 28/12/2026 |

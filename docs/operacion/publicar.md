@@ -20,6 +20,7 @@ publica desde una copia local que no llegue a `main`. Desde 72 h antes de una fi
 ## Pruebas antes de publicar
 - `npm run listo`: pruebas, guías, build, base si cambió, pantallas de las zonas tocadas y revisión si toca plata o
   permisos ([delegar.md](delegar.md#pantallas-según-el-cambio)). Antes de cada fiesta, `npm run listo -- --completo`.
+- Compra con mucha gente a la vez: `scripts/carga.sh` (base local descartable, nunca producción).
 - A mano, por partes: `npm run verificar` (pruebas, guías y build), `npm run e2e` (todas las pantallas) y la base con
   `npm run test:db` (Linux) o `powershell -File scripts/test-db-local.ps1 -Repo .` (Windows, Postgres portátil).
 

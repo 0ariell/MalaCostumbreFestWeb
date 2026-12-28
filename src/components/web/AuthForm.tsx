@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { api } from '@/lib/data';
+import { homeFor } from '@/lib/domain/permissions';
 import { auth, authStore } from '@/lib/data/auth';
 import { useBackToClose } from '@/lib/hooks/navigation';
 import { partyDate } from '@/lib/data/supabase/partyDate';
@@ -7,9 +8,10 @@ import {
   MIN_PASSWORD, birthDateIssue, dniIssue, emailIssue, maskDate, nameIssue, normalizeDni, parseBirthDate, passwordIssue,
 } from '@/lib/domain/validation';
 import { Field } from '@/components/ui/primitives';
-import { Flyer, Pill, PillLink, WebPage } from './ui';
+import { Check, Flyer, Pill, PillLink, WebPage } from './ui';
 import { withBoundary } from '@/lib/monitoring';
 import { Turnstile, useTurnstile } from './Turnstile';
+import { CodeStep } from './CodeStep';
 
 /**
  * Ingreso, registro y recuperación de contraseña (docs/historico/11-investigacion-ux.md §3):
@@ -18,7 +20,7 @@ import { Turnstile, useTurnstile } from './Turnstile';
  *  - lo importante ("revisá tu mail") es una pantalla, no un aviso que se va solo.
  */
 type Mode = 'login' | 'registro';
-type View = 'form' | 'recover' | 'recover-sent' | 'check-email';
+type View = 'form' | 'recover' | 'recover-sent' | 'check-email' | 'code' | 'code-sent';
 type Key = 'name' | 'dni' | 'birth' | 'email' | 'phone' | 'password';
 
 /**
@@ -37,7 +39,6 @@ function takeNext(): string | null {
     return v?.n && Date.now() - Number(v.at) < 864e5 ? v.n : null;
   } catch { return null; }
 }
-
 function goNext(home: string) {
   const n = new URLSearchParams(location.search).get('next') ?? takeNext();
   const target = new URL(n || home, location.origin);
@@ -48,6 +49,7 @@ function goNext(home: string) {
 function AuthForm({ mode }: { mode: Mode }) {
   const [view, setView] = useState<View>('form');
   const [busy, setBusy] = useState(false);
+  const [news, setNews] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [f, setF] = useState<Record<Key, string>>({ name: '', dni: '', birth: '', email: '', phone: '', password: '' });
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
@@ -75,11 +77,11 @@ function AuthForm({ mode }: { mode: Mode }) {
     if (location.hash.includes('access_token')) void auth.bootstrap().then(() => { if (authStore.snapshot()) goNext('/mi-cuenta'); });
   }, []);
   // "Olvidé mi contraseña" se cierra con el botón atrás (vuelve al ingreso, no sale de la página).
-  useBackToClose(view === 'recover', () => setView('form'));
+  useBackToClose(view === 'recover' || view === 'code', () => setView('form'));
   useEffect(() => { if (serverError) alertRef.current?.focus(); }, [serverError]);
 
   const registering = mode === 'registro' && view === 'form';
-  const fields: Key[] = view === 'recover' ? ['email'] : registering ? ['name', 'dni', 'birth', 'email', 'password'] : ['email', 'password'];
+  const fields: Key[] = view === 'recover' || view === 'code' ? ['email'] : registering ? ['name', 'dni', 'birth', 'email', 'password'] : ['email', 'password'];
 
   function issue(k: Key): string {
     switch (k) {
@@ -125,10 +127,11 @@ function AuthForm({ mode }: { mode: Mode }) {
         setView('recover-sent');
         return;
       }
+      if (view === 'code') { await auth.sendCode(f.email, { captchaToken: bots.take() }); setView('code-sent'); return; }
       if (mode === 'registro') rememberNext();
       const result = mode === 'login'
         ? await api.loginWithEmail(f.email, f.password, bots.take())
-        : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined, captchaToken: bots.take() });
+        : await api.register({ name: f.name.trim(), dni: normalizeDni(f.dni), email: f.email.trim(), password: f.password, birthDate: parseBirthDate(f.birth)!, phone: f.phone.trim() || undefined, news, captchaToken: bots.take() });
       if (!result.ok) { setServerError(result.error); return; }
       if (mode === 'registro' && result.value.home.includes('registrado')) { setView('check-email'); return; }
       goNext(result.value.home);
@@ -150,11 +153,20 @@ function AuthForm({ mode }: { mode: Mode }) {
       </Shell>
     );
 
+  if (view === 'code-sent')
+    return (
+      <Shell>
+        <CodeStep email={f.email.trim()} action="Ingresar" note="Si ese mail no tiene cuenta, no llega nada." resend={(t) => auth.sendCode(f.email, { captchaToken: t })}
+          onBack={() => setView('code')} onDone={() => goNext(homeFor(authStore.rolesSnapshot()))} />
+      </Shell>
+    );
+
   const staff = params?.get('next')?.startsWith('/panel') || params?.get('next')?.startsWith('/staff');
   // Desde una invitación (equipo o invitado que solo mira): lo que importa es usar el mismo mail al que llegó.
-  const title = view === 'recover' ? 'Recuperar contraseña' : mode === 'login' ? (staff ? 'Ingresá al panel' : 'Ingresar') : 'Crear tu cuenta';
+  const title = view === 'recover' ? 'Recuperar contraseña' : view === 'code' ? 'Entrar con un código' : mode === 'login' ? (staff ? 'Ingresá al panel' : 'Ingresar') : 'Crear tu cuenta';
   const subtitle = view === 'recover'
     ? 'Escribí el mail de tu cuenta y te mandamos un link para crear una contraseña nueva.'
+    : view === 'code' ? 'Escribí el mail de tu cuenta y te mandamos un código para entrar, sin contraseña.'
     : mode === 'login' ? (staff ? 'Con el mail al que te llegó la invitación y tu contraseña.' : 'Con el mail y la contraseña de tu cuenta.')
     : staff ? 'Usá el mismo mail al que te llegó la invitación: así el panel se abre solo. Te pedimos tus datos como a cualquier cuenta.'
     : 'Tus datos quedan guardados: comprar después te lleva un minuto. La entrada sale a tu nombre y se controla con tu DNI.';
@@ -226,24 +238,26 @@ function AuthForm({ mode }: { mode: Mode }) {
           </Field>
         )}
         {mode === 'login' && view === 'form' && (
-          <Pill tone="outline" size="sm" className="-mt-1 self-start" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>
-            Olvidé mi contraseña
-          </Pill>
+          <div className="-mt-1 flex flex-wrap gap-2">
+            <Pill tone="outline" size="sm" onClick={() => { setView('recover'); setServerError(''); setTouched({}); }}>Olvidé mi contraseña</Pill>
+            {!staff && <Pill tone="outline" size="sm" onClick={() => { setView('code'); setServerError(''); setTouched({}); }}>Entrar con un código</Pill>}
+          </div>
         )}
+        {registering && !staff && <Check id="auth-news" checked={news} onChange={setNews}>Avisame por mail de las próximas fechas. (Opcional)</Check>}
         {registering && (
           <p className="text-[13px] text-muted">
             Al crear tu cuenta aceptás los <a href="/terminos" target="_blank" className="text-white underline underline-offset-4">términos</a> y la{' '}
             <a href="/privacidad" target="_blank" className="text-white underline underline-offset-4">política de privacidad</a>. No compartimos tus datos.
           </p>
         )}
-        <Turnstile state={bots} action={view === 'recover' ? 'recuperar' : mode} />
+        <Turnstile state={bots} action={view === 'recover' ? 'recuperar' : view === 'code' ? 'codigo' : mode} />
         <Pill type="submit" loading={busy} className="mt-2 w-full">
-          {view === 'recover' ? 'Mandarme el link' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
+          {view === 'recover' ? 'Mandarme el link' : view === 'code' ? 'Mandarme el código' : mode === 'login' ? 'Ingresar' : 'Crear cuenta'}
         </Pill>
       </form>
 
       <div className="mt-8 border-t border-line pt-6 text-[16px] text-muted">
-        {view === 'recover' ? (
+        {view === 'recover' || view === 'code' ? (
           <Pill tone="outline" size="sm" onClick={() => { setView('form'); setServerError(''); }}>Volver a ingresar</Pill>
         ) : mode === 'login' ? (
           <>¿Primera vez? <PillLink tone="outline" size="sm" className="ml-2" href={`/registro${location.search}`}>Creá tu cuenta</PillLink></>
